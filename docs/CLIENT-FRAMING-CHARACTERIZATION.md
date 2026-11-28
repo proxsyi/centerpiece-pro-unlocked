@@ -29,13 +29,19 @@ This describes the parser's internal buffer shape as `[reportId, reserved, paylo
 
 ## Generic command-response payload
 
-The base parser at `[17480, 17890)` interprets report-3 payloads as:
+The base parser at `[17717, 18186)` interprets report-3 payloads as:
 
 `[tag, byte1, flags, parameterWordCount, parameterBytes…]`
 
 It requires at least four bytes, checks that `flags` is zero, and requires the remaining byte count to equal exactly `4 × parameterWordCount`. It reads but does **not** validate `byte1`. It returns the tag and bytes after the four-byte response header. Later command-specific handlers may assert the response tag and exact parameter length; for example, the observed GetProperty/Generic response handlers require eight parameter bytes and read two little-endian 32-bit values.
 
 Report ID 4 is not interpreted as this command-response structure by the outer parser. A separate `readUntilAllBytesReceived` path requires report ID 4 at `[22450, 22790)`.
+
+## One-slot response inbox (captured client behavior)
+
+At `[17070, 17491)`, `read()` rejects a second concurrent reader, consumes and clears `lastReceivedPacket` if present, or installs one waiter with a 5-second timeout. The timeout deletes that waiter before rejecting. At `[17491, 17717)`, `onData()` rejects an incoming event if the one cached slot is already occupied; otherwise it resolves the current waiter with `parse(event)` or caches the parsed Promise when no waiter exists.
+
+Consequently, an event arriving after a read timeout can be cached and returned immediately to the next `read()`; the cache has no expiry. A further unsolicited event while that slot is occupied raises `ERROR_RECEIVE_TWO_MESSAGES` rather than being queued. The inbox itself has no transaction ID, request tag, timestamp, or sequence correlation. The base parser at `[17717, 18186)` reads and discards inner byte 1, and command-specific response-tag/length/status checks occur only after the inbox returns a packet. Those checks may reject some mismatches, but a stale response with the same expected type and shape can remain ambiguous. This is a source-level stale-response risk, **not** evidence that the physical keyboard generated or accepted any particular response.
 
 ## Outbound allocation (captured source only)
 
