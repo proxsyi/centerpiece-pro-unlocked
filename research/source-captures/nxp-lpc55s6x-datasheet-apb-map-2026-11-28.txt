@@ -18,3 +18,21 @@ Sysctl (I2S signal sharing)
 0x4002 8000
 0x5002 8000
 CT32B2 (standard counter/timer 2).
+
+Table 7. APB peripherals memory map, bridge 1 excerpt (official NXP product data sheet, Rev. 2.5; captured text lines 8282-8305 and 8328-8374):
+
+Bridge 1 | Non-secure base | Secure base | Peripheral
+1 | 0x4002 3000 | 0x5002 3000 | Sysctl (I2S signal sharing)
+  | 0x4002 8000 | 0x5002 8000 | CT32B2 (standard counter/timer 2)
+  | 0x4002 9000 | 0x5002 9000 | CT32B3 (standard counter/timer 3)
+  | 0x4002 A000 | 0x5002 A000 | CT32B4 (standard counter/timer 4)
+  | 0x4002 C000 | 0x5002 C000 | RTC & Wake-up timer
+  | 0x4002 D000 | 0x5002 D000 | OS_Event Timer
+  | 0x4003 4000 | 0x5003 4000 | Flash controller
+  | 0x4003 5000 | 0x5003 5000 | PRINCE dynamic encrypt/decrypt
+  | 0x4003 8000 | 0x5003 8000 | USB HS Phy
+  | 0x4003 A000 | 0x5003 A000 | True Random Number Generator
+  | 0x4003 B000 | 0x5003 B000 | PUF (Physical Unclonable Function)
+  | 0x4003 D000 | 0x5003 D000 | PLU (Programmable Logic Unit)
+
+The table lists no peripheral base at 0x4002 0000 and does not assign a function to offset 0x84 there. The manual's omission is not sufficient to infer bus-fault behavior or prove the exact address is inaccessible; it means the candidate write has no identified LPC55S6x register interpretation from this table.
