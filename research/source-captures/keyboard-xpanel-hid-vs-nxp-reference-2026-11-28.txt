@@ -1,0 +1,48 @@
+# Captured XPanel keyboard updater vs generic NXP HID framing — 2026-11-28
+
+## Scope and safety boundary
+
+Static, read-only comparison of the captured **keyboard MCU updater** route with NXP's generic MCU-bootloader reference. This does not establish a physical exchange or the keyboard's active bootloader. No app code was run; no keyboard/HID command, reset, recovery, erase, write, or update occurred. The user reports the candidate image is currently on the keyboard; that remains a user report, not a unit-specific readback.
+
+This note is scoped to `nodes/36.CKG0EQKT.js.reference`. Do not transfer conclusions from another XPanel chunk/device route to this keyboard path.
+
+## Pinned client source
+
+- File: `/Users/cashm/Documents/Projects/Clients/Versyi/Cpro-xpanel-source-reference-QUARANTINE/capture/_app/immutable/nodes/36.CKG0EQKT.js.reference`
+- Size: 41,438 bytes
+- SHA-256: `97d97c1839265478bbfe308a9c5817ea3d39b5768550451338f02b7023c08770`
+- The file is a quarantined captured bundle, not an authenticated release. Offsets below are half-open byte offsets in these exact bytes.
+
+## Route-specific findings
+
+1. **The keyboard route's erase tag is the region-erase tag, not erase-all.** The source binds `on=1` and `an=2` at `[18874,19000)`. Its `flashEraseRegion` wrapper forwards to `sendCommandFlashEraseRegion` at `[24850,25180)`. That helper builds three little-endian 32-bit values (address, size, memory ID) and calls `sendCommand(an, ...)` at `[28630,28940)`. The updater calls `flashEraseRegion(0, j.length)` at `[36920,37160)`. In NXP's generic command table, tag `0x01` is `FlashEraseAll` and `0x02` is `FlashEraseRegion`.[2] Thus this **specific keyboard route** selects tag 2, although the method logs a misleading `flashEraseAll` debug label. This is static client construction only; no target accepted it.
+
+2. **Parameter-count/command-size mismatch.** `sendCommand` uses the parameter byte-array length as the count byte, allocates `4 + 4*n`, and copies the original parameter bytes at offset 4 (`[20853,21203)`). NXP's generic packet definition uses a 4-byte command header followed by 32-bit parameters; a 32-byte command packet holds at most seven parameters.[2] For the route's 12-byte region-erase vector (three 32-bit values), the captured count is 12 rather than 3, and the allocated command packet is 52 bytes rather than the 16-byte header-plus-three-words shape. The unused remainder is zero-initialized. An 8-byte GetProperty vector similarly produces count 8 and a 36-byte command packet rather than two words/12 bytes. This is a conditional incompatibility with the NXP schema, not proof of physical rejection.
+
+3. **The outer HID header also differs from NXP's documented HID layout.** The route builds `[report ID, 0, payload length LE16]` at `[20853,21203)`. Its WebHID branch passes the report ID separately and puts the remaining three header bytes before the payload (`[19273,19645)`). The WHATWG WebHID method takes separate `reportId` and `data` arguments.[3] NXP's generic HID page uses the report ID followed immediately by two packet-length bytes, then the packet; it lists report IDs 1/2 for command/data OUT and 3/4 for command/data IN.[1] The client's report IDs match that table, but the additional zero byte shifts the length field. For a 52-byte inner command, the WebHID `data` buffer begins `00 34 00`; NXP's two-byte length field would instead begin immediately after the report ID.
+
+4. **Report-size comparison.** NXP's generic HID page specifies a 34-byte report body (32-byte packet plus 2-byte length) and separately describes 35 total bytes including the report ID.[1] For the captured 12-byte command vector, `4 + 4*12 = 52` command bytes become 55 bytes in the WebHID data argument and 56 total bytes including report ID: 20 bytes beyond the NXP command-packet limit, 21 beyond the 34-byte report body, and 21 beyond the 35-byte total. The 8-byte GetProperty vector becomes 36 command bytes, a 39-byte data argument, and 40 total bytes: 4/5/5 bytes beyond those limits. NXP's report-size wording distinguishes body versus total including report ID; these comparisons use 34 bytes for the body and 35 total.[1]
+
+## Bounded interpretation
+
+The keyboard client's report IDs and region-erase tag align with NXP's generic table, while its length-prefix position, count semantics, and serialized sizes do not. This makes the captured route **not validated as compatible with the documented NXP HID bootloader**. A custom bootloader/descriptor or another protocol revision could differ. No physical target descriptor, ROM/version, transaction, status, rejection, erase, or flash change was observed; therefore this note does **not** claim the keyboard would reject the packet or erase anything. Until target-specific evidence resolves the discrepancy, the captured route is not a safe basis for an independently built sender.
+
+## Sources
+
+[1] https://docs.mcuxpresso.nxp.com/mcuxsdk/25.09.00-pvw1/html/middleware/mcu_bootloader/docs/MCU_Bootloader_Reference_Manual/topics/supported_peripherals_001.html — NXP MCUXpresso SDK MCU Bootloader Reference Manual 25.09.00-pvw1, Supported peripherals
+    > "The actual data sent and received has a maximum length of 35 bytes."
+[2] https://docs.mcuxpresso.nxp.com/mcuxsdk/25.09.00-pvw1/html/middleware/mcu_bootloader/docs/MCU_Bootloader_Reference_Manual/topics/bootloader_packet_types.html — NXP MCUXpresso SDK MCU Bootloader Reference Manual 25.09.00-pvw1, Packet types
+    > "Because a command packet is 32 bytes long, only seven parameters fit into the command packet."
+    > "Command Tags
+Name
+0x01
+FlashEraseAll"
+    > "0x02
+FlashEraseRegion
+0x03
+ReadMemory"
+[3] https://hid.spec.whatwg.org — WHATWG HID Standard
+    > "method is used to send an output report with the specified
+reportId
+and
+data"
