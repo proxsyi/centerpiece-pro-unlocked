@@ -11,6 +11,8 @@
 - Official reference capture: `research/source-captures/nxp-um11424-rev1.6-flash-controller-2026-11-28.txt`.
 - Official ISP errata capture: `research/source-captures/nxp-lpc55-isp-errata-2026-11-28.txt`.
 
+**Repository provenance limit:** the NXP captures preserve selected PDF text excerpts, source URLs, retrieval dates, extraction method, and recorded PDF hashes; the full PDF files are not included here. The host/enum capture preserves byte slices and source hashes, but not the full external JavaScript originals.
+
 ## Flash-controller register and command match
 
 NXP UM11424 Rev. 1.6 defines the LPC55S0x/LPC550x flash-controller base as `0x40034000`, with `CMD` at `+0x00`, `STARTA` at `+0x10`, `STOPA` at `+0x14`, `DATAW0` at `+0x80`, `INT_STATUS` at `+0xFE0`, and `INT_CLR_STATUS` at `+0xFE8`. It specifies that start/stop addresses are in 128-bit memory-word units, the stop word is inclusive, and status bit 2 (`DONE`) marks command completion.[8]
@@ -30,6 +32,8 @@ UM11424 identifies `0x40020000` as the PMC base and `+0x84` as `AOREG1`. Its reg
 NXP errata for **LPC55S6x** and **LPC55S2x/LPC552x** state that, for the covered ROM bootloader versions/date codes, `runBootloader` does not work as described and prescribe `PMC->AOREG1 |= (0x0A << 16); NVIC_SystemReset();` to invoke auto ISP mode.[9][10] The candidate's read-modify-write clears the four-bit field before setting the same `0xA` pattern, then requests system reset. This is a highly specific match to the documented NXP workaround, not merely a generic reset sequence.
 
 **Inference:** the candidate's command-6 path is strongly consistent with a request to enter NXP LPC55 ROM auto-ISP mode. The errata applies only to named families and stated ROM/date-code conditions; this match does not establish the keyboard's exact MCU, silicon revision, ROM version, configuration, or actual post-reset enumeration. No command was sent and no physical transition was observed.
+
+**Cross-family scope:** UM11424 covers LPC55S0x/LPC550x, while the cited errata cover LPC55S6x and LPC55S2x/LPC552x.[8][9][10] The manual provides the address map used for comparison; the errata provide a symbolic `PMC->AOREG1` workaround for their stated families. This supports a family-level research lead, not proof of a shared address/register map or workaround applicability to an exact keyboard part.
 
 ## What this changes—and what it does not
 

@@ -9,6 +9,8 @@
 - Candidate instruction evidence: `research/source-captures/candidate-lpc55-auto-isp-thumb-2026-11-28.txt`.
 - Official NXP excerpts: `research/source-captures/nxp-um11424-rev1.6-flash-controller-2026-11-28.txt` and `research/source-captures/nxp-lpc55-isp-errata-2026-11-28.txt`.
 
+**Repository provenance limit:** the captured host/enum byte slices are preserved with offsets, lengths, and source hashes, but the full JavaScript originals remain outside this repo at paths recorded in the capture. The NXP captures preserve selected PDF text excerpts and recorded PDF hashes, not the full PDF files.
+
 ## Host request and candidate dispatch
 
 The captured function evaluates `s()` once as a standalone expression, then evaluates it again as the conditional. If that second result is truthy, it evaluates `s()` a third time as the first argument to `Gr(s(), dt.CMD_BOOTLOADER, new Uint8Array(0), zr)`. The excerpt does not establish whether the first and third values are identical or whether the third is truthy. This is captured-client source construction only, not a physical exchange.
@@ -20,6 +22,8 @@ At `0x57b4`, the candidate raises the BASEPRI ceiling, disables interrupts, and 
 ## NXP LPC55 match
 
 NXP UM11424 identifies `0x40020000` as the PMC base and register `+0x84` as `AOREG1`, a ROM-managed always-on register.[8] NXP errata for LPC55S6x and LPC55S2x/LPC552x document the specific workaround `PMC->AOREG1 |= (0x0A << 16); NVIC_SystemReset();` to invoke auto ISP mode for the stated ROM bootloader versions/date-code conditions.[9][10]
+
+**Scope caveat:** UM11424 covers LPC55S0x/LPC550x, whereas the cited errata cover LPC55S6x and LPC55S2x/LPC552x.[8][9][10] The manual's address map and the errata's symbolic workaround are correlated clues across LPC55 documentation; together they do not prove that the same address/register mapping applies to any exact target part.
 
 The candidate uses a read-modify-write that first clears the same four-bit field and then writes the `0xA` pattern, followed by a system-reset request. This is a highly specific match to the documented LPC55 auto-ISP workaround, rather than merely a generic reset path. NXP UM11424 also matches the candidate's separate flash-controller base/register layout; details are in `docs/NXP-LPC55-CONTROLLER-CORRELATION.md`.[8]
 
