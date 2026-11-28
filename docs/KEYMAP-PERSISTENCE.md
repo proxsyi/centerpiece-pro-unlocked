@@ -4,7 +4,7 @@
 
 ## What is established in the candidate
 
-- The RPC registry maps Studio `saveChanges` to handler `0x78d4` (`src/rpc_registry.c`). That handler calls `FUN_000141e8` with `DAT_000078fc`; its literal is `0x20000bd4`. The wrapper supplies task/queue pointer `0x20005208`, and `FUN_0001d542` forwards the work item into the scheduler queue path (`0x14134`). This is asynchronous scheduling, not a synchronous persistence acknowledgment.
+- The candidate RPC-registry crosswalk in `docs/PROTOCOL.md` §4.3 maps Studio `keymap/saveChanges` method 4 to handler `0x78d4`; `src/rpc_registry.c` contains the handler pseudocode. That handler calls `FUN_000141e8` with `DAT_000078fc`; its literal is `0x20000bd4`. The wrapper supplies task/queue pointer `0x20005208`, and `FUN_0001d542` forwards the work item into the scheduler queue path (`0x14134`). This is asynchronous scheduling, not a synchronous persistence acknowledgment.
 - Candidate routine `FUN_00007d6c` calls `FUN_0000935c` directly at `0x7d82` (confirmed in Thumb disassembly). The direct caller relationship is established; a complete runtime/event-queue edge proving that the particular `saveChanges` work item invokes `0x7d6c` has **not** been reconstructed. Do not treat the two observations alone as proof of the end-to-end RPC-to-storage path.
 - `FUN_0000935c` walks four layers and 68 positions per layer. Its bitmaps and data pointers resolve to `0x20009b8b` and `0x2000658c`; each binding occupies three 32-bit words in the in-memory table, while the path key is formatted from `keymap/l/%d/%d` (literal at `0x238df`). For each dirty binding it serializes 2, 6, or 10 bytes depending on the stored fields, then calls `FUN_0000b42c` with the formatted key, value pointer, and length.
 - Thumb instructions at `0x93ba–0x93c6` show the binding-store result compared with zero; a negative result returns without clearing that binding's dirty bit. A nonnegative result falls through to clear the bit. Thus earlier entries can already have been stored/cleared when a later entry fails; this routine is not an all-or-nothing transaction.
@@ -19,7 +19,7 @@ A static pointer `0x00007d6d` occurs at file offset `0x24814` near the string `/
 
 ## Reproduction points
 
-- `src/rpc_registry.c`: handler entries `0x78d4` (`saveChanges`), `0x16954` (`checkUnsavedChanges`), and `0x7b40` (`discardChanges`).
+- `docs/PROTOCOL.md` §4.3: candidate registry method-to-handler crosswalk (`keymap/saveChanges` method 4 → `0x78d4`); `src/rpc_registry.c`: handler pseudocode for `0x78d4`, `0x16954`, and `0x7b40`.
 - `src/module_00014000_00015fff.c`: wrapper `FUN_000141e8` and queue/scheduler helpers.
 - `src/module_00008000_00009fff.c`: `FUN_0000935c` pseudocode; `0x935c–0x9448` raw Thumb disassembly verifies loop bounds, write calls, error branches, and dirty-bit clearing.
 - `src/module_0000a000_0000bfff.c`: `FUN_0000b42c` pseudocode; `0xb42c–0xb46c` raw Thumb disassembly verifies backend null check, indirect vtable call, and return path.
