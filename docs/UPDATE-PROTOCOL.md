@@ -51,10 +51,14 @@ the remaining payload length. A read waits up to 5 seconds and buffers at most o
 **Unresolved serialization ambiguity** (carried forward verbatim because it was never resolved):
 `sendCommand(tag, params)` sets the encoded parameter count to the **byte length** of the parameter
 array and allocates `4 + 4*count` bytes, while response parsing treats the count as a count of
-**32-bit words**. The local read-memory call supplies a 12-byte parameter array, whereas NXP's own
-documented 3-word ReadMemory example uses parameter count `3`. "This source-level discrepancy is
-unresolved and its actual acceptance unknown... Do not use or silently repair this captured
-implementation as a live acquisition tool" (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+**32-bit words**. The same bundle's local `M.pack("bbbb", ...)` at source offsets `[10374, 10802)`
+returns `new Uint8Array(values)` after requiring four values, so the observed caller byte lengths
+`0, 4, 8, 12` are placed in the fourth header byte as `0x00, 0x04, 0x08, 0x0c`; no conversion to
+word count occurs in that helper. The local ReadMemory call supplies a 12-byte parameter array,
+whereas NXP's own documented 3-word ReadMemory example uses parameter count `3`. This confirms the
+captured source's host-side construction, **not** what the keyboard accepts. "This source-level
+discrepancy is unresolved and its actual acceptance unknown... Do not use or silently repair this
+captured implementation as a live acquisition tool" (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
 The WebHID input handler also uses the whole `DataView.buffer`, ignoring its own offset/length window.
 
 ## 3. Command tags observed in the client / documented generically by NXP
