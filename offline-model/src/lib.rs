@@ -1,5 +1,6 @@
 //! Synthetic-only, offline update-state model. This crate has no transport or write API.
 
+pub mod checksum;
 pub mod command_shape;
 pub mod framing;
 

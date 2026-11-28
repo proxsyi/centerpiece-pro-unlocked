@@ -50,11 +50,8 @@
   - 4-byte marker at offset 0, required to equal `0xc411b00c` (little-endian bytes `0c b0 11 c4`).
   - **68 elements of 20 bytes each**, offsets `0x4 .. 0x553` inclusive — "consistent with a saved
     configuration-like or snapshot record containing 68 20-byte elements."
-  - 4-byte checksum-like trailer at offset `0x554`, computed by an undetermined accumulator function
-    `0x12fdc` over the preceding `0x554` bytes; "the checksum-like routine's exact algorithm and
-    cryptographic properties have not been established."
-  - "The payload's actual semantics, checksum algorithm, origin..., and whether it is firmware,
-    settings, or another data type cannot be conclusively named from these observations."
+  - **Resolved checksum trailer:** function `0x12fdc` computes the candidate's raw reflected CRC-32 state using the 16-entry nibble table at image offset `0x22678` (polynomial `0xedb88320`), with no final XOR. The registry-ID-2 reader starts from state zero, updates over record bytes `0..0x553`, and compares the result with the 4-byte value at offset `0x554`. The word at `0x13010` is the table pointer `0x00022678`, not the table itself. See [CHECKSUM.md](CHECKSUM.md) for instruction and vector verification.
+  - "The payload's actual semantics, origin..., and whether it is firmware, settings, or another data type cannot be conclusively named from these observations." No unit-specific record was read back, so this describes the public candidate's static path only.
 - **Read path** (`0x39b8`): looks up registry ID 2, reads offset-0 marker via `0x17baa`, verifies it,
   then streams offsets `0..0x553` in ≤0x200-byte chunks through the checksum accumulator, verifies the
   trailer, and only on full success stores `entry+4` (the base pointer) into global **`0x20005e88`**

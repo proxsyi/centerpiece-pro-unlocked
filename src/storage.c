@@ -271,6 +271,11 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
  * status:   ok
  * ======================================================================== */
 
+/* NOTE: Ghidra inferred `void` and emitted an empty loop here, but raw Thumb
+ * instructions return the register-only CRC state in r0. See docs/CHECKSUM.md
+ * for the instruction-level reconstruction; do not use this pseudocode to
+ * characterize the helper's semantics.
+ */
 void FUN_00012fdc(undefined4 param_1,int param_2,int param_3)
 
 {

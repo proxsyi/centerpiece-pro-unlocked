@@ -63,18 +63,8 @@ of the true physical load address exists.
 >   one-line getter (`return *(param_1 + 8);`). Its callers/registration
 >   ("must be resolved separately") remain exactly as unresolved as before —
 >   only the disassembly/decompilation half of this item is now closed.
-> - The settings checksum routine at `0x12fdc` was **already** a
->   Ghidra-recognized function before this pass; it decompiles to a vacuous
->   `for (; param_2 != param_3; param_2 = param_2 + 1) {}` loop with no visible
->   side effects. Raw instruction inspection this pass (not a decompile
->   change) shows why: it is a register-only accumulator loop
->   (`eor`/`and`/`ldr [table+idx*4]` against a 16-entry word table at
->   `DAT_00013010`, consistent with a nibble-wise table-driven CRC/checksum)
->   whose result lives in `r0` at return and which the decompiler's default
->   signature inference did not surface as an observable effect. This
->   clarifies *why* the decompile is vacuous; it does not establish the exact
->   algorithm, polynomial, table contents, or cryptographic properties, which
->   remain open exactly as stated below.
+> - **Resolved checksum core:** function `0x12fdc` updates a raw reflected CRC-32 state using a 16-entry nibble table for polynomial `0xedb88320`; it returns the raw accumulator in `r0` and performs no final XOR. The literal word at `0x13010` is `0x00022678` (a pointer), and the actual table begins at image offset/address `0x22678`. The registry-ID-2 reader initializes the state to zero, processes record bytes `0..0x553`, then compares the result against the 4-byte value at offset `0x554`. This corrects the earlier table-location attribution and resolves the candidate code's checksum algorithm, not the identity or meaning of any physical record.
+> - This narrows the gap but does not establish that this routine checks the firmware image; no physical settings record was read back and no unit-specific CRC was verified. See [CHECKSUM.md](CHECKSUM.md) for the byte-level derivation.
 >
 > See `src/usb_hid_dispatch.c`, `src/response_builder.c`, and
 > `src/module_00016000_00017fff.c` module headers for the seeding mechanics,
@@ -103,8 +93,7 @@ of the true physical load address exists.
   is **outside the 153,296-byte loaded image**.
 - **`0x1671a`** (settings backend `+8` callback, "must be resolved separately") and the full
   open/close/lookup/mount-table call graph in `research/firmware-command10-static-20261127/BACKEND-FOLLOWUP.md`.
-- **The settings checksum algorithm `0x12fdc`** — "exact algorithm and cryptographic properties have
-  not been established" (`research/cpro-registry2-20261127/README.md`).
+- **The candidate's checksum use outside registry ID 2 remains unresolved** — the core at `0x12fdc` is now characterized, but this does not prove it validates the firmware image or a physical unit's settings. No unit-specific record has been read back; the record payload's meaning remains unknown. See [CHECKSUM.md](CHECKSUM.md).
 
 ## 4. Dispatcher coverage gaps (0xf0, 38 cases)
 
