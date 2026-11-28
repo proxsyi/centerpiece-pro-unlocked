@@ -37,11 +37,19 @@ It requires at least four bytes, checks that `flags` is zero, and requires the r
 
 Report ID 4 is not interpreted as this command-response structure by the outer parser. A separate `readUntilAllBytesReceived` path requires report ID 4 at `[22450, 22790)`.
 
+## Outbound allocation (captured source only)
+
+At `[21045, 21203)`, `sendCommand(tag, params)` sets `n = params.length`, passes `n` as the fourth value to `M.pack("bbbb", ...)`, allocates `new Uint8Array(4 + 4*n)`, then copies `new Uint8Array(params.buffer)` at offset four before calling `sendReport(1, ...)`. This is a static account of the captured function, not a recommendation or proven command format. The count value supplied to `M.pack` is `params.length` (a byte length for the observed `Uint8Array` callers); this report does not infer the packer's behavior outside the observed values.
+
+The captured GetProperty caller builds an 8-byte parameter array, producing a 36-byte command-payload allocation (`4 + 4*8`) and copying the 8-byte backing buffer, leaving 24 zero-initialized bytes after the copy. ReadMemory, WriteMemory, and FlashEraseRegion callers build 12-byte arrays, producing 52-byte allocations and copying 12 bytes, leaving 36 zero-initialized bytes. `FlashEraseAll` passes a 4-byte array; Reset passes a 0-byte array. For a view into a larger backing buffer, the source copies the entire buffer: the copy fits only when backing-buffer length is no greater than `4*params.length`; otherwise `Uint8Array.set` would fail before `sendReport`. The Rust fixture's checked-overflow result is only a host-side arithmetic guard; it does not characterize JavaScript allocation limits or unobserved numeric edge cases.
+
+`offline-model/src/command_shape.rs` mirrors only these lengths and the copy-fit condition. It emits no bytes and chooses no corrected encoding. All reported examples come from static source inspection; no physical request or response validates them.
+
 ## Offline Rust fixture boundary
 
 `offline-model/src/framing.rs` characterizes the response parser rules using caller-provided byte slices and returns borrowed slices. The caller must pass the exact view window. That boundary is deliberately safer and narrower than the captured browser adapter, which copies the full backing buffer. The fixture emits no bytes, builds no command, and has no transport, device, network, filesystem, or process API.
 
-The captured outbound `sendCommand` path has a separate unresolved serialization mismatch: it derives a count from the parameter array's byte length while allocating and copying four times that count. This offline response parser does not choose a corrected command encoding and does not validate that the client can communicate with the keyboard.
+This characterization does not show that the captured client can communicate with the keyboard, nor does it validate framing or command semantics on the physical device.
 
 ## Evidence limits
 
