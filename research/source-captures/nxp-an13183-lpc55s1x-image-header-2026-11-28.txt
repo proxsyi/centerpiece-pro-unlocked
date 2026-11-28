@@ -1,0 +1,56 @@
+# NXP AN13183 LPC55(S)1x image-header cross-check — 2026-11-28
+
+## Source provenance
+
+- Publisher: NXP Semiconductors.
+- Document: AN13183 Rev. 0, *Use blhost to Update LPC55(S)1x Firmware through HighSpeed USB Port*, dated 2021-03-15.
+- Official source: `https://www.nxp.com/docs/en/application-note/AN13183.pdf` (citation [11] in the project documents).
+- Retrieved on 2026-11-28 with a credential-free GET from the official NXP host.
+- Local scratch copy: `/Users/cashm/.hermes/cache/scratch/AN13183.pdf`; 868,777 bytes; SHA-256 `ffb65a7652454991861eef299102f2712c63f53441e3802b1611b9cea69cd2d9`.
+- The original PDF is not committed to the repository. This file preserves only the bounded, relevant facts and the binary comparison.
+- Extraction: Hermes PDF text-layer extraction from the downloaded PDF. Table 1 appears on printed page 5/11; non-secure boot notes appear on printed page 2/11; example `blhost` commands appear on printed page 4/11. The PDF's internal page count/index was not independently established.
+
+## Relevant source facts
+
+AN13183 describes LPC55S1x/LPC551x ROM boot in a non-secure configuration. Its Table 1 defines a Cortex-M33 image layout with these fields:
+
+| File offset | Field | Relevant value/meaning |
+|---:|---|---|
+| `0x00` | Initial SP | Stack pointer |
+| `0x04` | Initial PC | First application instruction |
+| `0x08` | Vector table | 24 bytes |
+| `0x20` | `imageLength` | Zero for image type 0 |
+| `0x24` | `imageType` | `0x0000` is the normal unsecure-boot image |
+| `0x28` | `offsetToSpecificHeader` | CRC/certificate location for the applicable image types |
+| `0x2c` | Vector table | 8 bytes |
+| `0x34` | `imageExecutionAddress` | Zero for image type 0 |
+| `0x38` | Vector table | 8 bytes |
+
+The same table distinguishes CRC image types `0x0002` (plain CRC) and `0x0005` (plain CRC XIP); `offsetToSpecificHeader` holds the CRC value for those types. Section 5.1 says non-CRC image types are not CRC-checked and that the CRC-image integrity check occurs after reset. Therefore, under this documented format, the candidate's declared type `0x0000` is not one of the CRC image types. These statements are specific to the documented LPC55(S)1x/LPC551x ROM and non-secure configuration, not proof of any physical unit's security configuration.
+
+The same application note's example host procedure uses NXP `blhost` to erase flash and write a binary at address `0x0`. This is evidence about that documented NXP flow only; it does not authenticate the captured XPanel client's wire behavior or establish that it talks to this exact ROM.
+
+## Candidate-image bytes
+
+The repository candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` was locally verified as 153,296 bytes with SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+Little-endian words extracted from the candidate:
+
+| File offset | Candidate word | Table 1 interpretation |
+|---:|---:|---|
+| `0x00` | `0x2000e858` | Initial SP field |
+| `0x04` | `0x0000be8d` | Initial PC field; Thumb target `0x0000be8c` |
+| `0x20` | `0x00000000` | `imageLength = 0` |
+| `0x24` | `0x00000000` | `imageType = 0` |
+| `0x28` | `0x00000000` | `offsetToSpecificHeader = 0` |
+| `0x2c` | `0x0000bfdd` | First word in the 8-byte vector-table field |
+| `0x30` | `0x0000be61` | Second word in the 8-byte vector-table field |
+| `0x34` | `0x00000000` | `imageExecutionAddress = 0` |
+| `0x38` | `0x0000bf45` | First word in the next vector-table field |
+| `0x3c` | `0x0000ed05` | Second word in the next vector-table field |
+
+A local assertion script checked the candidate size/hash and all listed words; all passed. The candidate's fields match the documented LPC55(S)1x/LPC551x image-type-0 layout at these offsets. This is a strong static format correlation, not a unit-specific readback, ROM execution, exact-MCU identification, or proof that the physical keyboard accepts this image format.
+
+## Safety boundary
+
+No keyboard was contacted; no HID/USB command, reset, erase, write, recovery-mode action, or firmware execution occurred. This analysis only read a public candidate file and NXP documentation.

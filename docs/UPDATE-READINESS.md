@@ -1,6 +1,6 @@
 # Cpro MCU update-sender readiness assessment
 
-**Decision: not ready for an active sender or any physical update.** This document defines an offline-only engineering boundary and staged plan for a possible future sender. It does not authorize device enumeration, opening, reads, mode changes, recovery entry, command transmission, reset, erase, write, or installation. No transport implementation should be added under this assessment. The captured client remains unverified wire behavior. Candidate-side instruction analysis now strongly supports an NXP LPC55-family auto-ISP path, but does not identify the exact MCU/ROM on any physical unit; see `BOOTLOADER-ENTRY-TRACE.md` and `NXP-LPC55-CONTROLLER-CORRELATION.md`.[8][9][10]
+**Decision: not ready for an active sender or any physical update.** This document defines an offline-only engineering boundary and staged plan for a possible future sender. It does not authorize device enumeration, opening, reads, mode changes, recovery entry, command transmission, reset, erase, write, or installation. No transport implementation should be added under this assessment. The captured client remains unverified wire behavior. Candidate analysis now includes both an LPC55-like auto-ISP path and a type-0 image header matching NXP's LPC55(S)1x/LPC551x layout; neither identifies the physical unit's exact MCU, ROM, or security configuration.[8][9][10][11]
 
 ## Evidence links and confidence
 
@@ -83,10 +83,11 @@ All gates are conjunctive across the lifecycle, but their timing differs: **gate
 8. **Explicit later authorization and bounded runbook:** only after gates 1–7 close, obtain fresh, informed approval specifically for the exact physical write, image hash, target, scope, risks, and planned recovery. Require a human-confirmed target and per-stage stop conditions. This readiness document grants no such approval.
 9. **Post-write evidence:** require independently correlated terminal status, reboot/identity confirmation, and trusted integrity/readback verification against the authorized artifact and preserved baseline. Report failures or uncertainty as unknown; never report success from progress, promise resolution, or version text alone.
 
-**Current status:** all physical-write gates are open; no active sender is implemented or authorized. No hardware, USB/HID, updater, recovery mode, network, firmware execution, command, reset, erase, or write was used for this assessment. Synthetic development may proceed only within the boundaries above.
+**Current status:** all physical-write gates are open; no active sender is implemented or authorized. No hardware, USB/HID/device communication, updater execution, recovery-mode action, firmware execution, bootloader command, reset, erase, or write was performed. Network access was limited to retrieving official NXP documentation for static comparison; no device was contacted and no vendor updater was run. Synthetic development may proceed only within the boundaries above.
 
 ## Sources
 
 [8] https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf — NXP UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual (2025-05-26)
 [9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
 [10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet
+[11] https://www.nxp.com/docs/en/application-note/AN13183.pdf — NXP AN13183 Rev. 0, LPC55(S)1x image format/update note (2021-03-15); captured PDF SHA-256 `ffb65a7652454991861eef299102f2712c63f53441e3802b1611b9cea69cd2d9`

@@ -1,6 +1,6 @@
-# Candidate NXP LPC55 peripheral and auto-ISP correlation
+# Candidate NXP LPC55 peripheral, image-header, and auto-ISP correlation
 
-**Status:** strong candidate-side evidence for an NXP LPC55-family implementation; exact MCU and physical-unit behavior remain unverified. This is static analysis only. The user identifies this public candidate as installed, but there is no unit-specific readback or authenticated attestation.
+**Status:** strong candidate-side evidence for NXP LPC55-family compatibility, now including a matching documented boot-image header layout; exact MCU and physical-unit behavior remain unverified. This is static analysis only. The user identifies this public candidate as installed, but there is no unit-specific readback or authenticated attestation.
 
 ## Pinned evidence
 
@@ -9,6 +9,7 @@
 - Candidate instruction captures: `research/source-captures/candidate-nxp-flash-controller-thumb-2026-11-28.txt` and `research/source-captures/candidate-lpc55-auto-isp-thumb-2026-11-28.txt`; the flash-pointer literal words also appear in `research/source-captures/candidate-mmio-thumb-disassembly-2026-11-28.txt`.
 - Captured host/enum excerpts and original source hashes: `research/source-captures/candidate-command6-client-trace-2026-11-28.txt`.
 - Official reference capture: `research/source-captures/nxp-um11424-rev1.6-flash-controller-2026-11-28.txt`.
+- NXP LPC55(S)1x/LPC551x image-header capture and candidate cross-check: `research/source-captures/nxp-an13183-lpc55s1x-image-header-2026-11-28.txt`.
 - Official ISP errata capture: `research/source-captures/nxp-lpc55-isp-errata-2026-11-28.txt`.
 
 **Repository provenance limit:** the NXP captures preserve selected PDF text excerpts, source URLs, retrieval dates, extraction method, and recorded PDF hashes; the full PDF files are not included here. The host/enum capture preserves byte slices and source hashes, but not the full external JavaScript originals.
@@ -22,6 +23,14 @@ Candidate `FUN_0000deb4` at `0xdeb4` loads the literal base `0x40034000`. Its ra
 The raw caller at `0x18f0c` invokes this helper with command **6** and, on the error-mask path, command **5**. UM11424 names those commands `CMD_MARGIN_CHECK` and `CMD_BLANK_CHECK`, respectively. Candidate `FUN_0000f4a0` also writes `DATAW0`, issues command **2**, and polls `DONE`; UM11424 identifies command 2 as `CMD_SET_READ_MODE`.[8] The identified helper call sites therefore characterize flash checks/read-mode setup, not an observed erase/program operation. This bounded call-site finding is not a whole-image proof that no other code can mutate flash.
 
 This exact register-and-command correspondence is substantially more specific than the earlier TI base-address coincidences and supports an NXP LPC55-family interpretation. It does not identify a particular LPC55 part.
+
+## NXP LPC55 image-header layout match
+
+NXP AN13183 Rev. 0 Table 1 documents an LPC55(S)1x/LPC551x Cortex-M33 image layout: initial SP/PC at `0x00/0x04`, the first vector-table region at `0x08`, `imageLength` at `0x20`, `imageType` at `0x24`, `offsetToSpecificHeader` at `0x28`, vector entries at `0x2c`, `imageExecutionAddress` at `0x34`, and more vector entries at `0x38`. For `imageType = 0`, the table specifies `imageLength = 0` and `imageExecutionAddress = 0`; it labels type `0x0000` as a normal image for unsecure boot. The same table distinguishes CRC-image types `0x0002` and `0x0005`, and §5.1 says non-CRC image types are not CRC-checked.[11]
+
+The candidate has exactly those field values at the corresponding offsets: `0x20 = 0`, `0x24 = 0`, `0x28 = 0`, and `0x34 = 0`. Its words at `0x2c/0x30` and `0x38/0x3c` occupy the vector-table fields; its initial words are SP `0x2000e858` and PC `0x0000be8d` (Thumb target `0x0000be8c`). All values were checked against the pinned candidate hash in the source capture. This is a strong image-format correlation to the NXP LPC55(S)1x/LPC551x layout, not proof that the keyboard contains that exact part or ROM.
+
+The captured XPanel client recognizes bootloader candidates `0x361d:0x0201` and `0x1fc9:0x0021`; AN13183's example uses `0x1fc9:0x0022` for its LPC55(S)1x flow. These are client/example identities, not observed enumeration from this keyboard, so the difference cautions against inferring an exact subfamily from the image header alone. The candidate's type-0 field is a non-CRC image type under AN13183's layout, but neither this field nor the candidate's user-reported installation establishes the physical unit's secure-boot state or acceptance policy.[11]
 
 ## Command 6: documented LPC55 auto-ISP workaround match
 
@@ -39,7 +48,7 @@ NXP errata for **LPC55S6x** and **LPC55S2x/LPC552x** state that, for the covered
 
 - The earlier characterization of `0x40020084` as an unidentified register is superseded by the NXP PMC/AOREG1 mapping and matching errata sequence.
 - The prior LPC55S6x bridge-table comparison was incomplete as a negative test: a bridge-table omission alone did not rule out the register. The direct AOREG1/ISP workaround match is stronger positive evidence.
-- The TI MSPM0G literal-base matches remain true observations, but they are less specific than the matching NXP flash-controller layout and auto-ISP workaround; see `docs/MCU-FAMILY-COMPARISON-TI-MSPM0.md` for the corrected comparison.
+- The TI MSPM0G literal-base matches remain true observations, but they are less specific than the matching NXP flash-controller layout, auto-ISP workaround, and LPC55 image-header layout; see `docs/MCU-FAMILY-COMPARISON-TI-MSPM0.md` for the corrected comparison.
 - Exact MCU/board revision, installed-image identity, ROM configuration, security/protection state, bootloader wire behavior, update-image acceptance, flash geometry, and recoverability remain open. This does not authorize sending command 6 or any update.
 
 ## Sources
@@ -47,3 +56,4 @@ NXP errata for **LPC55S6x** and **LPC55S2x/LPC552x** state that, for the covered
 [8] https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf — NXP UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual (2025-05-26)
 [9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
 [10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet
+[11] https://www.nxp.com/docs/en/application-note/AN13183.pdf — NXP AN13183 Rev. 0, *Use blhost to Update LPC55(S)1x Firmware through HighSpeed USB Port* (2021-03-15); captured PDF SHA-256 `ffb65a7652454991861eef299102f2712c63f53441e3802b1611b9cea69cd2d9`

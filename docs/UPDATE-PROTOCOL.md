@@ -20,6 +20,14 @@
 > was fetched from the public CDN for hash comparison, not via device access. Treat every statement
 > here as "the client *would* do this" or "NXP *documents* this", never as "this device does this."
 
+## Candidate image-format correlation
+
+NXP AN13183 Rev. 0 Table 1 gives the LPC55(S)1x/LPC551x image layout. The candidate matches its type-0 fields at file offsets `0x20` (`imageLength = 0`), `0x24` (`imageType = 0`, normal unsecure-boot image), `0x28` (`offsetToSpecificHeader = 0`), and `0x34` (`imageExecutionAddress = 0`); vector-table words occupy the corresponding `0x2c` and `0x38` fields.[11] The note says a non-secure image without CRC follows the normal boot path. The candidate bytes and exact hash are preserved in `research/source-captures/nxp-an13183-lpc55s1x-image-header-2026-11-28.txt`.
+
+The captured route writes the downloaded image at address `0x0`; AN13183's LPC55(S)1x example also writes a binary at `0x0`. This is a client/source and documented-example alignment, not proof of the physical flash mapping or ROM acceptance. The client filters bootloader candidates `0x361d:0x0201` and `0x1fc9:0x0021`, while AN13183's LPC55(S)1x example uses `0x1fc9:0x0022`; no live enumeration binds either ID to this keyboard. Preserve this mismatch as uncertainty rather than inferring an exact LPC55 subfamily.[11]
+
+AN13183 distinguishes CRC image types `0x0002`/`0x0005` from type `0x0000`; under that documented layout, the candidate declares the non-CRC, normal-unsecure image type. This narrows the candidate's image-format interpretation but does not reveal the target's secure-boot configuration, authentication policy, or treatment of a custom image. The captured client's parameter-count discrepancy against UM11424 remains unresolved; matching image headers do not validate the client's command framing or establish that its writes are accepted.[8][11]
+
 ## 1. Entering update mode (client-observed sequence only)
 
 1. Normal-mode selection matches VID `0x361d` PID `0x0200`, usage page `0xff00`, usage `1`. The
@@ -251,3 +259,4 @@ recovery/restore path for interrupted writes and power loss, including primary-b
 [8] https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf — NXP UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual (2025-05-26)
 [9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
 [10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet
+[11] https://www.nxp.com/docs/en/application-note/AN13183.pdf — NXP AN13183 Rev. 0, *Use blhost to Update LPC55(S)1x Firmware through HighSpeed USB Port* (2021-03-15); captured PDF SHA-256 `ffb65a7652454991861eef299102f2712c63f53441e3802b1611b9cea69cd2d9`
