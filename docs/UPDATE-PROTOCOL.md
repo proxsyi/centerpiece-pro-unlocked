@@ -58,6 +58,8 @@ branch does not propagate a later rejection through this wrapper and may advance
 Promise settles. This is not evidence that a report was delivered or accepted; see the [WebHID
 `sendReport()` standard](https://wicg.github.io/webhid/#dom-hiddevice-sendreport).
 
+**Chunk-loop consequence (source behavior only).** `sendData(t)` at `[21203, 21388)` calls `sendReport(2, t)` for the first three calls, then inserts a 1 ms timer on the fourth call before calling the same wrapper. `writeUntilAllBytesSent(t, maxPacketSize)` at `[22829, 23355)` loops over chunks no larger than `maxPacketSize`, `await`s `transport.sendData(chunk)`, increments its local `txCount`, and emits progress; after the loop it emits `{done: true}` and only then calls `read()` for the final response. Because the awaited wrapper resolves on the truthy inner Promise rather than its settlement, these counters/events are not evidence that each WebHID report completed. The 1 ms pause is not a send-completion barrier. `writeMemory` at `[26611, 27623)` does validate an initial GenericResponse status before streaming and a final GenericResponse status after `read()`, but those are captured client expectations, not verified device acknowledgments. The client marks local progress done before that final response arrives.
+
 **Unresolved serialization ambiguity** (carried forward verbatim because it was never resolved):
 `sendCommand(tag, params)` sets the encoded parameter count to the **byte length** of the parameter
 array and allocates `4 + 4*count` bytes, while response parsing treats the count as a count of
