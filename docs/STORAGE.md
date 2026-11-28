@@ -70,10 +70,7 @@
 
 ## 3. Filesystem: `/storage` mount, `settings.dat`, and the littlefs-shaped backend
 
-- The same startup copy initializes RAM object `0x20000bc4` (+8 = string pointer) to image offset
-  `0x23694`, the ASCII string **`/storage/settings.dat`** (image offset `0x24800`,
-  `research/firmware-storage-static-20261127/README.md`). A separate mount object `0x20000a3c` is
-  initialized with filesystem type `1` and path pointer `0x22efe` → **`/storage`**.
+- The reset/startup data-copy path initializes RAM storage object base `0x20000bbc`: `FUN_000149d8` copies `0x1900` bytes from image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`. The word at image offset `0x24800` therefore lands at RAM `0x20000bc4` (object `+8`, the path field) and points to `0x23694`, the ASCII string **`/storage/settings.dat`**. A separate mount object `0x20000a3c` is initialized with filesystem type `1` and path pointer `0x22efe` → **`/storage`**.
 - Mount registration (`0xcad4 → 0xca6c`) checks for an existing matching type in a 2-slot registry
   rooted at `0x200075c0`; `0x5054..0x506a` calls the mount routine and proceeds only on a nonnegative
   result. "Registration is a statically identified initializer, not proven to have run."
