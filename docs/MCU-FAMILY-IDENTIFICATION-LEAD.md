@@ -1,5 +1,7 @@
 # MCU Family Identification Lead: NXP LPC55 ROM Bootloader
 
+**Status update (2026-11-28):** Candidate-side MMIO analysis found several literal addresses matching the TI MSPM0G352x-Q1 peripheral map. An exact `0x40020084` lookalike in ADuCM355 is contradicted by its OEN field width, memory map, and candidate geometry. The TI comparison also has unexplained addresses, so neither family is identified; see `docs/MCU-FAMILY-COMPARISON-TI-MSPM0.md`.
+
 **Recorded:** 2026-11-27 (EST)  
 **Scope:** offline source and documentation comparison only. No bootloader entry, device enumeration, report, reset, update, or firmware execution was attempted.
 

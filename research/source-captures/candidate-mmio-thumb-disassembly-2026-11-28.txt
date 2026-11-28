@@ -1,0 +1,216 @@
+Source image SHA-256: 9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43
+Size: 153296 bytes
+Disassembler: xcrun llvm-objdump --triple=thumbv7m-none-eabi
+Input wrapper: /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.S (.incbin of source image)
+Caution: output is a bounded static disassembly; symbol boundaries and runtime reachability are not established.
+
+Literal-pool words independently read from the pinned candidate:
+| Offset | Value |
+|---|---|
+| 0x3264 | 0x40082000 |
+| 0x10b38 | 0x40100000 |
+| 0x10b3c | 0x40094000 |
+| 0x10b44 | 0x40084000 |
+| 0x2064 | 0x400A0000 |
+| 0xdeec | 0x40034000 |
+| 0xf5a8 | 0x40034000 |
+| 0x5800 | 0x40020000 |
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0x31e8 --stop-address=0x3204 /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    31e8: 491d         	ldr	r1, [pc, #0x74]         @ 0x3260 <raw_image+0x3260>
+    31ea: f7fe fc31    	bl	0x1a50 <raw_image+0x1a50> @ imm = #-0x179e
+    31ee: 491d         	ldr	r1, [pc, #0x74]         @ 0x3264 <raw_image+0x3264>
+    31f0: 4c1d         	ldr	r4, [pc, #0x74]         @ 0x3268 <raw_image+0x3268>
+    31f2: 6a0b         	ldr	r3, [r1, #0x20]
+    31f4: 4d1d         	ldr	r5, [pc, #0x74]         @ 0x326c <raw_image+0x326c>
+    31f6: f043 0302    	orr	r3, r3, #0x2
+    31fa: 620b         	str	r3, [r1, #0x20]
+    31fc: 2201         	movs	r2, #0x1
+    31fe: 4620         	mov	r0, r4
+    3200: f00c ff7a    	bl	0x100f8 <raw_image+0x100f8> @ imm = #0xcef4
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0x10aa8 --stop-address=0x10b4a /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+   10aa8: 4615         	mov	r5, r2
+   10aaa: d831         	bhi	0x10b10 <raw_image+0x10b10> @ imm = #0x62
+   10aac: 2806         	cmp	r0, #0x6
+   10aae: d13e         	bne	0x10b2e <raw_image+0x10b2e> @ imm = #0x7c
+   10ab0: 4c20         	ldr	r4, [pc, #0x80]         @ 0x10b34 <raw_image+0x10b34>
+   10ab2: 4b21         	ldr	r3, [pc, #0x84]         @ 0x10b38 <raw_image+0x10b38>
+   10ab4: f884 02d4    	strb.w	r0, [r4, #0x2d4]
+   10ab8: f8c4 32d0    	str.w	r3, [r4, #0x2d0]
+   10abc: 4b1f         	ldr	r3, [pc, #0x7c]         @ 0x10b3c <raw_image+0x10b3c>
+   10abe: f504 74b6    	add.w	r4, r4, #0x16c
+   10ac2: f8c4 3160    	str.w	r3, [r4, #0x160]
+   10ac6: 2301         	movs	r3, #0x1
+   10ac8: f884 316b    	strb.w	r3, [r4, #0x16b]
+   10acc: 2040         	movs	r0, #0x40
+   10ace: f7ff ff73    	bl	0x109b8 <raw_image+0x109b8> @ imm = #-0x11a
+   10ad2: 6020         	str	r0, [r4]
+   10ad4: 2040         	movs	r0, #0x40
+   10ad6: f7ff ff6f    	bl	0x109b8 <raw_image+0x109b8> @ imm = #-0x122
+   10ada: 6060         	str	r0, [r4, #0x4]
+   10adc: 2040         	movs	r0, #0x40
+   10ade: f7ff ff6b    	bl	0x109b8 <raw_image+0x109b8> @ imm = #-0x12a
+   10ae2: f8d4 2160    	ldr.w	r2, [r4, #0x160]
+   10ae6: 60a0         	str	r0, [r4, #0x8]
+   10ae8: 6813         	ldr	r3, [r2]
+   10aea: 4620         	mov	r0, r4
+   10aec: f423 3384    	bic	r3, r3, #0x10800
+   10af0: f023 0380    	bic	r3, r3, #0x80
+   10af4: 6013         	str	r3, [r2]
+   10af6: f00a faf0    	bl	0x1b0da <raw_image+0x1b0da> @ imm = #0xa5e0
+   10afa: 2000         	movs	r0, #0x0
+   10afc: f8d4 2160    	ldr.w	r2, [r4, #0x160]
+   10b00: 6813         	ldr	r3, [r2]
+   10b02: f043 0380    	orr	r3, r3, #0x80
+   10b06: 6013         	str	r3, [r2]
+   10b08: f8c4 615c    	str.w	r6, [r4, #0x15c]
+   10b0c: 602c         	str	r4, [r5]
+   10b0e: bd70         	pop	{r4, r5, r6, pc}
+   10b10: 2804         	cmp	r0, #0x4
+   10b12: d10c         	bne	0x10b2e <raw_image+0x10b2e> @ imm = #0x18
+   10b14: 4c07         	ldr	r4, [pc, #0x1c]         @ 0x10b34 <raw_image+0x10b34>
+   10b16: 4b0a         	ldr	r3, [pc, #0x28]         @ 0x10b40 <raw_image+0x10b40>
+   10b18: f884 0168    	strb.w	r0, [r4, #0x168]
+   10b1c: f8c4 3164    	str.w	r3, [r4, #0x164]
+   10b20: 4b08         	ldr	r3, [pc, #0x20]         @ 0x10b44 <raw_image+0x10b44>
+   10b22: f8c4 3160    	str.w	r3, [r4, #0x160]
+   10b26: 2300         	movs	r3, #0x0
+   10b28: f884 316b    	strb.w	r3, [r4, #0x16b]
+   10b2c: e7ce         	b	0x10acc <raw_image+0x10acc> @ imm = #-0x64
+   10b2e: 2006         	movs	r0, #0x6
+   10b30: e7ed         	b	0x10b0e <raw_image+0x10b0e> @ imm = #-0x26
+   10b32: bf00         	nop
+   10b34: 7a34         	ldrb	r4, [r6, #0x8]
+   10b36: 2000         	movs	r0, #0x0
+   10b38: 0000         	movs	r0, r0
+   10b3a: 4010         	ands	r0, r2
+   10b3c: 4000         	ands	r0, r0
+   10b3e: 4009         	ands	r1, r1
+   10b40: 0100         	lsls	r0, r0, #0x4
+   10b42: 4010         	ands	r0, r2
+   10b44: 4000         	ands	r0, r0
+   10b46: 4008         	ands	r0, r1
+   10b48: b538         	push	{r3, r4, r5, lr}
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0x1fa0 --stop-address=0x1fca /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    1fa0: e248         	b	0x2434 <raw_image+0x2434> @ imm = #0x490
+    1fa2: 0001         	movs	r1, r0
+    1fa4: b5f0         	push	{r4, r5, r6, r7, lr}
+    1fa6: 4b2f         	ldr	r3, [pc, #0xbc]         @ 0x2064 <raw_image+0x2064>
+    1fa8: 4605         	mov	r5, r0
+    1faa: f8d3 20e0    	ldr.w	r2, [r3, #0xe0]
+    1fae: b083         	sub	sp, #0xc
+    1fb0: e005         	b	0x1fbe <raw_image+0x1fbe> @ imm = #0xa
+    1fb2: f8d3 2300    	ldr.w	r2, [r3, #0x300]
+    1fb6: 9201         	str	r2, [sp, #0x4]
+    1fb8: 9a01         	ldr	r2, [sp, #0x4]
+    1fba: f8d3 20e0    	ldr.w	r2, [r3, #0xe0]
+    1fbe: 06d2         	lsls	r2, r2, #0x1b
+    1fc0: d1f7         	bne	0x1fb2 <raw_image+0x1fb2> @ imm = #-0x12
+    1fc2: 4e28         	ldr	r6, [pc, #0xa0]         @ 0x2064 <raw_image+0x2064>
+    1fc4: 2101         	movs	r1, #0x1
+    1fc6: 4630         	mov	r0, r6
+    1fc8: 4a27         	ldr	r2, [pc, #0x9c]         @ 0x2068 <raw_image+0x2068>
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0xdeac --stop-address=0xdef0 /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    deac: e624         	b	0xdaf8 <raw_image+0xdaf8> @ imm = #-0x3b8
+    deae: bf00         	nop
+    deb0: 6000         	str	r0, [r0]
+    deb2: 4000         	ands	r0, r0
+    deb4: b510         	push	{r4, lr}
+    deb6: 240f         	movs	r4, #0xf
+    deb8: 4b0c         	ldr	r3, [pc, #0x30]         @ 0xdeec <raw_image+0xdeec>
+    deba: 3a01         	subs	r2, #0x1
+    debc: 440a         	add	r2, r1
+    debe: f8c3 4fe8    	str.w	r4, [r3, #0xfe8]
+    dec2: f3c2 1211    	ubfx	r2, r2, #0x4, #0x12
+    dec6: f3c1 1411    	ubfx	r4, r1, #0x4, #0x12
+    deca: 611c         	str	r4, [r3, #0x10]
+    decc: 615a         	str	r2, [r3, #0x14]
+    dece: 6018         	str	r0, [r3]
+    ded0: f3bf 8f4f    	dsb	sy
+    ded4: f3bf 8f6f    	isb	sy
+    ded8: f8d3 2fe0    	ldr.w	r2, [r3, #0xfe0]
+    dedc: 0752         	lsls	r2, r2, #0x1d
+    dede: d5fb         	bpl	0xded8 <raw_image+0xded8> @ imm = #-0xa
+    dee0: 220f         	movs	r2, #0xf
+    dee2: f8d3 0fe0    	ldr.w	r0, [r3, #0xfe0]
+    dee6: f8c3 2fe8    	str.w	r2, [r3, #0xfe8]
+    deea: bd10         	pop	{r4, pc}
+    deec: 4000         	ands	r0, r0
+    deee: 4003         	ands	r3, r0
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0xf508 --stop-address=0xf534 /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    f508: 0320         	lsls	r0, r4, #0xc
+    f50a: f8c2 3400    	str.w	r3, [r2, #0x400]
+    f50e: 221f         	movs	r2, #0x1f
+    f510: 4b25         	ldr	r3, [pc, #0x94]         @ 0xf5a8 <raw_image+0xf5a8>
+    f512: f8c3 2fe8    	str.w	r2, [r3, #0xfe8]
+    f516: f8d3 2080    	ldr.w	r2, [r3, #0x80]
+    f51a: f022 020f    	bic	r2, r2, #0xf
+    f51e: 4302         	orrs	r2, r0
+    f520: f8c3 2080    	str.w	r2, [r3, #0x80]
+    f524: 2202         	movs	r2, #0x2
+    f526: 601a         	str	r2, [r3]
+    f528: f8d3 2fe0    	ldr.w	r2, [r3, #0xfe0]
+    f52c: 0752         	lsls	r2, r2, #0x1d
+    f52e: d5fb         	bpl	0xf528 <raw_image+0xf528> @ imm = #-0xa
+    f530: f04f 4280    	mov.w	r2, #0x40000000
+
+$ xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0x57a8 --stop-address=0x57dc /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    57a8: 0cfc         	lsrs	r4, r7, #0x13
+    57aa: 2000         	movs	r0, #0x0
+    57ac: 32f3         	adds	r2, #0xf3
+    57ae: 0002         	movs	r2, r0
+    57b0: 4240         	rsbs	r0, r0, #0
+    57b2: 000f         	movs	r7, r1
+    57b4: b507         	push	{r0, r1, r2, lr}
+    57b6: f04f 0220    	mov.w	r2, #0x20
+    57ba: f3ef 8311    	mrs	r3, basepri
+    57be: f382 8812    	msr	basepri_max, r2
+    57c2: f3bf 8f6f    	isb	sy
+    57c6: b672         	cpsid i
+    57c8: 2000         	movs	r0, #0x0
+    57ca: f001 f8f3    	bl	0x69b4 <raw_image+0x69b4> @ imm = #0x11e6
+    57ce: f44f 707a    	mov.w	r0, #0x3e8
+    57d2: 2100         	movs	r1, #0x0
+    57d4: f00f f86c    	bl	0x148b0 <raw_image+0x148b0> @ imm = #0xf0d8
+    57d8: 4a09         	ldr	r2, [pc, #0x24]         @ 0x5800 <raw_image+0x5800>
+    57da: f8d2 3084    	ldr.w	r3, [r2, #0x84]

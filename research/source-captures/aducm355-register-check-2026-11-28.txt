@@ -1,0 +1,23 @@
+Sources: official Analog Devices UG-1262 Rev. C and ADuCM355 product page
+Retrieved: 2026-11-28
+
+UG-1262 Rev. C, Figure 1 memory map excerpt (web.open source lines 715–723):
+- 0x400C_23FF to 0x400C_0800: AFE DIE REGISTERS
+- 0x4004_4FFF to 0x4000_0000: DIGITAL DIE REGISTERS
+- 0x2000_7FFF to 0x2000_0000: (MAPPABLE) SRAM
+- 0x1000_7FFF to 0x1000_0000: (MAPPABLE) SRAM
+- 0x0001_FFFF to 0x0000_0000: FLASH MEMORY
+
+UG-1262 Rev. C, register details, PDF page 217 (web.open lines 15537–15546):
+GPIO PORT OUTPUT ENABLE REGISTERS
+Address: 0x40020004, Reset: 0x0000, Name: GP0OEN
+Address: 0x40020044, Reset: 0x0000, Name: GP1OEN
+Address: 0x40020084, Reset: 0x0000, Name: GP2OEN
+Bits [15:0]: OEN, Pin Output Drive Enable, R/W.
+
+ADuCM355 product page (web.open lines 48–55 and 77):
+- 26 MHz ARM Cortex-M3 processor
+- 128 kB flash/64 kB of SRAM
+- The ADuCM355 has 128 kB of nonvolatile flash/EE memory and 64 kB of single random access memory (SRAM) integrated on-chip.
+
+Scope note: this is a register-address resemblance check only. It does not establish that the keyboard contains an Analog Devices part or that candidate firmware accesses the ADuCM355.
