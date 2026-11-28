@@ -1,0 +1,48 @@
+# Captured XPanel MCU Framing: Static Characterization
+
+**Recorded:** 2026-11-27 (EST)  
+**Scope:** offline inspection of one quarantined XPanel route; no source execution, device contact, or update activity.
+
+## Evidence pin
+
+- Source: `Cpro-xpanel-source-reference-QUARANTINE/capture/_app/immutable/nodes/36.CKG0EQKT.js.reference`
+- Size: 41,438 bytes
+- SHA-256: `97d97c1839265478bbfe308a9c5817ea3d39b5768550451338f02b7023c08770`
+- The byte ranges below are half-open offsets in that exact source file. These observations characterize the captured client implementation, **not** an authenticated vendor release, verified device exchange, or wire specification.
+
+## Input-report adaptation
+
+At source bytes `[20017, 20191)`, the browser `inputreport` handler prepends the event's `reportId` and copies bytes from the backing `ArrayBuffer`. It uses `data.buffer.byteLength` and constructs a view over the whole buffer; it does not preserve `DataView.byteOffset` or `DataView.byteLength`. Thus, for a view into a larger buffer, the copied bytes can include data outside the visible view. This is a source-level parser-boundary defect, not evidence that a particular physical report exercised it.
+
+## Outer response parser
+
+At `[20375, 20716)`, the captured HID transport parser:
+
+1. Rejects an input shorter than four bytes.
+2. Requires envelope byte 1 to be zero.
+3. Reads the declared payload length little-endian from bytes 2–3.
+4. Rejects when fewer than the declared number of payload bytes follow.
+5. Slices exactly the declared payload after the four-byte envelope. Additional trailing bytes are ignored.
+6. Sends report ID 3 to the generic command-response parser, returns report ID 4 as raw data, and rejects other report IDs.
+
+This describes the parser's internal buffer shape as `[reportId, reserved, payloadLengthLE16, payload…]`; the source constructs this buffer from browser event fields. It does not establish that a physical USB/HID transfer has this exact byte layout.
+
+## Generic command-response payload
+
+The base parser at `[17480, 17890)` interprets report-3 payloads as:
+
+`[tag, byte1, flags, parameterWordCount, parameterBytes…]`
+
+It requires at least four bytes, checks that `flags` is zero, and requires the remaining byte count to equal exactly `4 × parameterWordCount`. It reads but does **not** validate `byte1`. It returns the tag and bytes after the four-byte response header. Later command-specific handlers may assert the response tag and exact parameter length; for example, the observed GetProperty/Generic response handlers require eight parameter bytes and read two little-endian 32-bit values.
+
+Report ID 4 is not interpreted as this command-response structure by the outer parser. A separate `readUntilAllBytesReceived` path requires report ID 4 at `[22450, 22790)`.
+
+## Offline Rust fixture boundary
+
+`offline-model/src/framing.rs` characterizes the response parser rules using caller-provided byte slices and returns borrowed slices. The caller must pass the exact view window. That boundary is deliberately safer and narrower than the captured browser adapter, which copies the full backing buffer. The fixture emits no bytes, builds no command, and has no transport, device, network, filesystem, or process API.
+
+The captured outbound `sendCommand` path has a separate unresolved serialization mismatch: it derives a count from the parameter array's byte length while allocating and copying four times that count. This offline response parser does not choose a corrected command encoding and does not validate that the client can communicate with the keyboard.
+
+## Evidence limits
+
+No physical report was used to validate this layout. The characterization does not establish response causality, accepted framing, USB padding, timing, successful bootloader commands, installed firmware identity, or safety. The public MCU image is still a candidate artifact rather than a unit-specific readback. These results do not close any physical-write readiness gate and do not authorize an update.

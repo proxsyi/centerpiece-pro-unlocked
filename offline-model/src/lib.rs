@@ -1,5 +1,7 @@
 //! Synthetic-only, offline update-state model. This crate has no transport or write API.
 
+pub mod framing;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Gate {
     ExactTargetCompatibility,
