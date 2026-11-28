@@ -196,9 +196,7 @@ speculative probing actively dangerous, not merely unexplored.
 
 - Exact MCU part, board revision, and whether the bootloader is ROM-resident or custom/flash-resident
   are unknown (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
-- The client's `sendCommand` parameter-count serialization (byte count) does not obviously match NXP's
-  documented word-count convention for the same commands; "this source-level discrepancy is unresolved
-  and its actual acceptance unknown."
+- The host-side discrepancy is now source-pinned: local `M.pack("bbbb")` returns a four-byte `Uint8Array`, and captured `sendCommand` passes the parameter **byte length** directly as its one-byte count field while allocating `4 + 4*count` bytes. A conditional comparison with NXP UM11424 Rev. 1.6 finds captured client counts `4/8/12` versus reference examples `1/2/3`; counts 8 and 12 exceed that manual's seven-parameter/32-byte packet limit. This is **not** proof of rejection or identification of the keyboard protocol; exact MCU/protocol and physical acceptance remain unknown. See `docs/UPDATE-PROTOCOL.md` §2 and `docs/CLIENT-FRAMING-CHARACTERIZATION.md` for pinned source hashes/offsets and limits.
 - Flash security/readout-protection state for this specific unit is unknown; a protected target is
   explicitly "a stop, not an invitation to unsecure or erase."
 - No post-update MCU version/readback verification was observed in the traced client update sequence.

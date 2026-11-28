@@ -61,6 +61,18 @@ discrepancy is unresolved and its actual acceptance unknown... Do not use or sil
 captured implementation as a live acquisition tool" (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
 The WebHID input handler also uses the whole `DataView.buffer`, ignoring its own offset/length window.
 
+**Conditional comparison against NXP UM11424.** UM11424 Rev. 1.6 (26 May 2025), for LPC55S0x/LPC550x, defines a 32-byte command packet with a 4-byte header and up to seven 32-bit parameters; its command examples use counts 1, 2, or 3 for the calls below. The physical keyboard's MCU/protocol is not identified, so this is a conditional comparator, not a device specification.
+
+| Captured client operation | Client parameter bytes | Header count byte | Client command-payload allocation | UM11424 example count |
+|---|---:|---:|---:|---:|
+| FlashEraseAll (`0x01`) | 4 | 4 | 20 | 1 |
+| FlashEraseRegion (`0x02`) | 12 | 12 | 52 | 3 |
+| ReadMemory (`0x03`) | 12 | 12 | 52 | 3 |
+| WriteMemory (`0x04`) | 12 | 12 | 52 | 3 |
+| GetProperty (`0x07`) | 8 | 8 | 36 | 2 |
+
+If the target follows that UM11424 packet schema, the count fields diverge from its examples; the 8- and 12-count rows also exceed its seven-parameter/32-byte command-packet limit. This does **not** prove those requests are rejected by the keyboard: the exact MCU is unknown, the capture may target another implementation, and no physical transaction was validated. The local source-level byte construction is now established; protocol compatibility and device acceptance remain unresolved. See [NXP UM11424 Rev. 1.6](https://www.nxp.com/docs/en/user-manual/UM11424.pdf), §§8.5.6, 8.6.2, 8.6.4–8.6.7.
+
 ## 3. Command tags observed in the client / documented generically by NXP
 
 | Tag | Name | Source |
