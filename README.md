@@ -27,6 +27,10 @@ authenticates the *file bytes retrieved*, not that this image is installed
 on any particular physical device, nor the vendor's original toolchain
 output, source, or build provenance beyond what the CDN serves.
 
+The user reports this candidate is installed on their keyboard. Historical XPanel UI evidence
+reported MCU firmware `v0.6.2`, but did not establish the `-362dfdd` suffix; no unit-specific
+raw firmware readback or authenticated attestation confirms the exact build.
+
 This repository's analysis builds on, and should be read alongside, the
 extensive prior static-analysis research already on record in the sibling
 `Cpro` project, specifically (not duplicated verbatim here):
@@ -79,10 +83,11 @@ producing them. This repository continues that same posture.
 6. This git repository was initialized locally and committed. **No remote
    was created and nothing was pushed anywhere.**
 
-No USB/HID device was opened, enumerated, read from, or written to at any
-point. No firmware update, flash, reset, or recovery action was performed.
-The firmware binary was never executed — only statically analyzed and
-decompiled.
+No USB/HID device was opened or accessed during the decompilation/build work recorded in this repository.
+Prior research in the sibling project includes one separately authorized normal-mode GET attempt; its
+candidate response is explicitly unverified and does not establish the installed image or validate
+protocol behavior (see `docs/KNOWN-UNKNOWNS.md`). No firmware update, flash, reset, or recovery action
+was performed. The firmware binary was never executed — only statically analyzed and decompiled.
 
 ## Repository layout
 

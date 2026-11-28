@@ -1,22 +1,28 @@
 # Centerpiece Pro MCU — Normal-Mode Protocol (HID + RPC)
 
-> **What this document is.** This describes the **public / currently-shipping Centerpiece Pro MCU
-> release**, firmware version `0.6.2-362dfdd`, SHA-256
+> **What this document is.** This describes the **public CDN firmware candidate** for the Centerpiece
+> Pro MCU, version `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, 153,296 bytes. The image was
 > downloaded directly from the public CDN URL referenced by the XPanel 2.8.3 web client
 > (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
 > `evidence/README.md` in the companion `Cpro` research tree) and the SHA-256 recomputed from that
 > live fetch is the same hash cited throughout every static-analysis report referenced below — a
-> **live CDN hash match confirmed 2026-11-27**. That match is strong evidence this is the genuine
-> current public release image, but it is **still not a vendor-signed manifest and not proof that
-> this exact image is what is presently running on any individual physical unit** (no installed-build
-> attestation was found — see `research/cpro-public-readback-followup-20261127.md` and
+> **live CDN hash match confirmed 2026-11-27**. This establishes byte identity with that CDN response
+> on that date, not that it remains the latest release, not a vendor signature, and not proof that
+> this exact image is installed on the user's keyboard. The user reports that it is installed, but no
+> unit-specific raw readback or authenticated attestation confirms the exact build (see
+> `research/cpro-public-readback-followup-20261127.md` and
 > `docs/KNOWN-UNKNOWNS.md`).
 >
-> Everything below is **reverse-engineered through static analysis** (Ghidra 12.1.4, read-only,
-> `-process -noanalysis`, on a zero-linked Cortex-M Thumb address model) of that candidate image. It
-> is **not vendor-published documentation**. No device, hardware, network, firmware execution,
-> update, reset, recovery or flash operation was performed to produce any of it. Every row below
+> Everything below is **reverse-engineered through static analysis** (Ghidra 12.1.4, full auto-analysis
+> followed by manual function/table seeding, on a zero-linked Cortex-M Thumb address model) of that
+> candidate image. It
+> is **not vendor-published documentation**. The analysis itself is static; firmware was not executed
+> and no update, reset, recovery or flash occurred. Elsewhere in the research project, one separately
+> authorized normal-mode GET was attempted; its candidate response is explicitly unverified and does
+> not validate the protocol (see `research/cpro-live-get-20261127.md` and
+> `docs/KNOWN-UNKNOWNS.md`). The candidate image was fetched from the public CDN for hash comparison;
+> that was not device access. Every row below
 > keeps the uncertainty language of its source report; where a source says "candidate", "opaque",
 > "unresolved" or "not established", this document says the same. Addresses are image offsets under
 > the assumed zero-linked model, not independently confirmed physical flash addresses.
@@ -49,10 +55,12 @@
   payload bytes from byte 2 (`research/cpro-rpc-export-candidates-20261127/README.md`, quoting the
   captured `Czy_Db5i.js` stream wrapper). Both forms are **host-construction evidence from a captured
   client**, not a confirmed wire capture.
-- **Incoming report shape**: report ID 4, firmware-constructed replies are
+- **Candidate firmware response prefix**: a bounded static trace shows a constructed buffer beginning
   `[04, payload_length+2, f1, command, payload...]` (`research/firmware-command9-static-20261127/README.md`,
-  `research/cpro-pointer-provenance-20261127/README.md`). The captured client resolves its pending
-  command on backing-buffer byte 1 == `0xf1` **without matching command ID or sequence number** — a
+  `research/cpro-pointer-provenance-20261127/README.md`). The first `04` is not independently
+  established as a host-visible HID report ID; padding, delivery, and actual on-wire framing remain
+  unverified. Separately, the captured client resolves its pending command on the relevant input
+  buffer byte == `0xf1` **without matching command ID or sequence number** — a
   stale or unrelated reply can resolve the wrong pending request (`evidence/firmware-updater-static-analysis.md`
   §"HID framing and parser limitations", `research/xpanel-cpro-settings-transport-spec.md` §"Queue safety").
 
@@ -84,9 +92,10 @@ return. **All 38 target addresses were independently computed from pinned image 
 against an explicit target list (`research/cpro-dispatch-map-20261127/README.md` — `verify.py`). This
 establishes the *jump-table arithmetic*, not device reachability or complete semantic understanding
 of every case; the per-case "state-change potential" and "direct calls" columns below describe
-**direct dispatcher evidence only** — callees not separately traced remain opaque, and *no row is
-certified read-only or side-effect-free* (every row can reach the shared response path `0x15c5c`,
-which itself mutates queue/scheduler state; see §4).
+**direct dispatcher evidence only** — callees not separately traced remain opaque. No row is certified
+read-only or side-effect-free: the bounded listing contains syntactic paths/callsites to the shared
+response path `0x15c5c`, which itself mutates queue/scheduler state; feasible runtime reachability and
+delivery are not established (see §4).
 
 | Case | Target | Direct read/source | State-change potential | Direct non-response calls (opaque unless noted) |
 |---:|---|---|---|---|

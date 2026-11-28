@@ -1,21 +1,24 @@
-# Centerpiece Pro MCU — Official Bootloader / Update Protocol
+# Centerpiece Pro MCU — Updater Client Behavior and Generic Bootloader Hypothesis
 
-> **What this document is.** Describes the official update mechanism for the **public / currently
-> shipping Centerpiece Pro MCU release**, firmware `0.6.2-362dfdd`, SHA-256
+> **What this document is.** Describes update behavior observed in the captured client and a generic
+> bootloader hypothesis for the **public CDN firmware candidate**, version `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` — the exact image whose public
 > CDN download (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
 > `evidence/README.md`) hash-matched every static-analysis report cited below (**live CDN hash match
 > confirmed 2026-11-27**). As elsewhere in this project, that match raises confidence this is the
 > genuine public image but is **not** a vendor-signed manifest and **not** proof of what is installed
-> on any individual physical unit.
+> on any individual physical unit. The user reports this candidate is on their keyboard, but no
+> unit-specific raw readback or authenticated attestation confirms the exact build.
 >
 > This document is built from **static inspection of the captured XPanel web client's update route**
 > (not of the MCU firmware's bootloader implementation itself — that side was never entered or
 > queried) plus **generic, publicly documented NXP MCU-bootloader protocol semantics**. It is
-> **not vendor-published documentation for this specific device**, and no part of it was executed:
-> no device, debugger, network, firmware, reset, recovery, erase, flash write, or vendor code was
-> run to produce it. Treat every statement here as "the client *would* do this" or "NXP *documents*
-> this", never as "this device does this."
+> **not vendor-published documentation for this specific device**. Firmware and updater code were not
+> executed; no recovery, erase, flash write, or update was performed. A single separately authorized
+> normal-mode GET attempt occurred in prior research and is documented at
+> `research/cpro-live-get-20261127.md`; its candidate response remains unverified. The firmware image
+> was fetched from the public CDN for hash comparison, not via device access. Treat every statement
+> here as "the client *would* do this" or "NXP *documents* this", never as "this device does this."
 
 ## 1. Entering update mode (client-observed sequence only)
 
@@ -172,8 +175,9 @@ it is **not** authorization to perform any of it now:
    separately approved method. "Any exit/reset/reconnect can itself cause changes and cannot
    retroactively prove preservation."
 
-None of these gates has been passed. **No device interaction of any kind has occurred for this
-project**, and this document does not authorize any.
+None of these gates has been passed. No recovery transition, bootloader property query, firmware readback,
+update, reset, erase, or write was performed. The separately documented normal-mode GET attempt is not
+recovery/update validation. This document does not authorize any device operation.
 
 ## 7. Hard blockers restated from the updater analysis
 

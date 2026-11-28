@@ -1,15 +1,18 @@
 # Centerpiece Pro MCU — Settings Storage, Registry, and Block I/O
 
-> **What this document is.** Describes the **public / currently-shipping Centerpiece Pro MCU
-> release**, firmware `0.6.2-362dfdd`, SHA-256
+> **What this document is.** Describes the **public CDN firmware candidate** for the Centerpiece Pro MCU,
+> firmware `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` — the same image downloaded live
 > from the public CDN URL referenced by XPanel 2.8.3
 > (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
 > `evidence/README.md`), whose hash matches every static-analysis report cited below (**live CDN
-> hash match confirmed 2026-11-27**). This still does not prove the exact image installed on any
-> individual physical unit. Everything below is **reverse-engineered through static analysis**
-> (Ghidra 12.1.4, read-only), **not vendor documentation**. No device, flash, mount, or filesystem
-> operation was performed; all addresses and behaviors are conditional on an assumed zero-linked
+> hash match confirmed 2026-11-27**). This establishes byte identity with the CDN response on that
+> date, not that it remains the latest release or is installed on the user's keyboard. The user reports
+> it is installed; no unit-specific raw readback or authenticated attestation confirms the exact build.
+> Everything below is **reverse-engineered through static analysis** (Ghidra 12.1.4, read-only),
+> **not vendor documentation**. No flash, mount, or filesystem operation occurred. Elsewhere in the
+> research project, one separately authorized normal-mode GET was attempted; its response was explicitly
+> unverified (`research/cpro-live-get-20261127.md`). All addresses and behaviors are conditional on an assumed zero-linked
 > Thumb address model and on initialization/order assumptions that the source reports explicitly flag
 > as unproven. Uncertainty language is preserved from each source.
 

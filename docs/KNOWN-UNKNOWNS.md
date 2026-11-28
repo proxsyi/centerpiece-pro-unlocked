@@ -1,16 +1,19 @@
 # Centerpiece Pro MCU — Known Unknowns and Open Gaps
 
-> **What this document is.** A candid inventory of what is **not** established about the **public /
-> currently-shipping Centerpiece Pro MCU release**, firmware `0.6.2-362dfdd`, SHA-256
+> **What this document is.** A candid inventory of what is **not** established about the **public CDN
+> firmware candidate** for the Centerpiece Pro MCU, firmware `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. That hash was reproduced from a
 > **live download of the public CDN URL** referenced by XPanel 2.8.3
 > (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
 > `evidence/README.md`) and matches every static-analysis report in the project (**live CDN hash
-> match confirmed 2026-11-27**), which is good evidence this is the genuine current public release
-> bytes. Nothing below changes because of that match except item 1. This project consists entirely of
-> **static analysis** (Ghidra 12.1.4, read-only) of that candidate image; **no device, hardware,
-> network, firmware execution, update, reset, recovery, or flash operation was ever performed.** Every
-> item keeps its source's original hedging language.
+> match confirmed 2026-11-27**), establishing byte identity with that CDN response on that date, not
+> that it remains the latest release or is installed on the user's keyboard. The user reports it is
+> installed; no unit-specific raw readback or authenticated attestation confirms the exact build.
+> This project consists primarily of **static analysis** (Ghidra 12.1.4, read-only) of that candidate
+> image. One separately authorized normal-mode GET attempt occurred and is documented in item 9; its
+> candidate response is unverified. The candidate image was fetched from the public CDN for hash
+> comparison, not by device access. No firmware execution, update, reset, recovery, or flash operation
+> occurred. Every item keeps its source's original hedging language.
 
 ## 1. Installed-firmware identity (partially resolved by the CDN match)
 
@@ -19,10 +22,10 @@
   independent verification that this exact image is what runs on any individual keyboard was found
   (`research/cpro-public-readback-followup-20261127.md` — "No newly located source documents an
   operational, safe, complete backup... nor was a manufacturer backup service confirmed").
-- **As of the live CDN fetch:** the same bytes/hash were reproduced directly from the vendor's public
-  distribution endpoint, which **substantially increases confidence that this is the genuine current
-  public release image** (not a locally tampered or mismatched file). This closes the "is this the
-  real public release bytes" question for practical purposes.
+- **As of the 2026-11-27 CDN fetch:** the same bytes/hash were reproduced directly from the public
+  distribution endpoint, which substantially increases confidence these bytes were served there on that
+  date. This closes the byte-identity question for that specific CDN response, not whether the image
+  is the latest release now.
 - **What remains open:** a CDN hash match is not a cryptographic signature, does not prove this build
   is what is *actually flashed* on any specific physical unit at any given moment, does not establish
   firmware-vendor authentication semantics (security state, signing policy, anti-rollback), and does
