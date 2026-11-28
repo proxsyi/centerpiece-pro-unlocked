@@ -33,6 +33,10 @@
    — "the button does not await that initial asynchronous function before scheduling the timer...
    This command is an active transition, not a passive check"
    (`evidence/firmware-updater-static-analysis.md`).
+   **Candidate-side cross-check:** `docs/BOOTLOADER-ENTRY-TRACE.md` traces this command ID
+   through the pinned candidate image. The candidate sets bits 16–19 at an unidentified
+   register address (`0x40020084`) and requests a system reset; this is consistent with,
+   but does not prove, a bootloader handoff. No command was sent to the keyboard.
 3. `De()` fetches the configured MCU image URL and reads the full response as an ArrayBuffer,
    checking HTTP `ok` only — "the traced route shows no candidate signature, hash, hardware-revision
    or authenticated-manifest check." It reuses a recognized bootloader object or prompts a bootloader
