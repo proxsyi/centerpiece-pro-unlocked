@@ -1,0 +1,30 @@
+# Candidate task-setup pointer xref audit — 2026-11-28
+
+## Scope and safety
+
+Read-only static analysis of the pinned local candidate. No firmware was executed, emulated, sent to a device, or flashed; no HID/device access, reset, recovery, erase, write, or update occurred. Addresses use the existing zero-linked ARM/Thumb model. The user reports this candidate is installed, but this was not verified by unit-specific readback.
+
+## Artifact and analysis identity
+
+- Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Ghidra 12.1.4 headless, Java 21.0.11, raw-binary loader, language `ARM:LE:32:v8T`, base `0x0`.
+- Fresh automatic analysis succeeded and reported 595 functions. This is a separate generic analysis; it does not include the earlier repository analysis's manually seeded dispatcher functions or its 912-function export set.
+- Script: `research/scripts/TraceCandidateDataXrefs.java`; its job is to enumerate Ghidra references into every byte of `[0x1e100,0x1e180)` and references to `0x14ef0`, `0x14ef1`, and `0x1e150`.
+- Candidate range `[0x1e100,0x1e180)`: 128 bytes; SHA-256 `4631083633a3cdafad2f182a537d625e910447495899bac486fddb155c8de78c`.
+- Candidate range `[0x1e140,0x1e160)`: 32 bytes; SHA-256 `28e9b471b842a2c33b411a2d3535206c2fadc167fdc94e1d02d7952f47dc6191`.
+- Pointer word `[0x1e150,0x1e154)`: bytes `f1 4e 01 00` = `0x00014ef1` (Thumb pointer to `0x14ef0`); SHA-256 `ff38455da6b48a05ae81f8005a8b0fee6711b66704f13700a8450f5e5a1b53ae`.
+
+## Result
+
+- Ghidra recorded **0 references targeting any byte** in `[0x1e100,0x1e180)` in this fresh automatic analysis.
+- Target `0x14ef0`: 0 recorded incoming references.
+- Target `0x14ef1`: exactly 1 recorded incoming data reference, from `0x1e150`.
+- Target `0x1e150`: 0 recorded incoming references.
+
+The script completed successfully. Ghidra's import/analysis log reported `Analysis succeeded`; the script output recorded the counts above. An earlier script attempt failed to compile because the ReferenceManager returns a `ReferenceIterator`; the corrected script was rerun successfully against the already-imported project.
+
+## Interpretation and limits
+
+This strengthens the narrow statement that the pointer at `0x1e150` has no incoming reference in this Ghidra analysis; it still does **not** prove that `FUN_00014ef0` is unreachable or never invoked. The 595-function fresh analysis is less curated than the existing manually seeded 912-function exports; computed-address access, indirect/table-driven consumers, unrecognized code, and runtime-selected pointers may not produce these references. The data region itself is pointer-dense, so its structure and consumer remain unresolved. Do not infer task creation from the pointer value alone.
+
+No live device behavior or installed-image identity is established by this offline xref audit.
