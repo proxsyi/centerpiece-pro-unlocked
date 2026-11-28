@@ -1,6 +1,6 @@
 # Cpro MCU update-sender readiness assessment
 
-**Decision: not ready for an active sender or any physical update.** This document defines an offline-only engineering boundary and staged plan for a possible future sender. It does not authorize device enumeration, opening, reads, mode changes, recovery entry, command transmission, reset, erase, write, or installation. No transport implementation should be added under this assessment. The known update behavior comes from static inspection of a captured vendor web-client artifact and generic NXP documentation; it is not verified wire behavior or proof of the MCU/bootloader fitted to any unit.
+**Decision: not ready for an active sender or any physical update.** This document defines an offline-only engineering boundary and staged plan for a possible future sender. It does not authorize device enumeration, opening, reads, mode changes, recovery entry, command transmission, reset, erase, write, or installation. No transport implementation should be added under this assessment. The captured client remains unverified wire behavior. Candidate-side instruction analysis now strongly supports an NXP LPC55-family auto-ISP path, but does not identify the exact MCU/ROM on any physical unit; see `BOOTLOADER-ENTRY-TRACE.md` and `NXP-LPC55-CONTROLLER-CORRELATION.md`.[8][9][10]
 
 ## Evidence links and confidence
 
@@ -18,7 +18,7 @@ Evidence labels in this assessment: **static client observation** = behavior tra
 
 ### Mode transition and selection
 
-The captured route filters normal mode as VID/PID `0x361d:0x0200`, usage page `0xff00`, usage `1`. It recognizes bootloader candidates `0x361d:0x0201` or `0x1fc9:0x0021`; those filters do not identify a unique physical unit or prove the hardware's bootloader identity. If the route does not already recognize bootloader mode, its update button enqueues normal-mode `CMD_BOOTLOADER` (enum value 6, empty payload), then independently schedules the download/chooser path after 500 ms without awaiting that async enqueue. This is an active mode transition with a race, not passive discovery.
+The captured route filters normal mode as VID/PID `0x361d:0x0200`, usage page `0xff00`, usage `1`. It recognizes bootloader candidates `0x361d:0x0201` or `0x1fc9:0x0021`; those filters do not identify a unique physical unit or prove the hardware's bootloader identity. If the route does not already recognize bootloader mode, its update button enqueues normal-mode `CMD_BOOTLOADER` (enum value 6, empty payload), then independently schedules the download/chooser path after 500 ms without awaiting that async enqueue. This is an active mode transition with a race, not passive discovery. The pinned candidate's handler for value 6 matches NXP's documented LPC55 auto-ISP workaround; this remains candidate-side evidence, not proof of a physical transition.[8][9][10]
 
 The route fetches the configured image and checks HTTP success, but the traced path shows no image signature, authenticated manifest, hash, board revision, or compatibility validation. This is limited to the captured route; it does not prove no other vendor component performs such checks.
 
@@ -51,11 +51,11 @@ The write path checks generic response tag/length and success status before data
 
 ## Image provenance and unresolved device risks
 
-The repository image is a public release candidate byte-matched to the CDN on 2026-11-27. It is not known to be installed on a particular keyboard; it is not an authenticated, unit-specific backup, and does not establish signature/secure-boot policy, trusted update keys, rollback protection, or candidate compatibility. Numeric version comparison that ignores suffixes, a reported version string, or a local hash cannot establish image integrity or successful installation.
+The repository image is a public release candidate byte-matched to the CDN on 2026-11-27. The user reports that this candidate is currently installed; no unit-specific readback or authenticated attestation confirms the exact build. It is not an authenticated, unit-specific backup, and does not establish signature/secure-boot policy, trusted update keys, rollback protection, or candidate compatibility. Numeric version comparison that ignores suffixes, a reported version string, or a local hash cannot establish image integrity or successful installation.
 
-Hard unknowns include: exact MCU part and silicon revision; board revision and unit identity; ROM versus custom/flash-resident bootloader; physical memory map and load base; flash capacity, sector geometry and reserved/protected areas; readout/debug/flash security state; authentication/signature and anti-rollback rules; exact wire/report behavior and command acceptance; candidate-to-board compatibility; calibration, provisioning, IDs and settings coverage; erase/program atomicity and power-loss behavior; and safe recovery if application or primary bootloader is damaged. Firmware analysis also identifies static settings/flash paths whose final driver dispatch leaves the image, plus a possible mount-failure format-like fallback; successful execution, exact medium and reachability are unresolved. No write is demonstrably atomic, durable, or recoverable.
+Hard unknowns include: exact MCU part and silicon revision; board revision and unit identity; applicable ROM version/date code and configuration (although candidate code strongly matches the LPC55 auto-ISP workaround); actual bootloader identity and wire behavior; physical memory map and load base; flash capacity, sector geometry and reserved/protected areas; readout/debug/flash security state; authentication/signature and anti-rollback rules; exact command acceptance; candidate-to-board compatibility; calibration, provisioning, IDs and settings coverage; erase/program atomicity and power-loss behavior; and safe recovery if application or primary bootloader is damaged.[8][9][10] Firmware analysis also identifies static settings/flash paths whose final driver dispatch leaves the image, plus a possible mount-failure fallback; successful execution, exact medium and reachability are unresolved. No write is demonstrably atomic, durable, or recoverable.
 
-The recovery report's NXP-compatible read hypothesis is explicitly unproven. A read method in captured source or generic NXP documentation does not establish chip identity, installed-image acquisition, complete coverage, harmless entry/exit, or a safe backup. A protected/nonresponsive target is a stop, never a reason to unlock, mass erase, probe arbitrary memory, or downgrade.
+Candidate-side LPC55 controller/auto-ISP matches make the NXP family hypothesis strong, but readback feasibility remains unproven.[8][9][10] A read method in captured source or generic NXP documentation does not establish exact chip identity, installed-image acquisition, complete coverage, harmless entry/exit, or a safe backup. A protected/nonresponsive target is a stop, never a reason to unlock, mass erase, probe arbitrary memory, or downgrade.
 
 ## Offline-only staged development plan
 
@@ -84,3 +84,9 @@ All gates are conjunctive across the lifecycle, but their timing differs: **gate
 9. **Post-write evidence:** require independently correlated terminal status, reboot/identity confirmation, and trusted integrity/readback verification against the authorized artifact and preserved baseline. Report failures or uncertainty as unknown; never report success from progress, promise resolution, or version text alone.
 
 **Current status:** all physical-write gates are open; no active sender is implemented or authorized. No hardware, USB/HID, updater, recovery mode, network, firmware execution, command, reset, erase, or write was used for this assessment. Synthetic development may proceed only within the boundaries above.
+
+## Sources
+
+[8] https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf — NXP UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual (2025-05-26)
+[9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
+[10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet

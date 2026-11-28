@@ -1,0 +1,21 @@
+Source A: NXP Semiconductors, LPC55S6x Errata sheet, Rev. 2.9 (12 July 2024), §5.1 “ISP.1: ROM runBootloader API to enter ISP mode does not work.”
+URL: https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf
+Retrieved 2026-11-28 from official NXP domain; downloaded PDF SHA-256: 5d1ad36ec764119bac4f3acb752cb6d40cff18866d426f23d4ae2a57e3737504.
+PDF page 19 text-layer excerpt:
+“Devices with date code 2101 (yyww) onward, contain ROM Bootloader version T1.1.5 or higher with runBootloader API to enter into ISP mode.”
+“RunBootloader API does not work as described in the user manual.”
+“User should use below code in their application to invoke auto ISP mode instead of runBootloader API.”
+“PMC->AOREG1 |=(0X0A <<16);”
+“NVIC_SystemReset();”
+
+Source B: NXP Semiconductors, LPC55S2x/LPC552x Errata sheet, Rev. 2.6 (25 July 2024), §5.1 “ISP.1: ROM runBootloader API to enter ISP mode does not work.”
+URL: https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf
+Retrieved 2026-11-28 from official NXP domain; downloaded PDF SHA-256: 7ea026f6b8349911ebcde31cfe63ad4031e6dced8812b3131496ae7a8dcbb5b4.
+PDF page 11 text-layer excerpt:
+“Devices with date code 2101 (yyww) onward, contain ROM Bootloader version T1.1.5 or higher with runBootloader API to enter into ISP mode.”
+“RunBootloader API does not work as described in the User Manual.”
+“User should use below code in their application to invoke auto ISP mode instead of runBootloader API.”
+“PMC->AOREG1 |=(0X0A <<16);”
+“NVIC_SystemReset();”
+
+Extraction method: macOS PDFKit text layer. Excerpts are verbatim with line wrapping normalized. This documents a conditional workaround for the listed MCU families/date codes; it does not establish the candidate's silicon revision or an observed transition on a physical keyboard.

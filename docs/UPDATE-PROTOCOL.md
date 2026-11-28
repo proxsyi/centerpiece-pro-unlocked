@@ -33,10 +33,7 @@
    — "the button does not await that initial asynchronous function before scheduling the timer...
    This command is an active transition, not a passive check"
    (`evidence/firmware-updater-static-analysis.md`).
-   **Candidate-side cross-check:** `docs/BOOTLOADER-ENTRY-TRACE.md` traces this command ID
-   through the pinned candidate image. The candidate sets bits 16–19 at an unidentified
-   register address (`0x40020084`) and requests a system reset; this is consistent with,
-   but does not prove, a bootloader handoff. No command was sent to the keyboard.
+   **Candidate-side cross-check:** `docs/BOOTLOADER-ENTRY-TRACE.md` now maps `0x40020084` to NXP PMC `AOREG1`. The candidate sets bits 16–19 to `0xA` and requests reset, closely matching NXP's documented LPC55 auto-ISP workaround.[8][9][10] This is strong candidate-side evidence, not proof of the physical unit's exact MCU or post-reset enumeration. No command was sent to the keyboard.
 3. `De()` fetches the configured MCU image URL and reads the full response as an ArrayBuffer,
    checking HTTP `ok` only — "the traced route shows no candidate signature, hash, hardware-revision
    or authenticated-manifest check." It reuses a recognized bootloader object or prompts a bootloader
@@ -95,8 +92,8 @@ If the target follows that UM11424 packet schema, the count fields diverge from 
 
 | Tag | Name | Source |
 |---:|---|---|
-| 3 (`0x03`) | ReadMemory — `addr (u32 LE), byteCount (u32 LE), memoryID (u32 LE)` | client + NXP generic docs[3][6] |
-| 7 (`0x07`) | GetProperty | client + NXP generic docs[3][6][9] |
+| 3 (`0x03`) | ReadMemory — `addr (u32 LE), byteCount (u32 LE), memoryID (u32 LE)` | Captured client method; hardware support and read range unknown. |
+| 7 (`0x07`) | GetProperty | Captured client method; property availability/status on this unit unknown. |
 | 11 (`0x0b`) | Reset | client |
 | `0xa3` | (observed response tag associated with ReadMemory) | client |
 | `0xa7` | (observed response tag associated with GetProperty) | client |
@@ -231,3 +228,9 @@ consequences of every permitted operation; (4) trustworthy artifact provenance, 
 policy, and anti-rollback requirements; (5) model/revision compatibility and a validated bootloader
 protocol with defined atomicity/failure semantics; (6) a documented and independently validated
 recovery/restore path for interrupted writes and power loss, including primary-bootloader damage.
+
+## Sources
+
+[8] https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf — NXP UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual (2025-05-26)
+[9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
+[10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet

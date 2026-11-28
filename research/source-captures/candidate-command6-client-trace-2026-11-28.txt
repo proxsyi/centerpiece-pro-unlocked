@@ -1,0 +1,36 @@
+# Captured client command-6 excerpt — 2026-11-28
+
+## Provenance
+
+- Enum source: `/Users/cashm/Documents/Projects/Clients/Versyi/Cpro-xpanel-source-reference-QUARANTINE/capture/_app/immutable/chunks/Czy_Db5i.js.reference`
+- Bytes: 13,543
+- SHA-256: `7bb8a66eade1fbc31eb8a98dc19e877b6c36ca4f07a581770b9a941598b6b0b0`
+- Host-node source: `/Users/cashm/Documents/Projects/Clients/Versyi/Cpro-xpanel-source-reference-QUARANTINE/capture/_app/immutable/nodes/36.CKG0EQKT.js.reference`
+- Bytes: 41,438
+- SHA-256: `97d97c1839265478bbfe308a9c5817ea3d39b5768550451338f02b7023c08770`
+- Both captures were read locally; no app was executed and no hardware was contacted.
+- The snippets below are verbatim byte slices from the minified JavaScript. Offsets are zero-based byte offsets; the excerpt length is stated for reproducibility. They support captured-client source construction only, not a physical exchange or device behavior.
+
+## Enum excerpt
+
+Source `Czy_Db5i.js.reference`, excerpt starts at byte offset 3074, length 240 bytes; `CMD_BOOTLOADER=6` begins at byte offset 3134:
+
+```text
+P_STOP=4]="CMD_APP_STOP",e[e.CMD_REBOOT=5]="CMD_REBOOT",e[e.CMD_BOOTLOADER=6]="CMD_BOOTLOADER",e[e.CMD_GET_KEYCAL=7]="CMD_GET_KEYCAL",e[e.CMD_GET_KEYLUT=8]="CMD_GET_KEYLUT",e[e.CMD_GET_ACT_POINT=9]="CMD_GET_ACT_POINT",e[e.CMD_SET_ACT_POINT=
+```
+
+This identifies the captured enum value 6 as `CMD_BOOTLOADER`.
+
+## Host-node excerpt
+
+Source `36.CKG0EQKT.js.reference`, excerpt starts at byte offset 34486, length 240 bytes; `async function kt()` begins at byte offset 34546:
+
+```text
+8&255,b>>16&255,b>>24&255]);(I/1024/1024).toFixed(2),Vr(O)}}async function kt(){s(),s()?await Gr(s(),dt.CMD_BOOTLOADER,new Uint8Array(0),zr):p(G,"Device not connected.")}async function Dt(){try{if(p(K,""),p(ne,!0),!u(_)){p(K,"No upgrade pat
+```
+
+The captured function evaluates `s()` once as a standalone expression, then evaluates it again as the conditional. If that second result is truthy, the function evaluates `s()` a third time as the first argument to `Gr(s(), dt.CMD_BOOTLOADER, new Uint8Array(0), zr)`. The excerpt does not establish whether the first and third values are identical or whether the third is truthy. This is client-side construction, not proof the command was sent or accepted.
+
+## Candidate-source boundary
+
+The separate candidate-image trace is in `candidate-lpc55-auto-isp-thumb-2026-11-28.txt`. Its branch-table path and register sequence are candidate-image evidence; the host excerpts above do not authenticate the image as installed or establish any physical transition.

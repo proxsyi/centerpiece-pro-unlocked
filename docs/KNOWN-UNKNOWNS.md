@@ -26,11 +26,7 @@
   distribution endpoint, which substantially increases confidence these bytes were served there on that
   date. This closes the byte-identity question for that specific CDN response, not whether the image
   is the latest release now.
-- **What remains open:** a CDN hash match is not a cryptographic signature, does not prove this build
-  is what is *actually flashed* on any specific physical unit at any given moment, does not establish
-  firmware-vendor authentication semantics (security state, signing policy, anti-rollback), and does
-  not identify the exact MCU part or board revision. Treat "genuine public release image" and
-  "installed on this unit" as two separate, still-partially-unresolved claims.
+- **What remains open:** a CDN hash match is not a cryptographic signature, does not independently prove this build is flashed on the physical unit, and does not establish firmware-vendor authentication semantics (security state, signing policy, anti-rollback). The user reports the candidate is currently installed; that assertion has not been independently read back. Candidate-side controller/auto-ISP code now strongly supports an NXP LPC55-family interpretation, but does not identify the exact MCU part or board revision (`docs/NXP-LPC55-CONTROLLER-CORRELATION.md`). Keep the user's installation assertion, public release byte identity, candidate-family inference, and unit-specific identity as separate evidence claims.
 
 ## 2. Addressing-model assumption
 

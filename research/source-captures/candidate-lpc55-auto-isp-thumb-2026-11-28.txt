@@ -1,0 +1,103 @@
+Candidate artifact: firmware/cp-pro-mcu-0.6.2-362dfdd.bin
+Size: 153,296 bytes
+SHA-256: 9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43
+Address model: raw image linked at 0, Thumb mode.
+Disassembler: xcrun llvm-objdump --triple=thumbv7m-none-eabi
+Object: /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o, built from an .incbin wrapper around the exact candidate image.
+Bounded static instructions below connect the candidate command-6 path to a write at 0x40020084 and the subsequent AIRCR system-reset request. They do not establish runtime reachability, execution, a specific MCU fitted to the unit, or post-reset behavior.
+
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    4380: e8df f010    	tbh	[pc, r0, lsl #1]
+    4384: 0026         	movs	r6, r4
+    4386: 002c         	movs	r4, r5
+    4388: 0032         	movs	r2, r6
+    438a: 0038         	movs	r0, r7
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    438c: 0045         	lsls	r5, r0, #0x1
+    438e: 0053         	lsls	r3, r2, #0x1
+    4390: 006a         	lsls	r2, r5, #0x1
+    4392: 0079         	lsls	r1, r7, #0x1
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    4458: 2200         	movs	r2, #0x0
+    445a: 2006         	movs	r0, #0x6
+    445c: 4611         	mov	r1, r2
+    445e: f011 fbfd    	bl	0x15c5c <raw_image+0x15c5c> @ imm = #0x117fa
+    4462: f44f 707a    	mov.w	r0, #0x3e8
+    4466: 2100         	movs	r1, #0x0
+    4468: f011 fbf6    	bl	0x15c58 <raw_image+0x15c58> @ imm = #0x117ec
+    446c: b025         	add	sp, #0x94
+    446e: e8bd 4ff0    	pop.w	{r4, r5, r6, r7, r8, r9, r10, r11, lr}
+    4472: f001 b99f    	b.w	0x57b4 <raw_image+0x57b4> @ imm = #0x133e
+    4476: 780a         	ldrb	r2, [r1]
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    576c: f3bf 8f4f    	dsb	sy
+    5770: 4905         	ldr	r1, [pc, #0x14]         @ 0x5788 <raw_image+0x5788>
+    5772: 4b06         	ldr	r3, [pc, #0x18]         @ 0x578c <raw_image+0x578c>
+    5774: 68ca         	ldr	r2, [r1, #0xc]
+    5776: f402 62e0    	and	r2, r2, #0x700
+    577a: 4313         	orrs	r3, r2
+    577c: 60cb         	str	r3, [r1, #0xc]
+    577e: f3bf 8f4f    	dsb	sy
+    5782: bf00         	nop
+    5784: e7fd         	b	0x5782 <raw_image+0x5782> @ imm = #-0x6
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    57b4: b507         	push	{r0, r1, r2, lr}
+    57b6: f04f 0220    	mov.w	r2, #0x20
+    57ba: f3ef 8311    	mrs	r3, basepri
+    57be: f382 8812    	msr	basepri_max, r2
+    57c2: f3bf 8f6f    	isb	sy
+    57c6: b672         	cpsid i
+    57c8: 2000         	movs	r0, #0x0
+    57ca: f001 f8f3    	bl	0x69b4 <raw_image+0x69b4> @ imm = #0x11e6
+    57ce: f44f 707a    	mov.w	r0, #0x3e8
+    57d2: 2100         	movs	r1, #0x0
+    57d4: f00f f86c    	bl	0x148b0 <raw_image+0x148b0> @ imm = #0xf0d8
+    57d8: 4a09         	ldr	r2, [pc, #0x24]         @ 0x5800 <raw_image+0x5800>
+    57da: f8d2 3084    	ldr.w	r3, [r2, #0x84]
+    57de: f423 2370    	bic	r3, r3, #0xf0000
+    57e2: f443 2320    	orr	r3, r3, #0xa0000
+    57e6: f8c2 3084    	str.w	r3, [r2, #0x84]
+    57ea: 2300         	movs	r3, #0x0
+    57ec: 9301         	str	r3, [sp, #0x4]
+    57ee: 9b01         	ldr	r3, [sp, #0x4]
+    57f0: 2b63         	cmp	r3, #0x63
+    57f2: dd01         	ble	0x57f8 <raw_image+0x57f8> @ imm = #0x2
+    57f4: f7ff ffba    	bl	0x576c <raw_image+0x576c> @ imm = #-0x8c
+    57f8: 9b01         	ldr	r3, [sp, #0x4]
+    57fa: 3301         	adds	r3, #0x1
+    57fc: e7f6         	b	0x57ec <raw_image+0x57ec> @ imm = #-0x14
+    57fe: bf00         	nop
+    5800: 0000        	movs	r0, r0
+    5802: 4002        	ands	r2, r0
+
+Literal-pool words referenced by the reset helper (decode as data, not Thumb instructions):
+
+    5788: e000 ed00    .word 0xe000ed00   ; SCB AIRCR base; code accesses +0x0c => 0xe000ed0c
+    578c: 05fa 0004    .word 0x05fa0004   ; VECTKEY 0x05fa | SYSRESETREQ bit 2
+
+The `AND`/`ORR`/`STR` sequence at 0x5774–0x577c preserves AIRCR PRIGROUP bits 8–10 from the loaded register value and writes the key plus SYSRESETREQ. This establishes the candidate instruction/data path under the raw-image-at-zero Thumb model; it does not establish runtime execution or a physical reset.

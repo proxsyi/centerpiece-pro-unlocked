@@ -1,0 +1,48 @@
+Source: NXP Semiconductors, UM11424 Rev. 1.6, LPC55S0x/LPC550x User Manual, Chapter 5 “LPC55S0x/LPC550x Flash.”
+URL: https://www.nxp.com.cn/docs/en/user-manual/UM11424.pdf
+Retrieval: 2026-11-28 via official NXP domain. Downloaded PDF SHA-256: 7d193f75f702dbe1ec71ea075bc97485554d3ee3e072a1034eeb8d1d3545f34a.
+Capture method: selected PDF text layer extracted with macOS PDFKit; excerpt text below is verbatim apart from line wrapping/whitespace normalization. PDF page numbers are 1-indexed; manual printed page numbers are included where present.
+
+PDF p.116 / printed p.117 — Table 168, flash register overview:
+“base address = 0x40034000”
+“CMD W 0x0 Command register.”
+“STARTA RW 0x10 Start (or only) address for next flash command.”
+“STOPA RW 0x14 End address for next flash command, if command operates on address ranges.”
+“DATAW0 RW 0x80 Data register, word 0-7, Memory data, or command parameter, or command result.”
+“INT_STATUS R 0xFE0 Interrupt status bits.”
+“INT_CLR_STATUS W 0xFE8 Clear interrupt status bits.”
+
+PDF p.118 / printed p.119 — §5.6.2.1–5.6.2.2:
+“STARTA and STOPA are used in the command to specify the start and end address. This register contains the address in units of memory words and not bytes.”
+“This is a physical word address inside the flash memory (that is, address 1 represents the second 128-bit word inside the flash memory, not the second byte in the first word”
+“STOPA Stop address for commands that take an address range as a parameter (the word specified by STOPA is included in the address range).”
+
+PDF p.120 / printed p.121 — Table 176, INT_STATUS and Table 178, INT_CLR_STATUS:
+“0 FAIL ... This status bit is set if execution of a (legal) command failed.”
+“1 ERR ... This status bit is set if execution of an illegal command is detected.”
+“2 DONE ... This status bit is set at the end of command execution.”
+“3 ECC_ERR ... during a memory read operation ... the ECC decoding logic detects a correctable or uncorrectable error.”
+“For CLR_STATUS ... the corresponding INT_STATUS bit is cleared.”
+
+PDF p.122 / printed p.123 — Table 181, CMD listing:
+“CMD_SET_READ_MODE 2 DATAW0”
+“CMD_READ_SINGLE_WORD 3 STARTA (flash word address)”
+
+PDF p.123 / printed p.124 — Table 181 continued:
+“CMD_ERASE_RANGE 4 STARTA, STOPA”
+“CMD_BLANK_CHECK 5 STARTA, STOPA”
+“CMD_MARGIN_CHECK 6 STARTA, STOPA”
+“CMD_CHECKSUM 7 STARTA, STOPA”
+
+PDF p.124 / printed p.125 — Table 181 continued:
+“CMD_WRITE 8 STARTA”
+“CMD_WRITE_PROG 10 STARTA”
+“CMD_PROGRAM 12 STARTA”
+
+PDF p.127 — sample code:
+“while(!(INT_STATUS & 0x4 )) ; //wait until DONE is set.”
+
+PDF p.281 / printed p.282 — Table 303, PMC register overview:
+“Register overview: pmc (base address = 0x40020000)”
+“AOREG1 RW 0x84 General purpose always on domain data storage.”
+“Remark: This register is managed and updated by the ROM boot and cannot be updated by any application.”

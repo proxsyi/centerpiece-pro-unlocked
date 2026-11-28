@@ -1,0 +1,151 @@
+Candidate artifact: firmware/cp-pro-mcu-0.6.2-362dfdd.bin
+Size: 153,296 bytes
+SHA-256: 9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43
+Address model: raw image linked at 0, Thumb mode.
+Disassembler: xcrun llvm-objdump --triple=thumbv7m-none-eabi
+Object: /Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o, built from an .incbin wrapper around the exact candidate image.
+The pointer literal for FUN_0000deb4 is at image offset 0xdeec and contains 0x40034000; the literal for FUN_0000f4a0 is at 0xf5a8 and contains the same value. Both words are preserved in candidate-mmio-thumb-disassembly-2026-11-28.txt. The following are bounded static disassemblies; they do not establish runtime reachability, execution, or unit-specific installation.
+
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    deb4: b510         	push	{r4, lr}
+    deb6: 240f         	movs	r4, #0xf
+    deb8: 4b0c         	ldr	r3, [pc, #0x30]         @ 0xdeec <raw_image+0xdeec>
+    deba: 3a01         	subs	r2, #0x1
+    debc: 440a         	add	r2, r1
+    debe: f8c3 4fe8    	str.w	r4, [r3, #0xfe8]
+    dec2: f3c2 1211    	ubfx	r2, r2, #0x4, #0x12
+    dec6: f3c1 1411    	ubfx	r4, r1, #0x4, #0x12
+    deca: 611c         	str	r4, [r3, #0x10]
+    decc: 615a         	str	r2, [r3, #0x14]
+    dece: 6018         	str	r0, [r3]
+    ded0: f3bf 8f4f    	dsb	sy
+    ded4: f3bf 8f6f    	isb	sy
+    ded8: f8d3 2fe0    	ldr.w	r2, [r3, #0xfe0]
+    dedc: 0752         	lsls	r2, r2, #0x1d
+    dede: d5fb         	bpl	0xded8 <raw_image+0xded8> @ imm = #-0xa
+    dee0: 220f         	movs	r2, #0xf
+    dee2: f8d3 0fe0    	ldr.w	r0, [r3, #0xfe0]
+    dee6: f8c3 2fe8    	str.w	r2, [r3, #0xfe8]
+    deea: bd10         	pop	{r4, pc}
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+   18f0c: b570         	push	{r4, r5, r6, lr}
+   18f0e: 461c         	mov	r4, r3
+   18f10: 6903         	ldr	r3, [r0, #0x10]
+   18f12: 4615         	mov	r5, r2
+   18f14: 6d5b         	ldr	r3, [r3, #0x54]
+   18f16: 4419         	add	r1, r3
+   18f18: f04f 0320    	mov.w	r3, #0x20
+   18f1c: f3ef 8611    	mrs	r6, basepri
+   18f20: f383 8812    	msr	basepri_max, r3
+   18f24: f3bf 8f6f    	isb	sy
+   18f28: 2006         	movs	r0, #0x6
+   18f2a: 4622         	mov	r2, r4
+   18f2c: f7f4 ffc2    	bl	0xdeb4 <raw_image+0xdeb4> @ imm = #-0xb07c
+   18f30: f010 0f0b    	tst.w	r0, #0xb
+   18f34: d017         	beq	0x18f66 <raw_image+0x18f66> @ imm = #0x2e
+   18f36: 4622         	mov	r2, r4
+   18f38: 2005         	movs	r0, #0x5
+   18f3a: f7f4 ffbb    	bl	0xdeb4 <raw_image+0xdeb4> @ imm = #-0xb08a
+   18f3e: 07c3         	lsls	r3, r0, #0x1f
+   18f40: d40a         	bmi	0x18f58 <raw_image+0x18f58> @ imm = #0x14
+   18f42: f386 8811    	msr	basepri, r6
+   18f46: f3bf 8f6f    	isb	sy
+   18f4a: 21ff         	movs	r1, #0xff
+   18f4c: 4622         	mov	r2, r4
+   18f4e: 4628         	mov	r0, r5
+   18f50: f004 ffc1    	bl	0x1ded6 <raw_image+0x1ded6> @ imm = #0x4f82
+   18f54: 2000         	movs	r0, #0x0
+   18f56: bd70         	pop	{r4, r5, r6, pc}
+   18f58: f386 8811    	msr	basepri, r6
+   18f5c: f3bf 8f6f    	isb	sy
+   18f60: f06f 0004    	mvn	r0, #0x4
+   18f64: e7f7         	b	0x18f56 <raw_image+0x18f56> @ imm = #-0x12
+   18f66: f386 8811    	msr	basepri, r6
+   18f6a: f3bf 8f6f    	isb	sy
+   18f6e: 4622         	mov	r2, r4
+   18f70: 4628         	mov	r0, r5
+   18f72: f004 ff89    	bl	0x1de88 <raw_image+0x1de88> @ imm = #0x4f12
+   18f76: e7ed         	b	0x18f54 <raw_image+0x18f54> @ imm = #-0x26
+
+/Users/cashm/.hermes/cache/scratch/cpro-mmio-audit.o:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+00000000 <raw_image>:
+    f4a0: f04f 4380    	mov.w	r3, #0x40000000
+    f4a4: f8d3 1400    	ldr.w	r1, [r3, #0x400]
+    f4a8: 4b34         	ldr	r3, [pc, #0xd0]         @ 0xf57c <raw_image+0xf57c>
+    f4aa: f001 0120    	and	r1, r1, #0x20
+    f4ae: 4298         	cmp	r0, r3
+    f4b0: d94e         	bls	0xf550 <raw_image+0xf550> @ imm = #0x9c
+    f4b2: 4b33         	ldr	r3, [pc, #0xcc]         @ 0xf580 <raw_image+0xf580>
+    f4b4: 4298         	cmp	r0, r3
+    f4b6: d94d         	bls	0xf554 <raw_image+0xf554> @ imm = #0x9a
+    f4b8: 4b32         	ldr	r3, [pc, #0xc8]         @ 0xf584 <raw_image+0xf584>
+    f4ba: 4298         	cmp	r0, r3
+    f4bc: d94c         	bls	0xf558 <raw_image+0xf558> @ imm = #0x98
+    f4be: 4b32         	ldr	r3, [pc, #0xc8]         @ 0xf588 <raw_image+0xf588>
+    f4c0: 4298         	cmp	r0, r3
+    f4c2: d94b         	bls	0xf55c <raw_image+0xf55c> @ imm = #0x96
+    f4c4: 4b31         	ldr	r3, [pc, #0xc4]         @ 0xf58c <raw_image+0xf58c>
+    f4c6: 4298         	cmp	r0, r3
+    f4c8: d94a         	bls	0xf560 <raw_image+0xf560> @ imm = #0x94
+    f4ca: 4b31         	ldr	r3, [pc, #0xc4]         @ 0xf590 <raw_image+0xf590>
+    f4cc: 4298         	cmp	r0, r3
+    f4ce: d949         	bls	0xf564 <raw_image+0xf564> @ imm = #0x92
+    f4d0: 4b30         	ldr	r3, [pc, #0xc0]         @ 0xf594 <raw_image+0xf594>
+    f4d2: 4298         	cmp	r0, r3
+    f4d4: d948         	bls	0xf568 <raw_image+0xf568> @ imm = #0x90
+    f4d6: 4b30         	ldr	r3, [pc, #0xc0]         @ 0xf598 <raw_image+0xf598>
+    f4d8: 4298         	cmp	r0, r3
+    f4da: d947         	bls	0xf56c <raw_image+0xf56c> @ imm = #0x8e
+    f4dc: f503 0337    	add.w	r3, r3, #0xb70000
+    f4e0: f503 53d8    	add.w	r3, r3, #0x1b00
+    f4e4: 4298         	cmp	r0, r3
+    f4e6: d943         	bls	0xf570 <raw_image+0xf570> @ imm = #0x86
+    f4e8: 4b2c         	ldr	r3, [pc, #0xb0]         @ 0xf59c <raw_image+0xf59c>
+    f4ea: 4298         	cmp	r0, r3
+    f4ec: d942         	bls	0xf574 <raw_image+0xf574> @ imm = #0x84
+    f4ee: 4b2c         	ldr	r3, [pc, #0xb0]         @ 0xf5a0 <raw_image+0xf5a0>
+    f4f0: 4298         	cmp	r0, r3
+    f4f2: d941         	bls	0xf578 <raw_image+0xf578> @ imm = #0x82
+    f4f4: 4b2b         	ldr	r3, [pc, #0xac]         @ 0xf5a4 <raw_image+0xf5a4>
+    f4f6: 4298         	cmp	r0, r3
+    f4f8: bf8c         	ite	hi
+    f4fa: 200c         	movhi	r0, #0xc
+    f4fc: 200b         	movls	r0, #0xb
+    f4fe: f04f 4280    	mov.w	r2, #0x40000000
+    f502: f8d2 3400    	ldr.w	r3, [r2, #0x400]
+    f506: f023 0320    	bic	r3, r3, #0x20
+    f50a: f8c2 3400    	str.w	r3, [r2, #0x400]
+    f50e: 221f         	movs	r2, #0x1f
+    f510: 4b25         	ldr	r3, [pc, #0x94]         @ 0xf5a8 <raw_image+0xf5a8>
+    f512: f8c3 2fe8    	str.w	r2, [r3, #0xfe8]
+    f516: f8d3 2080    	ldr.w	r2, [r3, #0x80]
+    f51a: f022 020f    	bic	r2, r2, #0xf
+    f51e: 4302         	orrs	r2, r0
+    f520: f8c3 2080    	str.w	r2, [r3, #0x80]
+    f524: 2202         	movs	r2, #0x2
+    f526: 601a         	str	r2, [r3]
+    f528: f8d3 2fe0    	ldr.w	r2, [r3, #0xfe0]
+    f52c: 0752         	lsls	r2, r2, #0x1d
+    f52e: d5fb         	bpl	0xf528 <raw_image+0xf528> @ imm = #-0xa
+    f530: f04f 4280    	mov.w	r2, #0x40000000
+    f534: f8d2 3400    	ldr.w	r3, [r2, #0x400]
+    f538: f423 4370    	bic	r3, r3, #0xf000
+    f53c: ea43 3300    	orr.w	r3, r3, r0, lsl #12
+    f540: f8c2 3400    	str.w	r3, [r2, #0x400]
+    f544: f8d2 3400    	ldr.w	r3, [r2, #0x400]
+    f548: 430b         	orrs	r3, r1
+    f54a: f8c2 3400    	str.w	r3, [r2, #0x400]
+    f54e: 4770         	bx	lr
