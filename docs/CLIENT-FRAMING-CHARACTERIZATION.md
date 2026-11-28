@@ -47,6 +47,12 @@ The captured GetProperty caller builds an 8-byte parameter array, producing a 36
 
 `offline-model/src/command_shape.rs` mirrors only these lengths and the copy-fit condition. It emits no bytes and chooses no corrected encoding. All reported examples come from static source inspection; no physical request or response validates them.
 
+## Output transport wrapper (captured source only)
+
+At `[20853, 21045)`, `sendReport(reportId, payload)` builds a four-byte envelope with the report ID, reserved byte zero, and little-endian 16-bit payload length. At `[19273, 19645)`, `writeReport` uses one whole-buffer call per available transport path: the WebHID branch passes the report ID separately and sends a data array containing the remaining three envelope bytes plus the entire payload; the `.write` branch concatenates all four envelope bytes plus payload. There is no chunking, payload trimming, or padding in this wrapper. If both `.write` and `.sendReport` exist on a supplied object, the two independent branches both run; the selected browser `HIDDevice` path is expected to use `sendReport`, but no runtime object was inspected here. For command payload sizes 36 and 52 bytes, the WebHID `data` argument is respectively 39 and 55 bytes, in addition to report ID 1.
+
+The wrapper stores the return value in `s` and immediately resolves its own Promise if `s` is truthy; it does not `await` or chain that value. The WebHID standard defines `HIDDevice.sendReport()` as returning a Promise that resolves when the report has been sent. Therefore, on that API path, the captured wrapper does not propagate a later rejection through its own returned Promise and may advance its caller before the send Promise settles. This is a static source/API inference, not a runtime observation or proof of bytes delivered; a later response timeout or other error path may still surface failure. See the [WebHID `sendReport()` standard](https://wicg.github.io/webhid/#dom-hiddevice-sendreport).
+
 ## Offline Rust fixture boundary
 
 `offline-model/src/framing.rs` characterizes the response parser rules using caller-provided byte slices and returns borrowed slices. The caller must pass the exact view window. That boundary is deliberately safer and narrower than the captured browser adapter, which copies the full backing buffer. The fixture emits no bytes, builds no command, and has no transport, device, network, filesystem, or process API.

@@ -41,12 +41,22 @@
 ## 2. HID framing (`BlHostTransportHid`, client-side construction)
 
 A 4-byte header `[report ID, reserved 0, payload length low, payload length high]` is built
-internally; WebHID sends the first byte as the `sendReport` report-ID argument and the remaining
-three header bytes followed by the payload. **Commands use report ID 1; data uses report ID 2.**
-Responses are expected as report ID **3** (command) or **4** (data). The parser checks the reserved
-byte and declared payload length; command-response parsing checks that `parameter_count * 4` equals
-the remaining payload length. A read waits up to 5 seconds and buffers at most one packet
-(`evidence/firmware-updater-static-analysis.md` §"HID framing and parser limitations").
+internally. In the WebHID branch, the report ID is passed separately to `HIDDevice.sendReport()`;
+the data argument contains the remaining three header bytes followed by the complete payload.
+**Commands use report ID 1; data uses report ID 2.** The wrapper performs one send call and shows no
+chunking or payload trimming; a command payload of 36/52 bytes becomes a WebHID data argument of
+39/55 bytes, in addition to the report ID. Responses are expected as report ID **3** (command) or
+**4** (data). The parser checks the reserved byte and declared payload length; command-response
+parsing checks that `parameter_count * 4` equals the remaining payload length. A read waits up to 5
+seconds and buffers at most one packet (`evidence/firmware-updater-static-analysis.md` §"HID framing
+and parser limitations").
+
+**Send-promise caveat (source behavior plus WebHID API contract).** `writeReport` resolves its own
+Promise as soon as the value returned from the transport call is truthy, without awaiting or chaining
+it. The WebHID standard says `HIDDevice.sendReport()` returns a Promise, so the captured WebHID
+branch does not propagate a later rejection through this wrapper and may advance before the send
+Promise settles. This is not evidence that a report was delivered or accepted; see the [WebHID
+`sendReport()` standard](https://wicg.github.io/webhid/#dom-hiddevice-sendreport).
 
 **Unresolved serialization ambiguity** (carried forward verbatim because it was never resolved):
 `sendCommand(tag, params)` sets the encoded parameter count to the **byte length** of the parameter
