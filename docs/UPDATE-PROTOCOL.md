@@ -116,13 +116,20 @@ zero address nor the file offsets establish the physical memory mapping or prese
 wrapper also exposes erase-all and read-memory methods, unused by the traced update sequence; their
 existence "does not establish device availability or safe backup coverage."
 
-**Status handling is weak:** the write path asserts generic response tag/length and success status
-before streaming data and after the final response, but **erase-region's caller does not assert its
-returned status or command tag**, and `getProperty` likewise returns status/value without asserting
-success. The write-progress event marks `done` **before** waiting for the final response, and
-schedules `reset()` two seconds later; because the outer promise awaits `writeMemory` independently,
-"final response and reset timer can race." **No post-update MCU version verification or readback is
-visible in this traced path.**
+### Response checks actually present (captured client source only)
+
+| Method | Parsed response tag / payload length | Status check | Additional validation absent |
+|---|---|---|---|
+| GetProperty `[23936, 24396)` | `0xa7` / 8 bytes | No; status is returned | No request/property correlation is validated |
+| FlashEraseAll `[24396, 24868)` | `0xa0` / 8 bytes | No | Embedded `commandTag` is parsed but not checked |
+| FlashEraseRegion `[24868, 25367)` | `0xa0` / 8 bytes | No | Embedded `commandTag` is parsed but not checked |
+| ReadMemory `[25367, 26398)` | Initial `0xa3` / 8 bytes, then final `0xa0` / 8 bytes | Yes for both | Initial `dataByteCount` and final `commandTag` are not compared |
+| WriteMemory `[26611, 27623)` | Initial and final `0xa0` / 8 bytes | Yes for both | Initial `dataByteCount` and final `commandTag` are not compared |
+| Reset `[27623, 28094)` | `0xa0` / 8 bytes | Yes | Embedded `commandTag` is parsed but not checked |
+
+The transport inbox does not bind a reply to a request. The method-level tag/length/status checks can reject some stale or malformed responses, but same-class replies remain ambiguous; several methods parse an embedded `commandTag` or byte count without comparing it to the requested operation. In particular, the updater consumes GetProperty values and the FlashEraseRegion result without checking their returned status fields, so its source path can continue after those methods return a non-success status. These are findings about host-side checks, not proof of device acceptance, erase, or write.
+
+The write-progress event marks `done` **before** waiting for the final response, and schedules `reset()` two seconds later; because the outer promise awaits `writeMemory` independently, "final response and reset timer can race." **No post-update MCU version verification or readback is visible in this traced path.**
 
 ## 5. Version comparison is not integrity verification
 
