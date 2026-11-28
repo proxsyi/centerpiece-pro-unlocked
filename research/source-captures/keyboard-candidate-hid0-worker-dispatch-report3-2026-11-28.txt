@@ -1,0 +1,504 @@
+# Candidate HID receive callback → worker → 0x03-prefix validator — 2026-11-28
+
+## Scope and safety
+
+Offline static analysis of the pinned candidate only. The user identifies this candidate as the firmware on the keyboard; that is a user report, not authenticated unit-specific readback. No candidate code was executed, no HID device was opened, and no report, reset, recovery, erase, write, or update was sent. Addresses use the project’s assumed zero-linked Thumb model. Ghidra names and prototypes are not vendor symbols; decisive links below are checked against bounded Thumb instructions and raw candidate bytes.
+
+## Artifact and source hashes
+
+- `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Decompiler/source exports:
+  - `src/module_00000000_00001fff.c`: `ea81bc0245a37cd510be91d27065afba35d589bec6fb0b32e2ebcc4d62df3df8`
+  - `src/module_0000c000_0000dfff.c`: `5de0c2bf0315552d6f57871b2eb281e08269f976b9b32ba744ff0faf1b28bc10`
+  - `src/module_00014000_00015fff.c`: `6a4d1473e283425bc7d310e832ce3ece2c9f62d8af3c0bb3b0e8ab73a4691b39`
+  - `src/module_0001c000_0001dfff.c`: `b911bac781f8ede8401a1ab65158a8b736714729bde23639f1cba6378d594108`
+  - `src/queue_scheduler.c`: `e18b0eb8fbeafd5205887cf192167fe81243efe85ade96a22b86da56e7a41c08`
+  - `src/usb_hid_dispatch.c`: `f41892f830bd422af293bed0fdb2da9c30f45b2c62550f34c42b247eb46d0c34`
+- Startup-copy and earlier work-item context: `research/source-captures/candidate-storage-mount-thumb-2026-11-28.txt`; `docs/KEYMAP-PERSISTENCE.md`. These are candidate-only static findings, not runtime evidence.
+
+## Static trace
+
+### 1. Candidate code prepares a queue worker and its task object
+
+`FUN_000149d8` is called from `FUN_0000c040` (call at `0xc086`). Its first bounded call sets `r0=0x20000000`, `r1=0x00023c3c`, and `r2=0x20001900-0x20000000=0x1900`, then calls the copy helper at `0x1d252`. Thus the candidate copy model maps image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`.
+
+Image offset `0x24668 = 0x23c3c + 0x0a2c` therefore supplies the initial bytes for RAM object `0x20000a2c`. Its first words are `0x00000000` and `0x00004a6d`. Under Thumb-pointer convention, the second word targets code at `0x4a6c`.
+
+Candidate task-setup code at `0x14ef0` passes `0x20005208` to `FUN_000141f4`. That helper initializes list heads at object offsets `+0xd8/+0xdc` and related list fields at `+0xe0..+0xec`; it calls `FUN_00013ccc` and then tail-branches through `0x1d3c8` to scheduler insertion helper `0x1469c`. The literal at `0x14260` is `0x000018f9` (Thumb entry `0x18f8`); task-context setup forwards that value to `FUN_0000c09c`. The code at `0x18f8` uses its first argument as the queue-control structure: it reads the head/tail at `+0xd8/+0xdc`.
+
+The task object and worker entry are associated through candidate task setup and scheduler state. `FUN_000141f4` passes task base `0x20005208` and Thumb entry `0x18f9` through `FUN_00013ccc`/`FUN_00013c48` into context builder `0x0c09c`. That builder stores an initial exception frame, the initial saved PSP pointer at task `+0x50`, and exception-return byte `0xfd` at task `+0xd1`. The candidate context-switch sequence saves/restores PSP through task `+0x50`, promotes the scheduler-selected task pointer to current state, restores the frame, and returns through its saved exception value. The trampoline at `0x9ef0` then calls the saved entry with the saved first argument in `r0`, which is `0x20005208` for this setup. This establishes the candidate's initial worker argument under its encoded exception/context-switch path; it does not establish that setup or scheduling occurred on the physical keyboard.
+
+### 2. The HID_0 callback posts the initialized item to that worker
+
+The previously pinned `HID_0` callback at `0x4ad0` calls `FUN_0000d7e0` with destination `0x200094b7`, capacity `64`, a runtime selector, and result-length pointer `0x20005ea4`. On the helper’s zero-return branch, it loads `0x20000a2c` and branches to `FUN_000141e8`.
+
+At `0x141e8`, the wrapper moves the item pointer to `r1`, loads `0x20005208` into `r0`, then branches to `0x1d542`. `FUN_0001d542` calls `FUN_0001d51a`; the latter passes the item pointer and a local containing the queue-control pointer into `FUN_00014134` under BASEPRI protection. At `0x14134`, the incoming `r2` is overwritten from item flags before the later checks, so the callback's post-copy `r2` value is not an input to the shown checks. The function checks item flags and current-task/queue state; only its accepted branch appends the item to the queue-control structure's `+0xd8/+0xdc` list, sets item state, and calls `FUN_0001d456`. `FUN_0001d542` calls `FUN_0001d77c` only if the queue helper returns a positive status and returns that status. The HID callback tail-calls the posting wrapper; how the outer event dispatcher handles its returned status remains unresolved. These instructions support a conditional candidate scheduler handoff, not guaranteed enqueue or worker execution. `FUN_0001d456` delegates to `FUN_0001d7ea` on the queue-control structure's `+0xe0` field; it is not necessary to assign a runtime scheduler name to characterize the list handoff.
+
+### 3. The worker’s nonempty-queue branch calls the item’s `+4` field
+
+Bounded instructions at `0x18f8..0x1988` show the worker taking the first item from the `+0xd8` list, updating the head/tail, changing item flags, loading the callback pointer from `[item+4]` at `0x196e`, restoring BASEPRI, moving the item pointer into `r0` at `0x1978`, and issuing `BLX r3` at `0x197a`.
+
+Because the startup-copy mapping initializes `[0x20000a2c+4]` from image word `0x4a6d`, this queue item’s static dispatch target is the function at `0x4a6c`. The worker passes the item pointer in `r0`; the validator obtains its receive-buffer and length globals through literals, rather than receiving the copied buffer as that explicit argument.
+
+### 4. The callback and its worker handler share the receive buffer
+
+The handler at `0x4a6c` loads these candidate globals from its literal pool:
+
+- `[0x4ac4,0x4ac8)` → length address `0x20005ea4`.
+- `[0x4ac8,0x4acc)` → receive-buffer address `0x200094b7`.
+- `[0x4acc,0x4ad0)` → state address `0x2000654c`.
+
+The receive callback’s own literals at `[0x4af0,0x4afc)` point to the same buffer and length addresses, then to work item `0x20000a2c`. The static def-use path therefore links the copied receive bytes and reported length to the queued handler.
+
+At instruction level, `0x4a6c` requires `*0x20005ea4 == 0x40`, byte 0 of `buffer` equal to `3`, and byte 1 in `2..=62`. It branches on byte 2: `0x10` calls RPC consumer `0x1798a` with byte-1-minus-3 and `buffer+3`; a nonzero append result triggers notifier `0x9bb4`. `0xf0` calls normal-mode dispatcher `0x4370` with byte 3 as command and payload at `buffer+4`. Both recognized paths then converge at `0x4a90`; unrecognized marker values enter there directly. The common `0x4a9e` tail-call reaches `0xd8a4`; its indirect callback effects remain unresolved.
+
+The candidate instructions show a receive-copy success branch submitting a work-item pointer to a conditional queue helper; the initialized item field points to a handler that reads the same buffer and length globals, and the worker's nonempty-queue branch calls its `+4` field. This is a conditional static correspondence, not proof that the item was accepted, the worker ran with `0x20005208` in `r0`, or that the shared buffer remained unchanged until dispatch. It does not establish that the runtime selector chooses descriptor report ID 3, that the copied buffer includes a host-visible report ID rather than an equivalent prefix, or that this candidate image is installed.
+
+### Candidate PendSV context path and first-run task argument
+
+The task argument can be followed through a candidate context-builder and context-switch path rather than inferred from a parameterless decompiler prototype:
+
+```text
+; Task builder writes frame values and task saved PSP
+0x0c09c  str r3, [r2, #-0x20]     ; initial stacked r0 = entry 0x18f9
+0x0c0a0  ldr r3, [sp]              ; first task argument forwarded by FUN_00013ccc
+0x0c0a2  ldr r1, [pc, #0x34]       ; literal 0x0c0d8 = 0x9ef1
+0x0c0a4  str r3, [r2, #-0x1c]     ; initial stacked r1 = task base 0x20005208
+0x0c0aa  bic r1, r1, #1
+0x0c0b4  str r1, [r2, #-8]         ; initial PC = 0x9ef0
+0x0c0bc  mov.w r3, #0x01000000
+0x0c0c0  str r3, [r2, #-4]         ; initial xPSR
+0x0c0ca  mov.w r3, #0xfd00
+0x0c0d0  str r2, [r0, #0x50]       ; saved PSP = prepared initial-frame pointer
+0x0c0d2  str r3, [r0, #0xd0]       ; byte +0xd1 begins as 0xfd
+
+; Scheduler-selected task pointer and PSP context restore
+0x143d8..0x1440a  FUN_000143d8 selects a runnable task pointer and stores it at scheduler-state +0x18
+0x0xbf44  ldr r1, [pc, #...]       ; scheduler state 0x20007d10
+0x0xbf46  ldr r2, [r1, #8]         ; current task
+0x0xbf48  strb lr, [r2, #0xd1]     ; save its exception-return value
+0x0xbf4c  add r0, r2, #0x30
+0x0xbf52  mrs r12, psp
+0x0xbf56  stm r0, {r4-r11, r12}   ; includes saved PSP at task +0x50
+0x0xbf78  ldr r2, [r1, #0x18]      ; next scheduler-selected task
+0x0xbf7a  str r2, [r1, #8]         ; make it current
+0x0xbf8a  ldrsb lr, [r2, #0xd1]   ; load its exception-return value
+0x0xbfc2  add r0, r2, #0x30
+0x0xbfc6  ldm r0, {r4-r11, r12}
+0x0xbfca  msr psp, r12
+0x0xbfce  bx lr
+
+; Initial trampoline preserves entry/argument and invokes entry(arg0=task base)
+0x09ef2  mov r5, r0                ; entry
+0x09ef4  mov r6, r1                ; first task argument
+0x09efa..0x09f04  calls helpers that preserve r5/r6
+0x09f12  mov r0, r6
+0x09f14  blx r5
+```
+
+The setup call chain passes `0x20005208` as the first stack argument to `FUN_0000c09c`, and the entry pointer is `0x18f9` (Thumb code `0x18f8`). `FUN_0000c09c` stores those as initial stacked `r1` and `r0`, respectively. The candidate context-switch code saves/restores task PSP through `task+0x50` and returns through `task+0xd1`; the trampoline then explicitly moves its saved `r1` argument into `r0` before calling the entry. Thus, if this task-setup path is invoked, the resulting task is selected, and the shown context path executes, worker `0x18f8` receives `r0=0x20005208`. The task-setup invocation, task-selection branch, runtime scheduling, and physical-device execution remain unobserved.
+
+Reachability check: a scan of the full candidate-derived Thumb disassembly found no direct immediate `BL`/`BLX` target at `0x14ef0`. The candidate word at image offset `0x1e150` is `0x00014ef1` (Thumb pointer to `0x14ef0`) within a pointer-dense data region, but the region's consumer and any indirect invocation are unresolved. Next static trace: identify the code that reads the data around `[0x1e100,0x1e180)` and follow any indirect calls; do not treat the pointer value as proof of task creation.
+
+The candidate's vector-table word at image offset `0x38` is `0xbf45` (Thumb target `0xbf44`), and helper `0xbf0c` sets bit 28 at ICSR. Arm's vector-table example maps offset `0x38` to PendSV, and CMSIS defines ICSR bit 28 as `PENDSVSET`; together these identify `0xbf44` as this candidate's PendSV context-switch handler, without identifying the physical MCU.[1][2] Raw supporting excerpts, URLs, and retrieval date are preserved in `research/source-captures/arm-cortexm-pendsv-excerpts-2026-11-28.txt` (785 bytes; SHA-256 `015587f4ed228a6d4def8bb86bd3feee53a71c503196c379bc9e8e9a2ec6c87a`).
+
+Bounded instruction excerpts from the candidate-derived Thumb disassembly:
+
+```text
+; FUN_000143d8 writes its selected/current task pointer to scheduler state +0x18
+0x143d8  push {r3, r4, r5, lr}
+0x143da  ldr r5, [pc, #0x34]       ; 0x14410 = 0x20007d10
+0x143de  ldr r4, [r3, #28]!
+0x143e2  cmp r4, r3
+0x143e4  beq 0x143e8
+0x143e8  ldr r4, [r5, #0xc]
+0x143ea  ldr r3, [r5, #0x8]
+0x143fe  cmp r4, r3
+0x14408  mov r3, r4
+0x1440a  str r3, [r5, #0x18]
+
+; scheduler request path calls helper at 0xbf0c
+0x1480e  bl 0x143d8
+0x14818  b.w 0xbf0c
+0x0bf0c  ldr r2, [pc, #0x28]       ; 0xbf38 = 0x20007d10
+0x0bf10  ldr r3, [r2, #0x8]
+0x0bf1c  ldr r1, [pc, #0x20]       ; 0xbf40 = 0xe000ed00
+0x0bf1e  ldr r3, [r1, #0x4]        ; ICSR address 0xe000ed04
+0x0bf20  orr r3, r3, #0x10000000
+0x0bf24  str r3, [r1, #0x4]
+
+; exception-context handler saves current task and restores selected task
+0x0bf44  ldr r1, [pc, #0x88]       ; 0xbfd0 = 0x20007d10
+0x0bf46  ldr r2, [r1, #0x8]        ; current task
+0x0bf48  strb.w lr, [r2, #0xd1]
+0x0bf4c  mov.w r0, #0x30
+0x0bf50  add r0, r2
+0x0bf52  mrs r12, psp
+0x0bf56  stm.w r0, {r4-r11, r12}
+0x0bf78  ldr r2, [r1, #0x18]
+0x0bf7a  str r2, [r1, #0x8]
+0x0bf8a  ldrsb.w lr, [r2, #0xd1]
+0x0bfc2  add.w r0, r2, #0x30
+0x0bfc6  ldm.w r0, {r4-r11, r12}
+0x0bfca  msr psp, r12
+0x0bfce  bx lr
+
+; context-builder constants initialize the first-run frame/return state
+0x0c0bc  mov.w r3, #0x01000000
+0x0c0c0  str r3, [r2, #-4]
+0x0c0ca  mov.w r3, #0xfd00
+0x0c0d0  str r2, [r0, #0x50]
+0x0c0d2  str.w r3, [r0, #0xd0]
+```
+
+
+### Decisive instruction excerpts
+
+Bounded `xcrun llvm-objdump` output from the candidate-derived Thumb object:
+
+```text
+; startup data-copy helper
+0x149da  ldr r0, [pc, #0x18]       ; literal 0x149f4 = 0x20000000
+0x149dc  ldr r2, [pc, #0x18]       ; literal 0x149f8 = 0x20001900
+0x149de  ldr r1, [pc, #0x1c]       ; literal 0x149fc = 0x00023c3c
+0x149e0  subs r2, r2, r0          ; length 0x1900
+0x149e2  bl  0x1d252
+
+; candidate task-object setup at 0x14ef0 (address values from literal pool)
+0x14ef0  push {r0, r1, r2, r3, r4, lr}
+0x14ef2  movs r4, #0
+0x14ef4  ldr r3, [pc, #0x20]      ; 0x14f18 = 0x0200ab3b
+0x14ef6  mov.w r2, #0x1000
+0x14efa  str r3, [sp, #8]
+0x14efc  add r3, sp, #8
+0x14efe  str r3, [sp]
+0x14f00  ldr r1, [pc, #0x18]      ; 0x14f1c = 0x2000ec58
+0x14f02  mov.w r3, #0xffffffff
+0x14f06  ldr r0, [pc, #0x18]      ; 0x14f20 = 0x20005208
+0x14f0c  strb.w r4, [sp, #0xc]
+0x14f0e  bl  0x141f4
+
+; queue/task object initialization and task-entry argument
+0x141f4  push {r4, r5, r6, r7, lr}
+0x141f6  mov r4, r0
+0x141f8  movs r0, #0
+0x141fc  strd r0, r0, [r4, #0xd8] ; zero head/tail
+0x14202  add.w r0, r4, #0xe0
+0x14206  strd r0, r0, [r4, #0xe0]
+0x1420a  add.w r0, r4, #0xe8
+0x1420e  strd r0, r0, [r4, #0xe8]
+0x1423a  mov r0, r4
+0x1423c  ldr r3, [pc, #0x20]      ; literal at 0x14260 = 0x000018f9
+0x1423e  str r4, [sp]
+0x14240  bl 0x13ccc
+0x14250  mov r0, r4
+0x14258  b.w 0x1d3c8               ; thunk to 0x1469c
+0x14260  .word 0x000018f9          ; Thumb entry 0x18f8
+
+; FUN_00013ccc forwards entry pointer in r3 through FUN_00013c48
+0x13ccc  push {r4, r5, r6, r7, lr}
+0x13cee  bl  0x13c48
+0x13c48  push.w {r4, r5, r6, r7, r8, r9, lr}
+0x13c4c  mov r8, r3
+0x13c7e  bl 0xbb80
+0x13c9a  ldr r3, [sp, #0x30]      ; first stack argument forwarded by FUN_00013ccc
+0x13c9e  str r3, [sp]             ; becomes FUN_0000c09c param_5
+0x13ca2  mov r3, r8
+0x13ca4  mov r0, r4
+0x13ca6  bl 0x0c09c                ; context builder receives r3 = 0x18f9
+0xbb84  push.w {r4, r5, r6, r7, r8, lr}
+0xbbc6  pop.w {r4, r5, r6, r7, r8, pc} ; helper preserves r8 across the call
+
+; FUN_00013ccc forwards the first stack argument from FUN_000141f4
+0x13cea  ldr r5, [sp, #0x30]
+0x13cec  str r5, [sp]
+0x13cee  bl 0x13c48
+
+; context initializer stores entry/argument in the initial frame and PC=0x9ef0
+0x0c09c  str r3, [r2, #-0x20]     ; initial r0 slot = task entry
+0x0c0a0  ldr r3, [sp]             ; param_5 = first task argument
+0x0c0a2  ldr r1, [pc, #0x34]      ; literal at 0x0c0d8 = 0x00009ef1
+0x0c0a4  str r3, [r2, #-0x1c]     ; initial r1 slot = task argument
+0x0c0aa  bic r1, r1, #1
+0x0c0b4  str r1, [r2, #-8]        ; initial PC slot = 0x9ef0
+0x0c0bc  mov.w r3, #0x01000000
+0x0c0c0  str r3, [r2, #-4]        ; initial xPSR
+0x0c0ce  subs r2, #0x20
+0x0c0d0  str r2, [r0, #0x50]      ; saved initial stack pointer
+0x0c0d8  .word 0x00009ef1
+
+; task-start trampoline preserves entry/argument across helper calls, then BLX
+0x09ef0  push {r7, lr}
+0x09ef2  mov r5, r0                ; task entry
+0x09ef4  mov r6, r1                ; first task argument
+0x09ef6  mov r7, r2
+0x09ef8  mov r8, r3
+0x09efa  bl 0x148e0
+0x09efe  mov r3, r0
+0x09f00  bl 0x1dfbc
+0x09f04  mov r4, r0
+0x09f0a  mov r2, r8
+0x09f10  mov r1, r7
+0x09f12  mov r0, r6
+0x09f14  blx r5                    ; task entry called as func(arg0=r6,...)
+
+; both intervening helpers preserve the saved r5/r6/r7/r8 values
+0x148e0  ldr r3, [pc, #4]
+0x148e2  ldr r0, [r3, #8]
+0x148e4  bx lr
+0x1dfbc  ldr r0, [pc, #4]
+0x1dfbe  ldr r0, [r0]
+0x1dfc0  bx lr
+
+; callback wrapper and task-queue helper
+0x141e8  mov r1, r0                ; item -> r1
+0x141ea  ldr r0, [pc, #4]          ; literal 0x141f0 = 0x20005208
+0x141ec  b.w 0x1d542
+0x1d51a  push {r0, r1, r4, lr}
+0x1d51c  str r0, [sp, #4]          ; save queue-control object
+0x1d51e  mov r0, r1                ; item -> r0
+0x1d520  mov.w r3, #0x20
+0x1d524  mrs r4, basepri
+0x1d528  msr basepri_max, r3
+0x1d530  add r1, sp, #4            ; pointer to saved queue-control object
+0x1d532  bl  0x14134
+0x1d536  msr basepri, r4
+0x1d53a  isb sy
+0x1d53e  add sp, #8
+0x1d540  pop {r4, pc}
+0x1d542  push {r4, lr}
+0x1d544  bl  0x1d51a
+0x1d548  subs r4, r0, #0
+0x1d54a  ble 0x1d560
+0x1d54c  mov.w r3, #0x20
+0x1d550  mrs r0, basepri
+0x1d554  msr basepri_max, r3
+0x1d558  isb sy
+0x1d55c  bl  0x1d77c
+0x1d560  mov r0, r4
+0x1d562  pop {r4, pc}
+
+; queue-item state and current-task guards in FUN_00014134
+0x14134  push {r3, r4, r5, r6, r7, lr}
+0x14136  ldr r3, [r0, #0xc]        ; item flags
+0x14138  mov r4, r0                ; item
+0x1413a  lsls r2, r3, #30          ; overwrite incoming r2 from item flags
+0x1413c  mov r7, r1                ; pointer to queue-control pointer
+0x1413e  ubfx r6, r3, #1, #1
+0x14142  bmi 0x1419e
+0x14144  lsls r3, r3, #29
+0x14146  bmi 0x1417e
+0x14148  ldr r3, [r1]
+0x1414a  cbnz r3, 0x14150
+0x1414c  ldr r3, [r0, #8]
+0x1414e  str r3, [r1]
+0x14150  ldr r3, [r4, #0xc]
+0x14152  lsls r5, r3, #31
+0x14154  ittt mi
+0x14156  ldrmi r3, [r4, #8]
+0x14158  movmi r6, #2
+0x1415a  strmi r3, [r7]
+0x1415c  ldr r5, [r7]
+0x14162  cmp r5, #0
+0x14164  beq 0x141dc
+0x14166  ldr r3, [pc, #0x7c]
+0x14168  ldr r3, [r3, #8]
+0x1416a  cmp r3, r5
+0x1416c  beq 0x14184
+0x1416e  ldr.w r3, [r5, #0xf0]     ; queued task state
+0x14172  lsls r0, r3, #31
+0x14174  ubfx r2, r3, #2, #1
+0x14178  bmi 0x141a4
+0x1417a  mvn r6, #0x12
+0x1417e  movs r3, #0
+0x14180  str r3, [r7]
+0x14182  b 0x141d0
+0x14184  bl 0x1d3b6
+0x14188  ldr.w r3, [r5, #0xf0]
+0x1418c  cmp r0, #0
+0x1418e  bne 0x14172
+0x14190  lsls r1, r3, #31
+0x14192  ubfx r2, r3, #3, #1
+0x14196  bpl 0x1417a
+0x14198  cbz r2, 0x141b0
+0x1419a  lsls r3, r3, #29
+0x1419c  bmi 0x141b0
+0x1419e  mvn r6, #0xf
+0x141a2  b 0x1417e
+0x141a4  cmp r2, #0
+0x141a6  bne 0x1419e
+0x141a8  ubfx r3, r3, #3, #1
+0x141ac  cmp r3, #0
+0x141ae  bne 0x1419e
+
+; accepted item-list insertion in FUN_00014134
+0x141b0  movs r3, #0
+0x141b2  str r3, [r4]              ; clear item next
+0x141b4  ldr.w r3, [r5, #0xdc]    ; queue tail
+0x141b8  cbnz r3, 0x141d4
+0x141ba  strd r4, r4, [r5, #216]   ; initialize head/tail at +0xd8/+0xdc
+0x141be  mov r0, r5
+0x141c0  bl  0x1d456
+0x141c4  ldr r3, [r4, #0xc]
+0x141c6  orr r3, r3, #0x4
+0x141ca  str r3, [r4, #0xc]
+0x141cc  ldr r3, [r7]
+0x141ce  str r3, [r4, #8]
+0x141d0  mov r0, r6                ; accepted/status code
+0x141d2  pop {r3, r4, r5, r6, r7, pc}
+0x141d4  str r4, [r3]              ; append after old tail
+0x141d6  str.w r4, [r5, #0xdc]    ; update queue tail
+0x141da  b 0x141be
+0x141dc  mvn r6, #0x15
+0x141e0  b 0x1417e
+
+; worker entry and loop: queue-control object in r4; [item+4] called with item in r0
+0x18f8  push.w {r4, r5, r6, r7, r8, r9, r10, lr}
+0x18fc  .hword 0x2ded, 0x028b      ; llvm-objdump marks this instruction undecoded
+0x1900  mov r4, r0
+0x1902  .hword 0x9fed, 0x498b      ; llvm-objdump marks this instruction undecoded
+0x190a  mov.w r3, #0x20
+0x190e  mrs r7, basepri
+0x1912  msr basepri_max, r3
+0x1916  isb sy
+0x191a  ldr.w r5, [r4, #0xd8]     ; queue head
+0x191e  cbnz r5, 0x1944
+0x1920  movs r1, #2
+0x1922  add.w r0, r4, #0xf0
+0x1926  bl 0x1d422
+0x192a  cmp r0, #0
+0x192c  bne 0x19b6
+0x192e  movs r3, #0
+0x1934  mov r1, r7
+0x1936  str r3, [sp, #8]
+0x1938  add.w r2, r4, #0xe0
+0x193c  ldr r0, [pc, #0xf4]       ; literal at 0x1a34
+0x193e  bl 0x149b4
+0x1942  b 0x190a
+0x1944  ldr.w r2, [r4, #0xdc]     ; queue tail
+0x1948  ldr r3, [r5]              ; next item
+0x194a  cmp r5, r2
+0x194c  str.w r3, [r4, #0xd8]     ; pop head
+0x1950  it eq
+0x1952  streq.w r3, [r4, #0xdc]   ; clear tail if queue becomes empty
+0x1956  ldr.w r3, [r4, #0xf0]
+0x195a  orr r3, r3, #2
+0x195e  str.w r3, [r4, #0xf0]
+0x1962  ldr r3, [r5, #0xc]
+0x1964  bic r3, r3, #4
+0x1968  orr r3, r3, #1
+0x196c  str r3, [r5, #0xc]
+0x196e  ldr r3, [r5, #4]          ; item callback field
+0x1970  msr basepri, r7
+0x1974  isb sy
+0x1978  mov r0, r5                 ; callback receives item pointer
+0x197a  blx r3
+
+; full validator body: length/prefix/range/marker checks and consumers
+0x4a6c  push {r3, r4, r5, lr}
+0x4a6e  ldr r3, [pc, #0x54]       ; literal 0x4ac4 -> 0x20005ea4 (length)
+0x4a70  ldr r3, [r3]
+0x4a72  cmp r3, #0x40
+0x4a74  bne 0x4ac2
+0x4a76  ldr r4, [pc, #0x50]       ; literal 0x4ac8 -> 0x200094b7 (buffer)
+0x4a78  ldrb r3, [r4]
+0x4a7a  cmp r3, #3
+0x4a7c  bne 0x4ac2
+0x4a7e  ldrb r5, [r4, #1]
+0x4a80  subs r2, r5, #2
+0x4a82  cmp r2, #0x3c
+0x4a84  bhi 0x4ac2
+0x4a86  ldrb r3, [r4, #2]
+0x4a88  cmp r3, #0x10             ; RPC marker
+0x4a8a  beq 0x4aa2
+0x4a8c  cmp r3, #0xf0             ; command marker
+0x4a8e  beq 0x4ab8
+0x4a90  ldr r3, [pc, #0x38]       ; literal 0x4acc -> 0x2000654c
+0x4a92  ldr r3, [r3]
+0x4a94  ldr r3, [r3, #4]
+0x4a96  ldr r3, [r3, #0x20]
+0x4a98  ldrb r0, [r3, #0xc]
+0x4a9a  pop.w {r3, r4, r5, lr}
+0x4a9e  b.w 0xd8a4
+0x4aa2  bl 0x9bac
+0x4aa6  subs r2, r5, #3
+0x4aa8  adds r1, r4, #3            ; buffer+3
+0x4aaa  bl 0x1798a
+0x4aae  cmp r0, #0
+0x4ab0  beq 0x4a90
+0x4ab2  bl 0x9bb4
+0x4ab6  b 0x4a90
+0x4ab8  ldrb r0, [r4, #3]         ; command
+0x4aba  adds r1, r4, #4            ; buffer+4 payload
+0x4abc  bl 0x4370
+0x4ac0  b 0x4a90
+0x4ac2  pop {r3, r4, r5, pc}       ; validation failure returns
+
+; HID_0 receive callback copies into the same globals, then submits item
+0x4ad0  push {r3, lr}
+0x4ad2  ldr r3, [r0, #4]
+0x4ad4  movs r2, #0x40
+0x4ad6  ldr r0, [r3, #0x20]
+0x4ad8  ldr r1, [pc, #0x14]       ; 0x4af0 -> 0x200094b7
+0x4ada  ldr r3, [pc, #0x18]       ; 0x4af4 -> 0x20005ea4
+0x4adc  ldrb r0, [r0, #0xc]       ; runtime selector
+0x4ade  bl 0xd7e0
+0x4ae2  cbnz r0, 0x4aee
+0x4ae4  pop.w {r3, lr}
+0x4ae8  ldr r0, [pc, #0xc]        ; 0x4af8 -> 0x20000a2c
+0x4aea  b.w 0x141e8
+0x4aee  pop {r3, pc}
+
+; startup-copy image bytes initialize item field at +0 to 0 and field at +4 to Thumb pointer 0x4a6d
+image 0x24668: 00 00 00 00 6d 4a 00 00
+```
+
+The `FUN_00014134` insertion block is conditional on item/task state. On this callback path, the zero-return copy branch submits the item; the queue helper returns its status through the tail-call, and the outer event-dispatcher's use of that status is not traced here. The worker dispatch is therefore a candidate static edge, not proof that this item was enqueued, that the shared receive buffer remained unchanged until dispatch, or that its callback executed on the physical unit.
+
+All half-open range hashes below were recomputed from the candidate immediately before writing this capture. Thumb excerpts were generated offline with `xcrun llvm-objdump` from the candidate-derived ARM object in Hermes scratch; the firmware image was not executed.
+
+| Range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x0c086,0x0c08a)` | 4 | `4a16473255172340daf6183c8c1fca584bb5de537b75ecdb7a31ac8eccaaaefd` |
+| `[0x149d8,0x149f4)` | 28 | `7ed6cd102fce1fef8f2a49d79bcec2dff690cf2c8730bd8c9dba80e56a4ea3e0` |
+| `[0x149f4,0x14a0c)` | 24 | `12dedcc49012bdf58d7d84d962db0b858e11f0a0e0fbd669113ff0f49d4c4f9b` |
+| `[0x14ef0,0x14f24)` | 52 | `6befe9f539df81935125e08f51691161cf6177ee2ff65c338976e4f5a75ae200` |
+| `[0x0bb80,0x0bbca)` | 74 | `6e5f99a83e0fc1d92e249400668065402bda67442de4eb3e720e423e2a899de0` |
+| `[0x09ef0,0x09f1e)` | 46 | `31bd50ba9d0f86c161236b435786720e8d6e7bde92f93a68071dea05735b95ad` |
+| `[0x148e0,0x148ec)` | 12 | `94bd8db44231b7f6af22e1904f09b937b212ccca53d3278ec8bd4dc91ea6495e` |
+| `[0x1dfbc,0x1dfc4)` | 8 | `94f6c7c7bed4ea55a8faed935cca9736219e17d6c4e3bef9a450a6f85a6d3bc0` |
+| `[0x0c09c,0x0c0d8)` | 60 | `b3d509f362ef2d19f733bf97e71d958aa25e6d0c06f7cc17a5cfa4b0d79fb21e` |
+| `[0x0c0d8,0x0c0dc)` | 4 | `d4b7c0b91e7382b3c2fe1ba6ec4e3a6bee5c9f095684713f312fcea6e5882aec` |
+| `[0x13c48,0x13cc8)` | 128 | `a0bd01539ff55ee77e80db9e90602f0cc0afc72f3dd31822a827c2ee45678271` |
+| `[0x13ccc,0x13d24)` | 88 | `0d956f461ab83e6165cf14710f9144ec1e8ae9cbb44769f6f37f01e2c68649db` |
+| `[0x14134,0x141e2)` | 174 | `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f` |
+| `[0x141e8,0x141f4)` | 12 | `655eb6e9c04a93ca2fd83b5486ae3bfc636dc2f3d45acad9e4f89db3ec4f4848` |
+| `[0x141f4,0x14264)` | 112 | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| `[0x1d456,0x1d464)` | 14 | `4a9d7d3dcf8b62a7f7f647002e1c01ec5397d67f41d9f7b1fd65c27f77b772fb` |
+| `[0x1d51a,0x1d564)` | 74 | `4bd2ed59b120fbae00df05582bd96adafbe73d0b63b5ca4cfde6770f2248c314` |
+| `[0x18f8,0x1988)` | 144 | `529da2d7916f8a78f89b437d58007b04ec72a7b719ad7370f22e84ba817fb6ec` |
+| `[0x4a6c,0x4ac4)` | 88 | `9987f0d3ee7d5981d6581aa0465d2b75b1ed0719369e458b130cf781b98fac78` |
+| `[0x4ac4,0x4ad0)` | 12 | `4c53274cc30da8724095d9b2cfe21ac5ee37bd02988ad75676b1db293c6a221c` |
+| `[0x4ad0,0x4af0)` | 32 | `cf6ebc3201a646f1d3c152425945e0a0d35ce409c8debc98d0aefcd5fcb89bf0` |
+| `[0x4af0,0x4afc)` | 12 | `1cbeb602fda82de800b50572a5ceeb048447f37e3beffc9ff9d3b6af6ab7dbd3` |
+| `[0x24668,0x24688)` | 32 | `a3d68b58db82217c8b326187b955803efcf958d0bdc9e4a34801b0c7a71ecff8` |
+| `[0x00000,0x00040)` | 64 | `c4dea955edf2762cde732b0b42750d8aa3d1ce860f685e4a9e09c6a82d7c5eff` |
+| `[0x143d8,0x14410)` | 56 | `2a84e26a88e685ebd88877e67388268ddd8c65ecce513828d54eb9a44a95ff8e` |
+| `[0x147ac,0x14822)` | 118 | `766fbef9acae8b60a81f3d14a52547e9ebb2b1f55543a7250e254617746abb8e` |
+| `[0x0bf0c,0x0bf44)` | 56 | `c5f9019216ddb64029899f4403b90c6deb418697b3e6b328123a0f5f35afdd03` |
+| `[0x0bf44,0x0bfce)` | 138 | `d1b07d0b0ea60b32e9501ec4cfa139f434db277bbd11ce4d61d2cf53dee4f190` |
+| `[0x1e140,0x1e160)` | 32 | `28e9b471b842a2c33b411a2d3535206c2fadc167fdc94e1d02d7952f47dc6191` |
+
+## What remains unresolved
+
+- The endpoint selector derived from HID_0 runtime state is not mapped to descriptor report IDs 3–6. The queued handler requires a 64-byte buffer beginning with `0x03`; that is not proof of the source report ID.
+- Callback/worker reachability, successful queue insertion, and receive-buffer stability until dispatch are unobserved runtime conditions.
+- The host-visible descriptor delivery remains unresolved; descriptor registration and callback code are candidate-image evidence only.
+- Reports 5/6 still have no established producer/consumer mapping or safe probe.
+- No runtime scheduling, endpoint-copy behavior, physical-device behavior, installed-image readback, or update/recovery safety is established.
+- This is a normal-mode receive/parser path, not the bootloader update transport; it does not establish that any firmware update can be safely sent.
+
+## Sources
+
+[1] https://developer.arm.com/community/arm-community-blogs/b/architectures-and-processors-blog/posts/writing-your-own-startup-code-for-cortex-m — Arm Cortex-M startup/vector-table article
+[2] https://github.com/ARM-software/CMSIS_6/blob/main/CMSIS/Core/Include/core_cm33.h — ARM-software CMSIS_6 core_cm33.h

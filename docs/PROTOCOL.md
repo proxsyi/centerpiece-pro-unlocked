@@ -34,7 +34,8 @@
   `evidence/rita-identification.md`). Windows PnP enumeration independently shows this collection as
   `Col03`, class HIDClass (vendor-defined) (`evidence/rita-identification.md`).
 - **Interface identity cross-check:** the candidate firmware's USB device descriptor at image bytes `[0x25304,0x25316)` contains `12 01 00 02 ef 02 01 40 1d 36 00 02 05 03 01 02 03 01`, declaring VID `0x361d`, PID `0x0200`, and `bcdDevice 0x0305`. Its VID/PID match the previously recorded USB enumeration for the keyboard MCU. This corroborates product/interface identity only; descriptor bytes are candidate-image evidence and do not prove that exact image is installed or that the reported device version matches `0x0305`.
-- **Descriptor-level report IDs** (passively captured registry, not firmware-confirmed): **output IDs 3 and 5**, **input IDs 4 and 6**, each with a 63-byte payload; ordinary keyboard/consumer input reports use IDs 1/2 separately. The candidate binary independently contains a 152-byte HID report-descriptor sequence at `[0x23701,0x23799)`; `FUN_00007e7c` passes its pointer/length to `FUN_0000d044` under the candidate registry name `HID_0`. A bounded static follow-up traces the record into list `0x2000760c` and finds two internal dispatch wrappers; the event-1 callback at `0x4ad0` calls `FUN_0000d7e0` to copy up to 64 bytes from candidate endpoint storage and then signals `FUN_000141e8` on success. This partially closes the registration/inbound-data path, but the endpoint selector is runtime state and has not been mapped to descriptor report IDs 3–6. The static configuration/HID length fields remain zero, so the host-visible descriptor contract is unresolved. This aligns candidate and registry evidence, but does not prove the candidate is installed or the sequence is delivered to a host. Only output 3 / input 4 are used by the captured RPC and settings client; output 5 / input 6 remain unmapped and must not be probed. See `research/source-captures/keyboard-candidate-normal-mode-hid-descriptor-2026-11-28.txt` and `research/source-captures/keyboard-candidate-hid0-registration-to-receive-callback-2026-11-28.txt`.
+- **Descriptor-level report IDs** (passively captured registry, not firmware-confirmed): **output IDs 3 and 5**, **input IDs 4 and 6**, each with a 63-byte payload; ordinary keyboard/consumer input reports use IDs 1/2 separately. The candidate binary independently contains a 152-byte HID report-descriptor sequence at `[0x23701,0x23799)`; `FUN_00007e7c` passes its pointer/length to `FUN_0000d044` under the candidate registry name `HID_0`. The event-1 callback at `0x4ad0` copies selected endpoint data into candidate buffer `0x200094b7` and length `0x20005ea4`; on the zero-return copy path it submits work item `0x20000a2c` through `FUN_000141e8` to queue object `0x20005208`. The candidate task-frame builder and PSP context-switch path trace task base `0x20005208` through the saved frame and scheduler-selected context; the `0x9ef0` trampoline moves that first argument into `r0` before calling worker entry `0x18f8`. If this task-setup path is invoked, the task selected, and the context path executes, its initial worker argument is `0x20005208`. Invocation of the setup site remains unresolved: no direct immediate `BL`/`BLX` target to `0x14ef0` was found, and the word `0x14ef1` at image `0x1e150` has no identified consumer. This remains candidate-static evidence, not proof of physical scheduling or execution. Worker `0x18f8` uses `+0xd8/+0xdc` queue fields and, on its nonempty-queue path, calls `[item+4]`. The item is initialized with handler pointer `0x4a6d` (Thumb entry `0x4a6c`), which checks length 64, prefix byte `3`, byte 1 in `2..62`, then routes marker `0x10` to the RPC consumer or `0xf0` to dispatcher `0x4370`. This remains a conditional candidate static path: queue insertion depends on task/item state, buffer stability until dispatch is unverified, and runtime execution is unobserved. It does **not** map the runtime selector to descriptor report IDs 3–6 or prove host-visible delivery. The static configuration/HID length fields remain zero, so the host-visible descriptor contract is unresolved. The candidate image is not authenticated readback from the keyboard. Only output 3 / input 4 are used by the captured RPC and settings client; output 5 / input 6 remain unmapped and must not be probed. See `research/source-captures/keyboard-candidate-normal-mode-hid-descriptor-2026-11-28.txt`, `research/source-captures/keyboard-candidate-hid0-registration-to-receive-callback-2026-11-28.txt`, and `research/source-captures/keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt`.
+- **Candidate endpoint-record selector trace (candidate only):** callback `0x4ad0` loads one byte from the nested callback record at `[object+0x20]+0x0c` and passes it to `FUN_0000d7e0`. The helper computes a table row as `((selector >> 7) + 2*selector) & 0xff`, rejects bit 7 and indices above 11, and therefore accepts only selector bytes `0..5`, mapping them to even-numbered rows `0,2,4,6,8,10` in a 12-entry table. Each row supplies a source pointer/length from which up to 64 bytes are copied. This is an endpoint-record selector/index path, not a demonstrated HID report-ID lookup; the selector field's exact runtime meaning, live row, copied byte layout, and mapping to report IDs 3–6 remain unresolved. See `research/source-captures/keyboard-candidate-hid-selector-to-endpoint-record-2026-11-28.txt`.
 - **Outgoing report shape** (report ID 3, 63 data bytes, supplied separately from the ID by WebHID):
 
   ```
@@ -64,17 +65,13 @@
 Direct instruction trace (`research/cpro-normal-branch10-20261127/README.md`,
 `research/firmware-command9-static-20261127/README.md`, address range `0x4a6e..0x4a9e`):
 
-1. `0x4a6e..0x4a84`: require `*(u32*)0x20005ea4 == 0x40` (64), require receive-buffer byte `B[0] == 3`,
-   and require unsigned `(B[1]-2) <= 0x3c`, i.e. the declared length byte `B[1]` must be **2..62
+1. `0x4a6e..0x4a84`: require `*(u32*)0x20005ea4 == 0x40` (64), require receive-buffer byte zero equal to `3`,
+   and require unsigned `(length byte - 2) <= 0x3c`, i.e. the length byte must be **2..62
    inclusive**.
-2. `0x4a86..0x4a8a`: `B[2] == 0x10` branches to the RPC consumer at `0x4aa2`; `B[2] == 0xf0` branches
-   (via `0x4ab8..0x4abc`) to the normal-mode dispatcher at `0x4370` with `command=B[3]`,
-   `payload=B+4`, `length=B[1]-2`. **Any other marker value** falls through to `0x4a90..0x4a9e`,
-   which dereferences an object rooted at `0x2000654c` and tail-calls the endpoint-event dispatcher
-   `0xd8a4` with a byte — an unresolved, separately-documented path with an indirect `blx r6`
-   callback at `0xd8ea` whose target and full side-effect closure are not established
-   (`research/cpro-normal-branch10-20261127/README.md`, `research/firmware-command9-static-20261127/FOLLOWUP.md`).
-3. None of this is proof of how USB actually delivers bytes into this buffer, nor that the zero-linked
+2. `0x4a86..0x4a8a`: marker byte 2 equal to `0x10` branches to the RPC ring append at `0x4aa2` (`B+3`, count = length byte minus 3); if the append returns nonzero, `0x9bb4` signals the consumer. Marker byte 2 equal to `0xf0` branches via `0x4ab8..0x4abc` to normal-mode dispatcher `0x4370` with byte 3 as command, payload `B+4`, and length = length byte minus 2. Both recognized branches converge at `0x4a90` after their consumer calls; any other marker enters that common path directly. At `0x4a90..0x4a9e`, code dereferences an object rooted at `0x2000654c` and tail-calls endpoint-event dispatcher `0xd8a4` with a byte — an unresolved path with an indirect `blx r6` callback at `0xd8ea` whose target and side-effect closure are not established.
+3. **Conditional RPC-length anomaly:** when marker byte 2 is `0x10`, the candidate handler computes a 32-bit count = length byte minus 3 and calls the ring writer with source `B+3`. Its prior unsigned guard accepts length byte `2`, producing `0xffffffff`. The ring writer caps each copy by available ring space. Candidate startup data maps this ring object to `0x20000c30` and initializes its `+0x1c` bound to 30 bytes; under that unchanged candidate configuration, the anomalous request may append up to 30 bytes from `B+3`, within the 61 bytes remaining in a 64-byte report. This trace does **not** establish a source over-read under the initialized bound. The captured client layout would yield length byte = `M+3` (minimum 3) only if the copied buffer includes the report ID as assumed; runtime mapping, possible bound modification, downstream effect, and physical reachability remain unresolved. No malformed-report probe is recommended. See `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
+
+4. None of this is proof of how USB actually delivers bytes into this buffer, nor that the zero-linked
    addressing model reflects physical flash mapping (`research/firmware-command9-static-20261127/README.md`
    §"Address model").
 
@@ -145,14 +142,14 @@ enumeration... dangerous."
 
 - **Case 9 (GET actuation, `0x4534`)** — matches the captured client's command 9
   `[start,count]` → reply payload `[start+1? ...]` pattern used for actuation and the
-  closely-related RT-enabled/sensitivity GETs. Reads `payload[0]` (start, rejected if `>0x43`=67),
-  `payload[1]` (count, clamped to `0x3b`=59), then for `count` iterations reads
+  closely-related RT-enabled/sensitivity GETs. Reads `first payload byte` (start, rejected if `>0x43`=67),
+  `second payload byte` (count, clamped to `0x3b`=59), then for `count` iterations reads
   `*(0x22d06 + start + i)` (an image-embedded logical-key map) and `*(0x20005574 + map_value*16 + 0xe)`
   (an indexed RAM settings table), writing to a stack buffer, then calls the shared response builder
   `0x15c5c` with command 9. It does **not** validate `start+count` against the logical map length.
   No settings write occurs in this case; however the shared response/queue machinery it calls is not
   proven side-effect-free (`research/firmware-command9-static-20261127/README.md` and `FOLLOWUP.md`).
-- **Case 10 (SET actuation, `0x456e`)** — reads `payload[0]` (start) **before** checking length;
+- **Case 10 (SET actuation, `0x456e`)** — reads `first payload byte` (start) **before** checking length;
   `start > 0x43` or `length == 0` returns without a reply. For each accepted entry it clamps the raw
   value to `1..39` then calls `0x3510(mapped_id, clamped, derived)`, which rejects `mapped_id > 71` or
   value args `> 41`, raises the practical minimum to `2` for ordinary IDs (so raw `0`/`1` become `2`,
@@ -199,9 +196,9 @@ this evidence.
 
 ### 4.1 Framing and ring buffer
 
-At `0x4aa2` (reached only for `B[2]==0x10`): call `0x9bac`, which returns the fixed literal object
+At `0x4aa2` (reached only for `B byte 2==0x10`): call `0x9bac`, which returns the fixed literal object
 address `0x20000c30` (**the object address itself, not a dereference**); then call `0x1798a(object,
-B+3, L-3)` where `L=B[1]`. `L=2` passes `0xffffffff` as the copy length due to unsigned wraparound —
+B+3, L-3)` where `L=B byte 1`. `L=2` passes `0xffffffff` as the copy length due to unsigned wraparound —
 "actual behavior on L=2 cannot be determined from length alone" (`research/cpro-normal-branch10-20261127/README.md`). `0x1798a` copies bytes from the receive buffer
 into a ring-like structure rooted at `0x20000c30` (fields read/written at offsets `0,4,0xc,0x14,0x1c`),
 then conditionally signals a second object via `0x14098` (BASEPRI masking, scheduler-style wake). This

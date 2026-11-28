@@ -1,0 +1,14 @@
+External architecture excerpts preserved 2026-11-28
+
+Source [14]: Arm, “Writing your own startup code for Cortex-M”
+URL: https://developer.arm.com/community/arm-community-blogs/b/architectures-and-processors-blog/posts/writing-your-own-startup-code-for-cortex-m
+Retrieved: 2026-11-28
+Page excerpt (vector table, offset 0x38):
+.long PendSV_Handler /* 0x00000038 Pending Service, pending requests for system service */
+
+Source [15]: ARM-software CMSIS_6, core_cm33.h
+URL: https://github.com/ARM-software/CMSIS_6/blob/main/CMSIS/Core/Include/core_cm33.h
+Retrieved: 2026-11-28
+Page excerpt (SCB ICSR bit definition):
+#define SCB_ICSR_PENDSVSET_Pos 28U /*!< SCB ICSR: PENDSVSET Position */
+#define SCB_ICSR_PENDSVSET_Msk (1UL << SCB_ICSR_PENDSVSET_Pos) /*!< SCB ICSR: PENDSVSET Mask */

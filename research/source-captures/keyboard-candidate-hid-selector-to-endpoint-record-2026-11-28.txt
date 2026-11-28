@@ -1,0 +1,56 @@
+# Candidate HID receive selector → endpoint-record slot
+
+## Scope and identity
+
+This is an offline static trace of the user-provided candidate image, not a verified readback from the keyboard and not a live USB observation.
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Size: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Decompiler export: `src/endpoint_dispatch.c`
+- Export size/SHA-256: 24,269 bytes / `49749d91f968d8820d128dea9c5a71cc3f970daa971cc3a334196e74d2906f87`
+- Assumed disassembly mapping: zero-based image offsets, Thumb instructions; this does not establish physical flash mapping or MCU identity.
+
+## Trace
+
+### Callback argument to copy helper
+
+At candidate `[0x4ad0,0x4ae4)`, the callback:
+
+```text
+0x4ad0  push {r3, lr}
+0x4ad2  ldr  r3, [r0, #4]
+0x4ad4  movs r2, #0x40             ; destination capacity = 64
+0x4ad6  ldr  r0, [r3, #0x20]
+0x4ad8  ldr  r1, [pc, #0x14]       ; 0x200094b7 destination
+0x4ada  ldr  r3, [pc, #0x18]       ; 0x20005ea4 copied-length output
+0x4adc  ldrb r0, [r0, #0xc]        ; one-byte selector from callback object
+0x4ade  bl   0xd7e0
+```
+
+Pinned range SHA-256: `340f15e5039bbfcf4d09139d5de0e0a39ace8950b01315f4df5b9ceadcd869e0`.
+
+Thus the call passes the selector as argument 1, destination `0x200094b7` as argument 2, capacity 64 as argument 3, and `0x20005ea4` as the length-output pointer. The callback object field's higher-level meaning is not established by this excerpt.
+
+### Selector arithmetic and record lookup
+
+Candidate function `0xd7e0` computes:
+
+```text
+index = ((selector >> 7) + (selector << 1)) & 0xff
+row   = endpoint_table + index * 0x18
+```
+
+It rejects a row index greater than 11 and rejects any selector with bit 7 set. Since the caller zero-extends one byte, a mechanical enumeration of all 256 selector values leaves exactly `0x00..0x05` accepted, mapping to rows `0, 2, 4, 6, 8, 10` respectively. This identifies which candidate table rows the callback can request; it does not map them to HID report IDs.
+
+For a non-null destination, the helper reads the row's source pointer at offset `+0`, available length at `+4`, and status flags at `+0x16`. It copies at most `min(capacity, available_length)` bytes and writes the copied count through the optional output pointer. In this call, the requested maximum is 64 bytes. The bytes copied are from the candidate endpoint-record source; the helper does not parse a HID report ID in the displayed path.
+
+Pinned helper range `[0xd7e0,0xd8a0)` SHA-256: `5ff2babbcdfd32774d9df382487152c3109e4a19de913c69781cf8757534a8d4`.
+
+## Interpretation boundary
+
+- The selector formula and bit-7 rejection are statically established for this candidate path. Its shape is consistent with a direction/endpoint-index encoding, but the callback field's exact semantic name is not established here.
+- The trace narrows the source of the copied 64-byte buffer to one of six even-numbered candidate endpoint-table rows. It does **not** establish which row is live, its USB endpoint address, whether report-ID bytes are present in its source, or how any row corresponds to HID report IDs 3–6.
+- The candidate report descriptor's IDs and the endpoint-record selector are different pieces of evidence; no descriptor-to-endpoint-to-callback map is proven by this trace.
+- The queue/worker/parser trace in `keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt` remains conditional: it does not prove enqueue, execution, buffer stability, installed-image identity, or host-visible report-ID mapping.
+- No device was opened, no HID report sent, no firmware executed, and no update/reset/erase/write was attempted.
