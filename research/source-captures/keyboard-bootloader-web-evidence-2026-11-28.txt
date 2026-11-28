@@ -1,0 +1,43 @@
+# Direct web captures for keyboard bootloader-ID research
+
+Retrieved 2026-11-28 with `web.open`. These are verbatim page-text excerpts copied from the tool output, retaining source line numbers for citation provenance. They are excerpts, not complete pages.
+
+## [1] NXP TechSupport: Custom VID/PID in MCU bootloader? (LPC55xx)
+URL: https://community.nxp.com/t5/LPC-Microcontrollers/Custom-VID-PID-in-MCU-bootloader-LPC55xx/m-p/1399727?profile.language=en
+Source lines 257 and 262:
+
+257: • PID = 0x0021.
+262: The USB VID, PID, and Strings can be customized using the CMPA of the flash.
+
+
+## [2] NXP MCUXpresso IDE 25.06 User Guide UG10055
+URL: https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/mcuxpresso-ide/10559/2/MCUXpresso_IDE_25.06_User_Guide.pdf
+Source lines 17942–17953 (Rev. 5 — 30 June 2025):
+
+17942: NXP Semiconductors UG10055
+17943: MCUXpresso IDE 25.06 User Guide
+17950: In ISP mode (firmware update enabled), MCU-Link appears as a USB device with details:
+17953: Device VendorID/ProductID: 0x1FC9/0x0021
+
+
+## [3] NXP Community: Cannot update MCU-Link firmware
+URL: https://community.nxp.com/t5/MCUXpresso-General/Cannot-update-MCULink-firmware/td-p/1739791?profile.language=en
+Source line 323:
+
+323: ... The board is in ISP mode ...
+323: ... the board is enumerated as HID device (VID 0x1FC9, PID 0x0021).
+
+## [4] NXP Community: LPCXpresso55S36 unable to connect wire for probe index
+URL: https://community.nxp.com/t5/LPC-Microcontrollers/LPCXpresso55S36-unable-to-connect-wire-for-probe-index/m-p/1797346?profile.language=en
+Source lines 368 and 370:
+
+368: blhost -t 5000 -u 0x1FC9,0x0021 flash-erase-all
+370: Then CMSIS-DAP firmware in MCU-Link is erased, so I need to reinstall CMSIS-DAP firmware.
+
+## [5] NXP Employee: LPC551x boot utility VID/PID example
+URL: https://community.nxp.com/t5/LPC-Microcontrollers/LPC551x-flash-by-MCU-boot-utility-via-USB-serial-download-mode/m-p/1604286
+Source lines 223–224 and 283:
+
+223: `romUsbVid = '0x1FC9'
+224: romUsbPid = '0x0022'`
+283: Their platform is LPC5514.

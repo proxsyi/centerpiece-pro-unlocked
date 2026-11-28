@@ -1,0 +1,56 @@
+# Keyboard updater bootloader selection and shared VID/PID — 2026-11-28
+
+## Scope and safety
+
+Static inspection only of the captured keyboard-updater route and its imported helper. This does not establish which interface the physical keyboard exposes in bootloader mode or whether the installed firmware is the reported candidate. No firmware code was executed; no HID/USB device was opened; no command, reset, erase, write, recovery, or update was sent.
+
+## Pinned local source and route trace
+
+- Keyboard route: `capture/_app/immutable/nodes/36.CKG0EQKT.js.reference`, 41,438 bytes, SHA-256 `97d97c1839265478bbfe308a9c5817ea3d39b5768550451338f02b7023c08770`.
+- Imported helper: `capture/_app/immutable/chunks/Czy_Db5i.js.reference`, 13,543 bytes, SHA-256 `7bb8a66eade1fbc31eb8a98dc19e877b6c36ca4f07a581770b9a941598b6b0b0`.
+- These are quarantined captured bundles, not authenticated vendor releases. Offsets below are half-open byte ranges in those exact captured files.
+
+The route imports `y as Hr` from the helper at `[618,781)`. In the helper, export `W as y` appears in `[13145,13543)`, while `W()` itself is `[6723,7014)`. The route's `De()` handler `[35796,36404)` calls `await Hr()` when no bootloader object is already available, then passes the returned device to `Bt()`.
+
+`W()` calls `navigator.hid.requestDevice` with only two VID/PID filters:
+
+| Decimal source fields | Hexadecimal ID | Route's use |
+|---|---|---|
+| `vendorId: 13853`, `productId: 513` | `0x361d:0x0201` | Vendor-specific bootloader candidate |
+| `vendorId: 8137`, `productId: 33` | `0x1fc9:0x0021` | NXP VID/PID candidate |
+
+It takes the first returned device, opens it if needed, evaluates its `productName`, and returns the object. The filter and helper do not validate a usage page/usage, collection layout, physical-unit identity, or a product-name match. The caller passes that object directly to the update routine. `Bt()` at `[36404,37136)` queries max-packet and flash-sector properties, constructs the image blob, calls region erase at address 0, writes at address 0, and can call reset after its progress event. This is the captured client path, not a claim that those actions occurred or would succeed on a particular device.
+
+## Why `0x1fc9:0x0021` is not a unit identity
+
+NXP TechSupport lists `0x1fc9:0x0021` as the default LPC55xx bootloader VID/PID and says the VID/PID can be customized through CMPA.[1] NXP's MCUXpresso IDE 25.06 User Guide UG10055 lists MCU-Link in ISP mode as `0x1fc9:0x0021`.[2] In a separate thread about updating MCU-Link, a user reports that the board was in ISP mode and enumerated as HID with VID/PID `0x1fc9:0x0021`.[3] This is a user observation, not an official descriptor for the exact device variant. Together, the sources make a WebHID match plausible, but no exact MCU-Link descriptor or unit was inspected.
+
+Another NXP Community user on an LPCXpresso55S36 reports issuing `flash-erase-all` to `0x1fc9:0x0021`; they say MCU-Link's CMSIS-DAP firmware was erased and had to be reinstalled.[4] This is a user-reported incident on a different setup, not a measured result for this keyboard route.
+
+This identifier also varies across LPC55 examples: an NXP employee's LPC551x tool configuration uses VID `0x1fc9`, PID `0x0022`, and the thread's user identifies the platform as LPC5514.[5] NXP AN13183's LPC55(S)1x example likewise uses `0x1fc9:0x0022`; see `nxp-an13183-lpc55s1x-image-header-2026-11-28.txt`. Therefore inclusion of `0x1fc9:0x0021` in the captured route's filter does not identify the exact MCU or prove that the keyboard uses that ROM. The alternative `0x361d:0x0201` filter is also client-side evidence only; no live bootloader enumeration was performed.
+
+## Safety interpretation
+
+The static trace reveals a **plausible wrong-target selection risk**: the updater includes a shared NXP VID/PID in its chooser filters, then sends its update flow to the selected HID object without a unit-specific identity check. An NXP Community user reports an ISP-mode MCU-Link board enumerating as HID with that same pair, but this is not an official descriptor for the exact model or a live match in the keyboard's environment. The keyboard route uses region-erase tag `0x02`, not the `flash-erase-all` tag `0x01` in the separate community incident; the exact route and generic tag mapping is preserved in `research/source-captures/keyboard-xpanel-hid-vs-nxp-reference-2026-11-28.txt` §1. The forum anecdote must not be represented as proof of what this route would erase. The collision is a reason not to treat VID/PID alone as sufficient target binding.
+
+Before any future sender could be considered, exact keyboard identity and report/interface compatibility would need independent, non-ambiguous evidence; any matching unrelated device must fail closed. This note authorizes no live test and does not implement a sender. The user's statement that the candidate image is installed remains the working assumption; no unit-specific readback was made.
+
+Verbatim page-text excerpts, URLs, and source line anchors from the web captures are preserved in `research/source-captures/keyboard-bootloader-web-evidence-2026-11-28.txt`.
+
+## Sources
+
+[1] https://community.nxp.com/t5/LPC-Microcontrollers/Custom-VID-PID-in-MCU-bootloader-LPC55xx/m-p/1399727?profile.language=en — NXP TechSupport: Custom VID/PID in MCU bootloader? LPC55xx
+    > "PID = 0x0021."
+    > "The USB VID, PID, and Strings can be customized using the CMPA of the flash."
+[2] https://community.nxp.com/pwmxy87654/attachments/pwmxy87654/mcuxpresso-ide/10559/2/MCUXpresso_IDE_25.06_User_Guide.pdf — NXP MCUXpresso IDE 25.06 User Guide UG10055
+    > "In ISP mode (firmware update enabled), MCU-Link appears as a USB device with details:"
+    > "Device VendorID/ProductID: 0x1FC9/0x0021"
+[3] https://community.nxp.com/t5/MCUXpresso-General/Cannot-update-MCULink-firmware/td-p/1739791?profile.language=en — NXP Community: Cannot update MCU-Link firmware
+    > "The board is in ISP mode"
+    > "the board is enumerated as HID device (VID 0x1FC9, PID 0x0021)."
+[4] https://community.nxp.com/t5/LPC-Microcontrollers/LPCXpresso55S36-unable-to-connect-wire-for-probe-index/m-p/1797346?profile.language=en — NXP Community: LPCXpresso55S36 MCU-Link erase report
+    > "blhost -t 5000 -u 0x1FC9,0x0021 flash-erase-all"
+    > "Then CMSIS-DAP firmware in MCU-Link is erased"
+[5] https://community.nxp.com/t5/LPC-Microcontrollers/LPC551x-flash-by-MCU-boot-utility-via-USB-serial-download-mode/m-p/1604286 — NXP Employee: LPC551x boot utility VID/PID example
+    > "romUsbPid = '0x0022'"
+    > "Their platform is LPC5514."

@@ -30,21 +30,38 @@ AN13183 distinguishes CRC image types `0x0002`/`0x0005` from type `0x0000`; unde
 
 ## 1. Entering update mode (client-observed sequence only)
 
-1. Normal-mode selection matches VID `0x361d` PID `0x0200`, usage page `0xff00`, usage `1`. The
-   client recognizes **bootloader** objects as VID/PID `0x361d:0x0201` **or** `0x1fc9:0x0021`; these
-   are client-side selection filters, not a confirmed recovery enumeration observed on this unit — "an
-   unrelated attached device could match either pair"
-   (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+1. Normal-mode selection matches VID `0x361d` PID `0x0200`, usage page `0xff00`, usage `1`. The keyboard
+   update route imports helper `y` as `Hr`; route handler `De()` calls it when it lacks an already-
+   recognized bootloader object. That helper's `W()` calls `navigator.hid.requestDevice` with only
+   VID/PID filters `0x361d:0x0201` and `0x1fc9:0x0021`, takes the first returned device, opens it, and
+   returns it to the updater. It does not check usage/collection, unit identity, or match the product
+   name before the route's `Bt()` erase/write path. This closes the static source trace, not the
+   physical device identity or enumeration.
+
+**Wrong-target selection risk.** NXP's IDE guide lists `0x1fc9:0x0021` for MCU-Link in ISP mode. A
+separate NXP Community user reports an ISP-mode MCU-Link enumerated as HID with that same VID/PID;
+this is a user observation, not an official descriptor for the exact device variant, but it makes a
+WebHID match plausible. Another user reports erasing MCU-Link's CMSIS-DAP firmware after addressing
+that ID with `flash-erase-all`. That is an anecdote on a different setup, not the keyboard route's
+demonstrated outcome: this route uses region-erase tag `0x02`, not erase-all tag `0x01`. Together,
+the sources establish a credible wrong-target hazard, not proof of what this route would erase. The
+NXP PID also varies in LPC55 examples (`0x0021` versus `0x0022`), so it does not identify an exact
+part. See [the pinned filter/source trace and scoped external
+evidence](../research/source-captures/keyboard-bootloader-device-filter-2026-11-28.txt). No live
+enumeration or operation occurred.
+
 2. The update button, if the device is not already recognized as bootloader, enqueues the normal-mode
    keyboard command `CMD_BOOTLOADER` (enum value **6**, empty payload) over the `0xf0` protocol
    described in `docs/PROTOCOL.md`, then after a 500 ms timer starts the download/device-chooser path
-   — "the button does not await that initial asynchronous function before scheduling the timer...
-   This command is an active transition, not a passive check"
-   (`evidence/firmware-updater-static-analysis.md`).
-   **Candidate-side cross-check:** `docs/BOOTLOADER-ENTRY-TRACE.md` now maps `0x40020084` to NXP PMC `AOREG1`. The candidate sets bits 16–19 to `0xA` and requests reset, closely matching NXP's documented LPC55 auto-ISP workaround.[8][9][10] This is strong candidate-side evidence, not proof of the physical unit's exact MCU or post-reset enumeration. No command was sent to the keyboard.
-3. `De()` fetches the configured MCU image URL and reads the full response as an ArrayBuffer,
-   checking HTTP `ok` only — "the traced route shows no candidate signature, hash, hardware-revision
-   or authenticated-manifest check." It reuses a recognized bootloader object or prompts a bootloader
+   — "the button does not await that initial asynchronous function before scheduling the timer... This
+   command is an active transition, not a passive check" (`evidence/firmware-updater-static-analysis.md`).
+   **Candidate-side cross-check:** `docs/BOOTLOADER-ENTRY-TRACE.md` now maps `0x40020084` to NXP PMC
+   `AOREG1`. The candidate sets bits 16–19 to `0xA` and requests reset, closely matching NXP's
+   documented LPC55 auto-ISP workaround.[8][9][10] This is strong candidate-side evidence, not proof of
+   the physical unit's exact MCU or post-reset enumeration. No command was sent to the keyboard.
+3. `De()` fetches the configured MCU image URL and reads the full response as an ArrayBuffer, checking
+   HTTP `ok` only — "the traced route shows no candidate signature, hash, hardware-revision or
+   authenticated-manifest check." It reuses a recognized bootloader object or prompts a bootloader
    chooser.
 
 ## 2. HID framing (`BlHostTransportHid`, client-side construction)

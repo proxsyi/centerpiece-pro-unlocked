@@ -20,6 +20,19 @@ Evidence labels in this assessment: **static client observation** = behavior tra
 
 The captured route filters normal mode as VID/PID `0x361d:0x0200`, usage page `0xff00`, usage `1`. It recognizes bootloader candidates `0x361d:0x0201` or `0x1fc9:0x0021`; those filters do not identify a unique physical unit or prove the hardware's bootloader identity. If the route does not already recognize bootloader mode, its update button enqueues normal-mode `CMD_BOOTLOADER` (enum value 6, empty payload), then independently schedules the download/chooser path after 500 ms without awaiting that async enqueue. This is an active mode transition with a race, not passive discovery. The pinned candidate's handler for value 6 matches NXP's documented LPC55 auto-ISP workaround; this remains candidate-side evidence, not proof of a physical transition.[8][9][10]
 
+**Target-binding blocker:** the keyboard route's imported bootloader helper is now traced to a
+`navigator.hid.requestDevice` call containing only the two VID/PID pairs above. It takes the first
+returned device, opens it, and passes it to the erase/write updater without checking usage/collections,
+product-name identity, or the physical unit. NXP's IDE guide assigns `0x1fc9:0x0021` to MCU-Link in
+ISP mode; a separate NXP Community user reports an ISP-mode MCU-Link enumerating as HID with that
+same VID/PID. This is a user observation, not an official descriptor for the exact variant, but it
+makes a WebHID match plausible. Another user reports erasing MCU-Link's CMSIS-DAP firmware after
+addressing that ID with `flash-erase-all`; that is a different setup, not this route's demonstrated
+effect. This route uses region-erase tag `0x02`, not erase-all tag `0x01`. The collision remains a
+credible wrong-target hazard. See
+`../research/source-captures/keyboard-bootloader-device-filter-2026-11-28.txt`. No live enumeration or
+device operation occurred.
+
 The route fetches the configured image and checks HTTP success, but the traced path shows no image signature, authenticated manifest, hash, board revision, or compatibility validation. This is limited to the captured route; it does not prove no other vendor component performs such checks.
 
 ### Bootloader HID framing and tags
