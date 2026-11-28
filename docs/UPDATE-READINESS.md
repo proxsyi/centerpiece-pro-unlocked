@@ -71,7 +71,7 @@ All work through these stages remains synthetic. Use fake interfaces, synthetic 
 
 ## Hard gates before any future physical write
 
-All gates are conjunctive. No gate is passed by this document, static analysis, a matching VID/PID, a successful mock, or the candidate's CDN hash. Any changed scope requires a new risk review and separate explicit authorization; this task expressly prohibits device contact and writes.
+All gates are conjunctive across the lifecycle, but their timing differs: **gates 1–8 are pre-write gates** and must all be passed before any physical write could be considered. **Gate 9 is a post-write acceptance gate**; it can only be evaluated after an operation and is required to report success, not to begin the operation. No gate is passed by this document, static analysis, a matching VID/PID, a successful mock, or the candidate's CDN hash. Any changed scope requires a new risk review and separate explicit authorization; this task expressly prohibits device contact and writes.
 
 1. **Exact target and compatibility:** independently identify the specific unit, MCU/silicon, board revision, bootloader, physical map, geometry, protected/reserved regions, and demonstrate candidate compatibility from authoritative unit-specific evidence.
 2. **Artifact trust and policy:** establish authenticated artifact provenance, signature/secure-boot trust anchor and validation rules, anti-rollback policy, and approved version transition. A hash alone is insufficient.

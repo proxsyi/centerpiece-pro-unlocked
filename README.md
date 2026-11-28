@@ -105,6 +105,10 @@ src/
   module_<start>_<end>.c  everything else, grouped by 8 KB address window only
 ```
 
+## Synthetic offline update-state model
+
+[`offline-model/`](offline-model/) is a dependency-free, pure-Rust **synthetic-only** model of the eight pre-write gates plus a separate post-write acceptance gate. It requires fresh synthetic authorization to enter its simulated write phase and accepts completion only with explicit terminal success, matching synthetic identity/artifact-hash evidence, and the post-write gate passed. It has no transport, command, or physical-write interface.
+
 Every function in every file is delimited by a comment block giving its
 address, Ghidra-assigned (or inferred) name, size in bytes, thunk flag, and
 decompile status, immediately followed by the decompiled C.
