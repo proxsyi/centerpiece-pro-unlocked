@@ -77,6 +77,8 @@ address,name,size_bytes,decompile_status
 0x000042b0,FUN_000042b0,106,ok
 0x00004324,FUN_00004324,24,ok
 0x00004344,FUN_00004344,40,ok
+0x00004370,dispatch_command9,1736,ok
+0x00004a6c,usb_normal_mode_receive_validate,88,ok
 0x00004afc,FUN_00004afc,10,ok
 0x00004b10,FUN_00004b10,42,ok
 0x00004b44,FUN_00004b44,78,ok
@@ -475,6 +477,7 @@ address,name,size_bytes,decompile_status
 0x00015c12,FUN_00015c12,28,ok
 0x00015c32,FUN_00015c32,24,ok
 0x00015c4a,FUN_00015c4a,14,ok
+0x00015c5c,FUN_00015c5c,52,ok
 0x00015c90,FUN_00015c90,98,ok
 0x00015cf2,FUN_00015cf2,26,ok
 0x00015d0c,FUN_00015d0c,32,ok
@@ -516,6 +519,7 @@ address,name,size_bytes,decompile_status
 0x00016414,FUN_00016414,108,ok
 0x00016480,FUN_00016480,26,ok
 0x00016710,FUN_00016710,10,ok
+0x0001671a,settings_backend_field_0x8_getter,4,ok
 0x00016722,FUN_00016722,220,ok
 0x000167fe,FUN_000167fe,36,ok
 0x00016822,FUN_00016822,66,ok

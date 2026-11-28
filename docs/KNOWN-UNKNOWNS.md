@@ -39,6 +39,45 @@ of the true physical load address exists.
 
 ## 3. Unresolved callees and indirect calls (normal-mode / RPC path)
 
+> **Disassembly/decompilation update (2026-11-27).** A follow-up pass manually
+> seeded the scratch Ghidra project (the original generic full auto-analysis
+> had not recognized `0x4370`-`0x4a9e` as a function at all, and left
+> `0x1671a` as orphan instructions with no function boundary). This resolved
+> the **disassembly/decompilation gap only** for the dispatcher region and for
+> `0x1671a` — it does NOT establish semantic closure, reachability, or
+> correctness of the behavior described. Concretely:
+> - `0xd8a4` was **already** a Ghidra-recognized, successfully decompiled
+>   function before this pass (`FUN_0000d8a4`, in `src/endpoint_dispatch.c`);
+>   this pass changed nothing about it. Its `blx r6` indirect-callback target
+>   remains exactly as unresolved as described below.
+> - `0x13e74` and `0x18832` (next bullet below) were likewise **already**
+>   Ghidra-recognized, successfully decompiled functions before this pass
+>   (in `src/queue_scheduler.c` and `src/endpoint_dispatch.c` respectively).
+>   Nothing about their callers/reachability changed.
+> - `0x1671a` was genuinely new this pass: it is now a Ghidra `Function`
+>   (`settings_backend_field_0x8_getter`, in
+>   `src/module_00016000_00017fff.c`) that decompiles cleanly to a trivial
+>   one-line getter (`return *(param_1 + 8);`). Its callers/registration
+>   ("must be resolved separately") remain exactly as unresolved as before —
+>   only the disassembly/decompilation half of this item is now closed.
+> - The settings checksum routine at `0x12fdc` was **already** a
+>   Ghidra-recognized function before this pass; it decompiles to a vacuous
+>   `for (; param_2 != param_3; param_2 = param_2 + 1) {}` loop with no visible
+>   side effects. Raw instruction inspection this pass (not a decompile
+>   change) shows why: it is a register-only accumulator loop
+>   (`eor`/`and`/`ldr [table+idx*4]` against a 16-entry word table at
+>   `DAT_00013010`, consistent with a nibble-wise table-driven CRC/checksum)
+>   whose result lives in `r0` at return and which the decompiler's default
+>   signature inference did not surface as an observable effect. This
+>   clarifies *why* the decompile is vacuous; it does not establish the exact
+>   algorithm, polynomial, table contents, or cryptographic properties, which
+>   remain open exactly as stated below.
+>
+> See `src/usb_hid_dispatch.c`, `src/response_builder.c`, and
+> `src/module_00016000_00017fff.c` module headers for the seeding mechanics,
+> and `MANIFEST.csv`/`README.md` for the updated function count (912, up
+> from 908).
+
 - **`0xd8a4`'s indirect callback `blx r6` at `0xd8ea`** — reached after *every* `0xf0`/`0x10`
   dispatch. Its target depends on runtime RAM pointers (`[0x200049b8+0xc]`, `+8`); a *conditional*
   initializer chain resolves it to `0x1b378 → 0x1b336 → 0x1b240 → 0x1b15c → 0x1afc0`, which can
@@ -65,6 +104,29 @@ of the true physical load address exists.
   not been established" (`research/cpro-registry2-20261127/README.md`).
 
 ## 4. Dispatcher coverage gaps (0xf0, 38 cases)
+
+> **Disassembly/decompilation update (2026-11-27).** The dispatcher at
+> `0x4370` and its receive/validate wrapper at `0x4a6c` are now real,
+> Ghidra-decompiled functions (`dispatch_command9` and
+> `usb_normal_mode_receive_validate` in `src/usb_hid_dispatch.c`) instead of
+> only being described in prose in the report below. This is useful for
+> cross-checking the report's claims against actual pseudocode, but it is
+> **not** a semantic/callee-closure upgrade: the 38 case bodies still mostly
+> end in opaque calls (`FUN_xxxxxxxx`/`func_0xxxxxxxxx` with no further
+> tracing performed this pass), and the dispatcher's own decompile keeps
+> Ghidra's "type propagation algorithm not settling" warning (section 11).
+> One genuinely new, narrow finding from the raw decompile: case 6's full
+> body (the `isCurrentModePrivileged`/`setBasePriority`/`disableIRQinterrupts`
+> sequence followed by a hang-and-poll loop calling `FUN_0000576c`) now
+> decompiles cleanly end-to-end in one function, confirming the report's
+> "IRQ/register changes; loop" characterization directly from instructions
+> rather than from the separate prior manual trace. The shared
+> response-envelope builder reached by every non-`return` case (`LAB_000043d2`)
+> is also now separately decompiled (`FUN_00015c5c` in
+> `src/response_builder.c`): it is a small fixed-header HID report builder
+> (report ID 4, marker `0xf1`, length+2, echoed command byte, optional
+> payload copy), not previously established as its own function. Nothing
+> below this note changes as a result; re-read it as still accurate.
 
 Of the 38 jump-table cases in `docs/PROTOCOL.md` §3, only cases **0, 7, 9, 10, 12, and 18** have been
 traced beyond the first direct call; the remaining ~32 cases are characterized only as "opaque calls"
@@ -163,7 +225,10 @@ device by this research.
 
 - Ghidra's decompiler issued a warning that **type propagation did not settle** in the main `0x4370`
   dispatcher; conclusions rely on raw instructions/jump-table bytes, "not only its pseudocode"
-  (`research/firmware-command9-static-20261127/README.md`).
+  (`research/firmware-command9-static-20261127/README.md`). This remains true for the dispatcher as
+  manually seeded and decompiled into `src/usb_hid_dispatch.c` on 2026-11-27 (same warning string
+  reproduced in that file's header) — seeding it into a real `Function` did not make this warning go
+  away, and it should not be read as a stronger guarantee than the original research gave it.
 - The coverage ledger found that of 153,296 total image bytes, only ~72,560 are both inside a listed
   function body and have a listed instruction; **74,059 bytes (48%) are unclassified** by the original
   listing, and "there is no reliable numerator or denominator here for percentage of actual firmware

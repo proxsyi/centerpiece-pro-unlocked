@@ -129,24 +129,33 @@ decompile status, immediately followed by the decompiled C.
   vector analysis (stack pointer and reset vector values decode sensibly
   under this model) in the prior research, but it is not independently
   confirmed against real flash/memory-map documentation from the vendor.
-- **Known dispatcher-recognition gap.** The prior research's "large
-  dispatcher" region (roughly `0x4370`–`0x4a9e`, the 38-case command
-  dispatch table documented in `research/cpro-dispatch-map-20261127/`) was
-  **not** re-created as a set of discrete Ghidra functions by this run's
-  generic full auto-analysis — only one small trampoline function
-  (`FUN_00004afc`) was recognized in that neighborhood. The prior research
-  notes this same root cause: that region required **manual seeding** with
-  custom Ghidra scripts (`Trace.java`/`Followup.java` in
-  `research/firmware-command9-static-20261127/`) to disassemble at all,
-  because its jump-table-driven case targets are easily (mis)classified as
-  data by generic analysis heuristics. This repository intentionally used
-  only generic `analyzeHeadless -process` full auto-analysis (per the task
-  that produced it) and did not re-run that manual seeding, so this known
-  gap persists here. The underlying bytes are still present in
-  `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` and in
-  `src/module_00004000_00005fff.c`'s address window; consult the cited
-  research report for the previously manually-disassembled trace of that
-  specific region.
+- **Dispatcher-recognition gap (closed for disassembly/decompilation by a
+  follow-up pass, 2026-11-27).** The original generic full auto-analysis
+  run above did **not** recognize the "large dispatcher" region (roughly
+  `0x4370`–`0x4a9e`, the 38-case command dispatch table documented in
+  `research/cpro-dispatch-map-20261127/`) as a set of discrete Ghidra
+  functions — only one small trampoline (`FUN_00004afc`) was found there.
+  A follow-up pass manually seeded the scratch project: it re-derived the
+  38 TBH jump-table case targets directly from the pinned image bytes
+  (matching `research/cpro-dispatch-map-20261127/` exactly), added them as
+  computed-jump references on the `tbh` instruction at `0x4380`,
+  disassembled every case body, and created proper `Function` objects at
+  `0x4370` (`dispatch_command9`), `0x4a6c`
+  (`usb_normal_mode_receive_validate`), and two related addresses
+  (`FUN_00015c5c` in `response_builder.c`, `settings_backend_field_0x8_getter`
+  at `0x1671a` in `module_00016000_00017fff.c`). Those four functions now
+  decompile to real, instruction-backed C in the files above (912 total
+  functions, up from 908). This is a disassembly/decompilation result
+  only — it does not close the semantic/callee-reachability gaps already
+  recorded in `docs/KNOWN-UNKNOWNS.md`, most of the 38 cases still bottom
+  out in opaque callee functions, and the dispatcher's own decompile
+  carries Ghidra's "type propagation algorithm not settling" warning. See
+  `src/usb_hid_dispatch.c`'s module header for the full account, including
+  a secondary issue found and fixed during seeding (naively creating the
+  dispatcher function let it swallow the unrelated `0x15c5c` response
+  builder via a tail-branch edge, which in turn made the decompiler
+  misreport an unrelated block as unreachable; carving `0x15c5c` out first
+  fixed both).
 - **Function boundaries/names are Ghidra's inference**, not original
   symbols. `FUN_xxxxxxxx` is Ghidra's default naming for anything without a
   recovered symbol; this firmware ships with no debug symbols found by this

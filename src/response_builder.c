@@ -27,7 +27,21 @@
  *   - f1 marker / queue routing (0x4324 region)
  *   - response payload copy into stack frame 0x1de88
  *
- * This file groups every Ghidra-recognized function (11 found) whose entry
+ * Update (2026-11-27, this pass): FUN_00015c5c below was carved out as its
+ * own function during dispatcher-seeding work on usb_hid_dispatch.c. It
+ * had not previously been recognized as a function at all (it is reached
+ * from dispatch_command9 at 0x4370 via an unconditional tail branch, not a
+ * normal call). It turns out to be exactly the small response-envelope
+ * builder its address-range label above already said it was: it clamps
+ * the payload length to 0x3c, writes a fixed 4-byte HID output-report
+ * header (report ID 4, marker 0xf1, length+2, echoed command byte), copies
+ * an optional payload via FUN_0001de88, and hands the assembled buffer to
+ * FUN_00004324 (the generic report sender, also in this file). This is a
+ * disassembly/decompilation result only -- it does not change what is
+ * already known about who calls dispatch_command9 or what every case does
+ * with its opaque callees; see docs/KNOWN-UNKNOWNS.md section 4.
+ *
+ * This file groups every Ghidra-recognized function (12 found) whose entry
  * point falls inside the address ranges above. If a documented dispatch
  * region looks sparse here, that means generic full auto-analysis did not
  * recognize the whole documented span as a discrete function -- e.g. a
@@ -153,6 +167,42 @@ void FUN_00015c4a(void)
 {
   FUN_0000413c();
   FUN_0000fd24();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00015c5c
+ * name:     FUN_00015c5c
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * note:     command9/dispatch_command9's shared response-envelope builder
+ *           (see usb_hid_dispatch.c). Not previously a Ghidra-recognized
+ *           function; carved out this pass because dispatch_command9
+ *           reaches it only via an unconditional tail branch
+ *           ("pop {...,lr}; b.w 0x15c5c"), not a normal call.
+ * ======================================================================== */
+
+void FUN_00015c5c(undefined1 param_1,int param_2,uint param_3)
+
+{
+  undefined1 uStack_48;
+  char cStack_47;
+  undefined1 uStack_46;
+  undefined1 uStack_45;
+  undefined1 auStack_44 [64];
+
+  if (0x3b < param_3) {
+    param_3 = 0x3c;
+  }
+  uStack_48 = 4;
+  uStack_46 = 0xf1;
+  cStack_47 = (char)param_3 + '\x02';
+  uStack_45 = param_1;
+  if (param_2 != 0) {
+    FUN_0001de88(auStack_44);
+  }
+  FUN_00004324(&uStack_48);
   return;
 }
 

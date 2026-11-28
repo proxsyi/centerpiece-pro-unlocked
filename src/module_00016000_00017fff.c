@@ -743,6 +743,33 @@ void FUN_00016710(undefined4 *param_1)
 }
 
 /* ============================================================================
+ * address:  0x0001671a
+ * name:     settings_backend_field_0x8_getter
+ * size:     4 bytes
+ * thunk:    false
+ * status:   ok
+ * note:     flagged in docs/KNOWN-UNKNOWNS.md ("0x1671a, settings backend
+ *           +8 callback, must be resolved separately"). Not previously a
+ *           Ghidra-recognized function -- it sat as orphan, already-
+ *           disassembled instructions with no function boundary and no
+ *           direct call xref found by the original generic analysis
+ *           pass. Seeded/created this pass by direct disassembly +
+ *           createFunction at 0x1671a; decompiles cleanly to a trivial
+ *           one-line struct-field getter. This resolves the
+ *           disassembly/decompilation gap only -- the callers/registration
+ *           that would actually invoke this getter (e.g. via a settings
+ *           backend vtable-like "+8" slot) remain unknown, exactly as the
+ *           cited KNOWN-UNKNOWNS entry already says; see that document for
+ *           the still-open half of this item.
+ * ======================================================================== */
+
+undefined4 settings_backend_field_0x8_getter(int param_1)
+
+{
+  return *(undefined4 *)(param_1 + 8);
+}
+
+/* ============================================================================
  * address:  0x00016722
  * name:     FUN_00016722
  * size:     220 bytes
