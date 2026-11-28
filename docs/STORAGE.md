@@ -71,26 +71,12 @@
 ## 3. Filesystem: `/storage` mount, `settings.dat`, and the littlefs-shaped backend
 
 - The reset/startup data-copy path initializes RAM storage object base `0x20000bbc`: `FUN_000149d8` copies `0x1900` bytes from image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`. The word at image offset `0x24800` therefore lands at RAM `0x20000bc4` (object `+8`, the path field) and points to `0x23694`, the ASCII string **`/storage/settings.dat`**. A separate mount object `0x20000a3c` is initialized with filesystem type `1` and path pointer `0x22efe` → **`/storage`**.
-- Mount registration (`0xcad4 → 0xca6c`) checks for an existing matching type in a 2-slot registry
-  rooted at `0x200075c0`; `0x5054..0x506a` calls the mount routine and proceeds only on a nonnegative
-  result. "Registration is a statically identified initializer, not proven to have run."
-- On success, the type-1 registered table's `+8` slot resolves (under unchanged initial state) to
-  `0x1849a`, the write-dispatch entry reached from the `0xf0` command-10 handler via
-  `0x167fe → 0x18164 → 0x1849a → 0x18454/0x1cd4c → 0x1c8aa → 0x1c474`
-  (`research/firmware-storage-static-20261127/README.md`). The image contains the literal strings
-  `:littlefs` and `%FLASH_0`, "but these alone do not prove a particular callback reaches physical
-  flash or prove erase/program, sync, persistence, power-loss behavior or atomicity."
-- **Mount-time geometry** (`research/firmware-block-io-static-20261127/README.md`): mount callback
-  `0xcc91` (via `[0x222ec+0x2c]`) initializes config fields `+14=0x10, +18=0x200, +1c=0, +28=0x200,
-  +2c=0x20` and, if `+1c` is zero, queries a geometry descriptor at image `0x22424` (`0x400` entries ×
-  `0x200` bytes), selecting sector size `0x200`. For registry ID 1 (`base=0x38000, length=0x7000`),
-  block count becomes `0x7000 / 0x200 = 56`, i.e. **56 logical blocks of 512 bytes**, device-relative
-  range `[0x38000, 0x3f000)`. "This is not an absolute MCU address, proof of physical flash capacity,
-  or proof the image covers this region."
-- **Mutation warning**: on mount failure, depending on flag bits, the code can call `0x128e8` then,
-  if that fails and a bit is clear, invoke `0x12820` — "a potentially destructive format-like
-  fallback, not proven executed or its whole side-effect tree closed... **Do not infer
-  mount/read/settings commands are safe.**"
+- Mount registration (`0xcad4 → 0xca6c`) looks up filesystem type `1` in the two-slot registry rooted at `0x200075c0`; the registration record carries operation-table pointer `0x222ec`. Its mount callback is the Thumb pointer `0x0000cc91` at table offset `+0x2c`, selecting `FUN_0000cc90` at `0xcc90`. This call/registration is static evidence, not proof the initializer or mount ran.
+- Under the startup-copy model, image object data at `0x24678` maps to RAM mount object `0x20000a3c`; its mount-type field at `+0x08` is `1`, path pointer at `+0x0c` is `0x22efe` (`/storage`), config pointer at `+0x10` is `0x20000a60`, and the mount callback's registry selector at `+0x14` is also `1`. The mount operation table's `+0x08` slot contains Thumb pointer `0x0001849b` → write-dispatch wrapper `FUN_0001849a`. The initial copied flags byte at mount-object `+0x20` is zero; whether another initializer changes it before mounting is unresolved.
+- Mount-time geometry: `FUN_0000cc90` installs per-mount callbacks `0x1840e` (read), `0x183f2` (program-like), `0x183de` (erase-like), and no-op `0x183ae`. The candidate uses geometry fields including `+0x18=0x200`; when config field `+0x1c` is zero, it queries geometry through the configured callback and derives the block count. For registry ID 1 (`base=0x38000`, `length=0x7000`), the result is 56 logical 512-byte blocks over device-relative range `[0x38000,0x3f000)`—not an absolute MCU address or identified physical region.
+- VFS resolver `FUN_0000c7ac` scans the registered mount list rooted at `*DAT_0000c838`. Each mount entry supplies a prefix pointer at `+0x0c` and prefix length at `+0x18`; the resolver requires a matching prefix followed by `/` or NUL and retains the longest valid match. Thus `/storage/settings.dat` selects `/storage` and type 1 only if that mount has been registered.
+- During the candidate mount callback `FUN_0000cc90`, after registry selection and callback-table setup, the code invokes `FUN_000128e8` (a mount/metadata initialization attempt in the decompiler's inferred control flow). If it returns negative, flag bit 0 at mount-object `+0x20` suppresses the fallback; with bit 0 clear and bit 1 set, the callback returns an error; with both bits clear, it calls `FUN_00012820` and retries `FUN_000128e8` only if that helper returns nonnegative; a negative helper or retry result proceeds to `FUN_0000cb08`, whose terminal effects are not resolved here. `FUN_00012820` calls metadata-creation/write-like helpers. This conditional format-like mutation path is supported by the candidate's decompiler pseudocode, but the current independent review could not reproduce a raw Thumb disassembly for this branch; it is not proof that formatting occurs or that this path runs. **Do not infer that mount, read, or settings operations are side-effect-free.**
+- Filesystem identity remains conditional: the candidate has `:littlefs` and `%FLASH_0` strings, consistent with a littlefs-shaped, flash-labeled backend; those strings and type ID 1 do not identify the mounted filesystem or physical medium. See §4 for the unresolved device/driver boundary.
 
 ## 4. Block I/O and driver layer (per-mount callback table)
 
