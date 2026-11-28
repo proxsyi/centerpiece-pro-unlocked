@@ -45,7 +45,7 @@ CMSIS identifies SCB `AIRCR` at offset `0x00C` from the System Control Block bas
 
 The captured client calls its enum value 6 `CMD_BOOTLOADER` and sends it with a zero-length payload. The candidate's command-6 route performs a target-specific write at `0x40020084`, then requests a core/system reset through AIRCR. That is consistent with a reset-mediated bootloader-entry design, but the transition to a bootloader is **not established** from these artifacts alone.
 
-To identify the post-reset destination, the exact MCU and its memory/peripheral map are still needed, including the meaning and reset/persistence behavior of bits 16–19 at `0x40020084`, plus evidence of the resulting boot selection/reset vector. Until then, do not label the candidate path a proven bootloader jump, and do not send command 6 to the physical keyboard. No flash, recovery, or custom update has been attempted.
+The exact MCU remains unknown. A conditional LPC55S6x comparison places this address inside the AHB-to-APB bridge-1 window, but does not identify register `0x40020084`; the cited NXP boot-source guidance also does not link this candidate write to PIO0_5 or CMPA. See `docs/MCU-FAMILY-IDENTIFICATION-LEAD.md` for the bounded cross-check. The meaning and reset/persistence behavior of bits 16–19, plus the actual post-reset destination, remain unresolved. Until then, do not label the candidate path a proven bootloader jump, and do not send command 6 to the physical keyboard. No flash, recovery, or custom update has been attempted.
 
 ## Reproduction notes
 

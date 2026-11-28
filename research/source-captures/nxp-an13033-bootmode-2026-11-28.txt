@@ -1,0 +1,13 @@
+Source: https://www.nxp.com/docs/en/application-note/AN13033.pdf
+Title: Hardware Design Guidelines for LPC55(S)xx Microcontrollers, AN13033 Rev. 2.2
+Retrieved: 2026-11-28
+Capture method: direct web.open text from the official NXP PDF, section 5.1 and Table 8 excerpt (lines 518-538 in the captured text).
+
+5.1 Boot mode selection:
+Depending on the values of the CMPA bits, ISP pin, and the image header type definition, the bootloader decides whether to boot from internal flash or run into the ISP mode.
+
+The state of port pin, PIO0_5, at Reset determines the boot source of the part or if the handler is invoked. The LPC55S6x/LPC55S2x/LPC552x/55S1x read the status of the ISP pins to determine the boot source, as shown in Table 8.
+
+Table 8 excerpt:
+Passive boot | HIGH | The LPC55S6x/LPC55S2x/LPC552x look for valid image in the internal flash.
+ISP boot | LOW | One of the serial interfaces (UART0, I2C1, SPI3, HS_SPI, USB0, USB1) is used to download images from the host into the internal flash.

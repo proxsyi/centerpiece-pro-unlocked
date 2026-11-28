@@ -1,0 +1,20 @@
+Source: https://www.nxp.com/docs/en/data-sheet/LPC55S6x.pdf
+Title: LPC55S6x Product Data Sheet, Rev. 2.5
+Retrieved: 2026-11-28
+Capture method: direct web.open text from the official NXP PDF, Table 6 and Table 7 excerpts (lines 8132-8136 and 8282-8291 in the captured text).
+
+Table 6 excerpt:
+0x4002 0000
+0x4003 FFFF
+0x5002 0000
+0x5003 FFFF
+AHB to APB bridge 1. See Section 7.19.
+
+Table 7 excerpt:
+1
+0x4002 3000
+0x5002 3000
+Sysctl (I2S signal sharing)
+0x4002 8000
+0x5002 8000
+CT32B2 (standard counter/timer 2).
