@@ -33,13 +33,8 @@
   usage page `0xff00`, usage `1` (`research/xpanel-cpro-settings-transport-spec.md`,
   `evidence/rita-identification.md`). Windows PnP enumeration independently shows this collection as
   `Col03`, class HIDClass (vendor-defined) (`evidence/rita-identification.md`).
-- **Descriptor-level report IDs** (passively captured registry, not firmware-confirmed): **output
-  IDs 3 and 5**, **input IDs 4 and 6**, each with a 63-byte payload; ordinary keyboard/consumer input
-  reports use IDs 1/2 separately. Only output 3 / input 4 are used by the captured RPC and settings
-  client; output 5 / input 6 are an unmapped descriptor-level alternate surface — "report IDs are not
-  endpoint addresses" and no pairing or callback has been established for 5/6
-  (`research/cpro-rpc-export-candidates-20261127/README.md`,
-  `research/cpro-endpoint-storage-followup-20261127/README.md`). Do not probe them.
+- **Interface identity cross-check:** the candidate firmware's USB device descriptor at image bytes `[0x25304,0x25316)` contains `12 01 00 02 ef 02 01 40 1d 36 00 02 05 03 01 02 03 01`, declaring VID `0x361d`, PID `0x0200`, and `bcdDevice 0x0305`. Its VID/PID match the previously recorded USB enumeration for the keyboard MCU. This corroborates product/interface identity only; descriptor bytes are candidate-image evidence and do not prove that exact image is installed or that the reported device version matches `0x0305`.
+- **Descriptor-level report IDs** (passively captured registry, not firmware-confirmed): **output IDs 3 and 5**, **input IDs 4 and 6**, each with a 63-byte payload; ordinary keyboard/consumer input reports use IDs 1/2 separately. Only output 3 / input 4 are used by the captured RPC and settings client; output 5 / input 6 are an unmapped descriptor-level alternate surface — "report IDs are not endpoint addresses" and no pairing or callback has been established for 5/6 (`research/cpro-rpc-export-candidates-20261127/README.md`, `research/cpro-endpoint-storage-followup-20261127/README.md`). Do not probe them.
 - **Outgoing report shape** (report ID 3, 63 data bytes, supplied separately from the ID by WebHID):
 
   ```
