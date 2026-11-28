@@ -1,0 +1,177 @@
+# Centerpiece Pro MCU — Known Unknowns and Open Gaps
+
+> **What this document is.** A candid inventory of what is **not** established about the **public /
+> currently-shipping Centerpiece Pro MCU release**, firmware `0.6.2-362dfdd`, SHA-256
+> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. That hash was reproduced from a
+> **live download of the public CDN URL** referenced by XPanel 2.8.3
+> (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
+> `evidence/README.md`) and matches every static-analysis report in the project (**live CDN hash
+> match confirmed 2026-11-27**), which is good evidence this is the genuine current public release
+> bytes. Nothing below changes because of that match except item 1. This project consists entirely of
+> **static analysis** (Ghidra 12.1.4, read-only) of that candidate image; **no device, hardware,
+> network, firmware execution, update, reset, recovery, or flash operation was ever performed.** Every
+> item keeps its source's original hedging language.
+
+## 1. Installed-firmware identity (partially resolved by the CDN match)
+
+- **Before 2026-11-27:** the candidate's SHA-256 was only "a local fingerprint, not an authenticated
+  vendor checksum" (`evidence/README.md`); no vendor-signed manifest, installed-build attestation, or
+  independent verification that this exact image is what runs on any individual keyboard was found
+  (`research/cpro-public-readback-followup-20261127.md` — "No newly located source documents an
+  operational, safe, complete backup... nor was a manufacturer backup service confirmed").
+- **As of the live CDN fetch:** the same bytes/hash were reproduced directly from the vendor's public
+  distribution endpoint, which **substantially increases confidence that this is the genuine current
+  public release image** (not a locally tampered or mismatched file). This closes the "is this the
+  real public release bytes" question for practical purposes.
+- **What remains open:** a CDN hash match is not a cryptographic signature, does not prove this build
+  is what is *actually flashed* on any specific physical unit at any given moment, does not establish
+  firmware-vendor authentication semantics (security state, signing policy, anti-rollback), and does
+  not identify the exact MCU part or board revision. Treat "genuine public release image" and
+  "installed on this unit" as two separate, still-partially-unresolved claims.
+
+## 2. Addressing-model assumption
+
+The entire analysis assumes **zero-linked Cortex-M Thumb addressing** (file offset 0 = address 0).
+This is "strong evidence... not conclusive evidence of physical flash mapping or startup remapping" —
+based on the reset vector pointing into zero-mapped code when linked this way
+(`research/firmware-command9-static-20261127/README.md` §"Address model"). No independent confirmation
+of the true physical load address exists.
+
+## 3. Unresolved callees and indirect calls (normal-mode / RPC path)
+
+- **`0xd8a4`'s indirect callback `blx r6` at `0xd8ea`** — reached after *every* `0xf0`/`0x10`
+  dispatch. Its target depends on runtime RAM pointers (`[0x200049b8+0xc]`, `+8`); a *conditional*
+  initializer chain resolves it to `0x1b378 → 0x1b336 → 0x1b240 → 0x1b15c → 0x1afc0`, which can
+  perform an MMIO-like register write, but "reachability and whether its initialization persists
+  unchanged through this particular request are not proved"
+  (`research/firmware-command9-static-20261127/FOLLOWUP.md`).
+- **`0x13e74`** (queue pop helper) and its full event producer / scheduler closure
+  (`research/cpro-event-producer-offline-20261127/README.md`).
+- **`0x141e8`**, called from the producer-side `0x4ad0` path on a zero return from `0xd7e0`; effects
+  not closed (`research/cpro-endpoint-storage-followup-20261127/README.md`).
+- **`0x18832`**, an alternate caller of the receive helper `0xd7e0` that can reach `0xd8a4`; "not an
+  independently established host read path... Its callers and registration remain unknown." No direct
+  call to it was found in the original listing and no exact pointer word was found by a whole-file
+  scan, "[but] neither search rules out indirect, computed, dynamically populated, or unlisted
+  callers" (`research/cpro-endpoint-storage-followup-20261127/README.md`).
+- **The block-I/O driver's last hop** — program/erase paths resolve, via an unresolved condition at
+  `0x1080c`, to either out-of-image literal pointers (`0x1300419d`/`0x1300413b`) or pointers loaded
+  through `[[0x13001000+0x100]+0x0c/0x08]`; "these implementations... and actual medium are unknown"
+  (`research/firmware-block-io-static-20261127/README.md`). The last hop of every real flash operation
+  is **outside the 153,296-byte loaded image**.
+- **`0x1671a`** (settings backend `+8` callback, "must be resolved separately") and the full
+  open/close/lookup/mount-table call graph in `research/firmware-command10-static-20261127/BACKEND-FOLLOWUP.md`.
+- **The settings checksum algorithm `0x12fdc`** — "exact algorithm and cryptographic properties have
+  not been established" (`research/cpro-registry2-20261127/README.md`).
+
+## 4. Dispatcher coverage gaps (0xf0, 38 cases)
+
+Of the 38 jump-table cases in `docs/PROTOCOL.md` §3, only cases **0, 7, 9, 10, 12, and 18** have been
+traced beyond the first direct call; the remaining ~32 cases are characterized only as "opaque calls"
+or "opaque response" in `research/cpro-dispatch-map-20261127/README.md`. That report's explicit
+conclusion: **"Export status: unresolved. The table targets are verified, not all semantic/callee
+closures. Do not conclude that no firmware export/read mechanism exists."** Case 5's direct
+system-control write and case 6's interrupt/register-manipulation loop are flagged as making further
+speculative probing actively dangerous, not merely unexplored.
+
+## 5. RPC-layer gaps (0x10)
+
+- The captured client defines `core.lock` (field 3), but the **17-entry registry has no matching
+  group-3/method-3 row** — "a table fact, not proof the server lacks every alternative implementation"
+  (`research/cpro-rpc-consumer-20261127/README.md`).
+- **Registry initialization order and runtime mutation are not proven.** "Before this initializer the
+  copied bounds are zero; we have not established actual initializer invocation/order or excluded
+  later mutation" (`research/cpro-rpc-consumer-20261127/README.md`).
+- The `0xab/0xac/0xad` escape-framing state machine (`0x1743c`) and the decode chain
+  (`0x1a6bc→0x1a4ac→0x1a19c→0x1a0c6→0x1a0a8`) are "static paths with conditions and possible
+  failures, not proof the worker runs or every decode invokes it."
+- `0x9084`, examined separately as a possible generic export inside the keymap RPC response path,
+  "reads four bytes at runtime `0x20009bff`... [and other code] builds/encodes structured keymap
+  fields, with unresolved lower calls. They do not provide a new independent endpoint or a storage
+  dump" (`research/cpro-endpoint-storage-followup-20261127/README.md`).
+
+## 6. Event-producer gaps
+
+- **Producer caller reachability is unproven.** `0x1b37c` has direct callers `0x1b522` and `0x1b590`
+  in the existing listing, but "caller reachability and external event provenance are not established"
+  (`research/cpro-event-producer-offline-20261127/README.md`).
+- **The driver-operation table at `0x22340` (and its `+0xc`/`+0x10`/`+0x14` entries) is itself
+  conditional** on an initializer (`0xd444..0xd45e`) that may or may not run and persist unchanged;
+  "the producer is therefore also a conditional driver operation-table entry... not proof that the
+  relevant runtime indirect dispatch occurs."
+- **The per-record callback `[record+0x10]`, populated somewhere in the general event path
+  (`0xd394..0xd426`), has an unresolved installer and value.** "Do not conflate the `0x22340`
+  driver-operation table with the separate per-record callback." A candidate table word at image
+  `0x208a4` (`0x4ad1`, Thumb target `0x4ad0`) exists, but "how or whether this table is selected and
+  invoked remains unknown."
+- **Descriptor-level output report 5 / input report 6 remain entirely unmapped.** "Neither pairing nor
+  arbitrary read semantics follows [from the descriptor alone]... The only independent normal-mode
+  lead is that descriptor-level alternate report surface, with no established data provenance, output
+  route, or safety closure. No request bytes or experiment are recommended"
+  (`research/cpro-event-producer-offline-20261127/README.md`).
+
+## 7. Storage/filesystem durability gaps
+
+- No write path (settings-registry ID-2 record, `/storage/settings.dat`, or the per-profile
+  `profiles/%d/actuation` store) has a demonstrated successful hardware program/erase, atomicity
+  guarantee, or power-loss-safe behavior — all are "static call paths, not proof of execution"
+  (`research/cpro-registry2-20261127/README.md`, `research/firmware-storage-static-20261127/README.md`).
+- The mount-failure fallback (`0x128e8` → `0x12820`, a "potentially destructive format-like fallback")
+  has unproven reachability but is explicitly flagged as a reason not to assume mount/settings
+  operations are safe (`research/firmware-block-io-static-20261127/README.md`).
+- Whether the ID-2 registry mechanism and the `profiles/%d/actuation` file-backed mechanism are the
+  same underlying store, two independent stores, or in any way kept consistent with each other has not
+  been established.
+- Dispatcher case-7's conditional base (`0x040044a0`) and case-12's registry-derived base
+  (`[0x20005e88]`) are both "fit within" ranges established by the same `0x39b8` registry-copy
+  routine, but "no consistency, freshness, or successful execution is established" between them
+  (`research/cpro-pointer-provenance-20261127/README.md`).
+
+## 8. Update/bootloader protocol gaps
+
+- Exact MCU part, board revision, and whether the bootloader is ROM-resident or custom/flash-resident
+  are unknown (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+- The client's `sendCommand` parameter-count serialization (byte count) does not obviously match NXP's
+  documented word-count convention for the same commands; "this source-level discrepancy is unresolved
+  and its actual acceptance unknown."
+- Flash security/readout-protection state for this specific unit is unknown; a protected target is
+  explicitly "a stop, not an invitation to unsecure or erase."
+- No post-update MCU version/readback verification was observed in the traced client update sequence.
+- An independent third-party claim that MCU flash can be dumped in recovery mode exists but "gives no
+  concrete dump command, address coverage, output or independent verification"
+  (`evidence/firmware-recovery-boundary.md`).
+
+## 9. Live observation caveats (the one prior device interaction, explicitly bounded)
+
+A single, separately user-authorized one-shot GET was sent during earlier research
+(`research/cpro-live-get-20261127.md`): output report 3, payload `04 f0 09 00 28` + padding; one
+candidate input report 4 beginning `[43,241,9,0,20,...]` appeared in the response window, marked
+**`unverified: true`** — "nothing binds it causally to that send... it could have been stale or
+unsolicited... Do not turn this candidate into a trusted baseline"
+(`research/cpro-settings-validation-independent-20261127.md`). This is the **only** live-device data
+point in the entire project and it is explicitly not trustworthy evidence of device behavior.
+
+## 10. Physical settings validation status
+
+`research/cpro-physical-settings-validation-gates.md` records the standing decision: **"BLOCKED for
+physical GET and SET."** None of gates A (identity/prohibition boundary), B (side-effect/recovery
+assurance), C (observational evidence), D (correlation/freshness), or E (controlled settings check)
+have been closed. No GET or SET command from `docs/PROTOCOL.md` is authorized for use against a real
+device by this research.
+
+## 11. General analysis caveats that apply to every document in `docs/`
+
+- Ghidra's decompiler issued a warning that **type propagation did not settle** in the main `0x4370`
+  dispatcher; conclusions rely on raw instructions/jump-table bytes, "not only its pseudocode"
+  (`research/firmware-command9-static-20261127/README.md`).
+- The coverage ledger found that of 153,296 total image bytes, only ~72,560 are both inside a listed
+  function body and have a listed instruction; **74,059 bytes (48%) are unclassified** by the original
+  listing, and "there is no reliable numerator or denominator here for percentage of actual firmware
+  code understood or executed" (`research/cpro-mcu-coverage-ledger-20261127/README.md`). A concrete
+  instruction/data conflict was found at image `0xbe96`/`0xbeb8` (a literal word misdecoded as an
+  instruction by the original listing), and a similar misdecoding was independently confirmed at
+  `0xd498`/`0xd49c` in later seeded exports.
+- All hashes in this project "establish local byte identity... not independently decoded instruction
+  semantics, exhaustive xrefs, reachability, runtime values, device safety, or wire behavior" — this
+  sentence or its equivalent recurs in nearly every source report and applies to every claim
+  summarized in `docs/PROTOCOL.md`, `docs/STORAGE.md`, and `docs/UPDATE-PROTOCOL.md`.

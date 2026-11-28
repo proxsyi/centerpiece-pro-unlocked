@@ -1,0 +1,188 @@
+# Centerpiece Pro MCU — Official Bootloader / Update Protocol
+
+> **What this document is.** Describes the official update mechanism for the **public / currently
+> shipping Centerpiece Pro MCU release**, firmware `0.6.2-362dfdd`, SHA-256
+> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` — the exact image whose public
+> CDN download (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
+> `evidence/README.md`) hash-matched every static-analysis report cited below (**live CDN hash match
+> confirmed 2026-11-27**). As elsewhere in this project, that match raises confidence this is the
+> genuine public image but is **not** a vendor-signed manifest and **not** proof of what is installed
+> on any individual physical unit.
+>
+> This document is built from **static inspection of the captured XPanel web client's update route**
+> (not of the MCU firmware's bootloader implementation itself — that side was never entered or
+> queried) plus **generic, publicly documented NXP MCU-bootloader protocol semantics**. It is
+> **not vendor-published documentation for this specific device**, and no part of it was executed:
+> no device, debugger, network, firmware, reset, recovery, erase, flash write, or vendor code was
+> run to produce it. Treat every statement here as "the client *would* do this" or "NXP *documents*
+> this", never as "this device does this."
+
+## 1. Entering update mode (client-observed sequence only)
+
+1. Normal-mode selection matches VID `0x361d` PID `0x0200`, usage page `0xff00`, usage `1`. The
+   client recognizes **bootloader** objects as VID/PID `0x361d:0x0201` **or** `0x1fc9:0x0021`; these
+   are client-side selection filters, not a confirmed recovery enumeration observed on this unit — "an
+   unrelated attached device could match either pair"
+   (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+2. The update button, if the device is not already recognized as bootloader, enqueues the normal-mode
+   keyboard command `CMD_BOOTLOADER` (enum value **6**, empty payload) over the `0xf0` protocol
+   described in `docs/PROTOCOL.md`, then after a 500 ms timer starts the download/device-chooser path
+   — "the button does not await that initial asynchronous function before scheduling the timer...
+   This command is an active transition, not a passive check"
+   (`evidence/firmware-updater-static-analysis.md`).
+3. `De()` fetches the configured MCU image URL and reads the full response as an ArrayBuffer,
+   checking HTTP `ok` only — "the traced route shows no candidate signature, hash, hardware-revision
+   or authenticated-manifest check." It reuses a recognized bootloader object or prompts a bootloader
+   chooser.
+
+## 2. HID framing (`BlHostTransportHid`, client-side construction)
+
+A 4-byte header `[report ID, reserved 0, payload length low, payload length high]` is built
+internally; WebHID sends the first byte as the `sendReport` report-ID argument and the remaining
+three header bytes followed by the payload. **Commands use report ID 1; data uses report ID 2.**
+Responses are expected as report ID **3** (command) or **4** (data). The parser checks the reserved
+byte and declared payload length; command-response parsing checks that `parameter_count * 4` equals
+the remaining payload length. A read waits up to 5 seconds and buffers at most one packet
+(`evidence/firmware-updater-static-analysis.md` §"HID framing and parser limitations").
+
+**Unresolved serialization ambiguity** (carried forward verbatim because it was never resolved):
+`sendCommand(tag, params)` sets the encoded parameter count to the **byte length** of the parameter
+array and allocates `4 + 4*count` bytes, while response parsing treats the count as a count of
+**32-bit words**. The local read-memory call supplies a 12-byte parameter array, whereas NXP's own
+documented 3-word ReadMemory example uses parameter count `3`. "This source-level discrepancy is
+unresolved and its actual acceptance unknown... Do not use or silently repair this captured
+implementation as a live acquisition tool" (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+The WebHID input handler also uses the whole `DataView.buffer`, ignoring its own offset/length window.
+
+## 3. Command tags observed in the client / documented generically by NXP
+
+| Tag | Name | Source |
+|---:|---|---|
+| 3 (`0x03`) | ReadMemory — `addr (u32 LE), byteCount (u32 LE), memoryID (u32 LE)` | client + NXP generic docs[3][6] |
+| 7 (`0x07`) | GetProperty | client + NXP generic docs[3][6][9] |
+| 11 (`0x0b`) | Reset | client |
+| `0xa3` | (observed response tag associated with ReadMemory) | client |
+| `0xa7` | (observed response tag associated with GetProperty) | client |
+
+These tag numbers "match generic NXP concepts, not authenticated provenance or proof of the hardware
+implementation" (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`). NXP's generic
+`GetProperty` property IDs, documented for the broader bootloader family and **not confirmed for this
+device**: bootloader version `0x01`, flash start `0x03`, flash size `0x04`, sector size `0x05`,
+available-commands bitmask `0x07`, max packet size `0x0b`, reserved regions `0x0c`, flash-security-enabled
+`0x11`; `0x10` is the Kinetis system-device-ID register ("not a universally valid part number"); `0x12`
+returns potentially sensitive unique IDs. A command-availability bitmask bit is `tag - 1` (ReadMemory
+is bit 2 / `0x4`) — "this advertises a command, not authorization or proof every range is readable."
+
+## 4. The observed update (write) sequence — client source only, not executed
+
+`Bt()` creates the HID transport, requests `MaxPacketSize` (property 11) and `FlashSectorSize`
+(property 5), rounds the image length up to the reported sector size padding with `0xff`, then calls
+**erase-region at address 0** for that rounded length and **write-memory at address 0** in chunks no
+larger than the reported max packet size (`evidence/firmware-updater-static-analysis.md` §4). "Neither
+zero address nor the file offsets establish the physical memory mapping or preserved areas." The
+wrapper also exposes erase-all and read-memory methods, unused by the traced update sequence; their
+existence "does not establish device availability or safe backup coverage."
+
+**Status handling is weak:** the write path asserts generic response tag/length and success status
+before streaming data and after the final response, but **erase-region's caller does not assert its
+returned status or command tag**, and `getProperty` likewise returns status/value without asserting
+success. The write-progress event marks `done` **before** waiting for the final response, and
+schedules `reset()` two seconds later; because the outer promise awaits `writeMemory` independently,
+"final response and reset timer can race." **No post-update MCU version verification or readback is
+visible in this traced path.**
+
+## 5. Version comparison is not integrity verification
+
+The displayed MCU version comparator parses three numeric components and treats an installed version
+as acceptable if it is numerically ≥ target, **ignoring any suffix** (the candidate's full version
+string is `0.6.2-362dfdd`); the literal string `Beta build` is also accepted unconditionally by this
+comparator. "A version response alone cannot establish integrity, signature validity, compatibility,
+calibration preservation, or rollback safety" (`evidence/firmware-updater-static-analysis.md` §"Version
+and integrity distinctions"). The candidate's local SHA-256 is "useful for reproducibility and
+accidental-change detection. It is not an authenticated manifest or a device-specific complete
+backup." Client enums mention security state, reserved regions, verification, CRC, and reliable-update
+properties, "their names do not show this device implements them or that the update path checks
+them."
+
+## 6. Recovery-mode readback — feasibility assessment and exact safety caveats
+
+The following is carried over, **as a conditional hypothesis, not a demonstrated capability**, from
+`research/cpro-mcu-recovery-readback-feasibility-20261127.md` ("Decision" section):
+
+> "An NXP MCU-bootloader-compatible HID read is a **credible, concrete hypothesis — not a demonstrated
+> capability of this unit**. The local update client contains a read-memory implementation, and NXP
+> documents the analogous operation, but the exact part, actual bootloader and security state, safe
+> recovery transition, flash geometry, live protocol, and side effects remain unverified. **Do not run
+> a read or enter recovery based only on this report.** A protected or nonresponsive target is a
+> stop, not an invitation to unsecure or erase."
+
+Specific unresolved facts that gate any future attempt:
+
+- **Exact MCU part, board revision, and whether the bootloader is ROM or flash-resident/custom are
+  unknown.** Generic NXP protocols span multiple families/customer implementations; neither
+  `1fc9:0021`, embedded LPC strings, nor the updater's class names establish an exact chip.
+- **Flash security state is unknown.** NXP documents that flash security (generic FTFx rule) can
+  restrict commands so that `ReadMemory` returns a security violation; "never attempt
+  security-disable, backdoor keys, erase-all-unsecure, provisioning, configuration writes, or other
+  protection changes" — `erase-all-unsecure` is explicitly destructive, not a read workaround.
+- **A documented ReadMemory is not proof of no side effects.** "Reading peripheral registers can
+  itself have side effects, so restrict any future plan to a manufacturer-identified ordinary flash
+  region, not arbitrary address-space scanning... Connection and USB enumeration can trigger host or
+  device initialization; changing boot mode, power cycling and reset execute boot code." No stage —
+  entry, enumeration, property query, read, or exit/reset — is guaranteed non-writing.
+- **The 153,296-byte update candidate is not a lower bound on flash size, installed image size, or
+  recoverable content**; address zero used by the update route and file offsets are not evidence of
+  physical mapping. OTP/fuses, IFR, hardware secrets, external memories, SRAM, inaccessible secure
+  regions, and settings data may be outside any read's coverage.
+- **No live evidence or unit dump exists.** "No working dump, safe device transaction, report-5 read
+  protocol, or installed firmware image has been established"
+  (`research/cpro-event-producer-offline-20261127/README.md`, echoed in the recovery-readback report).
+- An independent third-party teardown (nun.tax) "asserts MCU flash can be dumped after entering
+  recovery but gives no concrete dump command, address coverage, output or independent verification" —
+  a lead, not a verified procedure (`evidence/firmware-recovery-boundary.md`,
+  `research/cpro-public-readback-followup-20261127.md`).
+
+### The conservative seven-gate procedure (documented, not authorized, not executed)
+
+The source report proposes this as a **future, separately-authorized** procedure and explicitly states
+it is **not** authorization to perform any of it now:
+
+1. **Documentation gate** — obtain exact board/chip revision, recovery entry/exit mechanism, the
+   part-specific memory/security map, protected/reserved regions, and manufacturer-backed evidence for
+   the effects of entry, enumeration, reads, and restart. Stop if any material safety fact is unknown.
+2. **Host/tool gate** — independently pin the exact host implementation; prove with fake transports
+   that it emits only allowlisted, correctly framed `GetProperty`/`ReadMemory` messages, respects
+   response lengths/terminal status, binds to one identified interface, and never auto-resets, retries,
+   reconnects, or writes configuration.
+3. **Separate recovery authorization** — explicit, informed, risk-specific user consent for the
+   power/mode-change and availability risk, with a known safe exit plan that does not presume reset or
+   unplugging is safe.
+4. **Identify only** — after an approved transition, inspect descriptors/topology and match the one
+   physical unit; stop on multiple matches, unexpected identity, or unsolicited traffic.
+5. **Property gate** — only with target/protocol established and separately approved, request the
+   minimal read-only identity/command/security/geometry/reserved-region properties; stop on
+   secure/protected/unknown state, unexpected ID, malformed/late reply, timeout, or disconnect — no
+   retry or auto-reset.
+6. **Bounded read gate** — only after confirming an ordinary flash range, exact count, and transport
+   implementation, with separate approval, perform the smallest justified read-only acquisition within
+   `[S, S+L)`; stop on any mismatch, protection denial, fault, or uncertain state. Never expand scope by
+   guessing or probing for secrets.
+7. **Verification/exit gate** — a second bounded acquisition (separately approved) must be byte-identical
+   to the first before any confidence is placed in it; exit only through the previously documented,
+   separately approved method. "Any exit/reset/reconnect can itself cause changes and cannot
+   retroactively prove preservation."
+
+None of these gates has been passed. **No device interaction of any kind has occurred for this
+project**, and this document does not authorize any.
+
+## 7. Hard blockers restated from the updater analysis
+
+Before any own update or recovery mechanism could be considered safe to build, the following must be
+independently established and are **currently all open** (`evidence/firmware-updater-static-analysis.md`
+§"Hard blockers"): (1) exact MCU part, board revision, and memory map; (2) an authenticated, complete,
+unit-relevant known-good backup with independently protected copies and preserved
+calibration/provisioning/IDs/settings; (3) actual readout/boot/debug/flash-protection state and the
+consequences of every permitted operation; (4) trustworthy artifact provenance, signature/secure-boot
+policy, and anti-rollback requirements; (5) model/revision compatibility and a validated bootloader
+protocol with defined atomicity/failure semantics; (6) a documented and independently validated
+recovery/restore path for interrupted writes and power loss, including primary-bootloader damage.

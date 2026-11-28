@@ -1,0 +1,152 @@
+# Centerpiece Pro MCU — Settings Storage, Registry, and Block I/O
+
+> **What this document is.** Describes the **public / currently-shipping Centerpiece Pro MCU
+> release**, firmware `0.6.2-362dfdd`, SHA-256
+> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` — the same image downloaded live
+> from the public CDN URL referenced by XPanel 2.8.3
+> (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
+> `evidence/README.md`), whose hash matches every static-analysis report cited below (**live CDN
+> hash match confirmed 2026-11-27**). This still does not prove the exact image installed on any
+> individual physical unit. Everything below is **reverse-engineered through static analysis**
+> (Ghidra 12.1.4, read-only), **not vendor documentation**. No device, flash, mount, or filesystem
+> operation was performed; all addresses and behaviors are conditional on an assumed zero-linked
+> Thumb address model and on initialization/order assumptions that the source reports explicitly flag
+> as unproven. Uncertainty language is preserved from each source.
+
+## 1. Startup copy and the settings registry
+
+- Reset vector `0xbe8c` eventually calls `0xc040 → 0x149d8`, which copies **image offset `0x23c3c`**
+  into **RAM `0x20000000`** for **0x1900 bytes**, "subject to normal startup reaching and completing
+  this copy" (`research/firmware-storage-static-20261127/README.md`). This single copy is the
+  precondition for almost everything else in this document.
+- The settings-record **registry table pointer** lives at RAM `0x20000c50`; under the startup copy it
+  is initialized from image offset `0x2488c` (= `0x23c3c + 0xc50`) to word `0x22224`. The **registry
+  count** at image `0x22220` is `3`. Each entry is **16 bytes**: `{id, +4 base, +8 length, +0xc device
+  pointer}` (`research/cpro-registry2-20261127/README.md`, `research/firmware-block-io-static-20261127/README.md`).
+
+  | Entry (image addr) | ID | base | length | device pointer |
+  |---|---:|---|---|---|
+  | 0x22224 | 0 | 0 | 0x38000 | 0x1e5a8 |
+  | 0x22234 | 1 | 0x38000 | 0x7000 | 0x1e5a8 |
+  | 0x22244 | 2 | 0x3f000 | 0x1000 | 0x1e5a8 |
+
+  Lookup (`0xa1f4..0xa234`) walks this table by ID, additionally requires a nonzero `+0xc` device
+  pointer and a successful call to `0x1d220`, before returning the entry. "Both table pointer and
+  data can differ at runtime; initialization order, all writers, successful lookup, device state, and
+  installed-image identity are not proven" (`research/cpro-registry2-20261127/README.md`). The three
+  entries are **adjacent device-relative regions**, consistent with a partition table, "not proof of
+  the medium or physical mapping."
+
+## 2. Registry ID 2 — the structured settings record
+
+- ID-2's entry (`base=0x3f000, length=0x1000, device=0x1e5a8`) is read/written through callback
+  dispatch at `0x17baa`/`0x17bd4`/`0x17bfe` (checked signed/unsigned bounds, then `device+8`'s
+  callback table slots `+0,+4,+8`).
+- **Record layout** (`research/cpro-registry2-20261127/README.md`): a `0x558`-byte record consisting
+  of:
+  - 4-byte marker at offset 0, required to equal `0xc411b00c` (little-endian bytes `0c b0 11 c4`).
+  - **68 elements of 20 bytes each**, offsets `0x4 .. 0x553` inclusive — "consistent with a saved
+    configuration-like or snapshot record containing 68 20-byte elements."
+  - 4-byte checksum-like trailer at offset `0x554`, computed by an undetermined accumulator function
+    `0x12fdc` over the preceding `0x554` bytes; "the checksum-like routine's exact algorithm and
+    cryptographic properties have not been established."
+  - "The payload's actual semantics, checksum algorithm, origin..., and whether it is firmware,
+    settings, or another data type cannot be conclusively named from these observations."
+- **Read path** (`0x39b8`): looks up registry ID 2, reads offset-0 marker via `0x17baa`, verifies it,
+  then streams offsets `0..0x553` in ≤0x200-byte chunks through the checksum accumulator, verifies the
+  trailer, and only on full success stores `entry+4` (the base pointer) into global **`0x20005e88`**
+  — the same global that dispatcher case 12 reads (see `docs/PROTOCOL.md` §3).
+- **Write path** (separate listing at `0x3a60`): writes marker + computed checksum into a local
+  `0x558`-byte buffer, confirms `entry+8 >= 0x558`, then (`0x3b00..0x3b64`) calls the erase-like
+  wrapper `0x17bfe` over the **entire declared partition length**, programs the buffer via `0x17bd4`
+  in `0x200`-byte chunks (zero-filling the last chunk's tail), reads it back and compares
+  (`0x3b6a..0x3b90`); only on byte-exact match does it store the base into `0x20005e88`
+  (`0x3b98..0x3b9c`). A separate path (`0x3bcc..0x3c04`) can **clear** that global after a failed
+  erase-like call. "These are static call paths, not proof of execution, successful physical
+  erase/program, persistence, or benign side effects."
+- Case 12 (0xf0 dispatcher) reads this global and, for index `i<=67`, returns 20 bytes from
+  `base+4+20*i` — i.e. exactly one of the 68 record elements per request
+  (`research/cpro-registry2-20261127/README.md` §"Case 12 output range"; see `docs/PROTOCOL.md`).
+
+## 3. Filesystem: `/storage` mount, `settings.dat`, and the littlefs-shaped backend
+
+- The same startup copy initializes RAM object `0x20000bc4` (+8 = string pointer) to image offset
+  `0x23694`, the ASCII string **`/storage/settings.dat`** (image offset `0x24800`,
+  `research/firmware-storage-static-20261127/README.md`). A separate mount object `0x20000a3c` is
+  initialized with filesystem type `1` and path pointer `0x22efe` → **`/storage`**.
+- Mount registration (`0xcad4 → 0xca6c`) checks for an existing matching type in a 2-slot registry
+  rooted at `0x200075c0`; `0x5054..0x506a` calls the mount routine and proceeds only on a nonnegative
+  result. "Registration is a statically identified initializer, not proven to have run."
+- On success, the type-1 registered table's `+8` slot resolves (under unchanged initial state) to
+  `0x1849a`, the write-dispatch entry reached from the `0xf0` command-10 handler via
+  `0x167fe → 0x18164 → 0x1849a → 0x18454/0x1cd4c → 0x1c8aa → 0x1c474`
+  (`research/firmware-storage-static-20261127/README.md`). The image contains the literal strings
+  `:littlefs` and `%FLASH_0`, "but these alone do not prove a particular callback reaches physical
+  flash or prove erase/program, sync, persistence, power-loss behavior or atomicity."
+- **Mount-time geometry** (`research/firmware-block-io-static-20261127/README.md`): mount callback
+  `0xcc91` (via `[0x222ec+0x2c]`) initializes config fields `+14=0x10, +18=0x200, +1c=0, +28=0x200,
+  +2c=0x20` and, if `+1c` is zero, queries a geometry descriptor at image `0x22424` (`0x400` entries ×
+  `0x200` bytes), selecting sector size `0x200`. For registry ID 1 (`base=0x38000, length=0x7000`),
+  block count becomes `0x7000 / 0x200 = 56`, i.e. **56 logical blocks of 512 bytes**, device-relative
+  range `[0x38000, 0x3f000)`. "This is not an absolute MCU address, proof of physical flash capacity,
+  or proof the image covers this region."
+- **Mutation warning**: on mount failure, depending on flag bits, the code can call `0x128e8` then,
+  if that fails and a bit is clear, invoke `0x12820` — "a potentially destructive format-like
+  fallback, not proven executed or its whole side-effect tree closed... **Do not infer
+  mount/read/settings commands are safe.**"
+
+## 4. Block I/O and driver layer (per-mount callback table)
+
+Installed candidates at mount time (`research/firmware-block-io-static-20261127/README.md`,
+`0xcd5c..0xcd88`): read `0x1840e`, program-like `0x183f2`, erase-like `0x183de`, and a no-op
+`0x183ae` (`movs r0,#0; bx lr` — "this callback itself has no explicit flush"). Each of the three real
+callbacks computes `block * config+0x1c + offset` and dispatches through `0x17baa / 0x17bd4 / 0x17bfe`
+to the device table's callback slots `+0, +4, +8`. For the initialized ID-1 device object those slots
+are `0x18f0d`, `0x18fad`, `0xdf09`, whose implementations:
+
+- **Read** (`0x18f0c`): obtains a runtime base from `[[device+0x10]+0x54]`, calls `0xdeb4` with
+  operation 6 (an MMIO-style wait/clear sequence against base `0x40034000`), then copies from the
+  resulting pointer.
+- **Program** (`0x18fac`) / **erase** (`0xdf08`): acquire a lock, add the runtime base, and call
+  `0x10880` / `0x1084c`, which select — based on an unresolved condition at `0x1080c` — **either** a
+  pair of literal Thumb pointers (`0x1300419d` / `0x1300413b`, **outside the loaded image**) **or**
+  pointers loaded via `[[0x13001000+0x100]+0x0c]` / `+0x08`. "These implementations, the condition's
+  live state, RAM base `0x20007798+0x54`, address translation, and actual medium are unknown."
+
+**Net effect:** the last hop of every real flash operation on this candidate resolves to code or data
+**not present in the 153,296-byte image** — i.e. an out-of-image ROM driver, boot ROM, or runtime
+table this research cannot see. No physical flash read or write was observed or can be claimed.
+
+## 5. The per-key actuation profile store (separate from the ID-2 record)
+
+Command-10 SET actuation (see `docs/PROTOCOL.md` §3) unconditionally calls `0x508c(2)`, which — if
+`0xeb88` is clear — reaches `0x4b10(profile_byte)`, formats path `profiles/%d/actuation`, and calls
+`0xb42c(path, 0x200094fc + profile*0xfb + 0x20, 0x48)`
+(`research/firmware-command10-static-20261127/README.md`). Following install
+(`research/firmware-command10-static-20261127/BACKEND-FOLLOWUP.md`):
+
+- A conditional chain (`0x5254 → 0xb6d0 → 0x7406 → 0x73d0 → 0xb490`) installs a key/value store object
+  at RAM `0x20007564`; "an init failure can leave the pointer unavailable."
+- Its `+8` target `0x70e8` tests duplicate values, then performs append/compaction through `0x16722`
+  with callback `0x17f83`; file close/remove/rename-like operations run through `0x7418 → 0x73ec` and
+  `0xb97c..0xb988`, which install three callbacks at RAM `0x20007578` (`+0 = 0x16823` open-like, `+4 =
+  0x167ff` emit key/value, `+8 = 0x1671a` **unresolved**). A `.cmp` filename literal sits at image
+  `0x2368f`.
+- "Name/path and operations strongly indicate a file-backed settings implementation; they do not
+  establish the file's filesystem, media, flash programming, power-loss durability, atomicity, or
+  success." `0x4b10` and `0xb42c`'s callers **ignore their return values**.
+
+This is a **second, independent settings-persistence mechanism** alongside the ID-2 registry record —
+the two have not been shown to be unified or mutually consistent.
+
+## 6. What this does and does not show
+
+- No evidence of a general-purpose firmware/flash export primitive was found in the registry,
+  filesystem, or block-I/O paths traced here. Equally, "no credible evidence here establishes
+  arbitrary firmware export... [but this] does not prove arbitrary reading impossible"
+  (`research/cpro-registry2-20261127/README.md`).
+- Every write path described above is a **static call-graph observation**, not a demonstrated
+  successful program/erase, and durability across power loss is explicitly unverified throughout the
+  source reports.
+- See `docs/KNOWN-UNKNOWNS.md` for the checksum algorithm, out-of-image driver pointers, mount/startup
+  ordering, and other open items.

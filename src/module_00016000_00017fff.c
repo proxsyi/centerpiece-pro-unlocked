@@ -1,0 +1,3302 @@
+/*
+ * DECOMPILER OUTPUT -- NOT VENDOR SOURCE.
+ *
+ * Reverse-engineered pseudocode produced by Ghidra 12.1.4's decompiler from
+ * the Finalmouse Centerpiece Pro keyboard MCU firmware image:
+ *   cp-pro-mcu-0.6.2-362dfdd.bin
+ *   SHA-256 9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43
+ * See top-level README.md for full provenance, hash confirmation against the
+ * live CDN, and limitations.
+ *
+ * Caveats (apply to every function in this file; see prior static analysis
+ * reports under the sibling Cpro project's research/ directory for detail):
+ *   - Literal pool values may be misdecoded as immediates or vice versa.
+ *   - Call-graph closure is incomplete; indirect/computed calls, callback
+ *     tables and interrupt-driven paths are not fully resolved.
+ *   - Thumb-mode, zero-linked (image loaded at address 0) addressing is an
+ *     assumption supported by vector analysis, not confirmed physical
+ *     memory mapping.
+ *   - Function boundaries, names and types are Ghidra's inference, not
+ *     original symbols; FUN_xxxxxxxx names are Ghidra defaults.
+ *   - No device interaction, flashing, reset, recovery, or firmware
+ *     execution occurred in producing this file.
+ */
+
+/* Address-proximity grouping only: no established semantic name for
+ * this address range exists in the research corpus yet. Functions below
+ * are grouped solely by location within the 153,296-byte firmware image
+ * (bucket 0x00016000-0x00017fff). */
+
+/* ============================================================================
+ * address:  0x00016004
+ * name:     FUN_00016004
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016004(int param_1,uint param_2,uint param_3)
+
+{
+  code *UNRECOVERED_JUMPTABLE;
+  
+  if ((1 << (param_2 & 0xff) & **(uint **)(param_1 + 0x10)) != 0) {
+    param_3 = param_3 ^ 1;
+  }
+  if (param_3 == 0) {
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(param_1 + 8) + 0x10);
+  }
+  else {
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(param_1 + 8) + 0xc);
+  }
+                    /* WARNING: Could not recover jumptable at 0x0001601c. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*UNRECOVERED_JUMPTABLE)();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016024
+ * name:     FUN_00016024
+ * size:     44 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016024(int *param_1)
+
+{
+  byte bVar1;
+  ushort uVar2;
+  int iVar3;
+  uint uVar4;
+  uint uVar5;
+  undefined4 *puVar6;
+  
+  bVar1 = *(byte *)(param_1 + 1);
+  uVar2 = *(ushort *)((int)param_1 + 6);
+  iVar3 = *param_1;
+  uVar4 = **(uint **)(iVar3 + 0x10);
+  uVar5 = 1 << (uint)bVar1;
+  puVar6 = *(undefined4 **)(iVar3 + 8);
+  if ((uVar2 & 1) == 0) {
+    uVar4 = uVar4 & ~uVar5;
+  }
+  else {
+    uVar4 = uVar4 | uVar5;
+  }
+  **(uint **)(iVar3 + 0x10) = uVar4;
+                    /* WARNING: Could not recover jumptable at 0x0001604e. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)*puVar6)(iVar3,(uint)bVar1,uVar2 | 0x20000);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016050
+ * name:     FUN_00016050
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016050(undefined4 param_1,undefined1 param_2)
+
+{
+  FUN_00006c3c(1,param_1,param_2);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001605a
+ * name:     FUN_0001605a
+ * size:     38 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_0001605a(char *param_1,int param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  if (param_2 == 1) {
+    FUN_00006cc8(*param_1 != '\0');
+    FUN_00006c3c(1,param_1,1,param_4);
+    return;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016080
+ * name:     FUN_00016080
+ * size:     38 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016080(char *param_1,int param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  if (param_2 == 1) {
+    FUN_000064e4(*param_1 != '\0');
+    FUN_00006c3c(6,param_1,1,param_4);
+    return;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000160a6
+ * name:     FUN_000160a6
+ * size:     22 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000160a6(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined1 local_c;
+  undefined3 uStack_b;
+  undefined4 uStack_8;
+  
+  _local_c = CONCAT31((int3)((uint)param_2 >> 8),(char)param_1);
+  uStack_8 = param_3;
+  FUN_00006c3c(0x10,&local_c,1,param_4,param_1);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000160bc
+ * name:     FUN_000160bc
+ * size:     20 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000160bc(void)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_00009610();
+  if (iVar1 != 0) {
+    FUN_000090a0();
+    FUN_000160a6();
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000160d0
+ * name:     FUN_000160d0
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000160d0(undefined4 param_1,undefined4 param_2)
+
+{
+  undefined1 uVar1;
+  undefined4 extraout_r3;
+  
+  uVar1 = FUN_000070a8();
+  FUN_00006c3c(0x1b,&stack0xfffffff7,1,extraout_r3,param_1,CONCAT13(uVar1,(int3)param_2));
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000160ec
+ * name:     FUN_000160ec
+ * size:     162 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000160ec(byte *param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  byte bVar1;
+  byte bVar2;
+  byte bVar3;
+  uint uVar4;
+  undefined4 uVar5;
+  byte *pbVar6;
+  byte *pbVar7;
+  int iVar8;
+  
+  if (param_2 < 3) {
+    uVar5 = 0xffffffff;
+  }
+  else if (param_2 < 0x40) {
+    pbVar6 = param_1 + param_2;
+    bVar1 = pbVar6[-2];
+    bVar2 = pbVar6[-1];
+    iVar8 = param_2 - 3;
+    pbVar7 = param_1 + 1;
+    bVar3 = *param_1;
+    uVar4 = FUN_000161b2(param_1,param_2 - 2,0,pbVar6,param_4);
+    if ((uVar4 == CONCAT11(bVar1,bVar2)) && (bVar3 < 0x1d)) {
+      if (bVar3 < 8) {
+        switch(bVar3) {
+        case 0:
+          FUN_00016050(pbVar7,iVar8);
+          break;
+        case 1:
+          FUN_0001605a(pbVar7,iVar8);
+          break;
+        case 6:
+          FUN_00016080(pbVar7,iVar8);
+          break;
+        case 7:
+          FUN_00006cd4();
+        }
+      }
+      else if (bVar3 == 0x1b) {
+        FUN_000160d0(pbVar7,iVar8);
+      }
+      else if (bVar3 == 0x1c) {
+        FUN_00006930(pbVar7,iVar8);
+      }
+      else if (bVar3 == 0x1a) {
+        FUN_000066f8(pbVar7,iVar8);
+      }
+      uVar5 = 0;
+    }
+    else {
+      uVar5 = 0xfffffffd;
+    }
+  }
+  else {
+    uVar5 = 0xfffffffe;
+  }
+  return uVar5;
+}
+
+/* ============================================================================
+ * address:  0x00016196
+ * name:     FUN_00016196
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+uint FUN_00016196(uint param_1,uint param_2)
+
+{
+  param_2 = param_2 ^ ((param_1 & 0xff) << 8 | param_1 >> 8 & 0xff);
+  param_2 = (param_2 & 0xff) >> 4 ^ param_2;
+  param_2 = param_2 ^ param_2 << 0xc;
+  return (param_2 & 0xff) << 5 ^ param_2 & 0xffff;
+}
+
+/* ============================================================================
+ * address:  0x000161b2
+ * name:     FUN_000161b2
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000161b2(undefined1 *param_1,int param_2,ushort *param_3)
+
+{
+  uint uVar1;
+  undefined1 *extraout_r2;
+  undefined1 *puVar2;
+  
+  if (param_3 == (ushort *)0x0) {
+    uVar1 = 0xffff;
+  }
+  else {
+    uVar1 = (uint)*param_3;
+  }
+  puVar2 = param_1 + param_2;
+  while (param_1 != puVar2) {
+    uVar1 = FUN_00016196(uVar1,*param_1,param_1 + 1);
+    param_1 = extraout_r2;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000161d4
+ * name:     FUN_000161d4
+ * size:     40 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000161d4(int *param_1,uint param_2)
+
+{
+  int iVar1;
+  code *UNRECOVERED_JUMPTABLE;
+  
+  iVar1 = *param_1;
+  if ((1 << (sbyte)param_1[1] & **(uint **)(iVar1 + 0x10)) != 0) {
+    param_2 = param_2 ^ 1;
+  }
+  if (param_2 == 0) {
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(iVar1 + 8) + 0x10);
+  }
+  else {
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(iVar1 + 8) + 0xc);
+  }
+                    /* WARNING: Could not recover jumptable at 0x000161f4. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*UNRECOVERED_JUMPTABLE)();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000161fc
+ * name:     FUN_000161fc
+ * size:     42 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000161fc(int *param_1,ushort param_2)
+
+{
+  uint uVar1;
+  uint *puVar2;
+  undefined4 *puVar3;
+  
+  puVar2 = *(uint **)(*param_1 + 0x10);
+  uVar1 = *puVar2;
+  puVar3 = *(undefined4 **)(*param_1 + 8);
+  if (((*(ushort *)((int)param_1 + 6) | param_2) & 1) == 0) {
+    uVar1 = uVar1 & ~(1 << (uint)*(byte *)(param_1 + 1));
+  }
+  else {
+    uVar1 = uVar1 | 1 << (uint)*(byte *)(param_1 + 1);
+  }
+  *puVar2 = uVar1;
+                    /* WARNING: Could not recover jumptable at 0x00016224. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)*puVar3)();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016242
+ * name:     FUN_00016242
+ * size:     72 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016242(void)
+
+{
+  uint uVar1;
+  undefined4 extraout_r2;
+  undefined4 in_r3;
+  undefined8 uVar2;
+  
+  FUN_00006a1c();
+  FUN_000069b4(0);
+  FUN_00006a00(1);
+  FUN_000148b0(0x1004,0);
+  uVar1 = FUN_00006670();
+  if ((int)uVar1 < 0) {
+    uVar1 = 0;
+  }
+  else if (0x3b < (int)uVar1) {
+    uVar1 = 0x3c;
+    goto LAB_0001626c;
+  }
+  uVar1 = uVar1 & 0xff;
+LAB_0001626c:
+  FUN_0000650c(uVar1);
+  uVar2 = FUN_000070a8();
+  FUN_000069b4((int)uVar2 != 0,(int)((ulonglong)uVar2 >> 0x20),extraout_r2,in_r3);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001628a
+ * name:     FUN_0001628a
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_0001628a(int param_1)
+
+{
+  code *UNRECOVERED_JUMPTABLE;
+  
+  UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(param_1 + 8) + 0x20);
+  if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x00016290. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    (*UNRECOVERED_JUMPTABLE)();
+    return;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016294
+ * name:     FUN_00016294
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016294(int param_1)
+
+{
+  code *UNRECOVERED_JUMPTABLE;
+  
+  UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(param_1 + 8) + 0x2c);
+  if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x0001629a. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    (*UNRECOVERED_JUMPTABLE)();
+    return;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001629e
+ * name:     FUN_0001629e
+ * size:     16 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_0001629e(void)
+
+{
+  undefined4 in_r3;
+  undefined8 uVar1;
+  
+  uVar1 = thunk_FUN_00014c58();
+  FUN_00000a6c((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0,in_r3);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000162ae
+ * name:     FUN_000162ae
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000162ae(undefined4 param_1,int3 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  FUN_00006c3c(4U - param_2 & 0xff,&stack0xfffffff7,1,param_4,param_1,
+               CONCAT13((char)param_1,param_2));
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000162ca
+ * name:     FUN_000162ca
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000162ca(void)
+
+{
+  FUN_00006c3c(8,0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000162d4
+ * name:     FUN_000162d4
+ * size:     22 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000162d4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 local_c;
+  undefined4 uStack_8;
+  
+  local_c = param_1;
+  uStack_8 = param_3;
+  FUN_00006c3c(9,&local_c,4,param_4,param_1);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016392
+ * name:     FUN_00016392
+ * size:     54 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016392(int param_1,int param_2,int *param_3)
+
+{
+  undefined1 uVar1;
+  int iVar2;
+  int iVar3;
+  
+  iVar2 = *param_3;
+  iVar3 = iVar2 + 1;
+  if (param_1 == 0xc0) {
+    *param_3 = iVar3;
+    *(undefined1 *)(param_2 + iVar2) = 0xdb;
+    iVar2 = *param_3;
+    *param_3 = iVar2 + 1;
+    uVar1 = 0xdc;
+  }
+  else {
+    if (param_1 != 0xdb) {
+      *param_3 = iVar3;
+      *(char *)(param_2 + iVar2) = (char)param_1;
+      return;
+    }
+    *param_3 = iVar3;
+    *(undefined1 *)(param_2 + iVar2) = 0xdb;
+    iVar2 = *param_3;
+    *param_3 = iVar2 + 1;
+    uVar1 = 0xdd;
+  }
+  *(undefined1 *)(param_2 + iVar2) = uVar1;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000163c8
+ * name:     FUN_000163c8
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000163c8(undefined1 *param_1,undefined4 *param_2)
+
+{
+  *param_2 = 1;
+  *param_1 = 0xc0;
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000163d4
+ * name:     FUN_000163d4
+ * size:     18 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000163d4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  FUN_00016392(param_3,param_1,param_2,param_3,param_4);
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000163e6
+ * name:     FUN_000163e6
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000163e6(undefined4 param_1,undefined4 param_2,undefined1 *param_3,int param_4)
+
+{
+  undefined1 *puVar1;
+  
+  puVar1 = param_3 + param_4;
+  for (; param_3 != puVar1; param_3 = param_3 + 1) {
+    FUN_00016392(*param_3,param_1,param_2);
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00016406
+ * name:     FUN_00016406
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016406(int param_1,int *param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = *param_2;
+  *param_2 = iVar1 + 1;
+  *(undefined1 *)(param_1 + iVar1) = 0xc0;
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00016414
+ * name:     FUN_00016414
+ * size:     108 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016414(int *param_1,int param_2)
+
+{
+  char cVar1;
+  int iVar2;
+  undefined1 uVar3;
+  uint uVar4;
+  
+  cVar1 = (char)param_1[3];
+  if (cVar1 == '\x01') {
+    if (param_2 == 0xdb) {
+      uVar3 = 2;
+LAB_0001642a:
+      *(undefined1 *)(param_1 + 3) = uVar3;
+      return 0;
+    }
+    iVar2 = param_1[1];
+    if (param_2 == 0xc0) {
+      param_1[1] = 0;
+      return iVar2;
+    }
+  }
+  else if (cVar1 == '\x02') {
+    if (param_2 == 0xdc) {
+      param_2 = 0xc0;
+    }
+    else {
+      if (param_2 != 0xdd) {
+        *(undefined1 *)(param_1 + 3) = 0;
+        return -1;
+      }
+      param_2 = 0xdb;
+    }
+    *(undefined1 *)(param_1 + 3) = 1;
+  }
+  else if (cVar1 == '\0') {
+    if (param_2 != 0xc0) {
+      return 0;
+    }
+    uVar3 = 1;
+    goto LAB_0001642a;
+  }
+  uVar4 = param_1[1];
+  if (uVar4 < (uint)param_1[2]) {
+    param_1[1] = uVar4 + 1;
+    *(char *)(*param_1 + uVar4) = (char)param_2;
+    return 0;
+  }
+  *(undefined1 *)(param_1 + 3) = 1;
+  param_1[1] = 0;
+  return -0xc;
+}
+
+/* ============================================================================
+ * address:  0x00016480
+ * name:     FUN_00016480
+ * size:     26 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016480(int *param_1,int param_2,int param_3)
+
+{
+  if ((param_1 != (int *)0x0) && (param_2 != 0)) {
+    *(undefined1 *)(param_1 + 3) = 1;
+    *param_1 = param_2;
+    param_1[2] = param_3;
+    param_1[1] = 0;
+    return 0;
+  }
+  return 0xffffffff;
+}
+
+/* ============================================================================
+ * address:  0x00016710
+ * name:     FUN_00016710
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016710(undefined4 *param_1)
+
+{
+  *param_1 = 0;
+  param_1[1] = 0;
+  param_1[2] = 0;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016722
+ * name:     FUN_00016722
+ * size:     220 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016722(int param_1,code *param_2,undefined4 param_3,int param_4)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  int local_ec;
+  int local_e8;
+  undefined1 auStack_e4 [12];
+  undefined1 *local_d8;
+  undefined4 local_d4;
+  uint local_d0;
+  undefined1 *local_cc;
+  undefined4 uStack_c8;
+  uint local_c4;
+  undefined1 auStack_c0 [76];
+  undefined1 auStack_74 [80];
+  
+  local_d4 = 0;
+  local_d0 = 0;
+  local_d8 = auStack_e4;
+  uVar1 = FUN_00016710(auStack_e4,param_2,1);
+  iVar2 = FUN_000180b4(uVar1,*(undefined4 *)(param_1 + 8));
+  if (iVar2 == 0) {
+    iVar3 = 0;
+    while ((((iVar2 = FUN_00017f04(&local_d8), iVar2 == 0 && (local_d0 != 0)) &&
+            (iVar2 = FUN_00017f62(auStack_c0,0x4a,&local_ec,&local_d8), iVar2 == 0)) &&
+           (local_ec != 0))) {
+      auStack_c0[local_ec] = 0;
+      if (param_4 == 0) {
+LAB_000167a4:
+        (*param_2)(auStack_c0,&local_d8,local_ec + 1,param_3);
+      }
+      else if (local_ec + 1U < local_d0) {
+        local_cc = local_d8;
+        uStack_c8 = local_d4;
+        local_c4 = local_d0;
+        do {
+          do {
+            iVar2 = FUN_00017f04(&local_cc);
+            if ((iVar2 != 0) || (local_c4 == 0)) goto LAB_000167a4;
+            iVar2 = FUN_00017f62(auStack_74,0x4a,&local_e8,&local_cc);
+          } while (iVar2 != 0);
+          auStack_74[local_e8] = 0;
+          iVar2 = FUN_00000da2(auStack_c0,auStack_74);
+        } while (iVar2 != 0);
+      }
+      iVar3 = iVar3 + 1;
+    }
+    iVar2 = FUN_00018128(auStack_e4);
+    *(int *)(param_1 + 0x14) = iVar3;
+  }
+  else if (iVar2 != -2) {
+    iVar2 = -0x16;
+  }
+  return iVar2;
+}
+
+/* ============================================================================
+ * address:  0x000167fe
+ * name:     FUN_000167fe
+ * size:     36 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+uint FUN_000167fe(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  uint uVar1;
+  undefined4 uVar2;
+  
+  uVar2 = *param_1;
+  uVar1 = FUN_0001817c(uVar2,0,2);
+  if (uVar1 == 0) {
+    uVar1 = FUN_00018164(uVar2,param_3,param_4);
+    uVar1 = uVar1 & (int)uVar1 >> 0x1f;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016822
+ * name:     FUN_00016822
+ * size:     66 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016822(undefined4 *param_1,uint param_2,undefined4 param_3,int *param_4)
+
+{
+  int iVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  
+  uVar2 = param_1[2];
+  uVar3 = *param_1;
+  if (uVar2 != 0) {
+    if (uVar2 <= param_2) {
+      iVar1 = 0;
+      goto LAB_0001685a;
+    }
+    if (uVar2 < *param_4 + param_2) {
+      *param_4 = uVar2 - param_2;
+    }
+  }
+  iVar1 = FUN_0001817c(uVar3,param_2 + param_1[1],0);
+  if (iVar1 != 0) {
+    return iVar1;
+  }
+  iVar1 = FUN_0001814c(uVar3,param_3,*param_4);
+  if (iVar1 < 0) {
+    return iVar1;
+  }
+LAB_0001685a:
+  *param_4 = iVar1;
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000168e8
+ * name:     FUN_000168e8
+ * size:     4 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000168e8(void)
+
+{
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000168ec
+ * name:     FUN_000168ec
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000168ec(undefined4 param_1)
+
+{
+  FUN_00009b30();
+  return param_1;
+}
+
+/* ============================================================================
+ * address:  0x000168fa
+ * name:     FUN_000168fa
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000168fa(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  
+  iVar1 = FUN_000090d8(*(undefined1 *)*param_3);
+  if (iVar1 == 0) {
+    uVar3 = 1;
+  }
+  else {
+    iVar2 = FUN_00019da6(param_1,param_2);
+    uVar3 = 0;
+    if (iVar2 != 0) {
+      uVar3 = FUN_00000db6(iVar1);
+      uVar3 = FUN_00019dda(param_1,iVar1,uVar3);
+      return uVar3;
+    }
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x000169b8
+ * name:     FUN_000169b8
+ * size:     4 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000169b8(void)
+
+{
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000169f0
+ * name:     FUN_000169f0
+ * size:     44 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+uint FUN_000169f0(int param_1,undefined4 param_2,int param_3)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint uVar3;
+  
+  uVar1 = FUN_00000db6(param_2);
+  if (param_3 != 0) {
+    uVar3 = param_3 - 1;
+    uVar2 = uVar3;
+    if (uVar1 <= uVar3) {
+      uVar2 = uVar1;
+    }
+    FUN_0001de88(param_1,param_2,uVar2);
+    *(undefined1 *)(param_1 + uVar3) = 0;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016a1c
+ * name:     thunk_FUN_00007fe0
+ * size:     4 bytes
+ * thunk:    true
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 * thunk_FUN_00007fe0(char *param_1)
+
+{
+  undefined4 *puVar1;
+  int iVar2;
+  undefined4 *puVar3;
+  undefined4 *puVar4;
+  
+  puVar1 = DAT_00008034;
+  if ((param_1 != (char *)0x0) && (puVar3 = DAT_00008030, *param_1 != '\0')) {
+    for (; puVar4 = DAT_00008030, puVar3 < puVar1; puVar3 = puVar3 + 2) {
+      iVar2 = FUN_0001d220(*puVar3);
+      if ((iVar2 != 0) && (*(char **)*puVar3 == param_1)) {
+        return (undefined4 *)*puVar3;
+      }
+    }
+    for (; puVar4 < puVar1; puVar4 = puVar4 + 2) {
+      iVar2 = FUN_0001d220(*puVar4);
+      if (iVar2 != 0) {
+        puVar3 = (undefined4 *)*puVar4;
+        iVar2 = FUN_00000da2(*puVar3,param_1);
+        if (iVar2 == 0) {
+          return puVar3;
+        }
+      }
+    }
+  }
+  return (undefined4 *)0x0;
+}
+
+/* ============================================================================
+ * address:  0x00016a20
+ * name:     FUN_00016a20
+ * size:     132 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4
+FUN_00016a20(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+            undefined4 param_5,undefined4 param_6,char param_7)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  code *UNRECOVERED_JUMPTABLE;
+  
+  if (param_7 == '\0') {
+    iVar1 = FUN_00007fe0(*param_1);
+    if (iVar1 == 0) {
+      return 0xffffffea;
+    }
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(iVar1 + 8) + 0xc);
+  }
+  else {
+    iVar1 = FUN_00007fe0(*param_1);
+    if (iVar1 == 0) {
+      return 0xffffffea;
+    }
+    UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(iVar1 + 8) + 8);
+  }
+  if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x00016a70. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar2 = (*UNRECOVERED_JUMPTABLE)(param_1,UNRECOVERED_JUMPTABLE,param_3,param_4);
+    return uVar2;
+  }
+  return 0xffffff7a;
+}
+
+/* ============================================================================
+ * address:  0x00016aa4
+ * name:     FUN_00016aa4
+ * size:     132 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016aa4(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+                undefined4 param_5,undefined4 param_6,undefined1 param_7)
+
+{
+  int iVar1;
+  int iVar2;
+  code *pcVar3;
+  undefined4 local_4c;
+  undefined4 uStack_48;
+  undefined4 uStack_44;
+  undefined4 local_40;
+  undefined4 uStack_3c;
+  undefined4 uStack_38;
+  undefined4 uStack_34;
+  undefined4 local_30;
+  undefined4 uStack_2c;
+  undefined4 uStack_28;
+  undefined4 uStack_24;
+  
+  local_4c = *param_1;
+  uStack_48 = param_1[1];
+  uStack_44 = param_1[2];
+  iVar1 = FUN_00007fe0();
+  if (iVar1 == 0) {
+    iVar1 = 1;
+  }
+  else {
+    uStack_38 = param_5;
+    uStack_34 = param_6;
+    uStack_28 = param_5;
+    uStack_24 = param_6;
+    local_40 = param_3;
+    uStack_3c = param_4;
+    local_30 = param_3;
+    uStack_2c = param_4;
+    iVar2 = FUN_00007fe0(local_4c);
+    pcVar3 = *(code **)(*(int *)(iVar2 + 8) + 4);
+    if ((pcVar3 != (code *)0x0) &&
+       (iVar2 = (*pcVar3)(&local_4c,uStack_24,local_30,uStack_2c,uStack_28,uStack_24), iVar2 != 0))
+    {
+      return iVar2;
+    }
+    if (**(byte **)(iVar1 + 8) < 3) {
+      iVar1 = FUN_00016a20(&local_4c,param_6,param_3,param_4,param_5,param_6,param_7);
+    }
+    else {
+      iVar1 = -0x86;
+    }
+  }
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016b2e
+ * name:     FUN_00016b2e
+ * size:     96 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016b2e(int param_1,int param_2,uint param_3)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  uint uVar3;
+  bool bVar4;
+  bool bVar5;
+  
+  if (param_2 == 0) {
+    uVar1 = 0xffffffed;
+  }
+  else {
+    iVar2 = 0;
+    uVar3 = (param_3 & 0xffffff) >> 0x10;
+    do {
+      switch(*(undefined1 *)(param_1 + 0xc)) {
+      case 0:
+        if (param_3 == 0) {
+          return 0;
+        }
+        break;
+      case 1:
+        if (param_3 == *(uint *)(param_1 + 4)) {
+          return 0;
+        }
+        break;
+      case 2:
+        if (*(uint *)(param_1 + 4) <= param_3) {
+          bVar5 = *(uint *)(param_1 + 8) <= param_3;
+          bVar4 = param_3 == *(uint *)(param_1 + 8);
+          goto LAB_00016b76;
+        }
+        break;
+      case 3:
+        if (uVar3 == 7) {
+          if ((param_3 & 0xffff) != 0) {
+            return 0;
+          }
+        }
+        else if ((uVar3 == 0xc) && ((param_3 & 0xffff) < 0x1000)) {
+          return 0;
+        }
+        break;
+      case 4:
+        bVar5 = 0x42 < param_3;
+        bVar4 = param_3 == 0x43;
+LAB_00016b76:
+        if (!bVar5 || bVar4) {
+          return 0;
+        }
+      }
+      iVar2 = iVar2 + 1;
+      param_1 = param_1 + 0x10;
+    } while (iVar2 != param_2);
+    uVar1 = 0xffffffea;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016b94
+ * name:     FUN_00016b94
+ * size:     100 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016b94(int *param_1,int param_2,int param_3)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  undefined4 *puVar3;
+  int iVar4;
+  int iVar5;
+  
+  if ((param_1 == (int *)0x0) || (iVar4 = *param_1, iVar4 == 0)) {
+    if (param_3 == 0 && param_2 == 0) {
+      uVar1 = 0;
+    }
+    else {
+      uVar1 = 0xffffffed;
+    }
+  }
+  else {
+    iVar5 = 0;
+    puVar3 = (undefined4 *)param_1[1];
+    do {
+      iVar2 = FUN_00016b2e(puVar3[1],*puVar3,param_2);
+      if ((-1 < iVar2) || ((iVar2 == -0x13 && (param_2 == 0)))) {
+        iVar2 = FUN_00016b2e(puVar3[3],puVar3[2],param_3);
+        if (-1 < iVar2) {
+          return 0;
+        }
+        if ((iVar2 == -0x13) && (param_3 == 0)) {
+          return 0;
+        }
+      }
+      iVar5 = iVar5 + 1;
+      puVar3 = puVar3 + 4;
+    } while (iVar5 != iVar4);
+    uVar1 = 0xffffffea;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016bf8
+ * name:     FUN_00016bf8
+ * size:     64 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016bf8(undefined4 *param_1,int param_2)
+
+{
+  int iVar1;
+  code *pcVar2;
+  int *piVar3;
+  undefined4 *puStack_10;
+  int iStack_c;
+  
+  puStack_10 = param_1;
+  iStack_c = param_2;
+  iVar1 = FUN_00007fe0(*param_1);
+  if (iVar1 == 0) {
+LAB_00016c04:
+    iVar1 = -0x13;
+  }
+  else {
+    pcVar2 = *(code **)(*(int *)(iVar1 + 8) + 0x18);
+    if (pcVar2 == (code *)0x0) {
+      piVar3 = *(int **)(*(int *)(iVar1 + 8) + 0x1c);
+      if (piVar3 == (int *)0x0) goto LAB_00016c04;
+      puStack_10 = (undefined4 *)*piVar3;
+      iStack_c = piVar3[1];
+    }
+    else {
+      iVar1 = (*pcVar2)(iVar1,&puStack_10);
+      if (iVar1 < 0) {
+        return iVar1;
+      }
+    }
+    iVar1 = FUN_00016b94(&puStack_10,param_1[1],param_1[2]);
+  }
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016c38
+ * name:     FUN_00016c38
+ * size:     68 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016c38(int *param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int *piVar3;
+  uint uVar4;
+  
+  iVar2 = 0;
+  uVar4 = DAT_000080e8 - (int)DAT_000080e4;
+  piVar3 = DAT_000080e4;
+  do {
+    if ((int)((uVar4 & 0x7ff) >> 3) <= iVar2) {
+      return 0;
+    }
+    if (*piVar3 == *param_1) {
+      *(char *)(param_1 + 1) = (char)iVar2;
+      iVar1 = (**(code **)piVar3[1])(param_1);
+      if (iVar1 != 0) {
+        if (iVar1 - 1U < 2) {
+          return 0;
+        }
+        return iVar1;
+      }
+    }
+    iVar2 = iVar2 + 1;
+    piVar3 = piVar3 + 2;
+  } while( true );
+}
+
+/* ============================================================================
+ * address:  0x00016c3e
+ * name:     FUN_00016c3e
+ * size:     26 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 * FUN_00016c3e(undefined4 *param_1,undefined4 *param_2)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  
+  uVar1 = param_2[-1];
+  uVar2 = *param_2;
+  uVar3 = param_2[1];
+  *param_1 = param_2[-2];
+  param_1[1] = uVar1;
+  param_1[2] = uVar2;
+  param_1[3] = uVar3;
+  uVar1 = param_2[3];
+  uVar2 = param_2[4];
+  uVar3 = param_2[5];
+  param_1[4] = param_2[2];
+  param_1[5] = uVar1;
+  param_1[6] = uVar2;
+  param_1[7] = uVar3;
+  return param_1;
+}
+
+/* ============================================================================
+ * address:  0x00016c8c
+ * name:     FUN_00016c8c
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016c8c(int param_1)
+
+{
+  undefined4 uVar1;
+  code *UNRECOVERED_JUMPTABLE;
+  
+  UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(param_1 + 8) + 8);
+  if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x00016c92. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (*UNRECOVERED_JUMPTABLE)();
+    return uVar1;
+  }
+  return 0xffffff7a;
+}
+
+/* ============================================================================
+ * address:  0x00016ca6
+ * name:     FUN_00016ca6
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016ca6(int param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  
+  uVar2 = 0;
+  iVar3 = 0;
+  do {
+    if ((param_1 >> (uVar2 & 0xff)) << 0x1f < 0) {
+      iVar1 = FUN_0000827c(uVar2 & 0xff);
+      iVar3 = iVar3 + iVar1;
+    }
+    uVar2 = uVar2 + 1;
+  } while (uVar2 != 8);
+  return iVar3;
+}
+
+/* ============================================================================
+ * address:  0x00016cc8
+ * name:     FUN_00016cc8
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00016cc8(int param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  
+  uVar2 = 0;
+  iVar3 = 0;
+  do {
+    if ((param_1 >> (uVar2 & 0xff)) << 0x1f < 0) {
+      iVar1 = FUN_000082c8(uVar2 & 0xff);
+      iVar3 = iVar3 + iVar1;
+    }
+    uVar2 = uVar2 + 1;
+  } while (uVar2 != 8);
+  return iVar3;
+}
+
+/* ============================================================================
+ * address:  0x00016cea
+ * name:     FUN_00016cea
+ * size:     130 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016cea(uint param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  int iVar4;
+  uint uVar5;
+  
+  iVar2 = DAT_00008570;
+  uVar5 = (param_1 & 0xffffff) >> 0x10;
+  if (uVar5 == 7) {
+    uVar5 = param_1 & 0xffff;
+    if (7 < uVar5 - 0xe0) {
+      if (uVar5 < 0x68) {
+        iVar2 = DAT_000084b0 + (uint)(ushort)((ushort)param_1 >> 3);
+        *(byte *)(iVar2 + 3) = (byte)(1 << (param_1 & 7)) | *(byte *)(iVar2 + 3);
+        *DAT_000084b4 = *DAT_000084b4 + '\x01';
+      }
+      return 0;
+    }
+    uVar1 = FUN_0000827c(uVar5 + 0x20 & 0xff);
+    return uVar1;
+  }
+  if (uVar5 != 0xc) {
+    return 0xffffffea;
+  }
+  if ((param_1 & 0xffff) < 0x1000) {
+    iVar4 = 0;
+    do {
+      iVar3 = iVar2 + iVar4 * 2;
+      if ((*(short *)(iVar3 + 1) == 0) &&
+         (*(ushort *)(iVar3 + 1) = (ushort)param_1, (param_1 & 0xffff) != 0)) break;
+      iVar4 = iVar4 + 1;
+    } while (iVar4 != 6);
+    uVar1 = 0;
+  }
+  else {
+    uVar1 = 0xffffff7a;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00016d08
+ * name:     FUN_00016d08
+ * size:     118 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00016d08(uint param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  int iVar4;
+  uint uVar5;
+  
+  iVar3 = DAT_00008598;
+  uVar5 = (param_1 & 0xffffff) >> 0x10;
+  if (uVar5 == 7) {
+    uVar5 = param_1 & 0xffff;
+    if (7 < uVar5 - 0xe0) {
+      if (uVar5 < 0x68) {
+        iVar3 = DAT_000084f0 + (param_1 >> 3 & 0x1fff);
+        *(byte *)(iVar3 + 3) = *(byte *)(iVar3 + 3) & ~(byte)(1 << (param_1 & 7));
+        *DAT_000084f4 = *DAT_000084f4 + -1;
+      }
+      return 0;
+    }
+    uVar1 = FUN_000082c8(uVar5 + 0x20 & 0xff);
+    return uVar1;
+  }
+  if (uVar5 == 0xc) {
+    iVar4 = 0;
+    do {
+      iVar2 = iVar3 + iVar4 * 2;
+      iVar4 = iVar4 + 1;
+      if ((uint)*(ushort *)(iVar2 + 1) == (param_1 & 0xffff)) {
+        *(undefined1 *)(iVar2 + 1) = 0;
+        *(undefined1 *)(iVar2 + 2) = 0;
+      }
+    } while (iVar4 != 6);
+    return 0;
+  }
+  return 0xffffffea;
+}
+
+/* ============================================================================
+ * address:  0x00016d26
+ * name:     FUN_00016d26
+ * size:     128 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+bool FUN_00016d26(uint param_1)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  uVar2 = (param_1 & 0xffffff) >> 0x10;
+  if (uVar2 != 7) {
+    if (uVar2 != 0xc) {
+      return false;
+    }
+    iVar1 = 0;
+    do {
+      if ((uint)*(ushort *)(DAT_000085cc + iVar1 * 2 + 1) == (param_1 & 0xffff)) {
+        return true;
+      }
+      iVar1 = iVar1 + 1;
+    } while (iVar1 != 6);
+    return false;
+  }
+  uVar2 = param_1 & 0xffff;
+  if (7 < uVar2 - 0xe0) {
+    if (0x67 < uVar2) {
+      return false;
+    }
+    return ((uint)*(byte *)(DAT_0000852c + (param_1 >> 3 & 0x1fff) + 3) & 1 << (param_1 & 7)) != 0;
+  }
+  uVar2 = 1 << (uVar2 + 0x20 & 0xff);
+  return (uVar2 & *DAT_00008338) == (uVar2 & 0xff);
+}
+
+/* ============================================================================
+ * address:  0x00016d42
+ * name:     FUN_00016d42
+ * size:     94 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016d42(uint param_1,undefined1 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined1 uVar1;
+  undefined1 uVar2;
+  undefined2 uVar3;
+  undefined1 uVar4;
+  uint uVar5;
+  undefined4 local_20;
+  undefined4 uStack_1c;
+  
+  uVar3 = (undefined2)((param_1 & 0xffffff) >> 0x10);
+  uVar5 = (param_1 & 0xffff) - 0xe0;
+  uVar1 = (undefined1)(param_1 >> 0x18);
+  if ((param_1 & 0xff0000) == 0) {
+    if (uVar5 < 8) {
+LAB_00016d98:
+      uVar3 = 7;
+      uVar4 = 0;
+      uVar2 = uVar1;
+      goto LAB_00016d64;
+    }
+    uVar3 = 7;
+  }
+  else if ((uVar5 < 8) && ((param_1 & 0xffffff) >> 0x10 == 7)) goto LAB_00016d98;
+  uVar2 = 0;
+  uVar4 = uVar1;
+LAB_00016d64:
+  local_20 = CONCAT31(CONCAT12(local_20._3_1_,CONCAT11(param_2,uVar2)),uVar4);
+  FUN_00009624(uVar3,param_1 & 0xffff,local_20,uStack_1c,param_3,param_4);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016ebe
+ * name:     FUN_00016ebe
+ * size:     62 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016ebe(undefined4 *param_1)
+
+{
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 uStack_14;
+  
+  local_1c = *param_1;
+  local_18 = param_1[4];
+  uStack_14 = param_1[5];
+  local_24 = 0;
+  local_2c = *(undefined4 *)(param_1[7] + 4);
+  local_28 = param_1[1];
+  local_20 = 0;
+  FUN_00016aa4(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00016efc
+ * name:     FUN_00016efc
+ * size:     88 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00016efc(undefined4 *param_1)
+
+{
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 uStack_14;
+  
+  if ((*(char *)(param_1[7] + 0x17) == '\0') || (*(byte *)(param_1 + 6) != 3)) {
+    if (*(byte *)(param_1 + 6) - 2 < 2) {
+      FUN_00016ebe();
+      return;
+    }
+    local_18 = param_1[4];
+    uStack_14 = param_1[5];
+    local_24 = 0;
+    local_2c = *(undefined4 *)(param_1[7] + 8);
+    local_1c = *param_1;
+    local_28 = param_1[2];
+    local_20 = 0;
+    FUN_00016aa4(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017008
+ * name:     FUN_00017008
+ * size:     68 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017008(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 uStack_14;
+  
+  local_24 = 0;
+  local_2c = *(undefined4 *)(param_1[2] + 8);
+  local_28 = param_1[1];
+  local_20 = 0;
+  local_1c = *param_1;
+  *param_1 = 0xffffffff;
+  local_18 = param_3;
+  uStack_14 = param_4;
+  FUN_00016aa4(&local_2c,param_4,0,local_1c,param_3,param_4,0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001704c
+ * name:     FUN_0001704c
+ * size:     100 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_0001704c(int param_1,int *param_2)
+
+{
+  int iVar1;
+  code *pcVar2;
+  int *piVar3;
+  int local_10;
+  int *local_c;
+  
+  local_10 = param_1;
+  local_c = param_2;
+  iVar1 = thunk_FUN_00007fe0(*(undefined4 *)(*(int *)(param_1 + 4) + 8));
+  if (iVar1 == 0) {
+    iVar1 = -0x16;
+  }
+  else {
+    pcVar2 = *(code **)(*(int *)(iVar1 + 8) + 0x18);
+    if (pcVar2 == (code *)0x0) {
+      piVar3 = *(int **)(*(int *)(iVar1 + 8) + 0x1c);
+      if (piVar3 == (int *)0x0) {
+        return -0x13;
+      }
+      local_10 = *piVar3;
+      local_c = (int *)piVar3[1];
+    }
+    else {
+      iVar1 = (*pcVar2)(iVar1,&local_10);
+      if (iVar1 < 0) {
+        return iVar1;
+      }
+    }
+    for (iVar1 = 0; iVar1 != local_10; iVar1 = iVar1 + 1) {
+      if (local_c[iVar1 * 4 + 2] != 0) {
+        return -0x86;
+      }
+    }
+    *param_2 = local_10;
+    param_2[1] = (int)local_c;
+    iVar1 = 0;
+  }
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x000170b0
+ * name:     FUN_000170b0
+ * size:     22 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000170b0(undefined4 *param_1,undefined4 param_2)
+
+{
+  if (*(char *)(param_1[2] + 5) != '\0') {
+    *param_1 = 0xffffffff;
+    return;
+  }
+  FUN_00017008(param_1,param_2,param_1[4],param_1[5]);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000170e4
+ * name:     FUN_000170e4
+ * size:     20 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000170e4(int param_1)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_0001d59c(param_1 + 0x18);
+  if (iVar1 == -0x77) {
+    *(undefined1 *)(param_1 + 0xd) = 1;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000170f8
+ * name:     FUN_000170f8
+ * size:     64 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000170f8(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 local_2c;
+  undefined4 local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 uStack_14;
+  
+  local_24 = 0;
+  local_20 = 0;
+  local_1c = *param_1;
+  local_2c = *(undefined4 *)(param_1[2] + 8);
+  local_28 = param_1[1];
+  local_18 = param_3;
+  uStack_14 = param_4;
+  FUN_00016aa4(&local_2c,param_4,0,local_1c,param_3,param_4,1);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000171fa
+ * name:     FUN_000171fa
+ * size:     246 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000171fa(undefined4 *param_1)
+
+{
+  char cVar1;
+  undefined1 uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  
+  iVar3 = thunk_FUN_00007fe0(*param_1);
+  cVar1 = **(char **)(iVar3 + 4);
+  if (cVar1 == '\x01') {
+    uVar4 = FUN_0001736a(*(undefined1 *)(param_1 + 1));
+    return uVar4;
+  }
+  if (cVar1 != '\x02') {
+    if (cVar1 == '\0') {
+      uVar4 = FUN_00017364(*(undefined1 *)(param_1 + 1));
+      return uVar4;
+    }
+    return 0xffffff7a;
+  }
+  uVar2 = *(undefined1 *)(param_1 + 1);
+  iVar3 = FUN_00009094();
+  if (iVar3 != 0) {
+    uVar4 = FUN_0001736a(uVar2);
+    return uVar4;
+  }
+  uVar4 = FUN_00017364(uVar2);
+  return uVar4;
+}
+
+/* ============================================================================
+ * address:  0x00017350
+ * name:     FUN_00017350
+ * size:     20 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+bool FUN_00017350(uint param_1,uint param_2)
+
+{
+  return (1 << (param_1 & 0xff) & ~param_2) == 0 || param_1 == 0;
+}
+
+/* ============================================================================
+ * address:  0x00017364
+ * name:     FUN_00017364
+ * size:     6 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* WARNING: Removing unreachable block (ram,0x00008ec6) */
+
+undefined4 FUN_00017364(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 uVar1;
+  uint uVar2;
+  uint uVar3;
+  undefined8 uVar4;
+  undefined4 uStack_20;
+  undefined4 uStack_1c;
+  undefined1 uStack_18;
+  undefined1 uStack_17;
+  undefined2 uStack_16;
+  undefined4 uStack_14;
+  undefined8 uStack_10;
+  
+  uStack_14 = 1;
+  if (param_1 < 4) {
+    if (param_1 == 0) {
+      uVar2 = *DAT_00008ed8;
+    }
+    else {
+      uVar2 = *DAT_00008ed8;
+    }
+    uVar3 = 1 << (param_1 & 0xff) | uVar2;
+    *DAT_00008ed8 = uVar3;
+    if (uVar2 != uVar3) {
+      uStack_16 = (undefined2)(param_1 >> 0x10);
+      _uStack_18 = CONCAT11(1,(char)param_1);
+      uStack_10._0_4_ = param_3;
+      uStack_10._4_4_ = param_4;
+      uVar4 = thunk_FUN_00014c58();
+      uStack_10 = FUN_00000a6c((int)uVar4,(int)((ulonglong)uVar4 >> 0x20),10,0);
+      uStack_1c = 0;
+      uStack_20 = DAT_0000960c;
+      uVar1 = FUN_00016c38(&uStack_20);
+      return uVar1;
+    }
+    uVar1 = 0;
+  }
+  else {
+    uVar1 = 0xffffffea;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x0001736a
+ * name:     FUN_0001736a
+ * size:     6 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* WARNING: Removing unreachable block (ram,0x00008e84) */
+/* WARNING: Removing unreachable block (ram,0x00008e88) */
+
+undefined4 FUN_0001736a(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 uVar1;
+  uint uVar2;
+  uint uVar3;
+  undefined8 uVar4;
+  undefined4 uStack_20;
+  undefined4 uStack_1c;
+  ushort uStack_18;
+  undefined2 uStack_16;
+  undefined4 uStack_14;
+  undefined8 uStack_10;
+  
+  uStack_14 = 0;
+  if (param_1 < 4) {
+    if ((param_1 != 0) &&
+       (uVar2 = *DAT_00008ed8, uVar3 = uVar2 & ~(1 << (param_1 & 0xff)), *DAT_00008ed8 = uVar3,
+       uVar2 != uVar3)) {
+      uStack_16 = (undefined2)(param_1 >> 0x10);
+      uStack_18 = (ushort)(byte)param_1;
+      uStack_10._0_4_ = param_3;
+      uStack_10._4_4_ = param_4;
+      uVar4 = thunk_FUN_00014c58();
+      uStack_10 = FUN_00000a6c((int)uVar4,(int)((ulonglong)uVar4 >> 0x20),10,0);
+      uStack_1c = 0;
+      uStack_20 = DAT_0000960c;
+      uVar1 = FUN_00016c38(&uStack_20);
+      return uVar1;
+    }
+    uVar1 = 0;
+  }
+  else {
+    uVar1 = 0xffffffea;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x0001738e
+ * name:     FUN_0001738e
+ * size:     38 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_0001738e(undefined4 param_1)
+
+{
+  FUN_0001736a(3);
+  FUN_0001736a(2);
+  FUN_0001736a(1);
+  FUN_0001736a(0);
+  FUN_00017364(param_1);
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000173b4
+ * name:     FUN_000173b4
+ * size:     58 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000173b4(undefined4 param_1,undefined4 param_2,uint param_3,undefined4 param_4,
+                 undefined4 param_5,undefined4 param_6)
+
+{
+  undefined4 uVar1;
+  
+  uVar1 = FUN_000090f0(param_2,param_3 & 0xff);
+  FUN_00016aa4(uVar1,param_6,param_2,param_3,param_5,param_6,param_4);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000173ee
+ * name:     FUN_000173ee
+ * size:     38 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_000173ee(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  undefined1 *puVar1;
+  undefined4 uVar2;
+  
+  puVar1 = (undefined1 *)FUN_000081a4();
+  if (puVar1 == (undefined1 *)0x0) {
+    uVar2 = 0xffffff7a;
+  }
+  else {
+    uVar2 = FUN_00009564(*puVar1,*(undefined4 *)(puVar1 + 4),puVar1[8],puVar1,
+                         *(undefined4 *)(puVar1 + 0x10),*(undefined4 *)(puVar1 + 0x14),param_3);
+  }
+  return uVar2;
+}
+
+/* ============================================================================
+ * address:  0x00017516
+ * name:     FUN_00017516
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017516(undefined4 param_1,undefined2 *param_2)
+
+{
+  undefined1 uVar1;
+  undefined1 *puVar2;
+  undefined4 uVar3;
+  
+  puVar2 = (undefined1 *)FUN_00009be0();
+  if (puVar2 == (undefined1 *)0x0) {
+    uVar3 = 0xffffff7a;
+  }
+  else {
+    uVar1 = *puVar2;
+    *param_2 = 2;
+    uVar3 = 0;
+    param_2[1] = 1;
+    *(undefined1 *)(param_2 + 2) = uVar1;
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x00017536
+ * name:     FUN_00017536
+ * size:     48 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017536(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  undefined1 auStack_30 [32];
+  
+  iVar1 = FUN_0000e010(auStack_30,0x20);
+  if (iVar1 < 1) {
+    uVar3 = 1;
+  }
+  else {
+    iVar2 = FUN_00019da6(param_1,param_2);
+    uVar3 = 0;
+    if (iVar2 != 0) {
+      uVar3 = FUN_00019dda(param_1,auStack_30,iVar1);
+    }
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x00017566
+ * name:     FUN_00017566
+ * size:     42 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017566(uint param_1,uint param_2,byte *param_3,int param_4)
+
+{
+  uint uVar1;
+  byte *pbVar2;
+  byte *pbVar3;
+  int iVar4;
+  
+  pbVar2 = param_3;
+  while (pbVar2 != param_3 + param_4) {
+    iVar4 = 8;
+    pbVar3 = pbVar2 + 1;
+    param_2 = param_2 ^ *pbVar2;
+    do {
+      uVar1 = param_2 & 1;
+      param_2 = param_2 >> 1;
+      if (uVar1 != 0) {
+        param_2 = (param_1 ^ param_2) & 0xffff;
+      }
+      iVar4 = iVar4 + -1;
+      pbVar2 = pbVar3;
+    } while (iVar4 != 0);
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017590
+ * name:     FUN_00017590
+ * size:     10 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+ushort FUN_00017590(int param_1,int param_2)
+
+{
+  return *(ushort *)(param_1 + param_2 * 8 + 2) >> 1;
+}
+
+/* ============================================================================
+ * address:  0x0001759a
+ * name:     FUN_0001759a
+ * size:     78 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_0001759a(void)
+
+{
+  ushort uVar1;
+  undefined2 uVar2;
+  uint uVar3;
+  int iVar4;
+  int iVar5;
+  int extraout_r3;
+  int iVar6;
+  int iVar7;
+  int iVar8;
+  undefined8 uVar9;
+  
+  uVar9 = FUN_00017590();
+  iVar4 = (int)((ulonglong)uVar9 >> 0x20);
+  uVar3 = 0x1f - LZCOUNT((int)uVar9);
+  iVar8 = extraout_r3 + uVar3 * 4;
+  iVar6 = *(int *)(iVar8 + 0x10);
+  iVar5 = iVar4 * 8;
+  iVar7 = iVar5 + 4;
+  iVar5 = iVar5 + 6;
+  uVar2 = (undefined2)((ulonglong)uVar9 >> 0x20);
+  if (iVar6 == 0) {
+    *(uint *)(extraout_r3 + 0xc) = *(uint *)(extraout_r3 + 0xc) | 1 << (uVar3 & 0xff);
+    *(int *)(iVar8 + 0x10) = iVar4;
+    *(undefined2 *)(extraout_r3 + iVar7) = uVar2;
+    *(undefined2 *)(extraout_r3 + iVar5) = uVar2;
+  }
+  else {
+    iVar4 = iVar6 * 8 + 4;
+    uVar1 = *(ushort *)(extraout_r3 + iVar4);
+    *(ushort *)(extraout_r3 + iVar7) = uVar1;
+    *(short *)(extraout_r3 + iVar5) = (short)iVar6;
+    *(undefined2 *)(extraout_r3 + (uint)uVar1 * 8 + 6) = uVar2;
+    *(undefined2 *)(extraout_r3 + iVar4) = uVar2;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000175e8
+ * name:     FUN_000175e8
+ * size:     58 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000175e8(int param_1,uint param_2,uint param_3)
+
+{
+  ushort uVar1;
+  ushort uVar2;
+  uint uVar3;
+  int iVar4;
+  
+  iVar4 = param_1 + param_2 * 8;
+  uVar1 = *(ushort *)(iVar4 + 6);
+  uVar3 = (uint)uVar1;
+  if (param_2 == uVar3) {
+    *(uint *)(param_1 + 0xc) = *(uint *)(param_1 + 0xc) & ~(1 << (param_3 & 0xff));
+    *(undefined4 *)(param_1 + (param_3 + 4) * 4) = 0;
+  }
+  else {
+    uVar2 = *(ushort *)(iVar4 + 4);
+    *(uint *)(param_1 + (param_3 + 4) * 4) = uVar3;
+    *(ushort *)(param_1 + (uint)uVar2 * 8 + 6) = uVar1;
+    *(ushort *)(param_1 + uVar3 * 8 + 4) = uVar2;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017622
+ * name:     FUN_00017622
+ * size:     26 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017622(void)
+
+{
+  undefined4 in_r3;
+  undefined4 extraout_r3;
+  undefined8 uVar1;
+  
+  uVar1 = FUN_00017590();
+  FUN_000175e8(extraout_r3,(int)((ulonglong)uVar1 >> 0x20),0x1f - LZCOUNT((int)uVar1),in_r3);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001763c
+ * name:     FUN_0001763c
+ * size:     110 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_0001763c(int param_1,uint param_2)
+
+{
+  byte bVar1;
+  byte bVar2;
+  byte bVar3;
+  byte bVar4;
+  uint uVar5;
+  uint extraout_r2;
+  int extraout_r3;
+  int iVar6;
+  int iVar7;
+  int iVar8;
+  int iVar9;
+  int iVar10;
+  undefined8 uVar11;
+  
+  iVar10 = 0x1f - LZCOUNT(param_2);
+  iVar9 = param_1 + iVar10 * 4;
+  if (*(int *)(iVar9 + 0x10) != 0) {
+    iVar8 = 3;
+    do {
+      iVar6 = *(int *)(iVar9 + 0x10);
+      uVar11 = FUN_00017590(param_1,iVar6);
+      iVar7 = (int)((ulonglong)uVar11 >> 0x20);
+      param_1 = extraout_r3;
+      if (param_2 <= (uint)uVar11) goto LAB_0001766a;
+      uVar5 = (uint)*(ushort *)(extraout_r3 + iVar6 * 8 + 6);
+      iVar8 = iVar8 + -1;
+      *(uint *)(iVar9 + 0x10) = uVar5;
+    } while ((iVar8 != 0) && (extraout_r2 != uVar5));
+  }
+  uVar5 = -1 << (0x20U - LZCOUNT(param_2) & 0xff) & *(uint *)(param_1 + 0xc);
+  iVar6 = 0;
+  if (uVar5 != 0) {
+    bVar2 = (byte)uVar5;
+    bVar3 = (byte)(uVar5 >> 8);
+    bVar4 = (byte)(uVar5 >> 0x10);
+    bVar1 = (byte)(uVar5 >> 0x18);
+    iVar10 = LZCOUNT((uint)(byte)((((((((bVar2 & 1) << 1 | bVar2 >> 1 & 1) << 1 | bVar2 >> 2 & 1) <<
+                                      1 | bVar2 >> 3 & 1) << 1 | bVar2 >> 4 & 1) << 1 |
+                                   bVar2 >> 5 & 1) << 1 | bVar2 >> 6 & 1) << 1 | bVar2 >> 7) << 0x18
+                     | (uint)(byte)((((((((bVar3 & 1) << 1 | bVar3 >> 1 & 1) << 1 | bVar3 >> 2 & 1)
+                                        << 1 | bVar3 >> 3 & 1) << 1 | bVar3 >> 4 & 1) << 1 |
+                                     bVar3 >> 5 & 1) << 1 | bVar3 >> 6 & 1) << 1 | bVar3 >> 7) <<
+                       0x10 | (uint)(byte)((((((((bVar4 & 1) << 1 | bVar4 >> 1 & 1) << 1 |
+                                               bVar4 >> 2 & 1) << 1 | bVar4 >> 3 & 1) << 1 |
+                                             bVar4 >> 4 & 1) << 1 | bVar4 >> 5 & 1) << 1 |
+                                           bVar4 >> 6 & 1) << 1 | bVar4 >> 7) << 8 |
+                     (uint)(byte)((((((((bVar1 & 1) << 1 | bVar1 >> 1 & 1) << 1 | bVar1 >> 2 & 1) <<
+                                      1 | bVar1 >> 3 & 1) << 1 | bVar1 >> 4 & 1) << 1 |
+                                   bVar1 >> 5 & 1) << 1 | bVar1 >> 6 & 1) << 1 | bVar1 >> 7));
+    iVar7 = *(int *)(param_1 + (iVar10 + 4) * 4);
+    iVar6 = iVar7;
+LAB_0001766a:
+    FUN_000175e8(param_1,iVar7,iVar10);
+  }
+  return iVar6;
+}
+
+/* ============================================================================
+ * address:  0x000176aa
+ * name:     FUN_000176aa
+ * size:     44 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000176aa(void)
+
+{
+  short sVar1;
+  short sVar2;
+  int extraout_r1;
+  undefined4 extraout_r2;
+  undefined4 extraout_r3;
+  int extraout_r3_00;
+  int extraout_r3_01;
+  undefined8 uVar3;
+  
+  sVar1 = FUN_00017590();
+  sVar2 = FUN_00017590(extraout_r3,extraout_r2);
+  *(short *)(extraout_r3_00 + extraout_r1 * 8 + 2) = (sVar1 + sVar2) * 2;
+  uVar3 = FUN_00017590(extraout_r3_00);
+  *(short *)(extraout_r3_01 + ((int)((ulonglong)uVar3 >> 0x20) + (int)uVar3) * 8) = sVar1 + sVar2;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x000176d6
+ * name:     FUN_000176d6
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_000176d6(undefined4 param_1,int param_2)
+
+{
+  short sVar1;
+  short sVar2;
+  short extraout_r1;
+  int extraout_r2;
+  int extraout_r3;
+  int extraout_r3_00;
+  undefined8 uVar3;
+  
+  sVar2 = FUN_00017590();
+  sVar1 = (short)extraout_r2 - extraout_r1;
+  sVar2 = ((short)param_2 - (short)extraout_r2) + sVar2;
+  *(short *)(extraout_r3 + param_2 * 8 + 2) = sVar1 * 2;
+  *(short *)(extraout_r3 + extraout_r2 * 8 + 2) = sVar2 * 2;
+  *(short *)(extraout_r3 + extraout_r2 * 8) = sVar1;
+  uVar3 = FUN_00017590(extraout_r3,extraout_r2);
+  *(short *)(extraout_r3_00 + ((int)((ulonglong)uVar3 >> 0x20) + (int)uVar3) * 8) = sVar2;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001776c
+ * name:     FUN_0001776c
+ * size:     128 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_0001776c(int *param_1,int param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  undefined8 uVar4;
+  
+  if (param_2 != 0) {
+    iVar1 = *param_1;
+    uVar2 = (param_2 + -4) - iVar1;
+    iVar3 = (uVar2 & 0xfffffff8) + iVar1;
+    *(ushort *)(iVar3 + 2) = *(ushort *)(iVar3 + 2) & 0xfffe;
+    uVar4 = FUN_00017590(iVar1,uVar2 >> 3);
+    iVar3 = (int)((ulonglong)uVar4 >> 0x20);
+    if (-1 < (int)((uint)*(ushort *)(iVar1 + (iVar3 + (int)uVar4) * 8 + 2) << 0x1f)) {
+      FUN_00017622(iVar1);
+      uVar4 = FUN_00017590(iVar1,iVar3);
+      FUN_000176aa(iVar1,(int)((ulonglong)uVar4 >> 0x20),iVar3 + (int)uVar4);
+    }
+    if (-1 < (int)((uint)*(ushort *)(iVar1 + (iVar3 - (uint)*(ushort *)(iVar1 + iVar3 * 8)) * 8 + 2)
+                  << 0x1f)) {
+      FUN_00017622(iVar1);
+      FUN_000176aa(iVar1,iVar3 - (uint)*(ushort *)(iVar1 + iVar3 * 8),iVar3);
+      iVar3 = iVar3 - (uint)*(ushort *)(iVar1 + iVar3 * 8);
+    }
+    FUN_0001759a(iVar1,iVar3);
+    return;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0001778a
+ * name:     FUN_0001778a
+ * size:     82 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_0001778a(int *param_1,uint param_2)
+
+{
+  int iVar1;
+  undefined4 extraout_r2;
+  uint uVar2;
+  int iVar3;
+  undefined8 uVar4;
+  
+  iVar3 = *param_1;
+  if ((param_2 != 0) && (param_2 >> 3 < *(uint *)(iVar3 + 8))) {
+    uVar2 = param_2 + 0xb >> 3;
+    iVar1 = FUN_0001763c(iVar3,uVar2);
+    if (iVar1 != 0) {
+      uVar4 = FUN_00017590(iVar3,iVar1);
+      if (uVar2 < (uint)uVar4) {
+        FUN_000176d6(iVar3,(int)((ulonglong)uVar4 >> 0x20),iVar1 + uVar2);
+        FUN_0001759a(iVar3,extraout_r2);
+      }
+      iVar3 = iVar3 + iVar1 * 8;
+      *(ushort *)(iVar3 + 2) = *(ushort *)(iVar3 + 2) | 1;
+      return iVar3 + 4;
+    }
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x000177dc
+ * name:     FUN_000177dc
+ * size:     208 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_000177dc(int *param_1,uint param_2,uint param_3,undefined4 param_4)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  int iVar4;
+  uint uVar5;
+  uint uVar6;
+  undefined8 uVar7;
+  
+  uVar6 = param_2 - 1 & param_2;
+  iVar4 = *param_1;
+  if (uVar6 == 0) {
+    if (param_2 < 5) {
+      iVar4 = FUN_0001778a(param_1,param_3,param_3,param_4);
+      return iVar4;
+    }
+    uVar2 = 0;
+    uVar1 = 4;
+    uVar6 = param_2;
+  }
+  else {
+    uVar2 = -param_2 & param_2;
+    uVar1 = uVar2;
+    if (3 < uVar2) {
+      uVar1 = 4;
+    }
+  }
+  if (((param_3 == 0) || (*(uint *)(iVar4 + 8) <= param_3 >> 3)) ||
+     (uVar1 = FUN_0001763c(iVar4,(param_3 + 0xb + uVar6) - uVar1 >> 3), uVar1 == 0)) {
+    iVar3 = 0;
+  }
+  else {
+    iVar3 = uVar6 * ((uVar2 + uVar1 * 8 + iVar4 + uVar6 + 3) / uVar6) - uVar2;
+    uVar2 = (iVar3 + -4) - iVar4;
+    uVar5 = uVar2 >> 3;
+    uVar6 = (int)((param_3 + iVar3 + 7 & 0xfffffff8) - iVar4) >> 3;
+    if (uVar1 < uVar2 >> 3) {
+      FUN_000176d6(iVar4,uVar1,uVar5);
+      FUN_0001759a(iVar4,uVar1);
+    }
+    uVar7 = FUN_00017590(iVar4,uVar5);
+    if (uVar6 < (int)uVar7 + uVar5) {
+      FUN_000176d6(iVar4,(int)((ulonglong)uVar7 >> 0x20),uVar6);
+      FUN_0001759a(iVar4,uVar6);
+    }
+    iVar4 = iVar4 + uVar5 * 8;
+    *(ushort *)(iVar4 + 2) = *(ushort *)(iVar4 + 2) | 1;
+  }
+  return iVar3;
+}
+
+/* ============================================================================
+ * address:  0x00017926
+ * name:     FUN_00017926
+ * size:     58 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017926(int *param_1,int *param_2,uint param_3)
+
+{
+  uint uVar1;
+  uint uVar2;
+  uint uVar3;
+  int iVar4;
+  int iVar5;
+  uint uVar6;
+  
+  uVar3 = param_1[7];
+  iVar5 = param_1[3];
+  iVar4 = param_1[1];
+  uVar6 = iVar4 - iVar5;
+  uVar2 = uVar3 - (iVar4 - param_1[5]);
+  if (uVar3 <= uVar6) {
+    uVar6 = uVar6 - uVar3;
+    iVar5 = iVar5 + uVar3;
+  }
+  if (param_3 <= uVar2) {
+    uVar2 = param_3;
+  }
+  uVar1 = uVar3 - uVar6;
+  if (uVar2 <= uVar3 - uVar6) {
+    uVar1 = uVar2;
+  }
+  *param_2 = *param_1 + (iVar4 - iVar5);
+  param_1[1] = param_1[1] + uVar1;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017960
+ * name:     FUN_00017960
+ * size:     42 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017960(int param_1,uint param_2)
+
+{
+  int iVar1;
+  
+  if (param_2 <= (uint)(*(int *)(param_1 + 4) - *(int *)(param_1 + 8))) {
+    iVar1 = param_2 + *(int *)(param_1 + 8);
+    *(int *)(param_1 + 4) = iVar1;
+    *(int *)(param_1 + 8) = iVar1;
+    if (*(uint *)(param_1 + 0x1c) <= (uint)(iVar1 - *(int *)(param_1 + 0xc))) {
+      *(uint *)(param_1 + 0xc) = *(int *)(param_1 + 0xc) + *(uint *)(param_1 + 0x1c);
+    }
+    return 0;
+  }
+  return 0xffffffea;
+}
+
+/* ============================================================================
+ * address:  0x00017a2a
+ * name:     FUN_00017a2a
+ * size:     64 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017a2a(undefined4 param_1,int param_2,int param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  undefined4 extraout_r3;
+  undefined4 extraout_r3_00;
+  int iVar2;
+  undefined4 uVar3;
+  int local_1c;
+  
+  iVar2 = 0;
+  uVar3 = param_1;
+  local_1c = param_2;
+  do {
+    iVar1 = FUN_000179c8(param_1,&local_1c,param_3,param_4,uVar3);
+    param_4 = extraout_r3;
+    if (param_2 != 0) {
+      FUN_0001de88(param_2,local_1c,iVar1);
+      param_2 = param_2 + iVar1;
+      param_4 = extraout_r3_00;
+    }
+    param_3 = param_3 - iVar1;
+    iVar2 = iVar2 + iVar1;
+  } while ((param_3 != 0) && (iVar1 != 0));
+  FUN_00017a00(param_1,iVar2);
+  return iVar2;
+}
+
+/* ============================================================================
+ * address:  0x00017ad8
+ * name:     FUN_00017ad8
+ * size:     8 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* WARNING: Control flow encountered bad instruction data */
+
+void FUN_00017ad8(int param_1)
+
+{
+  if (*(int *)(param_1 + 0x14) != 0) {
+                    /* WARNING: Bad instruction - Truncating control flow here */
+    halt_baddata();
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017ae8
+ * name:     FUN_00017ae8
+ * size:     1 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* WARNING: Control flow encountered bad instruction data */
+
+void FUN_00017ae8(void)
+
+{
+                    /* WARNING: Bad instruction - Truncating control flow here */
+  halt_baddata();
+}
+
+/* ============================================================================
+ * address:  0x00017af4
+ * name:     thunk_FUN_000140e4
+ * size:     4 bytes
+ * thunk:    true
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 thunk_FUN_000140e4(int param_1,undefined4 param_2,int param_3,int param_4)
+
+{
+  bool bVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  
+  uVar3 = 0;
+  bVar1 = (bool)isCurrentModePrivileged();
+  if (bVar1) {
+    uVar3 = getBasePriority();
+  }
+  bVar1 = (bool)isCurrentModePrivileged();
+  if ((bVar1) && (uVar2 = getBasePriority(), uVar2 == 0 || 0x20 < uVar2)) {
+    setBasePriority(0x20);
+  }
+  InstructionSynchronizationBarrier(0xf);
+  if (*(int *)(param_1 + 8) == 0) {
+    if (param_3 == 0 && param_4 == 0) {
+      bVar1 = (bool)isCurrentModePrivileged();
+      if (bVar1) {
+        setBasePriority(uVar3);
+      }
+      InstructionSynchronizationBarrier(0xf);
+      uVar3 = 0xfffffff0;
+    }
+    else {
+      uVar3 = FUN_000145b0(DAT_00014130,uVar3,param_1,param_4,param_3,param_4);
+    }
+  }
+  else {
+    *(int *)(param_1 + 8) = *(int *)(param_1 + 8) + -1;
+    bVar1 = (bool)isCurrentModePrivileged();
+    if (bVar1) {
+      setBasePriority(uVar3);
+    }
+    InstructionSynchronizationBarrier(0xf);
+    uVar3 = 0;
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x00017af8
+ * name:     thunk_FUN_00014098
+ * size:     4 bytes
+ * thunk:    true
+ * status:   ok
+ * ======================================================================== */
+
+void thunk_FUN_00014098(int param_1)
+
+{
+  bool bVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  
+  uVar4 = 0;
+  bVar1 = (bool)isCurrentModePrivileged();
+  if (bVar1) {
+    uVar4 = getBasePriority();
+  }
+  bVar1 = (bool)isCurrentModePrivileged();
+  if ((bVar1) && (uVar2 = getBasePriority(), uVar2 == 0 || 0x20 < uVar2)) {
+    setBasePriority(0x20);
+  }
+  InstructionSynchronizationBarrier(0xf);
+  iVar3 = FUN_0001d714();
+  if (iVar3 == 0) {
+    iVar3 = *(int *)(param_1 + 8);
+    if (*(int *)(param_1 + 0xc) != iVar3) {
+      iVar3 = iVar3 + 1;
+    }
+    *(int *)(param_1 + 8) = iVar3;
+    FUN_0001dbc6(param_1 + 0x10,2);
+  }
+  else {
+    *(undefined4 *)(iVar3 + 0x8c) = 0;
+    FUN_0001d64a();
+  }
+  FUN_00014678(DAT_000140e0,uVar4);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017afc
+ * name:     FUN_00017afc
+ * size:     24 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* WARNING: Control flow encountered bad instruction data */
+
+int FUN_00017afc(int param_1)
+
+{
+  int iVar1;
+  
+  if (*(int *)(param_1 + 0x14) == 0) {
+    iVar1 = 0;
+  }
+  else {
+    iVar1 = FUN_00009fc8(*(int *)(param_1 + 0x14),0);
+    if (iVar1 == 0) {
+                    /* WARNING: Bad instruction - Truncating control flow here */
+      halt_baddata();
+    }
+  }
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x00017c2a
+ * name:     FUN_00017c2a
+ * size:     4 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017c2a(int param_1)
+
+{
+  return *(undefined4 *)(param_1 + 0xc);
+}
+
+/* ============================================================================
+ * address:  0x00017c2e
+ * name:     FUN_00017c2e
+ * size:     30 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017c2e(uint param_1)
+
+{
+  uint uVar1;
+  
+  if ((param_1 & 0x70) == 0) {
+    uVar1 = param_1 & 0x7f;
+    if ((param_1 & 0x80) != 0) {
+      uVar1 = uVar1 + 0x10;
+    }
+    return 1 << uVar1;
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00017c4c
+ * name:     FUN_00017c4c
+ * size:     48 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017c4c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  
+  iVar2 = 0xb;
+  uVar3 = param_4;
+  do {
+    iVar1 = FUN_0000d77c(param_1,param_2,param_3,param_4,uVar3);
+    if (iVar1 != -0xb) {
+      return iVar1;
+    }
+    FUN_000147ac();
+    iVar2 = iVar2 + -1;
+  } while (iVar2 != 0);
+  return -0xb;
+}
+
+/* ============================================================================
+ * address:  0x00017c7c
+ * name:     FUN_00017c7c
+ * size:     22 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017c7c(int *param_1,int param_2)
+
+{
+  param_1 = (int *)*param_1;
+  while ((param_1 != (int *)0x0 && (*(int *)(param_1[-1] + 4) != param_2))) {
+    param_1 = (int *)*param_1;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017c92
+ * name:     FUN_00017c92
+ * size:     26 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017c92(int *param_1,uint param_2)
+
+{
+  param_1 = (int *)*param_1;
+  while ((param_1 != (int *)0x0 &&
+         (*(byte *)(*(int *)(*(int *)(param_1[-1] + 4) + 4) + 2) != param_2))) {
+    param_1 = (int *)*param_1;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017cac
+ * name:     FUN_00017cac
+ * size:     44 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017cac(int *param_1,uint param_2)
+
+{
+  uint uVar1;
+  
+  param_1 = (int *)*param_1;
+  do {
+    if (param_1 == (int *)0x0) {
+      return;
+    }
+    uVar1 = 0;
+    while ((uVar1 & 0xff) < (uint)*(byte *)(*(int *)(param_1[-1] + 4) + 0x1c)) {
+      uVar1 = uVar1 + 1;
+      if (*(byte *)(*(int *)(*(int *)(param_1[-1] + 4) + 0x20) + -4 + uVar1 * 8) == param_2) {
+        return;
+      }
+    }
+    param_1 = (int *)*param_1;
+  } while( true );
+}
+
+/* ============================================================================
+ * address:  0x00017cd8
+ * name:     FUN_00017cd8
+ * size:     22 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017cd8(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  
+  iVar1 = FUN_0000ad4c();
+  uVar2 = 0;
+  if (iVar1 != 0) {
+    if (*(int *)(iVar1 + 4) == -0x10) {
+      uVar2 = 1;
+    }
+    else {
+      uVar2 = 0;
+    }
+  }
+  return uVar2;
+}
+
+/* ============================================================================
+ * address:  0x00017d64
+ * name:     FUN_00017d64
+ * size:     84 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017d64(int param_1,undefined4 *param_2)
+
+{
+  char cVar1;
+  undefined1 uVar2;
+  int iVar3;
+  
+  iVar3 = *(int *)(param_1 + 0x10);
+  *param_2 = *(undefined4 *)(iVar3 + 0x254);
+  if (*(char *)(iVar3 + 600) == '\0') {
+    uVar2 = 1;
+  }
+  else if (*(char *)(iVar3 + 600) == '\x01') {
+    uVar2 = 2;
+  }
+  else {
+    uVar2 = 3;
+  }
+  *(undefined1 *)((int)param_2 + 5) = uVar2;
+  uVar2 = *(undefined1 *)(iVar3 + 0x259);
+  switch(uVar2) {
+  case 1:
+  case 2:
+  case 3:
+  case 4:
+    break;
+  default:
+    uVar2 = 0;
+  }
+  *(undefined1 *)(param_2 + 1) = uVar2;
+  cVar1 = *(char *)(iVar3 + 0x25a);
+  if (cVar1 == '\x06') {
+    uVar2 = 1;
+  }
+  else if (cVar1 == '\a') {
+    uVar2 = 2;
+  }
+  else if (cVar1 == '\x05') {
+    uVar2 = 0;
+  }
+  else {
+    uVar2 = 3;
+  }
+  *(undefined1 *)((int)param_2 + 6) = uVar2;
+  *(undefined1 *)((int)param_2 + 7) = 0;
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017dbc
+ * name:     FUN_00017dbc
+ * size:     86 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017dbc(int param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  
+  iVar3 = *(int *)(param_1 + 0x10);
+  uVar1 = FUN_00017a2a(*(undefined4 *)(iVar3 + 0x24c));
+  iVar2 = *(int *)(iVar3 + 0x24c);
+  if (*(int *)(iVar2 + 0x10) == *(int *)(iVar2 + 8)) {
+    *(undefined1 *)(iVar3 + 0x49) = 0;
+  }
+  if ((*(char *)(iVar3 + 0x260) != '\0') &&
+     (0x1ff < (uint)(*(int *)(iVar2 + 0x1c) - (*(int *)(iVar2 + 4) - *(int *)(iVar2 + 0x14))))) {
+    if (*(char *)(iVar3 + 0x25e) != '\0') {
+      FUN_0000b2f4(*(undefined1 *)(*(int *)(*(int *)(param_1 + 4) + 0x20) + 0xc),0,iVar3);
+    }
+    *(undefined1 *)(iVar3 + 0x260) = 0;
+  }
+  return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x00017e24
+ * name:     FUN_00017e24
+ * size:     76 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017e24(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  int *piVar2;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 uStack_14;
+  
+  local_18 = 0;
+  uStack_14 = 0;
+  local_1c = 0;
+  FUN_00013f28(DAT_0000b4e4,param_2,0xffffffff,0xffffffff,0);
+  for (piVar2 = (int *)*DAT_0000b4e8; piVar2 != (int *)0x0; piVar2 = (int *)*piVar2) {
+    iVar1 = (**(code **)piVar2[1])(piVar2,&local_1c);
+    if (iVar1 < 0) goto LAB_0000b4d4;
+  }
+  iVar1 = FUN_0000b660(0);
+LAB_0000b4d4:
+  FUN_0000b420();
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x00017e2a
+ * name:     FUN_00017e2a
+ * size:     8 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017e2a(undefined4 param_1)
+
+{
+  FUN_0000b42c(param_1,0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017e32
+ * name:     FUN_00017e32
+ * size:     72 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+bool FUN_00017e32(char *param_1,int param_2,undefined4 *param_3)
+
+{
+  char cVar1;
+  char *pcVar2;
+  
+  if (param_3 != (undefined4 *)0x0) {
+    *param_3 = 0;
+  }
+  if (param_1 != (char *)0x0) {
+    if (param_2 == 0) {
+      return false;
+    }
+    pcVar2 = (char *)(param_2 + -1);
+    do {
+      pcVar2 = pcVar2 + 1;
+      cVar1 = *pcVar2;
+      if (cVar1 == '\0') {
+        cVar1 = *param_1;
+        if (cVar1 == '/') {
+          if (param_3 != (undefined4 *)0x0) {
+            *param_3 = param_1 + 1;
+          }
+        }
+        else if (cVar1 != '=') {
+          return cVar1 == '\0';
+        }
+        return true;
+      }
+    } while ((cVar1 == *param_1) && (param_1 = param_1 + 1, cVar1 != '='));
+  }
+  return false;
+}
+
+/* ============================================================================
+ * address:  0x00017e7a
+ * name:     FUN_00017e7a
+ * size:     106 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4
+FUN_00017e7a(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+            int *param_5)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 local_1c;
+  
+  local_1c = param_1;
+  if (param_5 != (int *)0x0) {
+    if ((*param_5 != 0) &&
+       (iVar1 = FUN_00017e32(param_1,*param_5,&local_1c,param_4,param_1), iVar1 == 0)) {
+      return 0;
+    }
+    if ((code *)param_5[1] != (code *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x00017ee2. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+      uVar2 = (*(code *)param_5[1])(local_1c,param_2,param_3,param_4);
+      return uVar2;
+    }
+  }
+  iVar1 = FUN_0000b5c8(param_1,&local_1c);
+  if (iVar1 != 0) {
+    (**(code **)(iVar1 + 8))(local_1c,param_2,param_3,param_4);
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00017ee4
+ * name:     FUN_00017ee4
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017ee4(undefined4 param_1,int param_2)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_00000db6();
+  return iVar1 + param_2 + 1;
+}
+
+/* ============================================================================
+ * address:  0x00017ef2
+ * name:     FUN_00017ef2
+ * size:     18 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017ef2(void)
+
+{
+  FUN_0000b70c();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017f04
+ * name:     FUN_00017f04
+ * size:     64 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int FUN_00017f04(int param_1,undefined4 param_2,uint param_3,int param_4)
+
+{
+  int iVar1;
+  undefined4 uStack_10;
+  int local_c;
+  
+  *(int *)(param_1 + 4) = *(int *)(param_1 + 4) + *(int *)(param_1 + 8);
+  *(undefined4 *)(param_1 + 8) = 0;
+  uStack_10 = param_3;
+  local_c = param_4;
+  iVar1 = FUN_00017ef2(0,(int)&uStack_10 + 2,2,&local_c,param_1,param_2);
+  if (iVar1 == 0) {
+    if (local_c == 2) {
+      *(int *)(param_1 + 4) = *(int *)(param_1 + 4) + 2;
+      *(uint *)(param_1 + 8) = uStack_10 >> 0x10;
+    }
+    else if (local_c != 0) {
+      iVar1 = -0x1d;
+    }
+  }
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x00017f44
+ * name:     FUN_00017f44
+ * size:     30 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4
+FUN_00017f44(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  undefined4 local_c;
+  
+  local_c = param_4;
+  iVar1 = FUN_00017ef2(param_1[1],param_2,param_3,&local_c,*param_1,param_2,param_3);
+  if (iVar1 != 0) {
+    local_c = 0xffffffff;
+  }
+  return local_c;
+}
+
+/* ============================================================================
+ * address:  0x00017f62
+ * name:     FUN_00017f62
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017f62(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  FUN_0000b70c(0,param_1,param_2,param_3,&stack0xfffffff7,param_4,param_3,
+               CONCAT13(0x3d,(int3)param_4));
+  return;
+}
+
+/* ============================================================================
+ * address:  0x00017f82
+ * name:     FUN_00017f82
+ * size:     122 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 FUN_00017f82(undefined4 param_1,undefined4 param_2,int param_3,undefined4 *param_4)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  uint uVar5;
+  int iVar6;
+  uint local_34;
+  undefined1 auStack_30 [16];
+  
+  iVar1 = FUN_00000da2(param_1,*param_4);
+  if (iVar1 == 0) {
+    uVar2 = FUN_0000b900(param_3,param_2);
+    if (param_4[2] == uVar2) {
+      if (uVar2 != 0) {
+        iVar6 = param_4[1];
+        iVar1 = 0;
+        do {
+          uVar5 = uVar2;
+          if (0xf < uVar2) {
+            uVar5 = 0x10;
+          }
+          local_34 = uVar5;
+          iVar3 = FUN_00017ef2(param_3 + iVar1,auStack_30,uVar5,&local_34,param_2);
+          if (((iVar3 != 0) || (uVar5 != local_34)) ||
+             (iVar3 = FUN_0001dce6(iVar6,auStack_30,uVar5), iVar3 != 0)) goto LAB_00017fa8;
+          uVar2 = uVar2 - uVar5;
+          iVar6 = iVar6 + uVar5;
+          iVar1 = iVar1 + uVar5;
+        } while (uVar2 != 0);
+      }
+      uVar4 = 1;
+    }
+    else {
+LAB_00017fa8:
+      uVar4 = 0;
+    }
+    param_4[3] = uVar4;
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00017ffc
+ * name:     FUN_00017ffc
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void FUN_00017ffc(undefined2 *param_1)
+
+{
+  *(undefined4 *)(param_1 + 1) = 0;
+  param_1[3] = 0;
+  *param_1 = 0;
+  return;
+}
+

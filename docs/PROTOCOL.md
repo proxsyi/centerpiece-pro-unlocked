@@ -1,0 +1,287 @@
+# Centerpiece Pro MCU — Normal-Mode Protocol (HID + RPC)
+
+> **What this document is.** This describes the **public / currently-shipping Centerpiece Pro MCU
+> release**, firmware version `0.6.2-362dfdd`, SHA-256
+> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, 153,296 bytes. The image was
+> downloaded directly from the public CDN URL referenced by the XPanel 2.8.3 web client
+> (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
+> `evidence/README.md` in the companion `Cpro` research tree) and the SHA-256 recomputed from that
+> live fetch is the same hash cited throughout every static-analysis report referenced below — a
+> **live CDN hash match confirmed 2026-11-27**. That match is strong evidence this is the genuine
+> current public release image, but it is **still not a vendor-signed manifest and not proof that
+> this exact image is what is presently running on any individual physical unit** (no installed-build
+> attestation was found — see `research/cpro-public-readback-followup-20261127.md` and
+> `docs/KNOWN-UNKNOWNS.md`).
+>
+> Everything below is **reverse-engineered through static analysis** (Ghidra 12.1.4, read-only,
+> `-process -noanalysis`, on a zero-linked Cortex-M Thumb address model) of that candidate image. It
+> is **not vendor-published documentation**. No device, hardware, network, firmware execution,
+> update, reset, recovery or flash operation was performed to produce any of it. Every row below
+> keeps the uncertainty language of its source report; where a source says "candidate", "opaque",
+> "unresolved" or "not established", this document says the same. Addresses are image offsets under
+> the assumed zero-linked model, not independently confirmed physical flash addresses.
+
+## 1. Transport and HID report layout
+
+- **Interface:** USB HID vendor collection, VID `0x361d` PID `0x0200` (normal/application mode),
+  usage page `0xff00`, usage `1` (`research/xpanel-cpro-settings-transport-spec.md`,
+  `evidence/rita-identification.md`). Windows PnP enumeration independently shows this collection as
+  `Col03`, class HIDClass (vendor-defined) (`evidence/rita-identification.md`).
+- **Descriptor-level report IDs** (passively captured registry, not firmware-confirmed): **output
+  IDs 3 and 5**, **input IDs 4 and 6**, each with a 63-byte payload; ordinary keyboard/consumer input
+  reports use IDs 1/2 separately. Only output 3 / input 4 are used by the captured RPC and settings
+  client; output 5 / input 6 are an unmapped descriptor-level alternate surface — "report IDs are not
+  endpoint addresses" and no pairing or callback has been established for 5/6
+  (`research/cpro-rpc-export-candidates-20261127/README.md`,
+  `research/cpro-endpoint-storage-followup-20261127/README.md`). Do not probe them.
+- **Outgoing report shape** (report ID 3, 63 data bytes, supplied separately from the ID by WebHID):
+
+  ```
+  byte 0        = 2 + payload_length        (header length field)
+  byte 1        = marker (0xf0 normal-mode command | 0x10 RPC)
+  byte 2        = command (0xf0 path only)
+  bytes 3..     = payload (max 60 bytes)
+  remaining     = zero padding to 63 bytes
+  ```
+
+  (`research/xpanel-cpro-settings-transport-spec.md`, `research/cpro-settings-validation-independent-20261127.md`).
+  For the RPC marker the client instead sets data byte 0 to `M+3`, byte 1 to `0x10`, and copies `M`
+  payload bytes from byte 2 (`research/cpro-rpc-export-candidates-20261127/README.md`, quoting the
+  captured `Czy_Db5i.js` stream wrapper). Both forms are **host-construction evidence from a captured
+  client**, not a confirmed wire capture.
+- **Incoming report shape**: report ID 4, firmware-constructed replies are
+  `[04, payload_length+2, f1, command, payload...]` (`research/firmware-command9-static-20261127/README.md`,
+  `research/cpro-pointer-provenance-20261127/README.md`). The captured client resolves its pending
+  command on backing-buffer byte 1 == `0xf1` **without matching command ID or sequence number** — a
+  stale or unrelated reply can resolve the wrong pending request (`evidence/firmware-updater-static-analysis.md`
+  §"HID framing and parser limitations", `research/xpanel-cpro-settings-transport-spec.md` §"Queue safety").
+
+## 2. Firmware-side receive validation and marker switch
+
+Direct instruction trace (`research/cpro-normal-branch10-20261127/README.md`,
+`research/firmware-command9-static-20261127/README.md`, address range `0x4a6e..0x4a9e`):
+
+1. `0x4a6e..0x4a84`: require `*(u32*)0x20005ea4 == 0x40` (64), require receive-buffer byte `B[0] == 3`,
+   and require unsigned `(B[1]-2) <= 0x3c`, i.e. the declared length byte `B[1]` must be **2..62
+   inclusive**.
+2. `0x4a86..0x4a8a`: `B[2] == 0x10` branches to the RPC consumer at `0x4aa2`; `B[2] == 0xf0` branches
+   (via `0x4ab8..0x4abc`) to the normal-mode dispatcher at `0x4370` with `command=B[3]`,
+   `payload=B+4`, `length=B[1]-2`. **Any other marker value** falls through to `0x4a90..0x4a9e`,
+   which dereferences an object rooted at `0x2000654c` and tail-calls the endpoint-event dispatcher
+   `0xd8a4` with a byte — an unresolved, separately-documented path with an indirect `blx r6`
+   callback at `0xd8ea` whose target and full side-effect closure are not established
+   (`research/cpro-normal-branch10-20261127/README.md`, `research/firmware-command9-static-20261127/FOLLOWUP.md`).
+3. None of this is proof of how USB actually delivers bytes into this buffer, nor that the zero-linked
+   addressing model reflects physical flash mapping (`research/firmware-command9-static-20261127/README.md`
+   §"Address model").
+
+## 3. The `0xf0` normal-mode command dispatcher (0x4370)
+
+`0x437a..0x4380`: bounds `command <= 0x25` (37 decimal, 38 values 0x00–0x25), then `TBH [pc,r0]`
+(Thumb table-branch-halfword). Table base `0x4384`; target formula
+`target = 0x4384 + 2 * little_endian_u16(image[0x4384 + 2*case])`. Out-of-range command branches to
+return. **All 38 target addresses were independently computed from pinned image bytes** and checked
+against an explicit target list (`research/cpro-dispatch-map-20261127/README.md` — `verify.py`). This
+establishes the *jump-table arithmetic*, not device reachability or complete semantic understanding
+of every case; the per-case "state-change potential" and "direct calls" columns below describe
+**direct dispatcher evidence only** — callees not separately traced remain opaque, and *no row is
+certified read-only or side-effect-free* (every row can reach the shared response path `0x15c5c`,
+which itself mutates queue/scheduler state; see §4).
+
+| Case | Target | Direct read/source | State-change potential | Direct non-response calls (opaque unless noted) |
+|---:|---|---|---|---|
+| 0 / 0x00 | 0x43d0 | inherited input pointer | opaque response | none |
+| 1 / 0x01 | 0x43dc | no direct arbitrary-address source | opaque calls | 0x3184 |
+| 2 / 0x02 | 0x43e8 | no direct arbitrary-address source | opaque calls | 0x3670 |
+| 3 / 0x03 | 0x43f4 | no direct arbitrary-address source | opaque calls | 0x3c0c, 0xeb14, 0x14f54 |
+| 4 / 0x04 | 0x440e | payload byte | opaque calls | 0xeb58, 0xeb38 |
+| 5 / 0x05 | 0x442a | no direct arbitrary-address source | **system-control write; loop** | 0x15c58 |
+| 6 / 0x06 | 0x4458 | no direct arbitrary-address source | **IRQ/register changes; loop** | 0x15c58, 0x69b4, 0x148b0, 0x576c |
+| 7 / 0x07 | 0x4476 | runtime base + index (see below) | opaque response | none |
+| 8 / 0x08 | 0x44e8 | fixed tables + index | opaque calls | 0x1ded6, 0x1de88 |
+| 9 / 0x09 | 0x4534 | fixed map + indexed RAM (GET actuation — see below) | opaque response | none |
+| 10 / 0x0a | 0x456e | payload/map; callees opaque (SET actuation — see below) | setter calls | 0x508c, 0x14f24, 0x3510 |
+| 11 / 0x0b | 0x45d2 | payload; callee opaque | opaque calls | 0x3c88 |
+| 12 / 0x0c | 0x44b2 | callee-returned base + index (see below) | opaque calls | 0x3c28 |
+| 13 / 0x0d | 0x45f4 | payload/map; callees opaque (SET RT enabled) | setter calls | 0x5154, 0x508c |
+| 14 / 0x0e | 0x4634 | payload/map; callees opaque (SET RT sensitivity) | setter calls | 0x5194, 0x508c |
+| 15 / 0x0f | 0x466e | payload; callees opaque | optional setter/input-buffer write | 0x6d38, 0x6d54 |
+| 16 / 0x10 | 0x468c | fixed map; callee opaque (GET RT enabled) | opaque calls | 0x5140 |
+| 17 / 0x11 | 0x46c6 | fixed map; callee opaque (GET RT sensitivity) | opaque calls | 0x5184 |
+| 18 / 0x12 | 0x4720 | input pointer; callee opaque (SAVE ALL SETTINGS — client-side label) | opaque calls | 0x15dc4 |
+| 19 / 0x13 | 0x472c | payload; callees opaque | conditional control calls | 0x69b4, 0x15c58, 0x698c (repeated) |
+| 20 / 0x14 | 0x4776 | fixed pointer | opaque response | none |
+| 21 / 0x15 | 0x477e | constant | opaque response | none |
+| 22 / 0x16 | 0x478c | callee-produced stack data | opaque calls | 0x5360, 0x5518, 0xdb6 |
+| 23 / 0x17 | 0x47b0 | payload; callee opaque | opaque calls | 0x536c |
+| 24 / 0x18 | 0x47d0 | callee-produced stack data | opaque calls | 0x5518, 0xdb6 |
+| 25 / 0x19 | 0x47fc | payload; callee opaque | setter-like call | 0x1de88, 0x5544 |
+| 26 / 0x1a | 0x4844 | payload; callee opaque | state-changing potential | 0x538c |
+| 27 / 0x1b | 0x4870 | payload; callee opaque | state-changing potential | 0x5454 |
+| 28 / 0x1c | 0x4890 | payload; callees opaque | optional setter | 0x6590, 0x6560 |
+| 29 / 0x1d | 0x48bc | fixed literal pointer store | **global 64-bit store** | 0x1d8ac, 0xa6c |
+| 30 / 0x1e | 0x48e0 | callee opaque | opaque calls | 0x55d4 |
+| 31 / 0x1f | 0x48f0 | payload; callee opaque | setter-like call | 0x55e0 |
+| 32 / 0x20 | 0x490a | fixed table; callee opaque | opaque calls | 0x5608 |
+| 33 / 0x21 | 0x4942 | fixed map; callee opaque | state-changing potential | 0x5624 |
+| 34 / 0x22 | 0x498e | callee opaque | opaque calls | 0x70a8 |
+| 35 / 0x23 | 0x49ae | payload; callees opaque | optional setter | 0x65dc, 0x65c0 |
+| 36 / 0x24 | 0x499e | callee opaque | opaque calls | 0x64d8 |
+| 37 / 0x25 | 0x49d8 | callee-produced stack data | opaque calls | 0x40cc |
+
+Source: `research/cpro-dispatch-map-20261127/README.md` (full table, `dispatch.json` instruction-level
+evidence). That report explicitly cautions: this is "calculation under the assumed address model, not
+reachability on a device or semantic correctness"; the CFG walk is "an overapproximation... not a
+feasible-path proof"; and **"export status: unresolved" — this does not prove no firmware export/read
+mechanism exists**, only that none has been demonstrated from the dispatcher table alone. Case 5's
+direct system-control write and case 6's interrupt/register path are flagged as making "speculative
+enumeration... dangerous."
+
+### Cases with deeper, corroborated analysis
+
+- **Case 9 (GET actuation, `0x4534`)** — matches the captured client's command 9
+  `[start,count]` → reply payload `[start+1? ...]` pattern used for actuation and the
+  closely-related RT-enabled/sensitivity GETs. Reads `payload[0]` (start, rejected if `>0x43`=67),
+  `payload[1]` (count, clamped to `0x3b`=59), then for `count` iterations reads
+  `*(0x22d06 + start + i)` (an image-embedded logical-key map) and `*(0x20005574 + map_value*16 + 0xe)`
+  (an indexed RAM settings table), writing to a stack buffer, then calls the shared response builder
+  `0x15c5c` with command 9. It does **not** validate `start+count` against the logical map length.
+  No settings write occurs in this case; however the shared response/queue machinery it calls is not
+  proven side-effect-free (`research/firmware-command9-static-20261127/README.md` and `FOLLOWUP.md`).
+- **Case 10 (SET actuation, `0x456e`)** — reads `payload[0]` (start) **before** checking length;
+  `start > 0x43` or `length == 0` returns without a reply. For each accepted entry it clamps the raw
+  value to `1..39` then calls `0x3510(mapped_id, clamped, derived)`, which rejects `mapped_id > 71` or
+  value args `> 41`, raises the practical minimum to `2` for ordinary IDs (so raw `0`/`1` become `2`,
+  **not rejected**), and performs four direct RAM stores per accepted entry (settings byte at
+  `0x20005574 + mapped*16 + 0xe`, a 16-bit-lookup-derived word at the same base, a per-profile byte at
+  `0x200094fc + profile*0xfb + mapped + 0x20`, and a word at `0x200059f4 + mapped*16 + 8`). It then
+  **unconditionally** calls `0x508c(2)` once per accepted request (even for a zero-effect single
+  iteration), which can reach `0x4b10 -> b42c -> [indirect method]` attempting a
+  `profiles/%d/actuation` storage write (see `docs/STORAGE.md`). The constructed reply reuses
+  **command 9** (not 10) with the original unmodified payload — this is an **echo, not a status or
+  persistence result**, and is wire-indistinguishable from a GET-9 reply with the same fields
+  (`research/firmware-command10-static-20261127/README.md`,
+  `research/cpro-settings-validation-independent-20261127.md`).
+- **Case 7 (`0x4476`) and case 12 (`0x44b2`)** both take a byte index `i <= 0x43` (67) and copy a
+  fixed 20 bytes per index from a *runtime* base — **neither is a demonstrated host-supplied absolute
+  address**. Case 7's base is loaded from RAM literal `0x2000542c`, which is set only by a *conditional*
+  initializer (`0x6de2..0x6e06`) that copies `0x558` bytes from a registry-derived pointer to fixed
+  address `0x040044a0`; if that initialization ran and nothing overwrote it, case 7 reads
+  `0x040044a4..0x040049f3`. Case 12's base comes from a different runtime word, `[0x20005e88]`, which
+  is written by the settings-registry writer described in `docs/STORAGE.md`; if that succeeded, case
+  12 reads `base+4 .. base+0x553` (68 × 20-byte elements). Both cases "fit within" ranges established
+  elsewhere by storage-registry logic, but "other writers, corruptions, remapping, callbacks, runtime
+  contents and reachability remain unresolved," and this "does not prove arbitrary firmware reading
+  impossible or either path safe" (`research/cpro-pointer-provenance-20261127/README.md`).
+- **Case 18 (`0x4720`)**, labelled only by client-side correspondence to "SAVE ALL SETTINGS" (command
+  18, empty payload, `research/xpanel-cpro-settings-transport-spec.md`), selects the original input
+  pointer with a one-byte response; the outer framing constrains but does not make this pointer an
+  arbitrary memory address (`research/cpro-dispatch-map-20261127/README.md` §56).
+
+### Shared response path (used by every case that replies)
+
+`0x15c5c..0x15c8c`: clamp payload to 60 bytes, build `[04, payload_length+2, f1, command, payload]`,
+copy to a stack frame via `0x1de88`, then `0x4324` selects a queue object by marker and calls
+`0x13dc4` with zero wait parameters — this itself mutates queue/scheduler RAM state and can invoke
+further RTOS-like helpers (`0x1d714`, `0x1d64a`, `0x14678`, `0x1dbc6`, and deeper). After any dispatch
+(response or not), `0x4a90..0x4a9e` always runs and tail-calls `0xd8a4`, which performs endpoint-flag
+writes and an **unresolved indirect callback** `blx r6` at `0xd8ea`
+(`research/firmware-command9-static-20261127/README.md` §"Response and side effects",
+`research/firmware-command9-static-20261127/FOLLOWUP.md`). **Therefore no case, including the
+read-only-looking ones, can be called side-effect-free or certified safe to send to a device** on
+this evidence.
+
+## 4. The `0x10` marker — RPC layer over the HID stream
+
+### 4.1 Framing and ring buffer
+
+At `0x4aa2` (reached only for `B[2]==0x10`): call `0x9bac`, which returns the fixed literal object
+address `0x20000c30` (**the object address itself, not a dereference**); then call `0x1798a(object,
+B+3, L-3)` where `L=B[1]`. `L=2` passes `0xffffffff` as the copy length due to unsigned wraparound —
+"actual behavior on L=2 cannot be determined from length alone" (`research/cpro-normal-branch10-20261127/README.md`). `0x1798a` copies bytes from the receive buffer
+into a ring-like structure rooted at `0x20000c30` (fields read/written at offsets `0,4,0xc,0x14,0x1c`),
+then conditionally signals a second object via `0x14098` (BASEPRI masking, scheduler-style wake). This
+is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected
+destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as
+an arbitrary firmware read/export primitive**, but a downstream consumer was not ruled out at this
+stage of the research (`research/cpro-normal-branch10-20261127/README.md`).
+
+### 4.2 Consumer, byte-stream framing, and decode
+
+The consumer side (`research/cpro-rpc-consumer-20261127/README.md`) reads the same ring object
+(`0x20000c30`, cross-referenced again at `0x97b8`/`0x9830`). A state machine at `0x1743c` recognizes
+start byte `0xab`, escape byte `0xac`, and end byte `0xad` — "consistent with framing used by the
+captured host RPC client, but... not proof of wire delivery." On a decoded message, a function-pointer
+table entry at image `0x1e6dc` (Thumb target `0x97ad`) is invoked via
+`0x98e2 → 0x990a → 0x1a6bc → 0x1a4ac → 0x1a19c → 0x1a0c6 → 0x1a0a8`, each step a static,
+conditional path with possible failures, "not proof the worker runs or every decode invokes it." A
+separate response path (`0x98dc → 0x996e`) calls an encoder `0x1a068` using object `0x20000c10`.
+
+### 4.3 Two-level group/method dispatch and the 17-entry registry
+
+After decode, `0x991e..0x9924` scans a 12-byte-record RAM table (`0x200018dc..0x20001900`) for a
+matching **group byte**. **Conditional on the startup copy** of image offset `0x23c3c` into
+`0x20000000` (length `0x1900`) having completed and RAM being unchanged, three records are initialized
+from image offsets `0x25518`, `0x25524`, `0x25530` to `(0x17487,0,4)`, `(0x174e3,0,3)`, `(0x168ed,0,5)`
+(Thumb entries `0x17486`, `0x174e2`, `0x168ec`). Each wrapper dispatches by decoded method byte to
+`0x9b30`. A second table (8-byte entries, literal pool `0x2562c..0x256b4`) derives per-group first/last
+record indices by matching group byte+4 to RAM group byte+8; under those table values this yields
+group 4 → records 0–1, group 3 → records 2–4, group 5 → records 5–16. **"Before this initializer the
+copied bounds are zero"** — initializer invocation/order was not established
+(`research/cpro-rpc-consumer-20261127/README.md`). `0x9b38..0x9b5e` then scans the matched record
+range, matching method byte against entry base `0x2562c`, flag byte `+6`, and calling the handler
+pointer at match.
+
+**All 17 raw registered methods** (`research/cpro-rpc-consumer-20261127/README.md` §"All 17 raw
+registered method pointers"). The group/field names are **cross-artifact field-number
+correspondences to the captured XPanel client's generated RPC schema** (root fields `core=3,
+behaviors=4, keymap=5`, per `research/cpro-rpc-export-candidates-20261127/README.md`), **not
+authenticated firmware symbols**. `flag` is the raw registry byte, not an established security
+property.
+
+| Group / client field name | Method # | Entry | Flag |
+|---|---:|---:|---:|
+| behaviors / getBehaviorDetails | 2 | 0x9d8c | 0 |
+| behaviors / listAllBehaviors | 1 | 0x9c18 | 1 |
+| core / getDeviceInfo | 1 | 0x9e34 | 1 |
+| core / getLockState | 2 | 0x174f0 | 1 |
+| core / resetSettings | 4 | 0x9e78 | 0 |
+| keymap / addLayer | 9 | 0x7994 | 0 |
+| keymap / checkUnsavedChanges | 3 | 0x16954 | 0 |
+| keymap / discardChanges | 5 | 0x7b40 | 0 |
+| keymap / getKeymap | 1 | 0x7d2c | 0 |
+| keymap / getPhysicalLayouts | 6 | 0x7900 | 0 |
+| keymap / moveLayer | 8 | 0x7c20 | 0 |
+| keymap / removeLayer | 10 | 0x7a48 | 0 |
+| keymap / restoreLayer | 11 | 0x7aa0 | 0 |
+| keymap / saveChanges | 4 | 0x78d4 | 0 |
+| keymap / setActivePhysicalLayout | 7 | 0x7ca0 | 0 |
+| keymap / setLayerBinding | 2 | 0x7804 | 0 |
+| keymap / setLayerProps | 12 | 0x7ba4 | 0 |
+
+The captured client also defines `core.lock` (field 3), but **this bounded registry contains no
+group-3/method-3 row** — "a table fact, not proof the server lacks every alternative implementation"
+(`research/cpro-rpc-consumer-20261127/README.md`). None of the 17 matched names denotes a generic
+firmware/filesystem export; this is not a claim about complete call trees for any of them, and the
+names "suggest mutations/reset and must not be tested."
+
+### 4.4 Application-level RPC schema (client side, for correlation only)
+
+From the captured XPanel keymap UI (`research/cpro-rpc-export-candidates-20261127/README.md`):
+request root fields `requestId`, `core`, `behaviors`, `keymap`; the client calls `core.getDeviceInfo`
+then `core.getLockState` and gates further loading on an "unlocked" result. Encoding uses
+`Ki.encode`/`Pi.decode` with a delimiter/escape transform (`Qa`, consistent with the `0xab/0xac/0xad`
+state machine above) piped over the HID stream described in §4.1; response correlation (`fr`) compares
+response and request IDs **at the application layer**, not inside the 17-entry registry mechanism
+itself. This is schema evidence from one captured client build, "not proof that every server
+implements them," and includes mutation/reset operations that were not exercised.
+
+## 5. What is *not* established here
+
+- No case or RPC method above has been shown to read or export arbitrary firmware/flash bytes; several
+  reports explicitly say the opposite claim ("no export exists") is equally unproven.
+- The response path (`0x15c5c`), the RPC decode/dispatch chain, and the fallthrough endpoint path
+  (`0xd8a4`) all touch unresolved indirect calls or scheduler/queue state; **no path in this document
+  is certified side-effect-free**.
+- See `docs/KNOWN-UNKNOWNS.md` for the full list of unresolved callees, installed-identity caveats, and
+  event-producer gaps.
