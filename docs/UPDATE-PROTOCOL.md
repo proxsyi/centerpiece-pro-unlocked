@@ -110,12 +110,29 @@ is bit 2 / `0x4`) — "this advertises a command, not authorization or proof eve
 ## 4. The observed update (write) sequence — client source only, not executed
 
 `Bt()` creates the HID transport, requests `MaxPacketSize` (property 11) and `FlashSectorSize`
-(property 5), rounds the image length up to the reported sector size padding with `0xff`, then calls
+(property 5), rounds the image length up to the reported sector size with `0xff` padding, then calls
 **erase-region at address 0** for that rounded length and **write-memory at address 0** in chunks no
-larger than the reported max packet size (`evidence/firmware-updater-static-analysis.md` §4). "Neither
-zero address nor the file offsets establish the physical memory mapping or preserved areas." The
+larger than the reported max packet size (`evidence/firmware-updater-static-analysis.md` §4). The zero
+address and file offsets alone do not establish the physical memory mapping or preserved areas. The
 wrapper also exposes erase-all and read-memory methods, unused by the traced update sequence; their
-existence "does not establish device availability or safe backup coverage."
+existence does not establish device availability or safe backup coverage.
+
+### Candidate image start and reset path (static cross-check only)
+
+The hash-pinned candidate begins with bytes `58 e8 00 20 8d be 00 00`. Interpreted as little-endian
+words under the raw-image-at-zero Thumb model, word 0 is `0x2000e858` and word 1 is `0x0000be8d`;
+clearing the Thumb bit gives reset-handler address `0x0000be8c`. The bounded disassembly shows entry
+at `0xbe8c` calling `0x180a0`, then calling `FUN_0000c040` at `0xbeb2`; `FUN_0000c040` in turn calls
+`FUN_00013a3c`, `FUN_000149d8`, and `FUN_0000be74`. The bytes and instruction excerpts, image digest,
+and disassembler version are preserved in
+`research/source-captures/candidate-vector-reset-startup-thumb-2026-11-28.txt`.
+
+The client trace described above starts erase-region and write-memory operations at address zero,
+while this candidate's vector-shaped words are at file offset zero. That is a static consistency check
+between one captured client path and this candidate under the stated address model—not proof that the
+physical unit maps flash at zero, that the user-provided installation assertion was independently
+verified, or that a ROM bootloader accepts this artifact. This cross-check does not establish the
+presence or absence of additional image-validation rules in the bootloader.
 
 ### Response checks actually present (captured client source only)
 

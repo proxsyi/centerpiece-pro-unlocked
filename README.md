@@ -27,9 +27,10 @@ authenticates the *file bytes retrieved*, not that this image is installed
 on any particular physical device, nor the vendor's original toolchain
 output, source, or build provenance beyond what the CDN serves.
 
-The user reports this candidate is installed on their keyboard. Historical XPanel UI evidence
-reported MCU firmware `v0.6.2`, but did not establish the `-362dfdd` suffix; no unit-specific
-raw firmware readback or authenticated attestation confirms the exact build.
+The user explicitly confirms this candidate is currently on their keyboard. This is a user-reported
+installed-image identity, not independently verified readback. Historical XPanel UI evidence reported
+MCU firmware `v0.6.2`, but did not establish the `-362dfdd` suffix; no unit-specific raw firmware
+readback or authenticated attestation confirms the exact build.
 
 This repository's analysis builds on, and should be read alongside, the
 extensive prior static-analysis research already on record in the sibling

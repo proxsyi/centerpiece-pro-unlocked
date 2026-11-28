@@ -1,0 +1,57 @@
+# Candidate image vector and reset/startup trace — 2026-11-28
+
+## Provenance and model
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Size: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Assumed mapping: raw image linked at address 0, Thumb mode; this is an analysis model, not a verified physical flash map.
+- Disassembler: Apple LLVM `llvm-objdump`, version 21.0.0, target `thumbv7m-none-eabi`.
+- Input wrapper: `.syntax unified; .thumb; .global raw_image; raw_image:; .incbin "firmware/cp-pro-mcu-0.6.2-362dfdd.bin"` assembled as an ELF32 little-endian ARM object.
+- Scope: selected vector bytes and bounded instructions only; no firmware was executed and no device was contacted.
+
+## Candidate bytes at file offset 0
+
+First 32 bytes:
+
+```text
+58 e8 00 20 8d be 00 00 65 bb 00 00 61 be 00 00
+61 be 00 00 61 be 00 00 61 be 00 00 61 be 00 00
+```
+
+The first two little-endian words are `0x2000e858` and `0x0000be8d`. Under the stated Cortex-M vector-table interpretation, word 0 is the initial stack pointer; word 1 is a Thumb reset vector targeting `0x0000be8c` when the low Thumb bit is cleared.
+
+## Bounded disassembly
+
+Commands run against the `.incbin` object:
+
+```text
+xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0xbe8c --stop-address=0xbec0 <object>
+xcrun llvm-objdump -d --triple=thumbv7m-none-eabi --start-address=0xc040 --stop-address=0xc08c <object>
+```
+
+```text
+0000be8c: f00c f908    bl      0x180a0
+0000be90: 2020         movs    r0, #0x20
+0000be92: f380 8811    msr     basepri, r0
+0000be96: 4808         ldr     r0, [pc, #0x20]   ; literal at 0xbeb8
+0000be98: f44f 6100    mov.w   r1, #0x800
+0000be9c: 1840         adds    r0, r0, r1
+0000be9e: f380 8809    msr     psp, r0
+0000bea2: f3ef 8014    mrs     r0, control
+0000bea6: 2102         movs    r1, #0x2
+0000bea8: 4308         orrs    r0, r1
+0000beaa: f380 8814    msr     control, r0
+0000beae: f3bf 8f6f    isb     sy
+0000beb2: f000 f8c5    bl      0xc040
+
+0000c082: f007 fcdb    bl      0x13a3c
+0000c086: f008 fca7    bl      0x149d8
+0000c08a: f7ff fef3    bl      0xbe74
+```
+
+The decompiler source for `FUN_0000c040` likewise identifies calls to `FUN_00013a3c`, `FUN_000149d8`, and `FUN_0000be74` (`src/module_0000c000_0000dfff.c`, lines 79–81). This capture establishes those static instructions and data under the stated mapping model; it does not establish runtime reachability, physical flash mapping, or ROM acceptance.
+
+## Relation to captured update-client behavior
+
+`docs/UPDATE-PROTOCOL.md` §4 records the captured client's source-level sequence of erase-region at address zero and write-memory at address zero for the downloaded image, with `0xff` padding to the reported sector size. The file-offset-zero vector words and client-selected address zero are consistent under the raw-image-at-zero model. This is not proof of a physical exchange, installed-image readback, target flash mapping, accepted artifact format, or absence of additional ROM image-validation rules.
