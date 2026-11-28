@@ -1,0 +1,50 @@
+# Candidate firmware normal-mode HID report descriptor — 2026-11-28
+
+## Scope and safety
+
+Offline inspection of the pinned candidate image and the already-preserved client/PnP evidence. No firmware code was executed; no HID/USB device was opened; no report, command, reset, erase, write, or update was sent. This analysis does not establish that the user-reported installed image is this candidate, nor that a particular descriptor was delivered on the wire.
+
+## Pinned candidate and descriptor bytes
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Candidate report-descriptor sequence: half-open file range `[0x23701,0x23799)`, 152 bytes (`0x98`). The pointer literal at `[0x7eb8,0x7ebc)` is `01 37 02 00`, i.e. `0x00023701`. Decompiled `FUN_00007e7c` passes that pointer and length `0x98` to `FUN_0000d044`; the decompiled `FUN_0000d044` stores the pointer and length in a context entry and links the entry into a queue. This traces candidate code to the descriptor bytes, but the queue's final consumer/USB-stack contract is not closed.
+- Exact descriptor bytes:
+
+  ```text
+  05 01 09 06 a1 01 85 01 05 07 19 e0 29 e7 15 00 25 01 75 01 95 08 81 02 05 07 75 08 95 01 81 03 05 07 15 00 25 01 19 00 29 67 75 01 95 68 81 02 c0 05 0c 09 01 a1 01 85 02 05 0c 15 00 26 ff 0f 19 00 2a ff 0f 75 10 95 06 81 00 c0 06 00 ff 09 01 a1 01 85 03 19 01 29 01 15 00 26 ff 00 75 08 95 3f 91 02 85 04 19 01 29 01 15 00 26 ff 00 75 08 95 3f 81 02 85 05 19 01 29 01 15 00 26 ff 00 75 08 95 3f 91 02 85 06 19 01 29 01 15 00 26 ff 00 75 08 95 3f 81 02 c0
+  ```
+
+## Static decode and cross-check
+
+Using HID 1.11's report-item size rule (Report Size × Report Count) and one-byte Report ID prefix,[1] the 152-byte sequence parses with balanced top-level collections:
+
+| Top-level collection | Usage Page | Usage |
+|---|---:|---:|
+| Generic Desktop / Keyboard | `0x0001` | `0x0006` |
+| Consumer | `0x000c` | `0x0001` |
+| Vendor-defined | `0xff00` | `0x0001` |
+
+USB-IF's Usage Tables classify the `0xff00–0xffff` page range as vendor-defined.[2] Within the candidate's `0xff00/0x0001` collection, the descriptor declares:
+
+| Report ID | Direction | Data bytes (`Report Size 8 × Count 63`) |
+|---:|---|---:|
+| `3` | Output | 63 |
+| `4` | Input | 63 |
+| `5` | Output | 63 |
+| `6` | Input | 63 |
+
+The captured XPanel route's normal-mode WebHID filter is VID/PID `0x361d:0x0200`, usage page `0xff00`, usage `1`; the candidate's device descriptor at `[0x25304,0x25316)` contains VID/PID `0x361d:0x0200` and `bcdDevice 0x0305`. The prior read-only Windows PnP record reports `361D:0200` collection `Col03` as usage `FF00:0001` (2026-11-26, `../../../../Clients/Versyi/Cpro/evidence/rita-identification.md`). This is a useful three-way candidate/client/OS-enumeration correlation for the **normal-mode** collection. It is not a bootloader descriptor, not a report exchange, and not proof the candidate image is installed.
+
+## Important unresolved descriptor linkage
+
+The candidate's static configuration bytes at `[0x25316,0x2531f)` are `09 02 00 00 00 01 00 a0 fa` (zero `wTotalLength` and zero interface count if interpreted literally). Its HID class descriptor at `[0x2536a,0x25373)` is `09 21 11 01 00 01 22 00 00` (zero report-descriptor length). Those fields are inconsistent with a literal static linkage to the 152-byte sequence. Candidate code does pass the 152-byte pointer and length into the queueing routine above, but runtime patching, the queue consumer, and the final USB descriptor returned to a host remain unverified. Do not label the raw bytes a measured live descriptor.
+
+The prior passive PnP evidence establishes only the collection usage identifiers; it did not read reports. IDs 3/4 are used by the captured client, while IDs 5/6 remain an unmapped surface without established producer/consumer semantics. The descriptor gives report directions and sizes, not application-level behavior, safe commands, or a firmware-read path. No probing is recommended.
+
+## Sources
+
+[1] https://www.usb.org/sites/default/files/hid1_11.pdf — USB-IF Device Class Definition for HID 1.11
+    > "The bit length of an item’s data is obtained through the Report descriptor (Report Size * Report Count)."
+    > "a single byte ID prefix"
+[2] https://www.usb.org/sites/default/files/hut1_12.pdf — USB-IF HID Usage Tables 1.12
+    > "FF00-FFFF | Vendor-defined |"

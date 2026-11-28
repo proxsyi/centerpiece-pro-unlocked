@@ -154,11 +154,7 @@ speculative probing actively dangerous, not merely unexplored.
   driver-operation table with the separate per-record callback." A candidate table word at image
   `0x208a4` (`0x4ad1`, Thumb target `0x4ad0`) exists, but "how or whether this table is selected and
   invoked remains unknown."
-- **Descriptor-level output report 5 / input report 6 remain entirely unmapped.** "Neither pairing nor
-  arbitrary read semantics follows [from the descriptor alone]... The only independent normal-mode
-  lead is that descriptor-level alternate report surface, with no established data provenance, output
-  route, or safety closure. No request bytes or experiment are recommended"
-  (`research/cpro-event-producer-offline-20261127/README.md`).
+- **Descriptor-level output report 5 / input report 6 remain unmapped.** The candidate binary contains a 152-byte report-descriptor sequence at `[0x23701,0x23799)` that declares vendor usage page `0xff00` / usage `1`, output IDs 3/5 and input IDs 4/6, each with 63 data bytes; `FUN_00007e7c` passes its pointer/length to `FUN_0000d044`. This aligns with the captured normal-mode selector and prior read-only OS enumeration, but the zero static configuration/HID length fields and unresolved queue consumer leave final runtime descriptor linkage unknown. Direction and size do not establish application semantics, a callback, arbitrary-read behavior, or safe probing. IDs 5/6 have no established producer/consumer route; no request bytes or experiment are recommended. See `research/source-captures/keyboard-candidate-normal-mode-hid-descriptor-2026-11-28.txt` and `research/cpro-event-producer-offline-20261127/README.md`.
 
 ## 7. Storage/filesystem durability gaps
 
