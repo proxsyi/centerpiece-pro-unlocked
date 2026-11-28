@@ -1,0 +1,48 @@
+# Candidate HID report 5/6 route boundary — 2026-11-28
+
+## Scope and safety
+
+Offline static analysis only. No firmware was executed; no USB/HID device was opened; no report, command, reset, erase, write, recovery, or update was sent. This is candidate-image evidence, not confirmation of the user-reported installed image or live USB routing.
+
+## Pinned inputs
+
+- Candidate image: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Ghidra 12.1.4 decompiler export `src/usb_hid_dispatch.c`, SHA-256 `f41892f830bd422af293bed0fdb2da9c30f45b2c62550f34c42b247eb46d0c34`.
+- Ghidra 12.1.4 decompiler export `src/endpoint_dispatch.c`, SHA-256 `49749d91f968d8820d128dea9c5a71cc3f970daa971cc3a334196e74d2906f87`.
+- Descriptor evidence: `research/source-captures/keyboard-candidate-normal-mode-hid-descriptor-2026-11-28.txt`, SHA-256 `b5685342f1cd06d8770c79fe5cd23310fa59a04ad8a762f19e980d45fe7080c7`.
+
+All decompiled source is an analysis aid; addresses use the assumed zero-linked Cortex-M Thumb model. These hashes establish local artifact identity only.
+
+## Candidate handler boundary
+
+`usb_normal_mode_receive_validate`, candidate address range `[0x4a6c,0x4ac4)` (decompiler export `src/usb_hid_dispatch.c`, lines 717–798), begins by requiring a 64-byte receive buffer and byte 0 equal to `0x03`. It then reads byte 1 as a length, accepts values 2 through 62, and dispatches byte 2 only when it is `0x10` (RPC) or `0xf0` (normal-mode command). The relevant pseudocode is:
+
+```c
+if ((*(int *)DWORD_00004ac4 != 0x40) ||
+    (*(char *)DWORD_00004ac8 != '\x03')) {
+  return param_1;
+}
+bVar1 = *(byte *)(DWORD_00004ac8 + 1);
+uVar4 = bVar1 - 2;
+if (0x3c < uVar4) return param_1;
+if (*(char *)(DWORD_00004ac8 + 2) == '\x10') {
+  /* RPC consumer */
+} else if (*(char *)(DWORD_00004ac8 + 2) == -0x10) {
+  dispatch_command9(*(undefined1 *)(DWORD_00004ac8 + 3),
+                     DWORD_00004ac8 + 4, uVar4, 0xf0, param_4);
+}
+```
+
+Thus, **if** a buffer whose first byte is `0x05` were passed directly to this particular handler, it would return before parsing the rest. This is not a finding about USB report ID 5: descriptor-to-endpoint-to-callback mapping is unresolved, so the static handler cannot establish that report 5 reaches this path, is rejected elsewhere, or has any particular semantics.
+
+## Receive-copy helper and event path
+
+`FUN_0000d7e0`, candidate range `[0xd7e0,0xd8a0)` (`src/endpoint_dispatch.c`, lines 431–519), computes an index from its selector, looks up a runtime endpoint-record entry, checks flags, obtains the source pointer and available length from that record, and copies bounded bytes into the caller-provided destination. Its decompile does not establish that host-controlled input selects arbitrary memory or that this is a firmware read/export route. The indirect callback/registration path remains unresolved.
+
+`FUN_0000d298` consumes a queue record and switches on the record's event byte (`local_1c & 0xff`), with special cases `0x10`, `0x11`, `0x12`, and `0x15`; other values take a generic record/endpoint path. Those values are candidate queue-event types, **not** HID report IDs. The visible code does not link this queue discriminator or its indirect callback to descriptor report IDs 5/6.
+
+The descriptor capture separately establishes only candidate-declared directions and sizes: report 5 output and report 6 input, each with 63 data bytes, inside the vendor collection. The captured XPanel normal-mode client uses report IDs 3/4; no report 5/6 request, response, callback, pairing, or safe probe is established.
+
+## Conclusion and limits
+
+The code examined here sharpens the negative boundary but does not resolve reports 5/6: the known normal-mode parser is specifically keyed to byte `0x03`; the generic receive helper is driven by runtime endpoint metadata; and the queued event byte is not demonstrated to be a HID report ID. No producer/consumer path from descriptor IDs 5/6 to application semantics has been proven. Do not probe these reports. Exact runtime descriptor delivery, callback registration, physical-unit image identity, and wire behavior remain unknown.
