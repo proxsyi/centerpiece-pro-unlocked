@@ -31,9 +31,18 @@ scan found Thumb-pointer-shaped `0xb2ad` at `0x1e030`, paired with a data pointe
 `0x22258`/`0x22268`, targeting the functions that read dynamic `+0x250` fields. At `0xb2d6`, candidate
 code loads `0xb169` from literal `0xb2f0` and passes it to `0x1d584`. However, the Ghidra reference census
 found no direct code references to those table slots or handler entries, so a table schema, consumer, and
-execution are not established. The `+0x24c` origin is narrowed, but its ring-pointer initialization/value,
-runtime aliasing with `0x20000c30`, and physical reachability remain unknown; see
-`research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`. The underflow remains
+execution are not established. A follow-up raw-instruction trace shows that, if the `0xb2ac` block runs,
+it initializes a callback record at `context+8` with trampoline `0x17d02` and another at `context+0x18`
+with callback `0xb168`; the block stores the owner pointer at `context+0x264` and links the list node at
+`+0x268`. `0xb2f4` conditionally submits the `context+8` item to queue-like object `0x200048c0` via
+`0x1d542`/`0x14134`. If the `context+0x18` item were dispatched, `0xb168` would read its ring at parent
+`context+0x250`, but no enqueue edge for that item was found. Do not equate queue `0x200048c0` with the
+separately traced `0x18f8` worker queue-control object `0x20005208`; service identity is unresolved.
+These remain conditional candidate paths, not proof of registration, callback execution, or ring
+initialization. The `+0x24c` origin is narrowed, but its ring-pointer initialization/value, runtime
+aliasing with `0x20000c30`, and physical reachability remain unknown; see
+`research/source-captures/keyboard-candidate-ring-context-callback-flow-2026-11-29.txt` and
+`research/scripts/TraceCandidateRingCallbackFlow.java`. The underflow remains
 candidate-static; no physical over-read or vulnerability is established. The receive-buffer mapping and
 device reachability are also unresolved. No malformed-report probe is recommended; see
 `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.

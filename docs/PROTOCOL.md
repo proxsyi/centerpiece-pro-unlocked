@@ -217,11 +217,11 @@ pointer slots or these handler entries, so this is compatible with indirect regi
 establish a table schema, consumer, or execution. The pointer origins are narrowed, but field values,
 initialization, runtime aliasing with `0x20000c30`, and physical reachability remain unknown; see
 `research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`.
-Therefore this is not a confirmed source over-read or physical vulnerability. This
-is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected
-destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as
-an arbitrary firmware read/export primitive**, but a downstream consumer was not ruled out at this
-stage of the research (`research/cpro-normal-branch10-20261127/README.md`).
+The handler-pointer trace can now distinguish the two callback-bearing records built by the instruction block at `0xb2ac`. Literal `0xb2ec` is `0x17d03` (Thumb entry `0x17d02`), while `0xb2f0` is `0xb169` (Thumb entry `0xb168`). If entered with an owner pointer in `r0`, the block loads `context = [r0+0x10]`, stores that owner at `context+0x264`, links a node at `context+0x268` under list head `0x2000755c`, then initializes `context+8` with `FUN_0001d508` and `context+0x18` with `FUN_0001d584`. The former clears 0x10 bytes and stores callback `0x17d03` at +4; the latter clears 0x30 bytes, stores callback `0xb169` at +4, and sets +0xc to `0x100`. These are candidate-static effects if the block is entered. Ghidra found no direct code reference to `0xb2ac`; a pointer-shaped word at `0x1e030` is a lead, but its consumer and execution are unknown.
+
+`0x17d02` is a trampoline: for item `context+8`, it loads the callback from `context`, the second argument from `context+4`, the first argument from `context+0x264`, then branches through the callback pointer. `FUN_0000b2f4` conditionally submits `context+8` to queue-like object `0x200048c0` through `FUN_0001d542` and `FUN_00014134`; this does not establish which worker services that object. The separately traced worker at `0x18f8` uses queue-control object `0x20005208`, so the two queues must not be conflated. If `0xb168` is invoked with item `context+0x18`, its read at item `+0x238` would address parent `context+0x250`, but no enqueue edge for that item was found. Thus this narrows a possible `+0x250` consumer without proving it runs or that the ring is initialized/aliased. Full capture and rerunnable Ghidra listing: `research/source-captures/keyboard-candidate-ring-context-callback-flow-2026-11-29.txt` and `research/scripts/TraceCandidateRingCallbackFlow.java`.
+
+Therefore this is not a confirmed source over-read or physical vulnerability. This is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as an arbitrary firmware read/export primitive**, but a downstream consumer was not ruled out at this stage of the research (`research/cpro-normal-branch10-20261127/README.md`).
 
 ### 4.2 Consumer, byte-stream framing, and decode
 

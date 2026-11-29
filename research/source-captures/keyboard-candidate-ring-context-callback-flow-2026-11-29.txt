@@ -1,0 +1,39 @@
+# Candidate ring-context callback-flow trace (2026-11-29)
+
+## Scope and provenance
+
+This is static analysis of the local candidate image, not a readback from the keyboard. Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this candidate is installed; unit-specific identity remains unverified.
+
+Ghidra 12.1.4 ran `research/scripts/TraceCandidateRingCallbackFlow.java` on the isolated manifest-seeded program `CproCandidateXrefs` (924 functions; assumed raw-image base `0`, ARM Cortex-M Thumb). Script SHA-256: `eb8fa3e1e8bd18c68adbbd2035c9a5ccc60876ed4009055bcc018b863469bdd1`. The run succeeded; its bounded listing/reference output is retained in local scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/ring-callback-flow-audit.txt`. This capture records only the bounded result; it does not include the full Ghidra project or candidate.
+
+## Candidate-static findings
+
+1. **Literal values and callback block.** Candidate words are `[0xb2e8]=0x2000755c`, `[0xb2ec]=0x00017d03`, and `[0xb2f0]=0x0000b169`; the latter two are Thumb pointers to code at `0x17d02` and `0xb168`. The instruction block `[0xb2ac,0xb2f4)` loads `context=[entry_r0+0x10]`, stores `entry_r0` at `context+0x264`, and links a node at `context+0x268` under list head `0x2000755c`. It then calls `0x1d508(context+8,0x17d03)` and `0x1d584(context+0x18,0xb169)`. Ghidra reports no direct references to code address `0xb2ac`; the earlier byte scan found a pointer-shaped word at `0x1e030`, but the data format/consumer is not known. Do not infer block execution from the pointer-shaped word.
+
+2. **Initializers are not dispatchers.** Raw Thumb for `0x1d508` clears 0x10 bytes and stores its second argument at object `+4`. Raw Thumb for `0x1d584` clears 0x30 bytes, stores its second argument at `+4`, and writes `0x100` at `+0xc`. Neither initializer calls the installed callback. In this block, the initialized callback at `context+8` is the trampoline `0x17d02`; the separate callback at `context+0x18` is `0xb168`.
+
+3. **Trampoline argument provenance.** At `0x17d02`, instructions load `r3=[r0-8]`, `r1=[r0-4]`, then `r0=[r0+0x25c]`, and branch through `r3`. If the item pointer in `r0` is `context+8`, this resolves to callback `[context]`, second argument `[context+4]`, and first argument `[context+0x264]` (the owner pointer stored by the `0xb2ac` block). This is a conditional def-use interpretation; the block and trampoline have no direct Ghidra incoming code references in this analysis.
+
+4. **Conditional queue submission.** In `FUN_0000b2f4`, the positive-count branch appends through dynamic ring pointer `[context+0x24c]`. If `[context]` and byte `[context+0x4b]` are nonzero, it calls `FUN_0001d542(0x200048c0,context+8)`. `FUN_0001d542` calls `FUN_0001d51a`; that helper passes the item and queue pointer through `FUN_00014134` while raising/restoring BASEPRI. On a positive result, `FUN_0001d542` calls `0x1d77c`. This establishes a candidate queue-submission/wakeup path, not which worker consumes that queue or whether it runs. The separately traced task worker at `0x18f8` operates on queue-control object `0x20005208`; no identity between it and `0x200048c0` was established.
+
+5. **Possible `+0x250` consumer, still conditional.** The callback `0xb168` reserves/consumes through ring object `[item+0x238]` (`0x179c8` / `0x17a00`) and also reads `[item+0x24c]`. If invoked with item pointer `context+0x18`, the ring field would be the parent context's `+0x250`, while the other field would be parent `+0x264`. This makes `0xb168` a plausible consumer for a dynamic `+0x250` ring if that embedded item is dispatched. No enqueue edge for `context+0x18` was found; the traced `0xb2f4` submission instead passes `context+8` and targets the `0x17d02` trampoline. Do not treat the possible `+0x250` read path as established execution or aliasing.
+
+## Batched raw-range hashes
+
+All ranges below are half-open byte ranges from the hash-pinned candidate:
+
+| Range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0xb168,0xb1c4)` | 92 | `8d3d447766b7f0f5351021570dd00470208f751d217da05bd3a7808953d90298` |
+| `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` |
+| `[0xb2f4,0xb35a)` | 102 | `9b5aa1d51c40ec26701ceb3d417898baecd7db09892ca8e51e87ef8edc32670a` |
+| `[0xb2e8,0xb2f4)` | 12 | `30ee60e3469849846ac1bd14463c671cd747d47b80723471a35ce99216b4392a` |
+| `[0x17d02,0x17d0c)` | 10 | `aa7b893c23dd364c1a8fe12ae9908ba9b6872ecf1b39353c04b164a24503bbb9` |
+| `[0x1d508,0x1d51a)` | 18 | `214b75bb71243c9d458bc49decafcc76c86ad707ae190a37a7d3bdaddacdb4e7` |
+| `[0x1d51a,0x1d564)` | 74 | `4bd2ed59b120fbae00df05582bd96adafbe73d0b63b5ca4cfde6770f2248c314` |
+| `[0x1d584,0x1d59c)` | 24 | `cb46066c1ec9671ca349bc7ab639ee9cb59b420bc79d34f46fc7812c73006763` |
+| `[0x18f8,0x1988)` | 144 | `529da2d7916f8a78f89b437d58007b04ec72a7b719ad7370f22e84ba817fb6ec` |
+
+## Limits / next unresolved edge
+
+The candidate block's table consumer, entry/reachability, caller-visible values, the identity and service task of queue `0x200048c0`, and any enqueue path for `context+0x18` remain unknown. The dynamic ring at `+0x24c` and possible consumer at `+0x250` are not shown to alias fixed ring `0x20000c30`; runtime capacities, synchronization and physical keyboard behavior are unverified. This analysis does not change the single-producer result that reader commits alone cannot make one unpublished append exceed the ring capacity. No device/HID access, firmware execution, reset, recovery, erase, flash, write, or update occurred.
