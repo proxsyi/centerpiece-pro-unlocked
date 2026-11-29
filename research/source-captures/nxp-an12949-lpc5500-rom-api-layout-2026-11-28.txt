@@ -1,0 +1,41 @@
+# NXP AN12949 LPC5500 ROM flash-API layout — 2026-11-28
+
+## Source identity
+
+- Publisher/title: NXP Semiconductors, AN12949, *Flash Programming Tips for LPC5500 Series*, Rev. 0, August 2020.
+- Official source: `https://www.nxp.com/docs/en/application-note/AN12949.pdf`
+- Retrieved: 2026-11-28 (EST).
+- Downloaded original size: 302,622 bytes.
+- SHA-256 of downloaded original PDF: `b43bd861ac7cedaf73bb4140b8d1a1d9910fc7609969d10c0866149361978795`.
+- Relevant source location: §2.2.1, Figure 2, printed page 3 of 6.
+- Extraction: NXP PDF text layer read locally; Figure 2 visually inspected from the NXP-hosted PDF. The full PDF is **not** included in this repository; its URL, retrieval date, and original hash are retained for revalidation. A local scratch copy was used only for this analysis.
+
+## Bounded figure transcription
+
+The note states that the LPC5500 BootROM flash API table is at `0x130010f0`. Figure 2 lays out the root entries as:
+
+| Root address | Entry |
+|---:|---|
+| `0x130010f0` | `runBootloader` |
+| `0x130010f4` | `version` |
+| `0x130010f8` | `copyright` |
+| `0x130010fc` | reserved |
+| `0x13001100` | `flashDriver` interface pointer |
+
+The pointed-to flash-driver interface is depicted with these entries:
+
+| Interface offset | Entry |
+|---:|---|
+| `+0x00` | version |
+| `+0x04` | `flash_init` |
+| `+0x08` | `flash_erase` |
+| `+0x0c` | `flash_program` |
+| `+0x10` | `flash_verify_erase` |
+| `+0x14` | `flash_verify_program` |
+| `+0x18` | `flash_get_property` |
+
+This capture records only the bounded layout used to interpret the candidate's pointer arithmetic. It does not assert that the keyboard contains a particular LPC5500 part or that its live ROM table matches this figure.
+
+## Scope note
+
+AN12949 discusses LPC5500 flash operation and references UM11126 chapters for LPC55S6x/LPC55S2x/LPC552x. Applicability to the user's exact hardware remains conditional because the exact MCU part and board revision have not been independently identified. The NXP note warns that flash access has safety constraints (including protected flash regions and timing/alignment requirements); this capture is not an operation procedure or permission to use the API on the keyboard.

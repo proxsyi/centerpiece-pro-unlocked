@@ -24,6 +24,8 @@ The raw caller at `0x18f0c` invokes this helper with command **6** and, on the e
 
 This exact register-and-command correspondence is substantially more specific than the earlier TI base-address coincidences and supports an NXP LPC55-family interpretation. It does not identify a particular LPC55 part.
 
+The candidate's block-I/O wrappers add a ROM flash-API table-layout correlation. At `0x1080c`, the candidate reads byte `0x130010f6` and compares it with `3`; on the true branch, the erase/program wrappers load the interface pointer at `0x13001100` and call its `+0x08`/`+0x0c` slots. NXP AN12949 Figure 2 places the `flashDriver` pointer at `0x13001100` and lists `flash_erase`/`flash_program` at those offsets.[12] The false branch calls candidate literals `0x1300413b`/`0x1300419d`, whose target implementations are outside the image. This is a strong layout correlation, not proof of the physical MCU, live ROM contents/version, selected branch, or successful flash operations. See `research/source-captures/candidate-rom-flash-api-version-dispatch-2026-11-28.txt`.
+
 ## NXP LPC55 image-header layout match
 
 NXP AN13183 Rev. 0 Table 1 documents an LPC55(S)1x/LPC551x Cortex-M33 image layout: initial SP/PC at `0x00/0x04`, the first vector-table region at `0x08`, `imageLength` at `0x20`, `imageType` at `0x24`, `offsetToSpecificHeader` at `0x28`, vector entries at `0x2c`, `imageExecutionAddress` at `0x34`, and more vector entries at `0x38`. For `imageType = 0`, the table specifies `imageLength = 0` and `imageExecutionAddress = 0`; it labels type `0x0000` as a normal image for unsecure boot. The same table distinguishes CRC-image types `0x0002` and `0x0005`, and §5.1 says non-CRC image types are not CRC-checked.[11]
@@ -57,3 +59,4 @@ NXP errata for **LPC55S6x** and **LPC55S2x/LPC552x** state that, for the covered
 [9] https://www.nxp.com/docs/en/errata/ES_LPC55S6X.pdf — NXP ES_LPC55S6X Rev. 2.9 errata sheet
 [10] https://www.nxp.com/docs/en/nxp/errata/LPC55S2x_LPC552x_ES.pdf — NXP LPC55S2x/LPC552x Rev. 2.6 errata sheet
 [11] https://www.nxp.com/docs/en/application-note/AN13183.pdf — NXP AN13183 Rev. 0, *Use blhost to Update LPC55(S)1x Firmware through HighSpeed USB Port* (2021-03-15); captured PDF SHA-256 `ffb65a7652454991861eef299102f2712c63f53441e3802b1611b9cea69cd2d9`
+[12] https://www.nxp.com/docs/en/application-note/AN12949.pdf — NXP AN12949 Rev. 0, *Flash Programming Tips for LPC5500 Series* (2020-08); captured PDF SHA-256 `b43bd861ac7cedaf73bb4140b8d1a1d9910fc7609969d10c0866149361978795`; Figure 2, page 3/6

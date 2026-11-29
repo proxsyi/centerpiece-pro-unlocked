@@ -91,10 +91,17 @@ are `0x18f0d`, `0x18fad`, `0xdf09`, whose implementations:
   operation 6 (an MMIO-style wait/clear sequence against base `0x40034000`), then copies from the
   resulting pointer.
 - **Program** (`0x18fac`) / **erase** (`0xdf08`): acquire a lock, add the runtime base, and call
-  `0x10880` / `0x1084c`, which select — based on an unresolved condition at `0x1080c` — **either** a
-  pair of literal Thumb pointers (`0x1300419d` / `0x1300413b`, **outside the loaded image**) **or**
-  pointers loaded via `[[0x13001000+0x100]+0x0c]` / `+0x08`. "These implementations, the condition's
-  live state, RAM base `0x20007798+0x54`, address translation, and actual medium are unknown."
+  `0x10880` / `0x1084c`. Their selector `FUN_0001080c` is now resolved statically: it loads the byte at
+  `0x130010f6` and returns true only when that byte equals `3`. If true, the wrappers load the
+  flash-driver interface pointer from `0x13001100` (the value at `0x13001000 + 0x100`) and call slot
+  `+0x0c` for program or `+0x08` for erase. NXP AN12949 Figure 2 places the `flashDriver` pointer at
+  `0x13001100` and documents `flash_erase`/`flash_program` at those interface offsets. If false, the
+  candidate calls direct literal pointers `0x1300419d` (program) / `0x1300413b` (erase), both outside
+  the loaded image. This is a candidate-to-document layout match, not proof of exact MCU/ROM identity;
+  the live selector value, ROM table contents, fallback implementations, runtime base
+  `0x20007798+0x54`, address translation, and actual medium remain unknown. See
+  `research/source-captures/candidate-rom-flash-api-version-dispatch-2026-11-28.txt` and
+  `research/source-captures/nxp-an12949-lpc5500-rom-api-layout-2026-11-28.txt`.
 
 **Net effect:** the last hop of every real flash operation on this candidate resolves to code or data
 **not present in the 153,296-byte image** — i.e. an out-of-image ROM driver, boot ROM, or runtime

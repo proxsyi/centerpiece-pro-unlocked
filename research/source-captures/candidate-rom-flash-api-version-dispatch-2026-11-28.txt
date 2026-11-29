@@ -1,0 +1,78 @@
+# Candidate ROM flash-API branch dispatch — 2026-11-28
+
+## Scope and identity
+
+Read-only static analysis of candidate bytes, using the repository's zero-linked Cortex-M Thumb model. The user confirms this is the image currently on the keyboard; no unit-specific readback was made in this analysis. No device/HID access, firmware execution, reset, recovery, erase, write, or update occurred.
+
+- Image: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Size: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Candidate code/literal range `[0x1080c,0x108b4)`, 168 bytes, SHA-256: `7720331b78d51d9848c1e2a050c887278fcfcc8ee34e224f34287c5733d2af3d`
+- Disassembly: `xcrun llvm-objdump --triple=thumbv7m-none-eabi --start-address=0x1080c --stop-address=0x108b4 --disassemble` against the offline `.incbin` ELF object; the emitted addresses were checked against the requested range.
+
+## Raw candidate instructions
+
+```text
+1080c: 4b03         ldr     r3, [pc, #0xc]       ; literal 0x1081c = 0x13001000
+1080e: f893 00f6    ldrb.w  r0, [r3, #0xf6]      ; byte at 0x130010f6
+10812: 1ec3         subs    r3, r0, #0x3
+10814: 4258         rsbs    r0, r3, #0
+10816: 4158         adcs    r0, r3
+10818: 4770         bx      lr
+
+1084c: b570         push    {r4, r5, r6, lr}
+1084e: 4604         mov     r4, r0
+10850: 461d         mov     r5, r3
+10852: f7ff ffdb    bl      0x1080c
+10856: b930         cbnz    r0, 0x10866
+10858: 4620         mov     r0, r4
+1085a: 4c07         ldr     r4, [pc, #0x1c]       ; literal 0x10878 = 0x1300413b
+1085c: 462b         mov     r3, r5
+1085e: 46a4         mov     r12, r4
+10860: e8bd 4070    pop.w   {r4, r5, r6, lr}
+10864: 4760         bx      r12
+10866: 4b05         ldr     r3, [pc, #0x14]       ; literal 0x1087c = 0x13001000
+1086a: f8d3 3100    ldr.w   r3, [r3, #0x100]      ; load word at 0x13001100
+1086e: 689e         ldr     r6, [r3, #0x8]        ; method slot +8
+10870: 462b         mov     r3, r5
+10872: 46b4         mov     r12, r6
+10874: e7f4         b       0x10860
+
+10880: b570         push    {r4, r5, r6, lr}
+10882: 4604         mov     r4, r0
+10884: 461d         mov     r5, r3
+10886: f7ff ffc1    bl      0x1080c
+1088a: b930         cbnz    r0, 0x1089a
+1088c: 4620         mov     r0, r4
+1088e: 4c07         ldr     r4, [pc, #0x1c]       ; literal 0x108ac = 0x1300419d
+10890: 462b         mov     r3, r5
+10892: 46a4         mov     r12, r4
+10894: e8bd 4070    pop.w   {r4, r5, r6, lr}
+10898: 4760         bx      r12
+1089a: 4b05         ldr     r3, [pc, #0x14]       ; literal 0x108b0 = 0x13001000
+1089e: f8d3 3100    ldr.w   r3, [r3, #0x100]      ; load word at 0x13001100
+108a2: 68de         ldr     r6, [r3, #0xc]        ; method slot +0xc
+108a4: 462b         mov     r3, r5
+108a6: 46b4         mov     r12, r6
+108a8: e7f4         b       0x10894
+```
+
+The direct literals are exact candidate words: `[0x10878,0x1087c)` is `0x1300413b`; `[0x108ac,0x108b0)` is `0x1300419d`. Both addresses are outside the candidate image.
+
+## Official layout cross-check
+
+The NXP AN12949 capture linked below places the LPC5500 ROM API table at `0x130010f0`. Its Figure 2 depicts a `version` field at `0x130010f4` and a `flashDriver` interface pointer at `0x13001100` (`table + 0x10`). In that interface, `flash_erase` is at offset `+0x08` and `flash_program` at `+0x0c`. This makes the candidate's indirect path structurally consistent with the documented API layout:
+
+- `FUN_0001080c` loads the byte at `0x130010f6` (offset `+2` within the documented version field) and returns true exactly when that byte equals `3`.
+- The erase wrapper `FUN_0001084c` uses the direct pointer `0x1300413b` when the predicate is false; when true, it loads the pointer stored at `0x13001100` and calls interface slot `+0x08`.
+- The program wrapper `FUN_00010880` analogously uses direct pointer `0x1300419d` when false; when true, it calls interface slot `+0x0c`.
+
+This resolves the previously uncharacterized *static selector and branch polarity* and shows that the `== 3` path matches the NXP-documented flash-driver pointer/slot arrangement. It does not identify what semantic version component the byte at `+2` represents. The two direct ROM pointers are not code in the candidate; their implementations and equivalence to the table methods were not independently inspected.
+
+## Limits
+
+The candidate image contains neither the ROM table's live contents nor the code at `0x1300413b`/`0x1300419d`. The selected branch on a physical keyboard, actual ROM/API version, exact MCU/board revision, runtime base translation, medium, caller reachability, and successful flash effects remain unknown. This is a candidate-to-document layout correlation, not proof of the exact silicon or observed runtime behavior.
+
+## External evidence
+
+See `research/source-captures/nxp-an12949-lpc5500-rom-api-layout-2026-11-28.txt` for the bounded NXP source record, hash, page/figure, retrieval date, and extraction method.

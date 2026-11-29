@@ -82,11 +82,16 @@ of the true physical load address exists.
   call to it was found in the original listing and no exact pointer word was found by a whole-file
   scan, "[but] neither search rules out indirect, computed, dynamically populated, or unlisted
   callers" (`research/cpro-endpoint-storage-followup-20261127/README.md`).
-- **The block-I/O driver's last hop** — program/erase paths resolve, via an unresolved condition at
-  `0x1080c`, to either out-of-image literal pointers (`0x1300419d`/`0x1300413b`) or pointers loaded
-  through `[[0x13001000+0x100]+0x0c/0x08]`; "these implementations... and actual medium are unknown"
-  (`research/firmware-block-io-static-20261127/README.md`). The last hop of every real flash operation
-  is **outside the 153,296-byte loaded image**.
+- **The block-I/O driver's last hop** — the selector at `0x1080c` is now resolved from exact candidate
+  instructions: it reads `[0x130010f6]` and returns true only for value `3`. On that branch, erase/program
+  wrappers load the interface pointer at `0x13001100` and call offsets `+0x08`/`+0x0c`; these slots
+  match the NXP AN12949 Figure 2 `flash_erase`/`flash_program` layout. Otherwise, they call the direct
+  out-of-image pointers `0x1300413b`/`0x1300419d`. The ROM data and fallback code remain outside the
+  candidate, so the actual selector value, target implementation, MCU/ROM identity, runtime base
+  `0x20007798+0x54`, address translation, and medium remain unknown. This closes the candidate-static
+  branch/slot mapping only; it does not prove a physical flash operation or safety. See
+  `research/source-captures/candidate-rom-flash-api-version-dispatch-2026-11-28.txt` and
+  `research/source-captures/nxp-an12949-lpc5500-rom-api-layout-2026-11-28.txt`.
 - **`0x1671a`** (settings backend `+8` callback, "must be resolved separately") and the full
   open/close/lookup/mount-table call graph in `research/firmware-command10-static-20261127/BACKEND-FOLLOWUP.md`.
 - **The candidate's checksum use outside registry ID 2 remains unresolved** — the core at `0x12fdc` is now characterized, but this does not prove it validates the firmware image or a physical unit's settings. No unit-specific record has been read back; the record payload's meaning remains unknown. See [CHECKSUM.md](CHECKSUM.md).
