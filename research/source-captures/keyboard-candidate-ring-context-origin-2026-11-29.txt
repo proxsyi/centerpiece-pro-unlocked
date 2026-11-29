@@ -30,6 +30,24 @@ Ghidra 12.1.4 ran `research/scripts/TraceRingContextOrigins.java` against the is
 | `[0x17dbc,0x17e12)` | 86 | `e50df162e0b6ddfb4eab7ff54e47a00109e6f18aae1c66b73752e716a65daeb5` |
 | `[0xcee2,0xcf20)` | 62 | `0ef18b5c9cf890fd070d63c82d1982a0da7fdd063bf3f4901a3a9ee8354ef35c` |
 
+## 2026-11-29 handler-pointer block follow-up
+
+A hash-pinned whole-image byte scan found Thumb-pointer-shaped words for `0xb2ac` at `0x1e030`, `0xb104` at `0x22258`, `0xb0cc` at `0x22268`, `0x17dbc` at `0x2226c`, `0xb0ac` at `0x22270`, and `0xb08c` at `0x2227c`. The pointer at `0x1e030` is paired with a word at `0x1e034` pointing to `0x1e260`; that record contains a word at `0x1e268` pointing to `0x22254`. These are candidate data associations, not proof of a registry format or call.
+
+At `0xb2d6`, the candidate loads word `0xb169` from literal slot `0xb2f0` and passes it in `r1` to `0x1d584` at `0xb2d8`. `0xb169` is a Thumb pointer to the `0xb168` path, which reads context `+0x24c`. This proves the code-level pointer load and call arguments, not that the `0xb2ac` sequence is entered or that the callback runs.
+
+A Ghidra 12.1.4 reference census over 44 selected table/function addresses found four nonzero references: data refs `0x226c4 -> 0x1e038`, `0x226c8 -> 0x1e040`, `0x1e034 -> 0x1e260`, and a direct call `0x17e16 -> 0x17dbc`. It found no direct code references to the handler-pointer slots at `0x22258`/`0x22268`, or to code addresses `0xb0ac`, `0xb0cc`, `0xb104`, or `0xb2ac`. A bounded Thumb-byte scan found 7 raw handler-pointer occurrences, 3 raw pointers into the inspected data ranges, one literal-load pointer occurrence (`0xb2d6 -> [0xb2f0] == 0xb169`), and no PC-relative ADR/ADDW/SUBW targets into the inspected ranges. This includes data bytes and does not infer instruction boundaries; computed/indirect/runtime references remain possible.
+
+Scripts: `research/scripts/scan_candidate_ring_context_tables.py` (5,848 bytes, SHA-256 `b9cc961cc28d5fd46e02565aaa8c2f09dc6e0652731b872b9cf6c777031e1180`) and `research/scripts/TraceRingCallbackTableRefs.java` (2,370 bytes, SHA-256 `0f416e6b2c9187d880417f3e05fd8a998f9fead36d5966bedaf224c30f9fbf32`). Ghidra output is in local scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/ring-callback-table-refs-final.txt`.
+
+| Candidate range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x1e000,0x1e060)` | 96 | `0be4f3c9630d58ecf7a527b9f95cd01e1ff0e61d3599d8cc08b77a98a8b0777d` |
+| `[0x1e200,0x1e2c0)` | 192 | `9565331fefd701073efb3d4c405aac3553f24cb9cbffe7afd555f601c6e338cd` |
+| `[0x22240,0x222a0)` | 96 | `6fcce378e10cbeaa4b82b150656193a0fc6324a91ff00c442a077ed19e53f76c` |
+| `[0x226bc,0x226e0)` | 36 | `90b9be74a0ec20ed28a65400d1b44dbd26e415688733be9744ef4b13a9cb7760` |
+| `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` |
+
 ## Unresolved
 
-Whether the registry object is ever created/selected on the physical keyboard, what writes `context+0x24c` or `context+0x250`, whether either field can equal/alias `0x20000c30`, and whether any writer is reachable remain unknown. This is not evidence of a physical vulnerability or a safe firmware update path.
+Whether any pointer block is consumed by code, whether the registry object is ever created/selected on the physical keyboard, what writes `context+0x24c` or `context+0x250`, whether either field can equal/alias `0x20000c30`, and whether any writer is reachable remain unknown. This is not evidence of a physical vulnerability or a safe firmware update path.

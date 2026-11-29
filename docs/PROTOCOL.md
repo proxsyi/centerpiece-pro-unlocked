@@ -208,12 +208,15 @@ through that committed cursor. Under valid ring invariants and a single non-reen
 reader interleaving can free only pre-existing committed bytes and the invocation remains bounded by
 the 30-byte capacity. The candidate async completion path at `0xb364` looks up a context through RAM
 list head `0x2000755c` using `0x17c7c`, subtracts `0x264` from the returned node pointer, and passes
-that context to `0xb2f4`; the callback path reads its dynamic ring pointer at `context+0x24c`. A nearby
-list-link sequence at `0xb2ac` writes node fields at `+0x264`/`+0x268` and updates the global head, but
-Ghidra found no direct references to `0xb2ac`, so its execution on this path is unresolved. Other direct
-writer sites use dynamic `+0x250` fields, whose origin is not traced here. The context origin is narrowed,
-but the field value, initialization, runtime aliasing with `0x20000c30`, and physical reachability remain
-unknown; see `research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`.
+that context to `0xb2f4`; the callback path reads its dynamic ring pointer at `context+0x24c`. A separate
+pointer-word scan found Thumb-pointer-shaped `0xb2ad` at `0x1e030` (target `0xb2ac`) and `0xb105`/`0xb0cd`
+at `0x22258`/`0x22268` (targets `0xb104`/`0xb0cc`, which read dynamic `+0x250` fields). The paired word
+at `0x1e034` points to `0x1e260`, whose word at `0x1e268` points to `0x22254`; at `0xb2d6`, code loads
+`0xb169` from literal `0xb2f0` and passes it to `0x1d584`. Ghidra found no direct code references to the
+pointer slots or these handler entries, so this is compatible with indirect registration but does not
+establish a table schema, consumer, or execution. The pointer origins are narrowed, but field values,
+initialization, runtime aliasing with `0x20000c30`, and physical reachability remain unknown; see
+`research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`.
 Therefore this is not a confirmed source over-read or physical vulnerability. This
 is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected
 destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as

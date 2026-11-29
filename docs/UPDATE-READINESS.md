@@ -25,12 +25,18 @@ The route filters normal mode as VID/PID `0x361d:0x0200`, usage page `0xff00`, u
 **RPC parser length underflow (candidate only).** For marker `0x10`, the candidate handler accepts a length byte equal to `2` but computes 32-bit count = length byte minus 3 (`0xffffffff`) and passes source `B+3`. Startup initializes ring capacity `+0x1c` to 30 bytes. The current append publishes its producer cursor at `+0x08` only after its loop, and the reader consumes only through that committed cursor; under valid ring invariants and a single non-reentrant producer, reader progress alone cannot make one invocation copy more than 30 bytes. This corrects the earlier inference that reader interleaving alone could cause a source over-read. However, the candidate async completion path at `0xb364` looks up a context through RAM list head
 `0x2000755c` using `0x17c7c`, subtracts `0x264` from the returned node pointer, and passes that base to
 `0xb2f4`; the callback reads its dynamic ring pointer at context `+0x24c`. A nearby list-link sequence at
-`0xb2ac` writes node fields at `+0x264`/`+0x268` and updates the global head, but Ghidra found no direct
-references to `0xb2ac`, so execution on this path is unresolved. Other writer sites use dynamic `+0x250`
-fields that this trace does not tie to the same registry object. The context origin is narrowed, but its
-ring-pointer initialization/value, runtime aliasing with `0x20000c30`, and physical reachability remain
-unknown; see `research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`. The
-underflow remains candidate-static; no physical over-read or vulnerability is established. The receive-buffer mapping and device reachability are also unresolved. No malformed-report probe is recommended; see `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
+`0xb2ac` writes node fields at `+0x264`/`+0x268` and updates the global head. A separate pointer-word
+scan found Thumb-pointer-shaped `0xb2ad` at `0x1e030`, paired with a data pointer at `0x1e034` to
+`0x1e260`; the latter record points onward to `0x22254`. It also found `0xb105`/`0xb0cd` at
+`0x22258`/`0x22268`, targeting the functions that read dynamic `+0x250` fields. At `0xb2d6`, candidate
+code loads `0xb169` from literal `0xb2f0` and passes it to `0x1d584`. However, the Ghidra reference census
+found no direct code references to those table slots or handler entries, so a table schema, consumer, and
+execution are not established. The `+0x24c` origin is narrowed, but its ring-pointer initialization/value,
+runtime aliasing with `0x20000c30`, and physical reachability remain unknown; see
+`research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`. The underflow remains
+candidate-static; no physical over-read or vulnerability is established. The receive-buffer mapping and
+device reachability are also unresolved. No malformed-report probe is recommended; see
+`research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
 
 **Target-binding blocker:** the keyboard route's imported bootloader helper is now traced to a
 `navigator.hid.requestDevice` call containing only the two VID/PID pairs above. It takes the first
