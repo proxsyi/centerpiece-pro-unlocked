@@ -1,0 +1,129 @@
+# Candidate queue waiter-notification trace (2026-11-29)
+
+## Scope and provenance
+
+Static/offline analysis only; this is not a device readback or runtime trace. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this candidate is installed; unit-specific identity is unverified.
+
+Ghidra 12.1.4 opened the isolated manifest-seeded program `CproCandidateXrefs` read-only with analysis disabled (924 functions), ARM:LE:32:v8T, image base `0`. Script: `research/scripts/TraceCandidateQueueWakeup.java`, SHA-256 `b7b5a13379a243c96e3b569587555039e18cfb370a169b8bacb7292e58663cf0`. Bounded report in scratch: `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/queue-wakeup-audit.txt`, SHA-256 `f10b8dfa44b1f8b009d263bcc873a10392bbf6bd77ec05d4653c1a992fab546e` (not included in this repository).
+
+## Candidate-static flow
+
+1. The previously traced insertion function `0x14134` links an accepted item into target offsets `+0xd8/+0xdc`. Its empty-tail and nonempty-tail paths converge at `0x141be`; both then call `0x1d456` at `0x141c0`. Queue/task state checks earlier in `0x14134` can reject insertion.
+2. `0x1d456` returns immediately for a null target. Otherwise it passes `target+0xe0` to `0x1d7ea` with zero status/result arguments. Thus the notification concerns a separate list at target `+0xe0`, not direct invocation of the queued item's callback.
+3. `0x1d7ea` raises BASEPRI to `0x20`, reads the first link from the supplied list head, and returns zero if that link is the head (empty list). For a non-null first waiter, it writes zero to waiter offsets `+0x8c` and `+0x14`, unlinks the waiter through `0x1d5d4`, calls `0x1d878` on waiter `+0x18`, passes the waiter to `0x14488`, restores BASEPRI, and returns one. It processes at most that first waiter per call.
+4. `0x1d5d4` unlinks a doubly-linked node, clears bit `0x02` in its state byte at `+0x0d`, and clears its `+0x08` wait-object field. `0x14488`, when its eligibility checks pass, links the waiter into the scheduler list referenced by the literal at `0x144ec` (head/list fields at `+0x1c/+0x20`) and calls `0x143d8`. This supports a candidate-static wait-release/ready-list path, not proof that a particular thread runs.
+5. Ghidra's direct-reference census records the call at `0x141c0` as the only direct call to `0x1d456`; `0x1d7ea` has a second direct caller at `0x19c0` whose enclosing function is unresolved in this program, as well as the `0x1d45e` tail branch from `0x1d456`.
+
+For the earlier `0xb0cc` path, this narrows the meaning of the insertion call: if that path reaches `0x14134` with target `0x200048c0` and insertion succeeds, code can release one waiter linked through `0x200048c0+0xe0`. It still does not identify that waiter or prove it drains the separate item list at `+0xd8/+0xdc`. The known `0x18f8` worker argument is `0x20005208`, a different object; no evidence here connects it to the wait list at `0x200048c0+0xe0`.
+
+## Bounded instruction excerpts
+
+Ghidra instruction listing for the pinned candidate:
+
+```text
+0x1d456  cbz r0,0x1d462
+0x1d458  movs r2,#0x0
+0x1d45a  adds r0,#0xe0
+0x1d45c  mov r1,r2
+0x1d45e  b.w 0x1d7ea
+0x1d462  bx lr
+
+0x1d7ea  push {r3,r4,r5,lr}
+0x1d7ec  mov.w r3,#0x20
+0x1d7f0  mrs r5,basepri
+0x1d7f4  msr basepri_max,r3
+0x1d7f8  isb #0xf
+0x1d7fc  ldr r4,[r0,#0x0]
+0x1d7fe  cmp r0,r4
+0x1d800  beq 0x1d82a
+0x1d802  cbz r4,0x1d82e
+0x1d804  str.w r1,[r4,#0x8c]
+0x1d808  str r2,[r4,#0x14]
+0x1d80a  mov r0,r4
+0x1d80c  bl 0x1d5d4
+0x1d810  add.w r0,r4,#0x18
+0x1d814  bl 0x1d878
+0x1d818  mov r0,r4
+0x1d81a  bl 0x14488
+0x1d81e  movs r0,#0x1
+0x1d820  msr basepri,r5
+0x1d824  isb #0xf
+0x1d828  pop {r3,r4,r5,pc}
+0x1d82a  movs r0,#0x0
+0x1d82c  b 0x1d820
+0x1d82e  mov r0,r4
+0x1d830  b 0x1d820
+
+0x1d5c4  ldrd r3,r2,[r0,#0x0]
+0x1d5c8  str r3,[r2,#0x0]
+0x1d5ca  str r2,[r3,#0x4]
+0x1d5cc  movs r3,#0x0
+0x1d5ce  strd r3,r3,[r0,#0x0]
+0x1d5d2  bx lr
+0x1d5d4  push {r3,lr}
+0x1d5d6  bl 0x1d5c4
+0x1d5da  ldrb r3,[r0,#0xd]
+0x1d5dc  bic r3,r3,#0x2
+0x1d5e0  strb r3,[r0,#0xd]
+0x1d5e2  movs r3,#0x0
+0x1d5e4  str r3,[r0,#0x8]
+0x1d5e6  pop {r3,pc}
+
+0x14488  push {r4,r5,r6}
+0x1448a  ldrsb.w r3,[r0,#0xd]
+0x1448e  ldrb r2,[r0,#0xd]
+0x14490  cmp r3,#0x0
+0x14492  blt 0x144e8
+0x14494  lsls r3,r2,#0x1b
+0x14496  bne 0x144e8
+0x14498  ldr r3,[r0,#0x18]
+0x1449a  cbnz r3,0x144e8
+0x1449c  ldr r1,[0x144ec]
+0x1449e  orn r2,r2,#0x7f
+0x144a2  strb r2,[r0,#0xd]
+0x144a4  mov r2,r1
+0x144a6  ldr.w r4,[r2,#0x1c]!
+0x144aa  cmp r4,r2
+0x144ac  it ne
+0x144ae  mov.ne r3,r4
+0x144b0  ldr r4,[r1,#0x20]
+0x144b2  cbnz r3,0x144be
+0x144b4  strd r2,r4,[r0,#0x0]
+0x144b8  str r0,[r4,#0x0]
+0x144ba  str r0,[r1,#0x20]
+0x144bc  b 0x144d8
+0x144be  ldrsb.w r5,[r0,#0xe]
+0x144c2  ldrsb.w r6,[r3,#0xe]
+0x144c6  cmp r5,r6
+0x144c8  beq 0x144e0
+0x144ca  cmp r6,r5
+0x144cc  ble 0x144e0
+0x144ce  ldr r2,[r3,#0x4]
+0x144d0  strd r3,r2,[r0,#0x0]
+0x144d4  str r0,[r2,#0x0]
+0x144d6  str r0,[r3,#0x4]
+0x144d8  movs r0,#0x0
+0x144da  pop {r4,r5,r6}
+0x144dc  b.w 0x143d8
+0x144e0  cmp r3,r4
+0x144e2  beq 0x144b4
+0x144e4  ldr r3,[r3,#0x0]
+0x144e6  b 0x144b2
+0x144e8  pop {r4,r5,r6}
+0x144ea  bx lr
+```
+
+## Raw-range hashes
+
+All hashes below were recomputed from the candidate bytes at zero-based offsets immediately before recording:
+
+| Half-open range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x14134,0x141e2)` | 174 | `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f` |
+| `[0x1d456,0x1d464)` | 14 | `4a9d7d3dcf8b62a7f7f647002e1c01ec5397d67f41d9f7b1fd65c27f77b772fb` |
+| `[0x1d7ea,0x1d832)` | 72 | `a512bc4f99ba82dd1cd69810e229aa0d7642702820d5e1cce4fca3881d953d00` |
+| `[0x1d5c4,0x1d5e8)` | 36 | `400de9952eb95b86b702a7796071ef15426327cf47cf52a62b864eec0289784b` |
+| `[0x1d878,0x1d8a4)` | 44 | `e5e042a40ba9d734e678f6fdf35003f0bd8c59af4fc438b09ee8c7d9c44ef947` |
+| `[0x14488,0x144ec)` | 100 | `93b45c61e8cea774806dcb6731e19bac937941facc5c686adb693a1364739bed` |
+
+This capture does not establish runtime task registration, the identity of the waiter, queue draining, callback execution, physical keyboard behavior, or unit-specific firmware identity. No HID/device access, firmware execution, reset, recovery, erase, flash, write, update, or push occurred.

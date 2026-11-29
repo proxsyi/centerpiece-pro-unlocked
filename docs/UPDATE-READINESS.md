@@ -38,13 +38,15 @@ it initializes a callback record at `context+8` with trampoline `0x17d02` and an
 `0x1d542`/`0x14134`. A later trace found a separate candidate enqueue for `context+0x18`: if `0xb0cc` is
 entered and its state/flag checks pass, it writes using `[context+0x250]` and calls
 `0x14264(0x200048c0,context+0x18,0,0)`. The zero-delay path in `0x14264` inserts that item into the
-queue-control object's `+0xd8/+0xdc` list via `0x14134`. On the accepted insertion path, its empty- and nonempty-tail branches both converge on a call to `0x1d456` with that object; which task drains the list remains unresolved. If the `0xb0cc` context is the same instance initialized by `0xb2ac`, its `context+0x18` item points to `0xb168`; that callback reads `[item+0x238]` (parent `context+0x250`) and `[item+0x24c]` (parent `context+0x264`). This is a matching candidate-static layout, but shared runtime context identity is unproven. This does
+queue-control object's `+0xd8/+0xdc` list via `0x14134`. On the accepted insertion path, its empty- and nonempty-tail branches both converge on a call to `0x1d456` with that object. The wrapper passes the object's `+0xe0` wait-list head to `0x1d7ea`; if a waiter exists, the helper removes the first waiter, clears its wait fields, calls `0x1d878` on waiter `+0x18`, and passes it to `0x14488` for conditional scheduler-list insertion. This is a candidate-static waiter-notification path, not callback execution; the identity of any waiter that could drain `+0xd8/+0xdc` remains unresolved. If the `0xb0cc` context is the same instance initialized by `0xb2ac`, its `context+0x18` item points to `0xb168`; that callback reads `[item+0x238]` (parent `context+0x250`) and `[item+0x24c]` (parent `context+0x264`). This is a matching candidate-static layout, but shared runtime context identity is unproven. This does
 not establish that `0xb0cc` is reached or that `0x200048c0` is drained; the known `0x18f8` worker uses
 separate task object `0x20005208`. `0xb104` is a distinct one-byte producer path that passes delay `0x0a`
 to `0x14264`, taking its deferred/timer branch. The service task for `0x200048c0`, callback registration,
 runtime ring initialization/value, aliasing, and physical reachability remain unresolved. See
-`research/source-captures/keyboard-candidate-ring-context-plus18-enqueue-2026-11-29.txt` and
-`research/scripts/TraceCandidateQueueTaskObject.java`. The underflow remains
+`research/source-captures/keyboard-candidate-ring-context-plus18-enqueue-2026-11-29.txt`,
+`research/source-captures/keyboard-candidate-queue-waiter-wakeup-2026-11-29.txt`,
+`research/scripts/TraceCandidateQueueTaskObject.java`, and
+`research/scripts/TraceCandidateQueueWakeup.java`. The underflow remains
 candidate-static; no physical over-read or vulnerability is established. The receive-buffer mapping and
 device reachability are also unresolved. No malformed-report probe is recommended; see
 `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
