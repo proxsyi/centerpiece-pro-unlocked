@@ -1,0 +1,54 @@
+# Candidate task-setup pointer region: manifest-seeded xref follow-up — 2026-11-28
+
+## Scope and safety
+
+Read-only static analysis of the user-reported candidate image. No hardware/HID was opened, no firmware was executed or emulated, and no reset, recovery, erase, write, or update occurred. Address interpretation remains the hypothetical zero-linked Cortex-M Thumb model; this does not verify the image installed on the keyboard.
+
+## Artifact and range identity
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes.
+- Candidate SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Pointer-dense range: `[0x1e100,0x1e180)`, 128 bytes, SHA-256 `4631083633a3cdafad2f182a537d625e910447495899bac486fddb155c8de78c`.
+- Target word at `[0x1e150,0x1e154)`: bytes `f1 4e 01 00`, value `0x00014ef1` (Thumb pointer to `0x14ef0`); its 4-byte SHA-256 is `ff38455da6b48a05ae81f8005a8b0fee6711b66704f13700a8450f5e5a1b53ae`.
+
+## Method and result
+
+A fresh Ghidra 12.1.4 raw-binary analysis used `BinaryLoader`, language `ARM:LE:32:v8T`, base `0x0`; its prior automatic pass reported 595 functions. On an isolated copy of that scratch project, `research/scripts/SeedManifestTraceSetupTable.java` attempted the 912 function entry addresses in the repository `MANIFEST.csv`, disassembling and creating functions where absent. It found 582 already-defined manifest functions, created 329, and left one manifest entry unmapped (`0x0be8c`, `FUN_0000be8c`); the function manager reported 924 total functions afterward. This is a seeded static analysis pass, not proof the manifest covers every code path.
+
+After seeding, Ghidra's reference manager still recorded zero incoming references to any byte in `[0x1e100,0x1e180)`, zero incoming references to `0x14ef0` and `0x1e150`, and one data reference to `0x14ef1` from `0x1e150`. The last reference is the table word itself, not a caller.
+
+The independent whole-image byte scanner `research/scripts/scan_candidate_task_setup_table_refs.py` verified the candidate and range hashes and found no direct table-range target in the scanned forms: unaligned 32-bit pointer values, Thumb-16 `LDR`-literal pool values, Thumb-16 `ADR` targets, Thumb-32 `LDR`-literal pool values, or Thumb-32 `ADDW`/`SUBW` PC-relative targets. Decoder sanity assertions passed. This byte scan does not classify code versus data and is not a complete disassembler.
+
+The 128-byte range consists of sixteen 8-byte rows (two little-endian words each). These are raw values only; **no row/field semantics are assigned**:
+
+| Row | Offset | Word 0 | Word 1 |
+|---:|---:|---:|---:|
+| 0 | `0x1e100` | `0x00000000` | `0x0001e3b0` |
+| 1 | `0x1e108` | `0x00000000` | `0x0001e3c8` |
+| 2 | `0x1e110` | `0x00000000` | `0x0001e410` |
+| 3 | `0x1e118` | `0x00000000` | `0x0001e2d8` |
+| 4 | `0x1e120` | `0x00000000` | `0x0001e548` |
+| 5 | `0x1e128` | `0x000169d7` | `0x00000000` |
+| 6 | `0x1e130` | `0x0000b3ed` | `0x00000000` |
+| 7 | `0x1e138` | `0x0000c58d` | `0x00000000` |
+| 8 | `0x1e140` | `0x0000c775` | `0x00000000` |
+| 9 | `0x1e148` | `0x00018789` | `0x0001e578` |
+| 10 | `0x1e150` | `0x00014ef1` | `0x00000000` |
+| 11 | `0x1e158` | `0x0001892f` | `0x0001e590` |
+| 12 | `0x1e160` | `0x00019649` | `0x0001e5d8` |
+| 13 | `0x1e168` | `0x000193c7` | `0x0001e5c0` |
+| 14 | `0x1e170` | `0x00018f79` | `0x0001e5a8` |
+| 15 | `0x1e178` | `0x0000d235` | `0x00000000` |
+
+## Interpretation and limits
+
+The region is visibly pair-shaped, and row 10 contains the previously identified Thumb pointer to candidate task setup `0x14ef0`. That does **not** establish that this is a callback/initializer table, that any row is selected, or that task setup runs. The combined negative references/scans strengthen only the bounded claim that the tested Ghidra analyses and direct address-generation forms did not identify a consumer. Indirect or computed addressing through an unscanned base, runtime-selected pointers, missed/incomplete code, or other instruction forms remain possible. The earlier conditional task-frame result still requires setup invocation, task selection, and execution.
+
+## Reproduction
+
+1. Import/analyze the candidate with Ghidra 12.1.4 as raw `ARM:LE:32:v8T` at base `0x0`.
+2. Copy that scratch project before modifying it.
+3. Run the copied project with `-process cp-pro-mcu-0.6.2-362dfdd.bin -noanalysis -scriptPath research/scripts -postScript SeedManifestTraceSetupTable.java <absolute-path-to-MANIFEST.csv>`.
+4. Run `python3 research/scripts/scan_candidate_task_setup_table_refs.py` from the repository root.
+
+Ghidra project, output, settings and caches used for this pass were confined to `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/`; a temporary project symlink under `/Users/cashm` was removed after the run. No repository remote or push was used.
