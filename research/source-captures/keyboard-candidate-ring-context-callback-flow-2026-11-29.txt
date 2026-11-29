@@ -6,6 +6,8 @@ This is static analysis of the local candidate image, not a readback from the ke
 
 Ghidra 12.1.4 ran `research/scripts/TraceCandidateRingCallbackFlow.java` on the isolated manifest-seeded program `CproCandidateXrefs` (924 functions; assumed raw-image base `0`, ARM Cortex-M Thumb). Script SHA-256: `eb8fa3e1e8bd18c68adbbd2035c9a5ccc60876ed4009055bcc018b863469bdd1`. The run succeeded; its bounded listing/reference output is retained in local scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/ring-callback-flow-audit.txt`. This capture records only the bounded result; it does not include the full Ghidra project or candidate.
 
+> **Correction (2026-11-29):** The “no enqueue edge for `context+0x18`” statement below was scoped to the `0xb2f4` path and is superseded by `keyboard-candidate-ring-context-plus18-enqueue-2026-11-29.txt`, which identifies a separate conditional enqueue in `0xb0cc`. Queue service, context identity, reachability, and runtime execution remain unresolved.
+
 ## Candidate-static findings
 
 1. **Literal values and callback block.** Candidate words are `[0xb2e8]=0x2000755c`, `[0xb2ec]=0x00017d03`, and `[0xb2f0]=0x0000b169`; the latter two are Thumb pointers to code at `0x17d02` and `0xb168`. The instruction block `[0xb2ac,0xb2f4)` loads `context=[entry_r0+0x10]`, stores `entry_r0` at `context+0x264`, and links a node at `context+0x268` under list head `0x2000755c`. It then calls `0x1d508(context+8,0x17d03)` and `0x1d584(context+0x18,0xb169)`. Ghidra reports no direct references to code address `0xb2ac`; the earlier byte scan found a pointer-shaped word at `0x1e030`, but the data format/consumer is not known. Do not infer block execution from the pointer-shaped word.

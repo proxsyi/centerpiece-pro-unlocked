@@ -32,17 +32,19 @@ scan found Thumb-pointer-shaped `0xb2ad` at `0x1e030`, paired with a data pointe
 code loads `0xb169` from literal `0xb2f0` and passes it to `0x1d584`. However, the Ghidra reference census
 found no direct code references to those table slots or handler entries, so a table schema, consumer, and
 execution are not established. A follow-up raw-instruction trace shows that, if the `0xb2ac` block runs,
-it initializes a callback record at `context+8` with trampoline `0x17d02` and another at `context+0x18`
-with callback `0xb168`; the block stores the owner pointer at `context+0x264` and links the list node at
-`+0x268`. `0xb2f4` conditionally submits the `context+8` item to queue-like object `0x200048c0` via
-`0x1d542`/`0x14134`. If the `context+0x18` item were dispatched, `0xb168` would read its ring at parent
-`context+0x250`, but no enqueue edge for that item was found. Do not equate queue `0x200048c0` with the
-separately traced `0x18f8` worker queue-control object `0x20005208`; service identity is unresolved.
-These remain conditional candidate paths, not proof of registration, callback execution, or ring
-initialization. The `+0x24c` origin is narrowed, but its ring-pointer initialization/value, runtime
-aliasing with `0x20000c30`, and physical reachability remain unknown; see
-`research/source-captures/keyboard-candidate-ring-context-callback-flow-2026-11-29.txt` and
-`research/scripts/TraceCandidateRingCallbackFlow.java`. The underflow remains
+it initializes a callback record at `context+8` with trampoline `0x17d02` and another at
+`context+0x18` with callback `0xb168`; the block stores the owner pointer at `context+0x264` and links the list node at
+`+0x268`. `0xb2f4` conditionally submits the `context+8` item to queue-control object `0x200048c0` via
+`0x1d542`/`0x14134`. A later trace found a separate candidate enqueue for `context+0x18`: if `0xb0cc` is
+entered and its state/flag checks pass, it writes using `[context+0x250]` and calls
+`0x14264(0x200048c0,context+0x18,0,0)`. The zero-delay path in `0x14264` inserts that item into the
+queue-control object's `+0xd8/+0xdc` list via `0x14134`. On the accepted insertion path, its empty- and nonempty-tail branches both converge on a call to `0x1d456` with that object; which task drains the list remains unresolved. If the `0xb0cc` context is the same instance initialized by `0xb2ac`, its `context+0x18` item points to `0xb168`; that callback reads `[item+0x238]` (parent `context+0x250`) and `[item+0x24c]` (parent `context+0x264`). This is a matching candidate-static layout, but shared runtime context identity is unproven. This does
+not establish that `0xb0cc` is reached or that `0x200048c0` is drained; the known `0x18f8` worker uses
+separate task object `0x20005208`. `0xb104` is a distinct one-byte producer path that passes delay `0x0a`
+to `0x14264`, taking its deferred/timer branch. The service task for `0x200048c0`, callback registration,
+runtime ring initialization/value, aliasing, and physical reachability remain unresolved. See
+`research/source-captures/keyboard-candidate-ring-context-plus18-enqueue-2026-11-29.txt` and
+`research/scripts/TraceCandidateQueueTaskObject.java`. The underflow remains
 candidate-static; no physical over-read or vulnerability is established. The receive-buffer mapping and
 device reachability are also unresolved. No malformed-report probe is recommended; see
 `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.

@@ -1,0 +1,52 @@
+# Candidate dynamic +0x250 ring and `context+0x18` enqueue trace (2026-11-29)
+
+## Scope and provenance
+
+Static, offline analysis only; this is not a readback from the keyboard. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this candidate is installed; unit-specific identity remains unverified.
+
+Ghidra 12.1.4 analyzed the existing isolated manifest-seeded program `CproCandidateXrefs` (924 functions), using raw-image base `0` and ARM Cortex-M Thumb. The headless run opened the program read-only with analysis disabled; it executed `research/scripts/TraceCandidateQueueTaskObject.java`. Script SHA-256: `31e22a217ce904b82c69ebbb6b2301a6df4c1e9edb8b1da072e98e1f0c6d86c0`. Bounded output: local scratch `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/queue-task-object-audit.txt`, SHA-256 `5c1451c048c65eb212acab614368170194caa61fdb451d40408d9ac0ac993fbb`. The full Ghidra project and firmware are not copied into this capture.
+
+## Candidate-static findings
+
+1. **Callback record layout.** The earlier trace shows the conditional block `[0xb2ac,0xb2f4)` obtains setup context `C=[entry_r0+0x10]`, stores `entry_r0` at `C+0x264`, and initializes `C+0x18` through `0x1d584` with callback `0xb168`. `0x1d584` stores the callback at item `+4` and flags `0x100` at item `+0xc`. This establishes record layout only if the setup block executes; Ghidra found no direct code xref to `0xb2ac`.
+
+2. **Separate `+0x250` producer and immediate enqueue.** At `0xb0cc`, the function forms `C=[r0+0x10]`. If byte `[C+0x25e]` is nonzero and `[C+0x25f]` is zero, it clears byte `[C+0x48]`, loads ring pointer `[C+0x250]`, and calls `0x1798a`. It then loads queue-control pointer `[0xb100]` (`0x200048c0`), forms item pointer `C+0x18`, sets `r2=r3=0`, and calls `0x14264`. The producer return value is preserved for return; the code does not branch on it before attempting this enqueue.
+
+3. **Queue insertion semantics.** In `0x14264`, `r0` is the queue-control pointer and `r1` the item. It checks `(item[+0xc] & 0x0e)==0`; when `r2|r3==0`, it raises BASEPRI to `0x20`, calls `0x14134(item,&queue_pointer)`, then restores BASEPRI. If the `0xb0cc` context is the same instance initialized by `0xb2ac`, its `C+0x18` record's `+0xc` value `0x100` passes this mask check. In `0x14134`, after earlier queue/task-state checks permit insertion, the empty-tail branch initializes head/tail while the nonempty-tail branch links the prior tail and updates the tail; both branches converge on the call to `0x1d456` with the target object. Actual acceptance and subsequent service remain conditional.
+
+4. **Matching callback/ring fields.** If the queued item is `C+0x18` and the `0xb2ac` initializer ran on this same `C`, its callback pointer at `item+4` is `0xb168`. The callback's raw instructions load `[item+0x238]`, which is `[C+0x250]`, and load `[item+0x24c]`, which is the owner stored at `C+0x264`. It then uses `0x179c8` to reserve readable bytes and `0x17a00` to commit consumption. This is a candidate-static producer → enqueue → matching consumer path, conditional on shared context identity, setup, producer entry/state, insertion acceptance, and callback service.
+
+5. **A separate delayed path.** At `0xb104`, the code passes a stack byte and length `1` to `0x1798a`. If the writer returns nonzero, it calls `0x14264(0x200048c0,context+0x18,0x0a,0)`. Since the extra arguments are nonzero, `0x14264` takes its deferred/timer branch (`0x14a98`) rather than the immediate `0x14134` branch. Do not conflate this with the direct zero-delay enqueue at `0xb0f4`.
+
+6. **Queue service remains unresolved.** The queue-control address `0x200048c0` differs from `0x20005208`. The known `0x18f8` worker drains the queue list at its task argument `+0xd8`; the separate setup call at `0x14f0c` passes `r0=0x20005208` to `0x141f4`, whose initialization sets task queue fields. No trace here connects `0x200048c0` to that worker or identifies another task that drains it. Ghidra found no direct code xref to `0xb0cc`; the pointer-shaped Thumb word at `0x22268` (`0xb0cd`) is only a registration lead. Thus callback execution is not established.
+
+7. **Correction to the preceding callback-flow note.** The earlier statement “no enqueue edge for `context+0x18` was found” was based on the `0xb2f4` path, which submits only `context+8`. It was too broad: the distinct conditional `0xb0cc` path above submits `context+0x18`. This corrects the candidate-static control-flow inventory; it does not prove reachability, service, initialized runtime ring state, aliasing with fixed ring `0x20000c30`, or physical keyboard behavior.
+
+## Bounded instruction/data observations
+
+- An initialized-image 4-byte-aligned little-endian word scan found `0x200048c0` at all 13 slots: `[0xae78]`, `[0xaed4]`, `[0xafb4]`, `[0xaff4]`, `[0xb03c]`, `[0xb0a8]`, `[0xb0c8]`, `[0xb100]`, `[0xb164]`, `[0xb2a8]`, `[0xb35c]`, `[0xb3e8]`, and `[0xb414]`. The traced path reads `[0xb100]` at `0xb0ee`, `[0xb164]` at `0xb132`, and `[0xb35c]` at `0xb31c`.
+- The same scan found `0x20005208` at all four slots: `[0x141f0]`, `[0x142c0]`, `[0x14328]`, and `[0x14f20]`; the `0x14f20` literal is loaded into `r0` before `bl 0x141f4` at `0x14f0c`.
+- These counts are bounded to initialized Ghidra memory blocks scanned in 4-byte steps from each block start. Literal-reference results apply to directly referenced slots only; they do not exclude computed pointers, unaligned data, or arbitrary runtime registration.
+
+## Half-open raw-range hashes
+
+Every range is hashed directly from the pinned candidate bytes (base `0`):
+
+| Range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0xb0cc,0xb104)` | 56 | `e6a59e07a269b4003f9c74fd1d38b2de505c5e2fc579b11388cd3f6cb299d8e2` |
+| `[0xb104,0xb14a)` | 70 | `4fe0fef0199a021a4eff2e1cd6ea30906f96bf27e398ff0944886bb2aa9c583d` |
+| `[0xb168,0xb1c8)` | 96 | `1e87ee8b621cda66d444315cd183bc16851875575d05f663a090ff723097d875` |
+| `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` |
+| `[0xb2f4,0xb364)` | 112 | `256e30e3f34719217c22ea4ea27dd6d9993e65062d1c84225916f889041c49d5` |
+| `[0x14134,0x141e2)` | 174 | `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f` |
+| `[0x141e8,0x141f4)` | 12 | `655eb6e9c04a93ca2fd83b5486ae3bfc636dc2f3d45acad9e4f89db3ec4f4848` |
+| `[0x141f4,0x14264)` | 112 | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| `[0x14264,0x142b8)` | 84 | `b4380b2e7789dfccee50d165e586e64d77a45eb7e127674e96728f6ec71c1de3` |
+| `[0x14ef2,0x14f14)` | 34 | `a36e747d8ccc9e5c670164d6fe9775b133b57fd84bd48652bdbdfc7a3c953ee7` |
+| `[0x1d422,0x1d456)` | 52 | `9063838b1599fcb03a304fbd433bafc44267cfc970ce0d09f112f36f84082d68` |
+| `[0x1d456,0x1d480)` | 42 | `f69b09f3e76a77891815f11ba5d70c416328cefb6c910814df90526c55d36b6b` |
+| `[0x1d51a,0x1d564)` | 74 | `4bd2ed59b120fbae00df05582bd96adafbe73d0b63b5ca4cfde6770f2248c314` |
+| `[0x18f8,0x1990)` | 152 | `73bf7374ab5306e8c18657fe57ef6c92efb6e9ccc4e1c43df427e5e53bb9812f` |
+
+No HID/device access, firmware execution, reset, recovery, erase, flash, write, update, or push occurred.
