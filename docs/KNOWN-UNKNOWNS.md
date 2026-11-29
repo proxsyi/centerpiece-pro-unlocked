@@ -75,6 +75,12 @@ of the true physical load address exists.
   (`research/firmware-command9-static-20261127/FOLLOWUP.md`).
 - **`0x13e74`** (queue pop helper) and its full event producer / scheduler closure
   (`research/cpro-event-producer-offline-20261127/README.md`).
+- **The service/consumer for task-like queue-control address `0x200048c0` remains unidentified.** The
+  candidate task table contains a row with object base `0x200047e8` and entry `0x98dc`; numerically,
+  `0x200048c0 == 0x200047e8+0xd8`, but this does not establish object identity or service. The known
+  `0x18f8` worker is visibly set up with argument `0x20005208`, not `0x200048c0`. Table invocation,
+  alternate indirect setup paths, and consumer execution remain unresolved. See
+  `research/source-captures/keyboard-candidate-task-bindings-queue-service-2026-11-28.txt`.
 - **`0x141e8`**, called from the producer-side `0x4ad0` path on a zero return from `0xd7e0`; effects
   not closed (`research/cpro-endpoint-storage-followup-20261127/README.md`).
 - **`0x18832`**, an alternate caller of the receive helper `0xd7e0` that can reach `0xd8a4`; "not an

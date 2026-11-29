@@ -1,0 +1,69 @@
+# Candidate task bindings around queue object 0x200048c0 — 2026-11-28
+
+## Scope and safety
+
+Offline static analysis of the candidate binary the user identifies as currently installed on the keyboard. This is not a unit-specific readback or runtime trace. No firmware was executed; no HID/device access, reset, recovery, erase, flash, write, or update occurred. The task/table setup paths below are candidate code; invocation and scheduling remain unproven. Addresses follow the project's zero-linked Thumb model.
+
+## Artifact and reproduction
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Helper: `research/scripts/TraceCandidateTaskBindings.java`, SHA-256 `0adce0438bfab83c3853da38c46b9e0d20ae5a9563a094f10477ce998f32c73c`.
+- Ghidra: 12.1.4; manifest-seeded `CproCandidateXrefs`, 924 functions, `ARM:LE:32:v8T`, image base 0; ran read-only with analysis disabled. The complete report was retained in local scratch as `candidate-task-bindings-final.txt`, SHA-256 `c01d2b3d5052da4c7949489218a706458acf9138cc3204507222e0211f205da1`.
+- The helper scans 4-byte-aligned little-endian words in initialized memory blocks and emits Ghidra references plus bounded instruction and table-word listings. It is not an exhaustive indirect-reference or runtime-reachability proof.
+
+## Candidate task/setup evidence
+
+`FUN_00013d24` loads table begin/end from literals `0x13db0=0x1e620` and `0x13db4=0x1e680`. Its loop advances by `0x30` bytes, so the bounded image table has two 12-word rows:
+
+| Row | Candidate object base | Stack base | Stack size | Thumb entry word | Code entry |
+|---:|---:|---:|---:|---:|---:|
+| 0 | `0x20004f50` | `0x2000d318` | `0x400` | `0x0000e2a1` | `0xe2a0` |
+| 1 | `0x200047e8` | `0x20009e98` | `0x1000` | `0x000098dd` | `0x98dc` |
+
+The row words (all 12 words per row) are retained verbatim in the capture:
+
+```text
+row 0 @ 0x1e620: 0x20004f50 0x2000d318 0x00000400 0x0000e2a1 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00023b3f 0x00000000 0x00000000
+row 1 @ 0x1e650: 0x200047e8 0x20009e98 0x00001000 0x000098dd 0x00000000 0x00000000 0x00000000 0x0000000e 0x00000000 0x00023964 0x00000000 0x00000000
+```
+
+The loop calls `FUN_00013c48` with row fields, stores the row address at object `+0x54`, and conditionally calls `0x1469c` or `0x14a98`. Ghidra reported no direct references to `FUN_00013d24`; whether this table initializer is invoked is unresolved.
+
+Two additional direct `FUN_00013ccc` call paths are visible:
+
+| Call site | Candidate object base | Stack base | Size | Thumb entry | Code entry |
+|---:|---:|---:|---:|---:|---:|
+| `0x0428c` (in `FUN_00004268`) | `0x200039c0` | `0x20009c98` | `0x200` | `0x000042b1` | `0x42b0` |
+| `0x0d25a` (in a Ghidra-unresolved region) | `0x20004e78` | `0x20004a78` | `0x400` | `0x0000d299` | `0xd298` |
+
+Both callers also pass their object to `0x1d3c2`. A third visible setup at `0x14ef0` calls `0x141f4` for object `0x20005208`; `0x141f4` initializes list fields at `+0xd8/+0xdc`, `+0xe0`, and `+0xe8`, then calls `0x13ccc` with worker entry word `0x18f9` (code `0x18f8`) and argument `0x20005208`. The helper report found three direct `0x13ccc` calls (`0x14240`, `0x0d25a`, `0x0428c`) and one direct `0x141f4` call (`0x14f0c`), within the seeded program's xref database.
+
+## Relationship to queue-control address 0x200048c0
+
+The initialized-image scan found 13 aligned words equal to `0x200048c0` at slots `0xae78`, `0xaed4`, `0xafb4`, `0xaff4`, `0xb03c`, `0xb0a8`, `0xb0c8`, `0xb100`, `0xb164`, `0xb2a8`, `0xb35c`, `0xb3e8`, and `0xb414`. Ghidra code references exist from `0xadc6`, `0xaf94`, `0xb018`, `0xb09e`, `0xb0be`, `0xb0ee`, `0xb132`, `0xb31c`, and `0xb3bc`; no Ghidra reference was recorded for the other four slots. Existing producer traces show candidate calls passing this value to `0x1d542` or `0x14264`; that establishes conditional insertion attempts, not an active consumer.
+
+The table row-1 object base is `0x200047e8`, and `0x200047e8 + 0xd8 = 0x200048c0`. This exact arithmetic is a useful lead, but it does **not** establish that the queue-control object is embedded in, owned by, or serviced by row 1's task. The table does not contain `0x200048c0` as a row base. The other visible setup bases are `0x20004f50`, `0x200039c0`, `0x20004e78`, and `0x20005208`; none equals `0x200048c0`.
+
+If `0x200048c0` is the target object passed to candidate insertion helper `0x14134`, the helper's `+0xd8/+0xdc` links would be at `0x20004998/0x2000499c`. The known worker object's corresponding links are at `0x200052e0/0x200052e4`. This offset arithmetic is a further lead only; it does not demonstrate that either task drains the target queue.
+
+The known worker at `0x18f8` dequeues from its first argument's `+0xd8` list. Its visible setup supplies argument `0x20005208`, not `0x200048c0`. Therefore this setup does not bind the known worker to the producer target. The other candidate task entry words are `0xe2a1`, `0x98dd`, `0x42b1`, and `0xd299`; this trace does not establish that any of their corresponding task functions services `0x200048c0`. No consumer or waiter identity is resolved.
+
+## Bounded instruction-range hashes
+
+All ranges are half-open candidate-image byte ranges:
+
+| Range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x04268,0x042b0)` | 72 | `0c5f3a1349d6a3ba1a0307441da7db42d2309891e8b4bf450dab9edcc110c7dd` |
+| `[0x0d234,0x0d282)` | 78 | `84d66980aeb94797fe2b5f522f6aed58c927b24c30b8f6bcbb7e1b9573f2d5e5` |
+| `[0x13c48,0x13d24)` | 220 | `2fb6fe9895f31a5903d3dcf91ab70aabaf68d0ac1db98b90a4f437391c9c7694` |
+| `[0x13d24,0x13dbc)` | 152 | `76c3abb00260bf66c498e939f08e17cfb18e98bbb7310a4575809892a4df89d3` |
+| `[0x1e620,0x1e680)` | 96 | `aedf57ac56cf1d803baa944abb3bdce05fe7dea967230a04406b330df199d520` |
+| `[0x141f4,0x14264)` | 112 | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| `[0x14ef0,0x14f14)` | 36 | `d7023c0fd26bc8c1564e755db549c653595458bf25d188d5f5f489a8e97e49b9` |
+| `[0x098dc,0x09978)` | 156 | `193c7b5edcdc5ffec5018f9943dc4a8ba1c9a91843e6675777e9110155516a2f` |
+| `[0x18f8,0x1988)` | 144 | `529da2d7916f8a78f89b437d58007b04ec72a7b719ad7370f22e84ba817fb6ec` |
+
+## Next static-only edge
+
+Trace the table/setup consumer and the initialization/dataflow of the row-1 object around `0x200047e8`, especially the `+0xd8` address, then follow entries `0x98dc` and `0xe2a0` far enough to test (without assuming) a relation to the queue target. Keep task creation/invocation, queue insertion, waiter wakeup, and item-callback execution as separate claims. No live device probe is justified by this result.

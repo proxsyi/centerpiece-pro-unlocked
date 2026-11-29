@@ -51,6 +51,8 @@ candidate-static; no physical over-read or vulnerability is established. The rec
 device reachability are also unresolved. No malformed-report probe is recommended; see
 `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
 
+**Queue/task binding update (candidate only).** The candidate task table at `[0x1e620,0x1e680)` has two rows (`0x20004f50`/entry `0xe2a0` and `0x200047e8`/entry `0x98dc`); direct setup paths also create objects `0x200039c0`/entry `0x42b0` and `0x20004e78`/entry `0xd298`. The known `0x18f8` worker remains bound by its visible setup to argument `0x20005208`. Queue target `0x200048c0` equals `0x200047e8+0xd8`, but that address relation alone does not establish identity or service. The table initializer has no direct code xref in this Ghidra project, and no consumer of `0x200048c0` was identified. See `research/source-captures/keyboard-candidate-task-bindings-queue-service-2026-11-28.txt`.
+
 **Target-binding blocker:** the keyboard route's imported bootloader helper is now traced to a
 `navigator.hid.requestDevice` call containing only the two VID/PID pairs above. It takes the first
 returned device, opens it, and passes it to the erase/write updater without checking usage/collections,
