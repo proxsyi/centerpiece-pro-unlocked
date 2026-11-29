@@ -69,7 +69,7 @@ Direct instruction trace (`research/cpro-normal-branch10-20261127/README.md`,
    and require unsigned `(length byte - 2) <= 0x3c`, i.e. the length byte must be **2..62
    inclusive**.
 2. `0x4a86..0x4a8a`: marker byte 2 equal to `0x10` branches to the RPC ring append at `0x4aa2` (`B+3`, count = length byte minus 3); if the append returns nonzero, `0x9bb4` signals the consumer. Marker byte 2 equal to `0xf0` branches via `0x4ab8..0x4abc` to normal-mode dispatcher `0x4370` with byte 3 as command, payload `B+4`, and length = length byte minus 2. Both recognized branches converge at `0x4a90` after their consumer calls; any other marker enters that common path directly. At `0x4a90..0x4a9e`, code dereferences an object rooted at `0x2000654c` and tail-calls endpoint-event dispatcher `0xd8a4` with a byte — an unresolved path with an indirect `blx r6` callback at `0xd8ea` whose target and side-effect closure are not established.
-3. **Conditional RPC-length anomaly:** when marker byte 2 is `0x10`, the candidate handler computes a 32-bit count = length byte minus 3 and calls the ring writer with source `B+3`. Its prior unsigned guard accepts length byte `2`, producing `0xffffffff`. The ring helper caps each chunk by current available space and a startup `+0x1c` capacity of 30 bytes, but the append loop re-queries free space and has no separate cumulative 30-byte limit. Reader helper `0x179c8` reserves progress at `+0x10`; `0x17a00` commits it at `+0x14`, the cursor used in the writer's free-space calculation. Whether a reader commit can interleave with the append, and what synchronization surrounds both paths, remain unresolved. A stable committed reader cursor would cap cumulative copying at 30 bytes (within the 61 bytes remaining in a 64-byte report), but the capacity value alone does **not** rule out a source over-read if reader commits can free space between chunks. This is a conditional static source-over-read risk, not a confirmed over-read or physical vulnerability. The captured client layout would yield length byte = `M+3` (minimum 3) only if the copied buffer includes the report ID as assumed; runtime mapping, downstream effect, and physical reachability remain unresolved. No malformed-report probe is recommended. See `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
+3. **RPC-length underflow with an unresolved producer-alias condition:** when marker byte 2 is `0x10`, the candidate handler computes a 32-bit count = length byte minus 3 and calls the ring writer with source `B+3`. Its prior unsigned guard accepts length byte `2`, producing `0xffffffff`. The `0x20000c30` ring starts with a candidate-initialized `+0x1c` capacity of 30 bytes. `0x1798a` publishes its aggregate producer cursor at `+0x08` only after its loop; reader helper `0x179c8` consumes only through that committed cursor, so reader interleaving alone cannot defeat the 30-byte per-invocation bound under valid single-producer ring invariants. A separate candidate async endpoint-transfer completion path calls the same writer with a runtime ring pointer at context `+0x24c`; other direct callsites use a dynamic pointer at `+0x250`. Whether any of those pointers alias `0x20000c30`, or can write concurrently, remains unresolved. Thus the underflow is candidate-static, but a source over-read or physical vulnerability is not established. The copied receive-buffer layout and physical reachability also remain unverified. No malformed-report probe is recommended. See `research/source-captures/keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`.
 
 4. None of this is proof of how USB actually delivers bytes into this buffer, nor that the zero-linked
    addressing model reflects physical flash mapping (`research/firmware-command9-static-20261127/README.md`
@@ -202,11 +202,14 @@ B+3, L-3)` where `L=B byte 1`. `L=2` passes `0xffffffff` as the requested copy l
 into a ring-like structure rooted at `0x20000c30` (fields read/written at offsets `0,4,0xc,0x10,0x14,0x18,0x1c`),
 then conditionally signals a second object via `0x14098` (BASEPRI masking, scheduler-style wake). The
 writer re-queries free space per chunk; reader helper `0x179c8` reserves progress at `+0x10` and
-`0x17a00` commits progress at `+0x14`, which the writer uses in its free-space calculation. The
-startup capacity of 30 bytes limits cumulative copying only while the committed reader cursor remains
-fixed; interleaving and synchronization are unresolved, so the capacity alone does not rule out a
-source over-read for the underflowed count. This remains a conditional candidate-static risk, not a
-confirmed over-read or physical vulnerability. This
+`0x17a00` commits progress at `+0x14`, which the writer uses in its free-space calculation. But the
+writer publishes the producer cursor at `+0x08` once, after the append loop, while the reader consumes
+only through that committed cursor. Under valid ring invariants and a single non-reentrant producer,
+reader interleaving can free only pre-existing committed bytes and the invocation remains bounded by
+the 30-byte capacity. A separate async endpoint-transfer completion callback can call the same writer through a
+runtime ring pointer at context `+0x24c`; other direct sites use dynamic `+0x250` fields. Whether any
+aliases `0x20000c30` or overlaps this handler remains unresolved, so this is not a confirmed source
+over-read or physical vulnerability. This
 is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected
 destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as
 an arbitrary firmware read/export primitive**, but a downstream consumer was not ruled out at this

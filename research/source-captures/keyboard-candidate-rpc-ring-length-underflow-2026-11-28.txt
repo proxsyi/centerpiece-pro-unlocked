@@ -45,9 +45,36 @@ image words: 0x2486c=0x2001122c, 0x24870..0x24884=0, 0x24888=0x0000001e
 RAM mapping: image 0x2486c -> RAM 0x20000c30; image 0x24888 -> RAM 0x20000c4c
 ```
 
-Under the reset/startup copy mapping already verified in `keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt` (image `[0x23c3c,0x2553c)` → RAM `[0x20000000,0x20001900)`), this maps to ring object `0x20000c30`; its `+0x1c` word is `0x1e` (30). The raw helper at `0x1792c` loads this word and its unsigned comparisons cap each returned copy chunk by that bound and the current free space. `FUN_0001de88` uses a byte-copy loop (`ldrb` from source, `strb` to destination). `FUN_0001798a` subtracts each chunk from the remaining count, advances the source pointer, and re-queries free space until the count reaches zero or the helper returns zero; it has no separate cumulative 30-byte limit. Reader-side helper `0x179c8` reserves reader progress at `+0x10`; `0x17a00` commits it at `+0x14`, the cursor used by the writer's free-space calculation. Thus, a stable committed reader cursor limits cumulative copying to the available capacity, but a concurrent commit can free space between append iterations. Whether such interleaving is possible and what synchronization surrounds the full call path remain unresolved. Producer/consumer helpers reviewed here do not store to `+0x1c`; broader indirect bound writers/reinitialization were not exhaustively ruled out.
+Under the reset/startup copy mapping already verified in `keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt` (image `[0x23c3c,0x2553c)` → RAM `[0x20000000,0x20001900)`), this maps to ring object `0x20000c30`; its `+0x1c` word is `0x1e` (30). The raw helper at `0x1792c` loads this word and its unsigned comparisons cap each returned copy chunk by that bound and current free space. `FUN_0001de88` uses a byte-copy loop (`ldrb` from source, `strb` to destination). `FUN_0001798a` subtracts each chunk from the remaining count, advances the source pointer, re-queries free space, and calls `0x17960` once after its loop to publish the aggregate producer cursor at `+0x08`; the reader `0x179c8` uses that committed cursor, not the in-progress reservation at `+0x04`. Therefore, under a valid ring state and a single non-reentrant producer, reader progress alone cannot make this invocation copy more than the capacity: the reader can free only previously committed bytes, and the current append remains invisible until it exits. The earlier inference that reader commits alone could enable cumulative source over-read was too broad and is corrected below. Whether another producer can concurrently target this same ring object, ring invariants hold at runtime, or the bound is changed elsewhere remains unresolved.
 
-If the ring's committed reader cursor stays fixed throughout the append, the initialized 30-byte capacity limits this `length byte == 2` call to at most 30 copied bytes from `B+3`; that fits within the 61 bytes remaining in a 64-byte copied report. But `0x1798a` re-queries free space after each chunk, and consumer helper `0x17a00` can commit reader progress at `+0x14`. Therefore the `+0x1c == 30` capacity alone does **not** prove a 30-byte cumulative limit if reader commits can interleave: successive chunks could reuse newly freed ring space while the unsigned remaining count is still huge. The static trace identifies a conditional source-over-read risk, not a confirmed over-read or physical vulnerability; whether the reader can interleave, the effective synchronization, downstream effects, runtime buffer layout, and physical HID reachability are unresolved. The length underflow and acceptance of a value below the captured client layout's minimum remain anomalous. No malformed-report probe is recommended.
+Under a valid ring state and a single non-reentrant producer, the initialized `+0x1c == 30` capacity limits this call to at most 30 copied bytes from `B+3`, which fits within the 61 bytes remaining in a 64-byte copied report. Reader commits may occur between writer chunks, but they can only consume bytes published before this invocation; the current invocation publishes its producer cursor once, after the chunk loop. Thus reader interleaving alone does not defeat the cumulative capacity bound. This corrects the earlier inference that such interleaving could itself cause a source over-read. The length underflow and acceptance of a value below the captured client layout's minimum remain anomalous. Whether another producer can concurrently target the same ring, whether the runtime ring state obeys these invariants, downstream effects, buffer layout, and physical HID reachability remain unresolved. This is not a confirmed over-read or physical vulnerability. No malformed-report probe is recommended.
+
+## Producer-consumer scheduling and synchronization trace
+
+The candidate has an event-driven reader path. Its event operations do not serialize the whole ring copy, but reader interleaving alone does not defeat the per-invocation capacity bound under a single-producer ring invariant:
+
+- Writer `0x1798a` reserves/copies chunks, then calls `0x17960` once after its loop to publish the aggregate producer cursor. The reader helper `0x179c8` reads the published producer cursor at `+0x08`, so bytes from the current append are not readable until that final commit. The HID handler at `0x4a6c` calls `0x9bb4` only after `0x1798a` returns nonzero; `0x9bb4` branches to notifier `0x14098`.
+- Reader `0x97ac` calls `0x179c8` to reserve a readable chunk, parses it, then calls `0x17a00` to commit consumed bytes at `+0x14`. If no bytes are available, it calls `0x140e4` to wait. `0x14098` and `0x140e4` manipulate the event object under `BASEPRI_MAX=0x20`; these protect the event count/wait-wake path, not the ring's reserve-copy-commit sequence. The ring helpers and `FUN_0001de88` contain no local BASEPRI masking; the worker restores its saved BASEPRI before calling the handler. No ring-wide lock is established in the bounded call paths.
+- The candidate parser loop at `0x98dc` loads the stream-adapter record at `0x1e6dc` (words `0x97ad`, `0`, `0xffffffff`) and calls `0x1a6bc`; that wrapper branches to `0x1a4ac`, whose decoder calls the adapter through an indirect function pointer. The adapter entry `0x97ad` resolves to reader code `0x97ac`. This ties the reader to the candidate RPC parser path, but does not prove that `0x98dc` is running as a separately scheduled task or that the path is reachable on the physical unit.
+
+Ordering consequence: if the reader consumes previously committed unread data between writer-helper calls, it can increase free space for a later chunk. However, the reader cannot consume this invocation's reserved bytes because `+0x08` is not advanced until after the loop. With a single non-reentrant producer and valid cursor invariants, initial free space plus all old data the reader can consume is at most the ring capacity (30), so this interleaving does not itself produce a cumulative read beyond 30. An alternate asynchronous writer path is identified below; whether it can alias `0x20000c30` remains unresolved. No physical-device conclusion follows from this static model.
+
+## 2026-11-29 follow-up: other direct ring-writer sites and dynamic alias limits
+
+The manifest-seeded Ghidra reference manager (924 functions) found seven direct `UNCONDITIONAL_CALL` references to `0x1798a`:
+
+| Callsite | Ring argument evidence | Candidate interpretation |
+|---|---|---|
+| `0x4aaa` | `r0` comes from `0x9bac`, which returns fixed ring object `0x20000c30` | HID handler audited above |
+| `0x987c`, `0x98aa` | both load `r0` from literal at `0x98d4`, value `0x20000c10` | separate response/output ring, not `0x20000c30` |
+| `0xb0e4`, `0xb126`, `0xb158` | `r0` is loaded from an object field at `+0x250` | dynamic object identity and ring alias unresolved; these callsite functions are not exact entries in the seeded function inventory |
+| `0xb308` | reached in `FUN_0000b2f4` when its `param_2 > 0`; `r0 = *(param_3 + 0x24c)`, source `param_3 + 0x4c` | asynchronous endpoint-transfer completion writer to a runtime-selected ring |
+
+The `0xb308` callsite is not eliminated by the fact that the two direct callers of `FUN_0000b2f4` initially pass length zero. In `FUN_00017dbc`, callsite `0x17e04` passes `r1=0` and context `r4`; in `FUN_0000b364`, callsite `0xb398` reaches the same zero-length setup path. With zero length, `FUN_0000b2f4` calls `FUN_0000aed8` to request up to `0x200` bytes and supplies callback pointer `0x0000b2f5` (literal at `0xb360`) plus the same context. Completion handler `FUN_0000ad78` updates the accumulated transfer count and invokes the stored callback with its first callback value (`uVar1` in the decompile), accumulated count, and context. If that callback receives a positive count, `FUN_0000b2f4` enters its `param_2 > 0` branch and appends through the dynamic ring pointer at context `+0x24c`. This establishes a conditional candidate producer, but not that its context ring is the fixed RPC input ring at `0x20000c30`.
+
+The rerunnable Ghidra helper is `research/scripts/AuditRingWriters.java` (4,662 bytes, SHA-256 `71b85ff1615080854afc4a474e791fe4dd9f4d0f4882413153c884ca20279c90`). It was exercised successfully with Ghidra 12.1.4, ARM:LE:32:v8T, on the isolated manifest-seeded candidate project (924 functions); the script recorded seven references to `0x1798a`, two callers of `0x0b2f4`, and decompilation of the writer, callback, and completion paths. Its instruction listing scan found nine exact field loads using immediate offsets `+0x24c` or `+0x250` and one unrelated stack adjustment by `0x24c`; no direct constant-offset stores to either context field were present in those matches. The `0x0b0e4`, `0x0b126`, and `0x0b158` sites do not have a function boundary in that seeded inventory. The pointer-word block at `[0x22250,0x222a0)` is preserved as raw words only; its purpose is unidentified. The offset scan covers only instructions present in this seeded Ghidra listing and exact decoded immediates; it does not rule out computed offsets, bulk copies, unseeded code, or indirect stores.
+
+The candidate contains the little-endian word `0x20000c30` at image offsets `0x9830` (reader function's literal pool) and `0x9bb0` (ring accessor); the manifest-seeded Ghidra reference manager reports one direct call to accessor `0x9bac`, from handler callsite `0x4aa2`. This bounded literal/direct-call evidence does not exclude copied or computed runtime aliases. The other dynamic writer fields at `+0x250` are likewise not proven equal or unequal to `0x20000c30`. Consequently, the 30-byte per-invocation bound is established only under the single-producer/non-reentrant ring invariant. A concurrent writer that aliases the same object could invalidate that premise; whether any such alias or schedule occurs is still unknown. The accepted length underflow remains a candidate-static anomaly, not a demonstrated physical over-read.
 
 
 ## Pinned ranges and source exports
@@ -58,11 +85,36 @@ All ranges are half-open offsets in the candidate image. The range hashes are SH
 |---|---:|---|
 | `[0x04a6c,0x04ac4)` | 88 | `9987f0d3ee7d5981d6581aa0465d2b75b1ed0719369e458b130cf781b98fac78` |
 | `[0x09bac,0x09bb4)` | 8 | `bae5a4f9c9e21f8d6a8bbd13b02e88057d14a1d121ceeb6804b891616aea22ad` |
+| `[0x4aaa,0x4ab6)` | 12 | `c95987b21dbadd1c35ab4c9f52c2770b877a11841922081642a80196f33ea6ef` |
+| `[0x9876,0x9880)` | 10 | `b758dbf89a48b98c6092cad32219ec7037fdeb8e6131514f95b9a67a3fed4f20` |
+| `[0x98a0,0x98ae)` | 14 | `12f77cdb67517f1f08568b6105c59f08bbc5617131e03a50128596e52f55ef8b` |
+| `[0x98c8,0x98dc)` | 20 | `3588b28b26e7679f31d74a05e82319ff324a7f3905c01ad8b39d80307c9ef84c` |
+| `[0x97ac,0x9832)` | 134 | `da05ec21d359101d7930a6f888e842fb39403d91c6463b551340e5530d8970bc` |
+| `[0x98dc,0x9978)` | 156 | `193c7b5edcdc5ffec5018f9943dc4a8ba1c9a91843e6675777e9110155516a2f` |
+| `[0x9978,0x997c)` | 4 | `2f21146e4e24ac1c2d2677eedcbd6c60c8feffac9cd509da657582ada06a0889` |
+| `[0x9bb4,0x9bc0)` | 12 | `ace127cc2ace139cb82963f99d166f3fb902f896d6d68cd97e089da45a3b55bb` |
+| `[0xad78,0xae5e)` | 230 | `bdee1cf646f4049ab13fb9d9d81f33a5cd780565fc747970dceb3347f0836eca` |
+| `[0xae56,0xae78)` | 34 | `f42c7be3fb95fbbaaf8c19a4ff080fcf5aa5131d3b4ca1c898879f1266ed5d6a` |
+| `[0xaed8,0xafb0)` | 216 | `fe4d6373c1b62bdaefbddd1e8eaae5d4768b5ea621ec9f559fff5bc198e05265` |
+| `[0xb0dc,0xb0fa)` | 30 | `54acfd1a65ee261ba7054b77b440f39b0bb03992bc9c77f22e0a65cb766f4906` |
+| `[0xb118,0xb13c)` | 36 | `c94646e244400d302ed970c89110ce169ad69776041fca0f81c914ce81446555` |
+| `[0xb14e,0xb160)` | 18 | `2f0784d2216c9f4714c56f3be9a7aab2b5bdac271b81082be194f368d10e0cc7` |
+| `[0xb0a0,0xb180)` | 224 | `736232a595f0db3cd797dd733445c8c89abf62f26231e37cfa1d6a5c0bb8fa75` |
+| `[0xb2f4,0xb35a)` | 102 | `9b5aa1d51c40ec26701ceb3d417898baecd7db09892ca8e51e87ef8edc32670a` |
+| `[0xb35c,0xb364)` | 8 | `4be4798a5d7182c709d269332ad20f436e98ebdb77d3ecec210422db60a764c3` |
+| `[0xb364,0xb3a0)` | 60 | `4948fef713f6f9cf50d6130665d836e7c25bd8192213abf71de1e48d6aef684f` |
+| `[0xb2f4,0xb3a0)` | 172 | `79bc85b243f2b546448f649d2891a50baf28eab3ed23f482a7aa3e0506661b15` |
+| `[0x17dbc,0x17e12)` | 86 | `e50df162e0b6ddfb4eab7ff54e47a00109e6f18aae1c66b73752e716a65daeb5` |
+| `[0x22250,0x222a0)` | 80 | `535ef9f7429f2e770eb65685a06871e2992638514c7704bde4e9de48c81ec5d9` |
 | `[0x17926,0x17960)` | 58 | `e4f73fde987d05255ac70b36718df149d74c258753cfab77be749fa9f7a31a67` |
 | `[0x17960,0x1798a)` | 42 | `d8e5d21fec9f84b6878a7164f64691497fe86f3030e5276b64c9f02e5691e035` |
 | `[0x1798a,0x179c8)` | 62 | `c75c1d86ca8a7cd6c0957ed6fd5a111a4280f68be63d9dc738c499d6ac816444` |
 | `[0x179c8,0x17a00)` | 56 | `f9e9ffa2207aeca65d4a160c6afb6033a4946a6a2aae62ac43c72b1b674f2598` |
 | `[0x17a00,0x17a2a)` | 42 | `db7da9eff8d71e8dcce8570bf5827fb41b4ee6816ea0a76389662d14252af88f` |
+| `[0x14098,0x140e4)` | 76 | `0945cf16b9ea1c08ce7bde574582c9fe890aa0f34750758522cca74e3579c4e8` |
+| `[0x140e4,0x14134)` | 80 | `566dd159473000e96f43492592d238090ffd7d816a1c18c2d9dde1bf6d9d7325` |
+| `[0x196e,0x197c)` | 14 | `b951ec6c661b67bf6f573cf646d082f0f1e4bf1de32818bdb9f9313e24d450ce` |
+| `[0x1e6dc,0x1e6e8)` | 12 | `27d390e28b383ea3890aa64a77fc1a3dd4527d0f4386046b269b95a01e9ccfe8` |
 | `[0x1de88,0x1dea2)` | 26 | `0d5c4b465e140f90dbb75f744244d741b359fc0816fd7970d6c7c850c7dd38ae` |
 | `[0x2486c,0x2488c)` | 32 | `fe4f398ebcf829398e72d5d889872a3f2f653bd032481bff60aa54e9b1e60e2a` |
 
@@ -70,5 +122,7 @@ Related decompiler exports used only as corroboration for the branch range and w
 
 - `src/usb_hid_dispatch.c` — 24,784 bytes, SHA-256 `f41892f830bd422af293bed0fdb2da9c30f45b2c62550f34c42b247eb46d0c34`
 - `src/rpc_registry.c` — 49,415 bytes, SHA-256 `970692ead5cd867b41f3b7dd2d59d2e5d50df61d21d4c8bb96fd4ec848f297ac`
+- `src/module_0000a000_0000bfff.c` — 61,139 bytes, SHA-256 `2cdd0f850c90b2a23210163c79d525a7b6985bb54d1f3b1fa0d3d34d37a2cbea`
+- `src/module_00016000_00017fff.c` — 85,754 bytes, SHA-256 `bac0a3eb8926a5223c51c2d635bb072b636d695703bc70cd0f5a86fb82d60f21`
 
 Related evidence: `research/source-captures/keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt` and `research/source-captures/keyboard-candidate-hid0-registration-to-receive-callback-2026-11-28.txt`.
