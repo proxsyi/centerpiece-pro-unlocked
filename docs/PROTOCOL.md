@@ -202,14 +202,19 @@ B+3, L-3)` where `L=B byte 1`. `L=2` passes `0xffffffff` as the requested copy l
 into a ring-like structure rooted at `0x20000c30` (fields read/written at offsets `0,4,0xc,0x10,0x14,0x18,0x1c`),
 then conditionally signals a second object via `0x14098` (BASEPRI masking, scheduler-style wake). The
 writer re-queries free space per chunk; reader helper `0x179c8` reserves progress at `+0x10` and
-`0x17a00` commits progress at `+0x14`, which the writer uses in its free-space calculation. But the
-writer publishes the producer cursor at `+0x08` once, after the append loop, while the reader consumes
-only through that committed cursor. Under valid ring invariants and a single non-reentrant producer,
+`0x17a00` commits progress at `+0x14`, which the writer uses in its free-space calculation. The writer
+publishes the producer cursor at `+0x08` once, after the append loop, while the reader consumes only
+through that committed cursor. Under valid ring invariants and a single non-reentrant producer,
 reader interleaving can free only pre-existing committed bytes and the invocation remains bounded by
-the 30-byte capacity. A separate async endpoint-transfer completion callback can call the same writer through a
-runtime ring pointer at context `+0x24c`; other direct sites use dynamic `+0x250` fields. Whether any
-aliases `0x20000c30` or overlaps this handler remains unresolved, so this is not a confirmed source
-over-read or physical vulnerability. This
+the 30-byte capacity. The candidate async completion path at `0xb364` looks up a context through RAM
+list head `0x2000755c` using `0x17c7c`, subtracts `0x264` from the returned node pointer, and passes
+that context to `0xb2f4`; the callback path reads its dynamic ring pointer at `context+0x24c`. A nearby
+list-link sequence at `0xb2ac` writes node fields at `+0x264`/`+0x268` and updates the global head, but
+Ghidra found no direct references to `0xb2ac`, so its execution on this path is unresolved. Other direct
+writer sites use dynamic `+0x250` fields, whose origin is not traced here. The context origin is narrowed,
+but the field value, initialization, runtime aliasing with `0x20000c30`, and physical reachability remain
+unknown; see `research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt`.
+Therefore this is not a confirmed source over-read or physical vulnerability. This
 is "a direct path [that] copies bytes *from the receive buffer into a RAM-object-selected
 destination*... it does not directly interpret the incoming bytes as an address" — **not evidenced as
 an arbitrary firmware read/export primitive**, but a downstream consumer was not ruled out at this

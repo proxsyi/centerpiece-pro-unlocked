@@ -1,0 +1,35 @@
+# Candidate ring-context origin trace (2026-11-29)
+
+## Scope and provenance
+
+This is a static analysis of the local candidate image only, not a readback from the keyboard. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. User reports this candidate is installed, but unit-specific identity remains unverified. No HID/USB/device access, firmware execution, reset, recovery, erase, flash, write, or update occurred.
+
+Ghidra 12.1.4 ran `research/scripts/TraceRingContextOrigins.java` against the isolated manifest-seeded candidate project (`CproCandidateXrefs`, 924 functions). The run completed successfully; raw listing/decompilation output is in local scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/ring-context-origin-trace-final2.txt`. Script: 3,894 bytes, SHA-256 `ed6d0d4dcd2e092ca92847d877f3218749f910d9e3dd53f4b222b9373f2b6af9`.
+
+## Candidate-static findings
+
+- At `0xb36a`, `FUN_0000b364` loads the literal at `0xb3e4`, whose value is `0x2000755c`, and calls `0x17c7c` at `0xb36c`.
+- `0x17c7c` loads the list head, follows the node link, adjusts the returned pointer by `-4`, compares the selected entry key, and returns the adjusted node pointer in `r0` (`BX LR` at `0x17c90`).
+- If lookup succeeds, `FUN_0000b364` computes `r4 = r0 - 0x264` (`0xb378`), then passes that base as `r2` to `FUN_0000b2f4` (`0xb394`–`0xb398`). The earlier ring-writer trace establishes that the `0xb2f4` callback path reads the dynamic ring pointer at context `+0x24c`. Thus this writer context is derived from a candidate registry/list lookup rooted at `0x2000755c`; this narrows the pointer's origin but does not reveal its runtime value or prove aliasing with `0x20000c30`.
+- Ghidra references to runtime address `0x2000755c` are at `0xb2c4` (WRITE), `0xb2b6` (parameter), `0xb1d0` (parameter), and `0xb36a` (parameter). A separate candidate list-link instruction sequence at `0xb2ac` touches object offsets `+0x264`/`+0x268` and writes the head/tail when empty, but the reference manager found zero direct references to `0xb2ac`; whether this sequence executes is unresolved. Do not infer its invocation from the data layout alone.
+- A parsed-data lookup path at `0xcee2` also calls `0x17c92`; this is a distinct key/tag list lookup and does not establish a ring-pointer assignment.
+- The context field at `+0x24c` remains dynamically sourced. The manifest-seeded listing scan found loads at `+0x24c`/`+0x250` but no direct constant-offset stores to either field. Computed stores, bulk copies, indirect writes, and code missed by analysis remain possible. The `+0x250` contexts have not been traced to this same registry object, and no candidate-static alias to fixed RPC ring `0x20000c30` has been established.
+
+## Pinned candidate ranges
+
+| Candidate range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0xb1c8,0xb226)` | 94 | `b5312566731a259ecae2ddfb3cb1af36dc3934a30463fca85c65528f6e1307da` |
+| `[0xb22c,0xb264)` | 56 | `c3fc7d1088414c5ea9da4d4b2dbc13504f73e939b48af1df96c9a4cda58c09f1` |
+| `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` |
+| `[0xb2f4,0xb35a)` | 102 | `9b5aa1d51c40ec26701ceb3d417898baecd7db09892ca8e51e87ef8edc32670a` |
+| `[0xb364,0xb3e4)` | 128 | `290879384999034c72845d0efd1628b1c2032cddf76b7dd261f6fd11a08922ef` |
+| `[0xb3e4,0xb3ec)` | 8 | `13227c676411d756031560650e8f2c90ddee9568cfcd91859983454bf24d5d0c` |
+| `[0x17c7c,0x17c92)` | 22 | `97b065d240373819f8459ffcafdc04c289d4c625dfbf0477d3cab65c6b84de90` |
+| `[0x17c92,0x17cac)` | 26 | `99b921480b0824ec3f06de03e864d0f08b0899c22e3585470c7bd923a234c266` |
+| `[0x17dbc,0x17e12)` | 86 | `e50df162e0b6ddfb4eab7ff54e47a00109e6f18aae1c66b73752e716a65daeb5` |
+| `[0xcee2,0xcf20)` | 62 | `0ef18b5c9cf890fd070d63c82d1982a0da7fdd063bf3f4901a3a9ee8354ef35c` |
+
+## Unresolved
+
+Whether the registry object is ever created/selected on the physical keyboard, what writes `context+0x24c` or `context+0x250`, whether either field can equal/alias `0x20000c30`, and whether any writer is reachable remain unknown. This is not evidence of a physical vulnerability or a safe firmware update path.
