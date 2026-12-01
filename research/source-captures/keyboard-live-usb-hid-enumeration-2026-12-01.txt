@@ -1,0 +1,83 @@
+Source: live macOS IORegistry enumeration (ioreg -p IOService -l -w0), passive read-only.
+Date: 2026-12-01. No HID report was sent; no bootloader entry; no write; no reset.
+Method: `ioreg -p IOService -l -w0 | grep -A... "Centerpiece-Pro-MCU"`. Equivalent to Windows
+Device Manager / `system_profiler SPUSBDataType` (which returned empty on this host — ioreg used
+instead). This is normal-OS enumeration of the already-connected, already-running device; it
+does not access memory, issue vendor commands, or change device state.
+
+== Device node: Centerpiece-Pro-MCU (USB Address 2, locationID 0x01120000) ==
+idVendor        = 13853       (0x361D)
+idProduct       = 512         (0x0200)
+bcdDevice       = 773         (0x0305)
+bcdUSB          = 512         (USB 2.0, 0x0200)
+bDeviceClass    = 239 (0xEF)  Miscellaneous / composite
+bDeviceSubClass = 2
+bDeviceProtocol = 1           (Interface Association Descriptor)
+bMaxPacketSize0 = 64
+bNumConfigurations = 1
+USB Vendor Name  = "Finalmouse"
+USB Product Name = "Centerpiece-Pro-MCU"
+USB Serial Number = "7F8689969E752ABE"
+UsbDeviceSignature = 1d36000237463836383939363945373532414245ef0201030101  (hex; contains the
+  ASCII serial "F86899 69E752ABE" fragment plus class/proto bytes — normal macOS signature blob,
+  not a separate identifier)
+
+== Sibling device node: Centerpiece-Pro-GPU (USB Address 3, locationID 0x01110000) ==
+idVendor  = 13853 (0x361D)
+idProduct = 514   (0x0202)
+bcdDevice = 98    (0x0062)
+bDeviceClass = 0 (uses interface-level classes)
+USB Serial Number = "203603245c78d3a7"
+Same kUSBContainerID as the MCU node (b03620b9-a21b-4ce8-b600-e9b7aed7fe61) → same physical
+enclosure/internal hub, two distinct USB device endpoints. Matches the existing companion-app
+device filter in
+`research/external/centerpiece-companion-.../src/device.cjs`:
+`{ keyboard: productId 0x0200, display: productId 0x0202 }`. "GPU" in the macOS product string
+is the vendor's own label for this second (display-controller) node, not evidence of a discrete
+GPU chip; not independently investigated here.
+
+== HID interface on the MCU node (bInterfaceClass=3 HID, bInterfaceNumber=0, bNumEndpoints=2) ==
+VendorID (HID) = 13853, ProductID (HID) = 512, Manufacturer = "Finalmouse",
+Product = "Centerpiece-Pro-MCU", MaxInputReportSize = 64, MaxOutputReportSize = 64,
+ReportInterval = 125 (likely µs poll placeholder from the HID stack, not firmware-confirmed),
+DeviceUsagePairs = [(page 1, usage 6) keyboard, (page 12, usage 1) consumer control,
+  (page 65280/0xFF00, usage 1) vendor-defined].
+
+Raw HID report descriptor (hex, as returned by IOKit, 126 bytes):
+05010906a1018501050719e029e715002501750195088102050775089501810305071500250119002967750195688102c0
+050c0901a1018502050c150026ff0f19002aff0f751095068100c0
+0600ff0901a101850319012901150026ff007508953f9102850419012901150026ff007508953f8102850519012901150026ff007508953f9102850619012901150026ff007508953f8102c0
+
+Decoded structure:
+  Collection 1 (Application): Usage Page Generic Desktop (0x01), Usage Keyboard (0x06), Report ID 1
+    - standard 8-bit modifier byte + 1 reserved byte + 6-byte keycode array (usage page 0x07,
+      keycodes 0x00-0x67). This is a boot-protocol-style keyboard input report, NOT the vendor
+      command channel.
+  Collection 2 (Application): Usage Page Consumer (0x0C), Usage Consumer Control (0x01), Report ID 2
+    - 6x 16-bit consumer-usage array, range 0x0000-0x0FFF.
+  Collection 3 (Application): Usage Page Vendor-Defined 0xFF00, Usage 1, 4 reports:
+    - Report ID 3: Output,  63 bytes (0x3F), 1 byte/field x 63 — vendor command OUT
+    - Report ID 4: Input,   63 bytes             — vendor command IN (response)
+    - Report ID 5: Output,  63 bytes             — vendor data OUT
+    - Report ID 6: Input,   63 bytes             — vendor data IN (response)
+
+This EXACTLY matches the report-ID layout already documented from static analysis in
+`docs/PROTOCOL.md` ("output IDs 3 and 5, input IDs 4 and 6, each 63-byte payload; ordinary
+keyboard/consumer input reports use IDs 1/2 separately") and the companion app's own protocol
+constants. It is independent, passive, OS-level confirmation of that previously
+candidate-firmware-derived report-ID map, obtained without sending any report.
+
+== Cross-check against the candidate firmware image ==
+`docs/PROTOCOL.md` line 36 already recorded: candidate image bytes `[0x25304,0x25316)` decode to
+device descriptor `12 01 00 02 ef 02 01 40 1d 36 00 02 05 03 01 02 03 01`, i.e. VID 0x361D,
+PID 0x0200, bcdDevice 0x0305, bDeviceClass 0xEF/2/1, bMaxPacketSize0 0x40 — a byte-for-byte match
+against every device-descriptor field enumerated live above (idVendor 0x361D, idProduct 0x0200,
+bcdDevice 0x0305, bDeviceClass 239/2/1, bMaxPacketSize0 64). This is the first confirmed
+correlation in this project between the static candidate-firmware image and this exact,
+currently-connected physical unit's live USB identity. It establishes that the candidate image's
+embedded device descriptor matches this unit's reported device descriptor; it does NOT by itself
+prove this exact firmware build is the one currently executing (no code/version readback was
+performed), and does not close any other UPDATE-READINESS.md gate (board revision, flash
+geometry, protection state, bootloader identity/protocol acceptance, and recovery path remain
+open). No HID report was transmitted to reach this result; everything above is parsed by macOS
+from the device's own USB/HID descriptors.
