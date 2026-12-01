@@ -1,6 +1,18 @@
 # Candidate command 6: NXP LPC55 auto-ISP correlation
 
-**Status:** strong candidate-side evidence that command 6 is intended to request NXP LPC55 ROM auto-ISP. The exact MCU and physical-unit transition remain unverified. The user identifies the public candidate as installed, but no unit-specific readback or authenticated attestation exists. This analysis is static only; command 6 was not sent.
+**Status: LIVE-CONFIRMED, 2026-12-01.** Explicitly authorized `CMD_BOOTLOADER` was sent to the
+user's unit (on Rita/Windows) and the device reset into a real bootloader that re-enumerated as
+VID 0x361D / PID 0x0201, **manufacturer string "NXP SEMICONDUCTOR INC."** -- the device names its
+own silicon vendor. A GetProperty(1) query (standard NXP framing) returned status success with tag
+`0xa7`, matching this project's prior command-tag research exactly. A Reset command (tag `0x0b`)
+then returned the device to normal application mode, verified via identical CMD_PING/CMD_VERSION
+responses (same firmware `0.6.2-362dfdd`) before and after. Full sequence, raw bytes, and decode:
+`research/source-captures/keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`. This
+confirms the hypothesis below was correct; it does NOT establish flash geometry, protected regions,
+security/readout-protection state, or write/erase acceptance -- only GetProperty(1) and Reset were
+sent, no ReadMemory/WriteMemory/FlashEraseRegion/FlashEraseAll.
+
+**Prior status (static only, retained below for the original reasoning):** strong candidate-side evidence that command 6 is intended to request NXP LPC55 ROM auto-ISP. The exact MCU and physical-unit transition remain unverified. The user identifies the public candidate as installed, but no unit-specific readback or authenticated attestation exists. This analysis is static only; command 6 was not sent.
 
 ## Pinned evidence
 

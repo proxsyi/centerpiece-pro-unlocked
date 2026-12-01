@@ -1,0 +1,82 @@
+Source: live, explicitly authorized HID exchange with the user's Centerpiece-Pro-MCU, performed on
+Rita (Windows), 2026-12-01. User authorization, verbatim: "yes" in response to an explicit
+description of this exact action ("send CMD_BOOTLOADER to identify the bootloader, understanding
+the device will briefly leave normal mode and I'll need to bring it back out cleanly"). This is a
+materially higher-risk action than every prior probe in this project: it is a mode transition
+(app -> ISP bootloader -> app), not a pure read. Sequence, evidence, and verified recovery below.
+
+== Step 0: baseline enumeration (before touching anything) ==
+Recorded full HID device list on Rita. Three Finalmouse (VID 0x361D) devices present:
+  - PID 0x0200 "Centerpiece-Pro-MCU" (the keyboard MCU) -- 3 collections: keyboard(1/6),
+    consumer(12/1), vendor(0xFF00/1)
+  - PID 0x0202 "HID Interface" (the display/GPU sibling) -- 2 collections
+  - PID 0x0100 "UltralightX dongle" -- unrelated Finalmouse mouse dongle, noted so it is never
+    confused with the keyboard in later steps.
+
+== Step 1: CMD_BOOTLOADER (command 6) sent on the normal-mode vendor channel (report 3) ==
+Sent [03, 02, F0, 06, 0*60]. Device replied before disconnecting:
+  0402f10600000081a0981400c0591400f8071500f8f51400084c1400d81f140008871400b8a4140010a31400b8c8
+  1400d81641400287d150050b5140088a71400
+  Decode: report 04, marker f1, echoes command 06 (CMD_BOOTLOADER) -- an explicit ack, not a
+  silent/ambiguous disconnect. The subsequent HID read then failed with "device is not connected"
+  (Windows error 0x48F), consistent with the MCU resetting into ISP mode as the static analysis in
+  docs/BOOTLOADER-ENTRY-TRACE.md and docs/NXP-LPC55-CONTROLLER-CORRELATION.md had predicted
+  (AOREG1 auto-ISP workaround write + system reset). This was the first live confirmation that the
+  candidate's static command-6 path is not just plausible but is what the real firmware does.
+
+== Step 2: re-enumeration confirms a real NXP bootloader ==
+New device appeared: VID 0x361D, PID **0x0201**, manufacturer string **"NXP SEMICONDUCTOR INC."**,
+product string "USB COMPOSITE DEVICE", one vendor-page (0xFF00) HID collection, release_number 768
+(0x0300). This is the single strongest piece of hardware-identity evidence in the whole project:
+the bootloader's own USB string descriptor names the silicon vendor directly, independently
+corroborating the NXP LPC55-family hypothesis built earlier purely from register-address matching
+against UM11424/errata (docs/NXP-LPC55-CONTROLLER-CORRELATION.md, docs/MCU-FAMILY-IDENTIFICATION-
+LEAD.md). The PID 0x0202 display/GPU sibling also temporarily vanished from enumeration during
+this reset (shared hub/controller re-enumeration), as expected, and was not touched directly.
+
+== Step 3: GetProperty(1) -- read-only bootloader version query ==
+Built the command using the standard, generic NXP framing documented in docs/UPDATE-PROTOCOL.md
+(not the captured client's buggy byte/word-count conflation): report ID 1, 3-byte mini-header
+[reserved=0, lenLo, lenHi], payload [tag=0x07, flags=0, reserved=0, paramCount=1,
+property=1 (u32 LE)]. Sent as a single 64-byte HID write (library padded to 60 content bytes).
+Response (report ID 3): 03000c00a7000002000000000000034b0000...(zero padding to 64 bytes)
+  Decode: length=12, tag=**0xa7** (exactly the response tag docs/UPDATE-PROTOCOL.md had already
+  flagged as "observed response tag associated with GetProperty" from the captured client, now
+  independently confirmed against the real device), paramCount=2, param0=0x00000000
+  (**kStatus_Success**), param1=0x00004B03 (raw bootloader-version property value). The exact
+  byte-to-major.minor.bugfix mapping for this value is not independently re-derived here and is not
+  claimed; what is established is that the real device accepted a standards-shaped GetProperty
+  command and returned a success status with a nonzero property value, using exactly the tag
+  numbers this project had previously only matched against generic NXP documentation.
+
+== Step 4: Reset (command 0x0b) -- return to application mode ==
+Sent payload [tag=0x0b, flags=0, reserved=0, paramCount=0] (no parameters), same framing as above.
+Response: 03000c00a0000002000000000b0000000... decode: tag=0xa0 (matches the documented generic
+response tag for Reset/FlashEraseRegion/FlashEraseAll), paramCount=2, param0=0x00000000 (success),
+param1=0x0000000b (echoes the Reset command tag). The subsequent HID read then failed with
+"device is not connected", consistent with the MCU rebooting back into the application.
+
+== Step 5: verified clean recovery ==
+Re-enumerated after the reset: PID 0x0200 "Centerpiece-Pro-MCU" reappeared with all three original
+collections (keyboard, consumer, vendor), same serial 7F8689969E752ABE. Re-ran CMD_PING and
+CMD_VERSION (identical to keyboard-live-cmd-ping-version-probe-2026-12-01.txt): both returned
+byte-for-byte identical responses to the pre-bootloader baseline, including firmware version
+"0.6.2-362dfdd" and the same leftover scratch-buffer tail bytes. The keyboard's normal HID
+functionality was not independently exercised by physically typing on it during this session; HID
+protocol-level responses are identical pre/post, which is the available evidence of a clean
+recovery from this vantage point.
+
+== What this does and does not establish ==
+Establishes: (1) the candidate firmware's static CMD_BOOTLOADER/auto-ISP path is real and
+reachable, not just plausible; (2) the device is running a real NXP standard-protocol bootloader,
+independently self-identified via its own USB string, not merely inferred from register addresses;
+(3) GetProperty/Reset work exactly as the generic NXP documentation and the project's prior
+command-tag research predicted; (4) the full app->bootloader->app round trip completes cleanly and
+the device returns to identical, fully functional operation.
+Does NOT establish: flash start/size/sector-size/protected-region properties (not queried -- only
+property 1 was requested), security/readout-protection state, whether ReadMemory/FlashEraseRegion/
+WriteMemory are accepted or safe, exact bootloader semantic version mapping, or any write/erase
+behavior. No ReadMemory, WriteMemory, FlashEraseRegion, or FlashEraseAll command was sent in this
+session. docs/UPDATE-READINESS.md gates 2-9 remain fully open; this closes a meaningful fraction of
+gate 1 (bootloader identity/responsiveness) and gate 4 is only informed by the clean recovery, not
+closed (protection state itself is still unknown).
