@@ -93,13 +93,44 @@ def build_series():
     return series
 
 
-def render_svg(series, width=760, height=260):
+def _smooth_path(pts):
+    """Catmull-Rom-ish smoothing via cubic Beziers between points, for a
+    rounded area/line chart instead of sharp straight segments."""
+    if len(pts) < 3:
+        return "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    d = f"M {pts[0][0]:.1f},{pts[0][1]:.1f} "
+    for i in range(len(pts) - 1):
+        p0 = pts[i - 1] if i > 0 else pts[i]
+        p1 = pts[i]
+        p2 = pts[i + 1]
+        p3 = pts[i + 2] if i + 2 < len(pts) else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        d += f"C {c1[0]:.1f},{c1[1]:.1f} {c2[0]:.1f},{c2[1]:.1f} {p2[0]:.1f},{p2[1]:.1f} "
+    return d
+
+
+def render_svg(series, width=900, height=420):
+    """AnyPS5-style dashboard card: big stat callouts up top, a smooth
+    gradient-filled area chart of the history below -- dark card background,
+    not a bare plot on a transparent page."""
     if not series:
         return "<svg/>"
-    pad_l, pad_r, pad_t, pad_b = 48, 20, 24, 36
+
+    bg = "#0d1117"
+    border = "#30363d"
+    text_dim = "#8b949e"
+    text_bright = "#e6edf3"
+    accent = "#58a6ff"
+
+    latest = series[-1]
+    first = series[0]
+    delta = round(latest["pct_named"] - first["pct_named"], 2)
+
+    pad_l, pad_r, pad_t, pad_b = 56, 28, 210, 46
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
-    max_pct = max(10.0, max(p["pct_named"] for p in series) * 1.25)
+    max_pct = max(5.0, max(p["pct_named"] for p in series) * 1.4)
     n = len(series)
 
     def x_of(i):
@@ -109,42 +140,79 @@ def render_svg(series, width=760, height=260):
         return pad_t + plot_h - (plot_h * pct / max_pct)
 
     pts = [(x_of(i), y_of(p["pct_named"])) for i, p in enumerate(series)]
-    path = "M " + " L ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    line_path = _smooth_path(pts)
+    area_path = (
+        line_path
+        + f" L {pts[-1][0]:.1f},{pad_t + plot_h:.1f} L {pts[0][0]:.1f},{pad_t + plot_h:.1f} Z"
+    )
 
     grid = []
     for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
         gy = pad_t + plot_h * (1 - frac)
-        label = f"{max_pct * frac:.1f}%"
         grid.append(
             f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{width - pad_r}" y2="{gy:.1f}" '
-            f'stroke="#888" stroke-opacity="0.25" stroke-width="1"/>'
-            f'<text x="{pad_l - 6}" y="{gy + 4:.1f}" font-size="10" fill="#888" '
-            f'text-anchor="end" font-family="monospace">{label}</text>'
+            f'stroke="{border}" stroke-width="1"/>'
+            f'<text x="{pad_l - 10}" y="{gy + 4:.1f}" font-size="11" fill="{text_dim}" '
+            f'text-anchor="end" font-family="ui-monospace,monospace">{max_pct * frac:.1f}%</text>'
         )
 
-    dots = []
+    dots, xlabels = [], []
+    label_every = max(1, n // 6)
     for i, (x, y) in enumerate(pts):
         p = series[i]
         dots.append(
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" fill="#58a6ff"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{accent}" stroke="{bg}" stroke-width="1.5"/>'
             f'<title>{p["date"][:10]} ({p["short_sha"]}): {p["named"]}/{p["total_functions"]} '
             f'named ({p["pct_named"]}%)</title>'
         )
-        if i == 0 or i == len(pts) - 1 or n <= 6:
-            dots.append(
-                f'<text x="{x:.1f}" y="{height - pad_b + 16}" font-size="10" fill="#888" '
-                f'text-anchor="middle" font-family="monospace">{p["date"][:10]}</text>'
+        if i == 0 or i == n - 1 or i % label_every == 0:
+            xlabels.append(
+                f'<text x="{x:.1f}" y="{height - pad_b + 20}" font-size="11" fill="{text_dim}" '
+                f'text-anchor="middle" font-family="ui-monospace,monospace">{p["date"][:10]}</text>'
             )
+
+    def stat_card(cx, label, value, sub, value_color=text_bright):
+        return (
+            f'<text x="{cx}" y="54" font-size="12" fill="{text_dim}" '
+            f'font-family="sans-serif" letter-spacing="0.5">{label}</text>'
+            f'<text x="{cx}" y="98" font-size="40" font-weight="700" fill="{value_color}" '
+            f'font-family="sans-serif">{value}</text>'
+            f'<text x="{cx}" y="124" font-size="12" fill="{text_dim}" '
+            f'font-family="sans-serif">{sub}</text>'
+        )
+
+    cards = (
+        stat_card(56, "FUNCTIONS NAMED", f"{latest['pct_named']}%",
+                   f"{latest['named']} of {latest['total_functions']} decompiled functions", accent)
+        + stat_card(330, "SINCE FIRST SNAPSHOT",
+                    f"{'+' if delta >= 0 else ''}{delta}%",
+                    f"{first['date'][:10]} -> {latest['date'][:10]}",
+                    "#3fb950" if delta > 0 else text_bright)
+        + stat_card(604, "LATEST COMMIT", latest["short_sha"],
+                    f"as of {latest['date'][:10]}", text_bright)
+    )
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" font-family="sans-serif">'
-        f'<rect width="{width}" height="{height}" fill="transparent"/>'
-        f'<text x="{pad_l}" y="16" font-size="13" fill="#888">'
-        f'Firmware functions reconstructed with real names, over time (%)</text>'
+        f'viewBox="0 0 {width} {height}">'
+        f'<defs>'
+        f'<linearGradient id="area" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0%" stop-color="{accent}" stop-opacity="0.35"/>'
+        f'<stop offset="100%" stop-color="{accent}" stop-opacity="0"/>'
+        f'</linearGradient>'
+        f'</defs>'
+        f'<rect width="{width}" height="{height}" rx="12" fill="{bg}"/>'
+        f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" '
+        f'fill="none" stroke="{border}"/>'
+        f'<line x1="0" y1="150" x2="{width}" y2="150" stroke="{border}" stroke-width="1"/>'
+        + cards
+        + f'<text x="{pad_l}" y="{pad_t - 16}" font-size="13" fill="{text_dim}" '
+        + f'font-family="sans-serif">Firmware functions reconstructed with real names, over time</text>'
         + "".join(grid)
-        + f'<path d="{path}" fill="none" stroke="#58a6ff" stroke-width="2"/>'
+        + f'<path d="{area_path}" fill="url(#area)"/>'
+        + f'<path d="{line_path}" fill="none" stroke="{accent}" stroke-width="2.5"/>'
         + "".join(dots)
+        + "".join(xlabels)
         + "</svg>"
     )
 
