@@ -1,0 +1,76 @@
+Source: live HID exchange with the user's Centerpiece-Pro-MCU, performed on Rita (Windows PC,
+not the Mac) via Python 3.11 + hidapi 0.14.0, over SSH, 2026-12-01. Authorized by the user
+("okay get that info you need. You have my permission" / "it's plugged into rita").
+
+Why Windows: on macOS, opening this device's IOHIDLibUserClient for a privileged (write-capable)
+session is blocked by a kernel-level entitlement check reserved for Apple's own input stack,
+because the device's descriptor includes a real Keyboard top-level collection (page 1/usage 6)
+alongside the vendor channel. TCC Input Monitoring was confirmed GRANTED in Console/log analysis
+and still did not satisfy this separate kernel gate (`kernel: (IOHIDFamily) ... open client not
+privileged`, `IOConnectCallMethod(kIOHIDLibUserClientOpen): e00002c1`). This is a deliberate
+anti-keylogger boundary, not a misconfiguration; no attempt was made to bypass it. Windows'
+HID stack does not impose the equivalent restriction on a vendor-page (0xFF00) collection, so the
+identical protocol exchange was performed there instead.
+
+== Commands sent ==
+Both commands are named directly by the vendor's own captured XPanel client source (not guessed):
+`research/source-captures/candidate-command6-client-trace-2026-11-28.txt` and the client enum at
+`.../Czy_Db5i.js.reference` offset ~2940 list `CMD_PING=0` and `CMD_VERSION=20`. Both dispatcher
+rows (`docs/PROTOCOL.md` §3, cases 0 and 20/0x14) were independently flagged in prior static
+analysis as the two safest entries in the whole 38-case table: "opaque response" with "none" for
+direct non-response calls (no other function is called at all on these paths).
+
+Outgoing report shape (report ID 3, 63 data bytes, per docs/PROTOCOL.md §1):
+  byte0 = 2 + payload_len, byte1 = 0xF0 (normal-mode marker), byte2 = command, rest zero.
+
+== Raw exchange ==
+CMD_PING (command=0x00), sent [03, 02, F0, 00, 0x00 * 60] (64 bytes incl. report ID):
+  Response (report ID 4): 0402f1000000000000000000000000000000000000000000000000000000000000
+                           000000b794002002000000387d002000000000000000000000000000000000
+  Decode: byte0=0x04 (report ID 4, input, matches the candidate-static reply-ID guess in
+  docs/PROTOCOL.md, previously unverified per docs/REVIEW.md). byte1=0x02 (header length field,
+  payload_len=0). byte2=0xF1 (response marker -- now LIVE-CONFIRMED, not just reconstructed from
+  static analysis). byte3=0x00 (echoes the sent command, CMD_PING). Remaining declared payload is
+  zero; the report's unused tail is identical across both responses (see below).
+
+CMD_VERSION (command=0x14), sent [03, 02, F0, 14, 0x00 * 59]:
+  Response (report ID 4): 040ff114302e362e322d33363264666464000000000000000000000000000000
+                           0000000000b794002002000000387d002000000000000000000000000000000000
+  Decode: byte0=0x04, byte1=0x0F (header length 15 -> payload_len=13), byte2=0xF1, byte3=0x14
+  (echoes CMD_VERSION). Payload bytes 4..16 (13 bytes) are ASCII:
+  "302e362e322d333632646664643030" ... exact bytes 30 2e 36 2e 32 2d 33 36 32 64 66 64 64 decode to
+  "0.6.2-362dfdd" -- an EXACT match, character for character, to the version string in the
+  candidate firmware's own filename/build tag analyzed throughout this entire project
+  (`cp_pro_mcu_0.6.2-362dfdd_release.bin`, SHA-256 9f36ad17ed901307c21ffc349042e837a161085f9f14b00
+  3dbd41a3bef896b43, see docs/PROTOCOL.md header). This is a live, device-reported firmware version
+  readback, independent of and stronger than the earlier descriptor-byte correlation
+  (research/source-captures/keyboard-live-usb-hid-enumeration-2026-12-01.txt): it is not a hash or
+  descriptor match, it is the firmware's own self-reported build identifier obtained through its
+  own documented protocol.
+
+== Shared tail bytes (both responses, identical, beyond the declared payload) ==
+Hex: 00b794002002000000387d0020000000...
+As little-endian 32-bit words starting at payload offset: 0xb7,0x94,0x00,0x20 -> 0x200094b7, then
+0x02,0x00,0x00,0x00 -> 0x00000002, then 0x38,0x7d,0x00,0x20 -> 0x20007d38.
+`0x200094b7` is EXACTLY the candidate-static "event-1 callback" buffer address already documented
+in docs/PROTOCOL.md line 37 ("the event-1 callback at 0x4ad0 copies selected endpoint data into
+candidate buffer 0x200094b7..."), derived purely from static Ghidra disassembly before any device
+contact. This is independent live corroboration of that static trace: the exact RAM address the
+static analysis predicted is present, unprompted, in real HID traffic from the booted device.
+`0x20007d38` is a new address, not previously documented; its meaning is unresolved. Both values
+appear verbatim regardless of which command was sent, consistent with the response builder writing
+into a shared 63-byte scratch buffer that is never fully cleared between uses -- the declared
+payload differs per command but stale bytes beyond it persist. No further interpretation is drawn;
+this does not establish what else is reachable through this leftover-memory channel.
+
+== What this does and does not establish ==
+Establishes: (1) report ID 3 (out)/4 (in) on the vendor channel is live and responsive exactly as
+documented; (2) response marker byte is 0xF1 as the static client-side code expected; (3) the
+physical unit's running firmware self-reports the exact version string matching the candidate CDN
+image analyzed throughout this project; (4) a previously-static-only RAM address appears verbatim
+in live traffic, corroborating that disassembly.
+Does NOT establish: exact silicon/die revision, bootloader identity or behavior (no bootloader
+command was sent), flash geometry/protected regions, write/erase behavior, or recovery path. No
+write, erase, reset, or bootloader-entry command was sent. The device was never put into any state
+other than its normal running mode; it continued operating normally throughout and after the probe
+(see docs/UPDATE-READINESS.md for remaining open gates).
