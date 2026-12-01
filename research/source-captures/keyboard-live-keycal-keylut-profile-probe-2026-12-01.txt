@@ -1,0 +1,44 @@
+Source: live HID exchange with the user's Centerpiece-Pro-MCU, performed on Rita (Windows),
+2026-12-01, continuing the same authorized session as keyboard-live-cmd-ping-version-probe.
+All four commands are GET-only, named directly from the vendor's own client enum, and were already
+flagged in docs/PROTOCOL.md's dispatcher table as having no SET/write semantics. No write, erase,
+reset, or bootloader command was sent.
+
+CMD_GET_KEYCAL (7): 0417f107014204670a69eb44aa22cf8a409a999999990984404d1400c01f14008883140038a01400
+f8a21400f8c9140048631400407b15000000000000000000
+  Header: report 04, len 0x17(->payload 21), marker f1, echo cmd 07.
+  Payload (21 bytes): 01 42 04 67 0a 69 eb 44 aa 22 cf 8a 40 9a 99 99 99 99 09 84 40 -- a per-key
+  calibration blob consistent with the command name; not decoded further (likely float/fixed-point
+  actuation calibration fields). Not hardware-identifying.
+
+CMD_GET_KEYLUT (8): 043ef108010062046e047a0486049304a204b004bf04ce04df04f004030516052b0540055705
+6e058705a105bc05da05fa051c06400666068d06b706e5061407
+  Header: report 04, len 0x3e(->payload 60), marker f1, echo cmd 08.
+  Payload decodes as a table of little-endian 16-bit values, monotonically increasing:
+  1, 1122, 1134, 1146, 1158, 1171, 1186, 1200, 1215, 1230, 1247, 1264, 1283, 1302, 1323, 1344,
+  1367, 1390, 1415, 1441, 1468, 1498, 1530, 1564, 1600, 1638, 1677, 1719, 1765, 1812, ...
+  Consistent with an analog-sensor-to-distance lookup curve (rapid-trigger/Hall-effect actuation),
+  corroborating the ADC-based kscan pipeline already mapped from pure static disassembly.
+
+CMD_GET_PROFILE_COUNT (21/0x15): 0403f115040062046e...(tail reused from prior KeyLUT response,
+unchanged scratch buffer -- see note below)
+  Header: report 04, len 0x03(->payload 1), marker f1, echo cmd 15. Payload byte = 0x04 -> **4
+  profiles**, matching Finalmouse's published "up to four onboard profiles" documentation -- now
+  device-confirmed, not just a vendor claim.
+
+CMD_GET_ACTIVE_PROFILE (22/0x16): 040af11600 4465736b746f70 86049304...(tail reused)
+  Header: report 04, len 0x0a(->payload 8), marker f1, echo cmd 16. Payload: byte0=0x00 (active
+  profile index 0), bytes1-7 = ASCII "Desktop" -> **active profile is index 0, named "Desktop"**,
+  read directly from the unit's current state.
+
+Buffer-reuse note: CMD_GET_PROFILE_COUNT's and CMD_GET_ACTIVE_PROFILE's unused tail bytes beyond
+their declared payload are literally the previous KeyLUT response's bytes, unchanged. This further
+corroborates the shared-scratch-buffer theory already noted in
+keyboard-live-cmd-ping-version-probe-2026-12-01.txt: the response builder writes only the declared
+payload length and never clears the rest of the 63-byte report buffer between calls.
+
+Scope: device remained in normal operating mode throughout; it continued working normally during
+and after this exchange. This does not touch bootloader identity, flash geometry, or protection
+state -- those require an actual CMD_BOOTLOADER/ISP-entry command, which was deliberately NOT sent
+pending separate explicit authorization (entering ISP mode is a mode transition, not a read, and
+carries materially different recovery risk).
