@@ -1,0 +1,46 @@
+# Candidate row-1 task entry and list-removal follow-up
+
+Date: 2026-11-29
+Repository: personal local `Cpro-mcu-source`; candidate file `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+
+## Scope and method
+
+Read-only candidate-static analysis. The 153,296-byte image is treated as a raw ARM Thumb image at hypothetical base `0x0`, consistent with the existing Ghidra 12.1.4 project. Recomputed the candidate and listed half-open-range hashes from the local candidate. Checked the row-1/parser and unlink paths against the existing Ghidra decompilation export and bounded Thumb disassembly. This is not execution or physical-device evidence; the user-reported installed-image identity has no unit-specific readback.
+
+## Findings
+
+- Candidate task table `[0x1e620,0x1e680)` contains two 0x30-byte rows. The second row begins at `0x1e650`; its entry word at `0x1e65c` is `0x000098dd`, the Thumb pointer for code at `0x98dc`. The relation `0x200047e8 + 0xd8 = 0x200048c0` remains address arithmetic only and does not identify a live object or its consumer.
+- At `0x98e2`, the row-1 entry loads literal `0x1e6dc`; at `0x98ec` it copies the first three words of that template into a local reader record. The template begins `0x000097ad, 0, 0xffffffff`. At `0x990a`, `0x98dc` calls `0x1a6bc` with the local record. Its loop then scans the handler-record interval `[0x200018dc,0x20001900)` in 12-byte steps and conditionally calls the matching handler. These are candidate-static control/data-flow findings.
+- Parser read provenance: `0x1a4ac` calls the parser helpers; `0x1a0a8` invokes the function pointer in the reader record's first word. The template pointer `0x97ad` therefore selects code at `0x97ac`. That adapter reads from ring object `0x20000c30` via `0x179c8` (and commits reads through `0x17a00`), as separately recorded in `keyboard-candidate-rpc-ring-length-underflow-2026-11-28.txt`. This supports row-1 as a candidate-static RPC-ring consumer, not as a demonstrated consumer of `0x200048c0`.
+- The list unlink helper at `0x1d464` receives an item/node pointer, loads its owner from node `+8`, and accesses that owner's list head/tail at `+0xd8/+0xdc` while unlinking the supplied node. It is an item-removal helper; the inspected body does not walk the list to select work or dispatch the node's callback. Direct Thumb callers found in the exported source are wrappers `0x1d564` and `0x1d59c`; `0x1d59c` is called by `0x170e4`. Their existence does not identify the runtime owner as `0x200048c0` or establish a service task. Other computed/indirect use is not excluded.
+
+## Additional raw-Thumb path recheck (2026-11-29)
+
+Re-disassembly of the row-1 entry and its bounded helper path confirms an additional ring operation but does not change the service conclusion. At `0x996e`, the entry calls `0x9838`; that helper calls the ring append routine `0x1798a` using literal destination `0x20000c10`, then uses a callback pointer loaded from the dynamic record at `0x20007360`. Separately, the parser adapter at `0x97ac` uses ring literal `0x20000c30` with `0x179c8`/`0x17a00`. The pinned ranges `[0x97ac,0x9838)`, `[0x9838,0x98dc)`, and `[0x98dc,0x9978)` contain no literal `0x200048c0`; neither bounded path walks the candidate task target's `+0xd8/+0xdc` item list. This narrows the visible row-1 path to two distinct rings, not the q0 task-like object. It does not exclude computed/indirect service elsewhere or prove row-1 runtime invocation.
+
+## Conclusion and limits
+
+The row-1 hypothesis is resolved negatively for the specific question: its visible parser/helper paths use the distinct rings at `0x20000c30` and `0x20000c10`; they do not reveal a direct walk of the `+0xd8/+0xdc` list at `0x200048c0`. The generic unlink path is not a dequeue/dispatch proof and its runtime owner remains unresolved. The helper's dynamic callback and other indirect effects are not closed. No consumer identity for `0x200048c0`, scheduled execution, queue drain, or physical behavior is established. Continue with candidate-static effective-address/xref tracing for the `+0xd8/+0xdc` list path, including computed and indirect references.
+
+## Candidate identity and pinned ranges
+
+Candidate size: `153296` bytes. SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+| Half-open range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x098dc,0x09978)` | 156 | `193c7b5edcdc5ffec5018f9943dc4a8ba1c9a91843e6675777e9110155516a2f` |
+| `[0x09838,0x098dc)` | 164 | `d54a47f39e15d8f77ad961902f324555fb36ca4205bd0888992546e0dc35b3ec` |
+| `[0x097ac,0x09838)` | 140 | `441d153eccf755e5031a07c7eaacce5d0a9c6c80b8f080f0a27f3a689cb7c7e5` |
+| `[0x1e620,0x1e680)` | 96 | `aedf57ac56cf1d803baa944abb3bdce05fe7dea967230a04406b330df199d520` |
+| `[0x1e6dc,0x1e6f4)` | 24 | `35ee9d62b95c5c2e8ad8e9d0d7ee2724eaf51f5e1d4d935156b6db9aa6cc5559` |
+| `[0x1a0a8,0x1a0c6)` | 30 | `45acc5ba935cadc1cdc620a8da655642dbab93e3c728b4c427692bbb2c0073e5` |
+| `[0x1a0c6,0x1a180)` | 186 | `263af68aec844437c4e4137af7070ee593e58650fda31d01e262eef7f6f45e8d` |
+| `[0x1a19c,0x1a1c4)` | 40 | `509af5c763f3e3af9a616624bc434e554d7525f8adf038d3b837187b5c1ece46` |
+| `[0x1a4ac,0x1a6bc)` | 528 | `c6071f1e031fd15b570aa016ecd8986939a6acbb6b44addb229a4732e4fcbfc0` |
+| `[0x097ac,0x09832)` | 134 | `da05ec21d359101d7930a6f888e842fb39403d91c6463b551340e5530d8970bc` |
+| `[0x1d464,0x1d4ca)` | 102 | `be006fba2aa6b5cff0fa0d358ae8120a3dc9b3d3146d8dbc6b26b9864e894647` |
+| `[0x1d564,0x1d584)` | 32 | `0261982eb60475bff3d6bf0d35acc87f2ca23d2ad0c97257c6690e35f2ecaa3a` |
+| `[0x1d59c,0x1d5c4)` | 40 | `5a58cedec3d27349fc965f76e283a83b0b57ff8cc2f9f26e86f74bf19ea223f8` |
+| `[0x170e4,0x170f8)` | 20 | `14174050089aff83c2cdce8d4dcaeed18a678681ff9cd9afd6f0a9470f12517b` |
+
+No HID/USB access, firmware execution, reset, recovery, erase, flash, write, or update was performed.

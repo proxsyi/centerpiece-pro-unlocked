@@ -1,0 +1,39 @@
+# Candidate Key-Event Stack-Tail Provenance and Queue-Configuration Writer Scan
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; unpublished.
+
+## Evidence boundary
+
+Offline static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`). The user reports it is installed; no unit-specific image readback confirms that. No device/HID access, report send, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Category-3 producer: bytes 10–63 have no identified source
+
+- `FUN_0000e9dc`-region callsites `0xea66` and `0xea7e` both call `FUN_00015d0c`, with separate settings branches. `FUN_00015d0c` sets category argument `r0=3` and calls `FUN_00015c90` at `0x15d24`.
+- `FUN_00015c90` pushes `{r4,r5,lr}`, reserves `0x44` bytes, and on the category-3 arm writes message bytes 0–9 at `[sp+0]`, `[sp+1]`, `[sp+2]`, `[sp+3]`, `[sp+4]`, `[sp+5]`, halfword `[sp+6]`, `[sp+8]`, and `[sp+9]`. The bounded branch has no clear or store to local offsets 10–63. It passes the current `sp` to wrapper `0x4324` at `0x15cce`, then releases the local frame. The 64 bytes copied later are inside the allocated 68-byte local area; this is not a read beyond that allocation.
+- Wrapper `0x4324` examines message byte 2 and chooses queue `0x20001560` when it is `<=3`, otherwise `0x20001590`; it tail-branches to `FUN_00013dc4`. Category 3 therefore selects `0x20001560`. The producer ignores the wrapper/helper return status, so this path is an enqueue attempt, not proof of acceptance.
+- `FUN_00013dc4` checks count `[queue+0x20] < capacity [queue+0x0c]`, then uses the startup-configured size `[queue+8]` in `FUN_0001de88` to copy 64 bytes from the producer stack pointer to either the ring's current write slot or a waiting consumer buffer. `FUN_0001de88` performs byte loads/stores until the requested length is exhausted. If the queue is full and the wrapper's zero wait arguments are used, insertion returns `-0x23`; `FUN_00015c90` does not test this result.
+
+Thus the machine code reads and propagates local bytes 10–63 that this producer arm does not write. A candidate earlier writer is now identified: `FUN_00006d88` calls `FUN_00015c32` at `0x6ea0`, which reserves `[0x2000e790,0x2000e818)` and uses `FUN_00003f0c` to write 68 signed halfwords throughout that buffer; `FUN_00003e74` then reads the vector. The later producer local begins at `0x2000e7a0`, so its unwritten tail overlaps prior-vector bytes 26–79 (elements 13–39). However, subsequent helper calls before `0xe9dc` can reuse the same stack. One conditional `0xeb14 → 0x6154` initialization path explicitly writes zero at `0x2000e7c0`, inside the later copied tail. The final last-writer provenance for the complete tail remains unresolved; do not claim it is an intact vector or generic uninitialized data. This is a candidate-static path only, not proof those bytes reach a host-visible report, insertion succeeds, or a leak occurs. It is not an out-of-bounds read.
+
+## Queue-configuration mutation check (bounded negative evidence)
+
+- `FUN_000149d8`, called directly from `0xc086` in `FUN_0000c040`, copies image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`. A whole-image halfword-aligned Thumb-2 direct-`BL` scan found one call candidate to `0x149d8`, at `0xc086`; its instruction and startup context were manually checked. This does not exclude indirect/computed calls.
+- In `FUN_00013dc4`, fields `+8` (item size) and `+0xc` (capacity) are loaded, not stored; its visible queue-state stores update the write cursor `+0x1c` and count `+0x20`. In `FUN_00013e74`, `+8` is loaded, while the visible queue-state stores update the read cursor `+0x18` and count `+0x20`. The full/wait path's `FUN_000145b0` ignores its first argument and does not write the queue's size/capacity words in the bounded body.
+- Whole-image exact little-endian word scans found q0 pointer `0x20001560` at code literals `0x431c` (consumer) and `0x433c` (enqueue wrapper), plus the two self-pointer words in its copied descriptor at `0x2519c/0x251a0`. q1 pointer `0x20001590` occurs at code literals `0x4320/0x4340` and descriptor self-pointer words `0x251cc/0x251d0`. No other exact occurrences were found. This is a literal-reference sweep, not proof against computed aliases or pointer-derived writes.
+
+The best-supported statement is that the candidate startup image initializes q0 as 64-byte items/capacity 4 and q1 as 64-byte items/capacity 64, and the generic queue operations do not change those configuration fields. No later direct writer was identified in the bounded scans; indirect writes, unusual aliasing, or unscanned runtime paths remain unexcluded.
+
+## Pinned byte ranges
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x0ea3c,0x0ea84)` event callsite branches | 72 | `269103df66d7cfd6c17e90e4aca5d6aaafd89404e781573f4b9ba1d7c654b3a1` |
+| `[0x15c90,0x15cf2)` producer category arms | 98 | `6423877cf43a5eb65f0481ae4d500778c93bf0be4840998267722e67c8a0cf20` |
+| `[0x15d0c,0x15d2c)` category-3 wrapper | 32 | `4e845a76c3f3e7c04f56d4bf5a364f28e675f2b3e9e4c6720c73ebac84bb06f0` |
+| `[0x4324,0x4344)` queue selector/tail-branch and literals | 32 | `96c478dfa520ffb66d72c27ccc2d9660762d4a9bb623a38dc971561142a35667` |
+| `[0x149d8,0x14a0c)` startup copy and literals | 52 | `13f7cbc2bd1bab64cbe9635a28b516c0fdd0a3a80edb292ca67d43f5cad12ce9` |
+| `[0x13dc4,0x13e70)` queue insertion | 172 | `fad36c0582b16fdf681eb7681c268fec144d63cf9f96ee1f68204f044879d38b` |
+| `[0x13e74,0x13f24)` queue pop | 176 | `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7` |
+
+For exact copied queue descriptor words, buffer extents, startup-copy caller, and candidate identity, see `keyboard-candidate-key-event-queue-initial-config-2026-11-29.txt`. For the separate conditional task/callback/transfer chain, see `keyboard-candidate-key-event-queue-consumer-2026-11-29.txt`.

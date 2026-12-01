@@ -1,0 +1,57 @@
+# Candidate phase-table path to registry initialization
+
+Date: 2026-11-29
+
+## Scope and identity
+
+Candidate-static analysis only. It does not establish that this candidate is installed on the physical keyboard or that any path executes. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The `.firmware` section of `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o` was independently parsed and verified byte-equal to this candidate.
+
+This follow-up traces the previously unexplained function pointer at image address `0x1e1a0` to the generic phase dispatcher and task-entry path. Phase names below mean the literal `param` value passed to `FUN_000139a4`; they are not one-based ordinal labels.
+
+## Phase dispatcher and table bounds
+
+Raw Thumb at `[0x139a4,0x13a04)` loads `0x000226bc` from literal `[0x13a04,0x13a08)`, indexes the boundary array with `param`, loads the next boundary using `param+1`, and iterates 8-byte records from the first address up to (but excluding) the second. In particular, the range is `[table[param], table[param+1])`.
+
+The six little-endian boundary words at `[0x226bc,0x226d4)` are:
+
+| `param` | Record interval | Bytes |
+|---:|---|---:|
+| 0 | `[0x1dfd0,0x1dfd0)` | 0 |
+| 1 | `[0x1dfd0,0x1e038)` | 104 |
+| 2 | `[0x1e038,0x1e040)` | 8 |
+| 3 | `[0x1e040,0x1e1b0)` | 368 |
+| 4 | `[0x1e1b0,0x1e1e8)` | 56 |
+
+The dispatcher loads each record's two words with `LDRD r3,r4,[r5]`. If the second word is zero, `CBZ r4` branches to `0x13a00`, which executes `BLX r3`, then the loop continues. The machine code does not clear `r0` before this `BLX`; this capture makes no claim about a semantic `r0` argument for this no-argument-style callback.
+
+## Caller/task-entry path
+
+Raw Thumb `[0x13ad0,0x13ba2)` shows the startup routine calling `FUN_000139a4` with parameters 0, 1, and 2. It then loads Thumb entry pointer `0x00013a09` from literal word `[0x13b94,0x13b98)`, moves it into `r3`, calls task-setup routine `0x13c48` at `0x13b62`, and later calls `0x0c128` before issuing `SVC #0x18` at `0x13b88`.
+
+The raw task-entry code at `[0x13a08,0x13a34)` sets `r0=3` and calls `FUN_000139a4` at `0x13a12`, calls delay/helper `0x1dcbe`, then sets `r0=4` and calls `FUN_000139a4` again at `0x13a1c`. Thus the startup path statically registers `0x13a08` as a task entry and that entry contains calls to parameter ranges 3 and 4. Actual task creation, scheduling, and execution remain unobserved.
+
+## Pointer at `0x1e1a0` and conditional initializer
+
+The range for `param=3` is `[0x1e040,0x1e1b0)`, which contains the 8-byte record `[0x1e1a0,0x1e1a8)`. Its words are `0x0000a9a5` (Thumb pointer to `0x0000a9a4`) and zero. It is record index 44 of 46 in that interval. Therefore the candidate-static phase-3 loop reaches the zero-second-word arm and indirectly calls `FUN_0000a9a4`, provided preceding callbacks return normally and do not disrupt the loop.
+
+Raw Thumb `[0xa9a4,0xa9c8)` shows `FUN_0000a9a4` reading byte `[0x20007370+0xb8]`. If nonzero it returns `-0x78`. Otherwise it calls `FUN_0000ab78`; a zero return causes `-1`, while a nonzero return falls through to `BL 0x0000a978` at `0xa9b4`. `FUN_0000a978` then installs the previously documented methods `0xa2e4` and `0xa284` at distinct fields `0x20007370+0x30` and `+0x18`. This establishes a candidate-static table-to-initializer path, not runtime invocation of either installed method.
+
+## Limits
+
+The static path does not prove the task is run on a keyboard, that this candidate is the unit's installed image, that the prior callbacks return normally, that `[0x20007370+0xb8]` is zero, or that `0xab78` returns nonzero. It does not identify consumers of installed methods `0xa2e4`/`0xa284`, writers of registry `+0x14`, a live dispatch to `0xb0cc`, or a service for queue `0x200048c0`. No physical keyboard/HID access, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Hash-pinned ranges
+
+| Range | SHA-256 |
+|---|---|
+| `[0x139a4,0x13a04)` | `a17e2e56d0c7091d909364464efeacc10dd986403849ac2cd42f1795f396a8a4` |
+| `[0x13a04,0x13a08)` | `7dd5d41724ca0d0a34f63973f08da65d1f9634e8ab6e4ff32f61f28bcd3cd6bb` |
+| `[0x13a08,0x13a34)` | `709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e` |
+| `[0x13ad0,0x13ba2)` | `a5a32ef97585f06152110139a6abb31777108ae051068587f93604d33ff7c032` |
+| `[0x13b94,0x13b98)` | contained in the preceding function range; word `0x00013a09` |
+| `[0x226bc,0x226d4)` | `eb51817813a29826ee6ee4c0bf2d483bf45f42251a85e554ef72d66f3c6b785c` |
+| `[0x1e040,0x1e1b0)` | `79ed5a30a82f82d09fac6cf617197aec170036b25abc76a79effb8fd5b3e483d` |
+| `[0x1e1a0,0x1e1a8)` | `0367ca25fa98cb78b8a4e2456f8f8a9cae2aec8cff0b7b9f777d073806c39a89` |
+| `[0xa9a4,0xa9c8)` | `a6e7accd85538c488fa3bb751aa16b9545d503bdc7df69348ec30eb9ed3018b7` |
+| `[0xa9c8,0xa9cc)` | `381dbbf08aae9915da35f2366e4019f3373cb113d24ef7bedcdfd0b73c9db588` |
+| `[0xa978,0xa990)` | `0db41272725c3a5547b0e07b3ca8cd49827a9335ceebf9ed6aecdf5cf880fbad` |

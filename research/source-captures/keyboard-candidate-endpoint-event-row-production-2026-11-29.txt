@@ -1,0 +1,51 @@
+# Candidate Endpoint-Event Producer → Internal Row Table (2026-11-29)
+
+## Scope and identity
+
+Offline candidate-static Thumb analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`). Addresses use the candidate's zero-linked Thumb model. The user reports this image is installed; there is no unit-specific firmware readback.
+
+No keyboard/HID access, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Static row-table binding
+
+- Candidate code `FUN_0000d444` loads global-state base `0x200049b8` and table address `0x20007674`, then stores the latter at `[0x200049b8+0xb4]`. The code does this pointer assignment before its conditional setup branch; it does not establish that setup executed or that each row is initialized.
+- The dispatcher and reader use 12 records with stride `0x18` (`12 * 0x18 = 0x120` bytes). The candidate row table therefore occupies the address interval beginning at `0x20007674` and spanning `0x120` bytes under the candidate address model.
+- `FUN_0000d298` receives queue records from queue `0x20001620` through `FUN_00013e74` with timeout arguments `-1,-1`. For non-special event tags, it computes `row = (((tag >> 7) & 1) + 2*(tag & 0xff)) & 0xff`. When the result is at most 11, it stores the record's first word at `row+0`, second word at `row+4`, and metadata at `row+8`; if the second word is not `0xffffffff`, it conditionally calls the callback stored at `row+0x10`. Tags `0x10`, `0x11`, `0x12`, and `0x15` take separate dispatcher branches and must not be treated as row selectors or HID report IDs.
+
+## Candidate producer path
+
+`FUN_0001b956` iterates candidate endpoint/transfer records with a row index `k` from 0 through 11 (stride `0x1c`). On its conditional event-enqueue path, it prepares a 12-byte stack record at `sp+0x1c`:
+
+- word 0 is loaded from the driver record at `+0x0c`;
+- word 1 is selected from driver-record values at `+0x10`/`+0x14` according to the transfer branch; the consumer stores this word as row `+4`, which `d7e0` uses as available length;
+- the low selector byte is `(k >> 1) | ((k & 1) << 7)`, and the following selector byte is set to zero.
+
+At `0x1bc92`, the function passes the stack-record pointer to `FUN_0000d984`. The wrapper overwrites `r0` with the fixed queue pointer `0x20001620`, preserves the item pointer in `r1`, supplies zero in `r2/r3`, and calls queue-insert helper `0x13dc4`. It then returns zero without checking/passing through the queue helper's result. This proves a candidate insertion attempt on that branch, not successful queueing or callback execution.
+
+The same encoder/decoder round-trips all 12 internal rows: `k=0..11` encodes to selectors `00,80,01,81,02,82,03,83,04,84,05,85`; the dispatcher formula maps each back to `k`. A separate routine `0x1b37c` computes an index as `((param2 & 0x0f) << 1) | (param2 >> 7)` and rejects values above 11. This is an endpoint-number/direction-shaped encoding in the candidate; the actual runtime meaning of the input and its correspondence to USB descriptors remain unverified.
+
+## Invocation adapter and argument provenance
+
+The decoded Thumb block at `0x0d226` contains `MOVS r0,#0`, an `LDR r0,[PC,#4]` whose literal at `0x0d230` is `0x200049b8`, then an unconditional `B.W` from `0x0d22a` to `0x1b956`. Thus this candidate adapter tail-branches into `FUN_0001b956` with `r0=0x200049b8`. At function entry, `FUN_0001b956` reads `iVar11 = *(int *)(param_1+8)`, so this branch obtains its transfer-record/context base from RAM word `0x200049c0`. The direct branch and argument provenance are candidate-static; they do not prove the adapter is reached or that the pointer is valid at runtime.
+
+The adapter block has no function entry in `MANIFEST.csv`. Full-section `llvm-objdump -d` output contains the `B.W` to `0x1b956` at `0x0d22a`; its decoded branch targets contain no incoming branch to `0x0d226`. Raw candidate bytes also contain no aligned 32-bit literal `0x0d226` or Thumb pointer `0x0d227`. These bounded negative checks do not rule out computed/indirect entry, other branch encodings, or code/data the disassembler did not recognize. The initializer/writer for `[0x200049c0]`, table registration, callback execution, and live-device behavior remain unknown.
+
+The prior capture `keyboard-candidate-a284-selector-buffer-origin-2026-11-29.txt` traces `0xa8a0 → 0x18832 → 0xd7e0` with selector `0`. `d7e0` therefore reads row 0's source-buffer pointer/length from this table when its checks succeed. The separate `HID_0` callback `0x4ad0` passes a one-byte selector whose accepted values `0..5` map through `d7e0` to even rows `0,2,4,6,8,10`. Under the producer's internal encoding, those are the direction-bit-zero half of the endpoint-number pairs. This is only a candidate-internal index relationship; it does not identify the actual USB direction, a live endpoint, or any HID report ID. In particular, no evidence here maps rows to descriptor report IDs 3–6 or proves that row 0 contains a keyboard key event.
+
+## Limits
+
+The queue insertion wrapper masks its helper's result; task setup/scheduling and callback execution are unverified. Driver-record contents and row pointer/length values at runtime are unknown. The table mapping does not identify a host-visible endpoint/report relationship or explain the keyboard matrix/key-scan implementation. These candidate-static paths do not make a physical-device probe or firmware update safe.
+
+## Pinned candidate ranges
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x1b956,0x1bcf0)` transfer-record producer | 922 | `4afdf90b6e90e99b7244e0f3f2b798939fffd5f948f5de77d766b50129ffc246` |
+| `[0x1b37c,0x1b522)` endpoint-index converter | 422 | `7e63b21a6f1a2afd2393b74a70061e6c6ed26f542fbd35ee9bbacb071dd4414c` |
+| `[0x0d298,0x0d430)` queue event dispatcher | 408 | `b084be658b7574603ec2ecfc092b6c3cc2698691bb2e330112d88380e38c0464` |
+| `[0x0d226,0x0d234)` tail-branch adapter and global-base literal | 14 | `5592f31d86b266488e825f3340c648c19376c363408f25180ad140f3997815dd` |
+| `[0x0d444,0x0d494)` table-pointer initializer | 80 | `f2ad9b134803bc221e0490bc065f14911285b974f273152156f8189a7953f9cb` |
+| `[0x0d494,0x0d49c)` global/table pointer literals | 8 | `b2ae9523998e413aa6d4e382bce83cd0957ae7d202a0b47126518e79941c1d2b` |
+| `[0x0d438,0x0d43c)` queue literal (`0x20001620`) | 4 | `5a5cebaef4180cc87fb51f516cd05b0d9fde3658c5332cb3e6c3faf1b8066c12` |
+| `[0x0d984,0x0d998)` enqueue wrapper + queue literal | 20 | `4b264a6cc90b93c59b3ba912945d197ca0adde6fbebb62fb3145686e6c532b8f` |
+| `[0x0d7e0,0x0d8a0)` receive-copy helper | 192 | `5ff2babbcdfd32774d9df382487152c3109e4a19de913c69781cf8757534a8d4` |

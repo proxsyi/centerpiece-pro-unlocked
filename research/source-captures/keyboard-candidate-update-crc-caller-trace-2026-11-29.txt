@@ -1,0 +1,60 @@
+# Candidate CRC tagged-record caller trace — 2026-11-29
+
+## Scope and evidence boundary
+
+This is a read-only candidate-static follow-up for `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, length 153,296, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Analysis uses the project's zero-linked Thumb address assumption and the byte-identical `.firmware` section in `candidate-entry.o`. No device, HID, update, firmware execution, reset, recovery, erase, or flash operation occurred. The candidate is user-reported as installed; unit-specific readback remains absent.
+
+## New direct-caller context
+
+The CRC core at `0x12fdc` is called four times from `0x10df4` (`0x10eb6`, `0x10f16`, `0x1100c`, `0x11044`), consistent with the existing direct-caller inventory in `docs/CHECKSUM.md`. The first two calls are inside the examined prefix `[0x10e18,0x10f20)`. In that function, instructions at `0x10e38` and `0x10e62` call `0x1be0c` to read four-byte values; `0x10eb6` and `0x10f16` then call the CRC core on buffers/state prepared by this tagged-record parser. This is not a one-shot checksum over an update blob.
+
+The same parser is reached from a path traversal routine at `0x11278`. The routine repeatedly calls string/path helpers, skips `.` components, handles `..`, searches for `/` (`0x11348` loads character `0x2f`), then calls `0x10df4` at `0x11374` with tag mask `0x78000000` and callback pointer `0x1c0ad` (literal at `0x113bc`). The callback at `0x1c0ac` compares candidate metadata via `0x1c048`. This ties the parser/CRC use to a path- and record-oriented storage lookup, not to a demonstrated firmware-update-image validator.
+
+A second caller context, `0x128e8`, invokes `0x10df4` at `0x12984` while scanning storage metadata and checking the returned record/status fields. Its bounded caller body does not show an updater handoff.
+
+`0x1be0c` bounds accesses against storage geometry at `context+0x68`, handles cached block ranges, and on a cache miss calls the configured block operation through a function pointer at `context+0x68+4`. This supports classifying the data read by `0x10df4` as storage-backed metadata. It does not establish the physical storage medium or the exact filesystem implementation.
+
+## Raw Thumb excerpts
+
+```text
+0x10eb2: add.w r1, r4, #8
+0x10eb6: bl 0x12fdc
+...
+0x10f10: mov r1, r11
+0x10f12: movs r2, #4
+0x10f16: bl 0x12fdc
+...
+0x11348: movs r1, #0x2f
+0x1134a: mov r0, r8
+0x1134c: bl 0x1dd06
+...
+0x11362: mov.w r3, #0x78000000
+0x11374: bl 0x10df4
+...
+0x12978: mov r0, r4
+0x1297a: ldr r3, [pc, #0xb4]
+0x1297c: add r2, sp, #0x50
+0x1297e: add r1, sp, #0x38
+0x12980: strd r4, r7, [sp, #20]
+0x12984: bl 0x10df4
+```
+
+Disassembly command used:
+`xcrun llvm-objdump -d --section=.firmware --triple=thumbv7m-none-eabi --start-address=<start> --stop-address=<stop> /Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o`
+
+## Hash-pinned ranges
+
+| Candidate range | Length | SHA-256 |
+|---|---:|---|
+| `[0x10e18,0x10f20)` | 264 | `23b990227877a787deb05feb1f2476f41c630c172693eb453dfb18fe6dda6698` |
+| `[0x112a0,0x1138a)` | 234 | `f2b3db21417e494b4262fd102ca830ddf4f9917155c71bfe92c5ad8ac89d5b79` |
+| `[0x113b0,0x113c8)` | 24 | `24562c3111fb23bbcef7a4031d6a2f24047578c2aa3991dd5b3ebe20c9cab8d8` |
+| `[0x12968,0x1298a)` | 34 | `70ff2e1d741179c516e7ff39b3c37373f89a4822ed94658682afe3df40c39f92` |
+| `[0x1be0c,0x1bf88)` | 380 | `9d6348da3d593e7ba013f2f00bf337cdc1d584526d168df3611b7a5397f80a1e` |
+| `[0x1c048,0x1c0ac)` | 100 | `b54f91e205fc6703929cf59b37fb84f3707875f1c528e45547cf36c20c78636f` |
+| `[0x1c0ac,0x1c0e6)` | 58 | `cad59e6bf3c5853378e9ede402ff1d07aed695865fb52139122d28038017c09a` |
+| `[0x12fdc,0x1300e)` | 50 | `d1adbebd56e74e4a40c8dbdce80fb8e887005f11d86fae396db75dd1271e9ce9` |
+
+## Conclusion and limits
+
+The known `0x12fdc` CRC call graph is more specifically characterized as registry-record and storage-backed tagged-metadata/path lookup work. No identified call site validates a firmware-update image. This narrows the prior unresolved meaning of the `0x10df4` caller, but it does not prove the candidate has no other validator, does not characterize host-updater or ROM-bootloader checks, and does not prove this candidate hash is installed on the unit.

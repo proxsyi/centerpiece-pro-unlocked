@@ -1,0 +1,41 @@
+# Candidate ADC/DMA producer for the scanner sample buffer
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+Static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, under the zero-linked Thumb model. The image is user-reported installed, not unit-specifically read back. All device execution, physical mapping and exact MCU identity remain unverified. No device/HID access, report send, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Newly resolved candidate-static producer path
+
+1. `FUN_00001fa4` loads peripheral base `0x400a0000`, polls its status at `+0xe0`, and configures three indexed records through `FUN_0001a8ce`. It then calls `FUN_00001a50(0x48, 0x20005430, 0, 0)`, passing 72 as the transfer count and the scanner sample RAM as the destination argument. It starts the peripheral path through `FUN_00015e2c`, calls `FUN_00001ed0` for indices `0..7`, waits through `FUN_000140e4`, cleans up via `FUN_000056dc`, and reads/transforms 72 halfwords from `0x20005430` into its caller's output.
+2. `FUN_00001a50` uses candidate literals `0x40082000` (DMA0 under the compatible LPC55S6x address map), `0x400a0300` (the fixed peripheral-side transfer address), DMA context `0x20005560`, and linked descriptor storage rooted at `0x20001df0`. It creates two 16-byte descriptors linked to one another, prepares the DMA channel, submits the descriptor chain, and starts it. For the `FUN_00001fa4` call, descriptor source arguments are the fixed `0x400a0300` address and destination arguments are the `0x20005430` buffer and a later buffer segment.
+3. `FUN_0001a9aa` writes descriptor words as: `+0` transfer configuration, `+4` source end address (from argument 3), `+8` destination end address (from argument 4), and `+0x0c` next-descriptor pointer (argument 5). Its arithmetic applies the source/destination increment fields from the transfer configuration when computing end addresses.
+4. In the first descriptor's configuration, the candidate helper decodes source increment as zero and destination increment as one transfer-width unit; the width field yields four bytes. Thus the source remains fixed at `0x400a0300` while the destination advances through the RAM buffer. The second linked descriptor likewise uses that fixed source and a later destination position. This is a DMA peripheral-to-memory path, not merely a generic “acquisition-shaped” call with unknown direction.
+5. The candidate's established LPC55-family comparison maps `0x400a0000` to ADC0 and `0x40082000` to DMA0; NXP's LPC55 SDK documents the same descriptor field order and increment semantics, and documents LPADC result FIFOs and DMA use. The fixed `ADC0+0x300` source is therefore strong candidate-static evidence for ADC-result DMA into `0x20005430`. Exact physical MCU identity and the precise register name/behavior at `+0x300` on the keyboard remain unverified; this is not runtime proof that a DMA transfer occurred.
+6. Combined with the existing `0xe2a0` def-use trace, the candidate-static chain is now: fixed ADC-block peripheral source → DMA descriptors → `0x20005430` sample buffer → per-index interpolation/records → classifier input `0x20007814` → threshold/event path. The 72-value transform in `0x1fa4` is a separate consumer of the same buffer.
+
+## External cross-checks (not silicon identification)
+
+- NXP, LPC55S6x data sheet, Rev. 2.5, Table 8: `0x40082000` is DMA0 and `0x400a0000` is ADC0. Existing local capture: `research/source-captures/keyboard-candidate-kscan-adc-force-stop-cleanup-2026-11-30.txt`, including source PDF SHA-256 and extraction details.
+- NXP MCUXpresso SDK API Reference for LPC55S69: `https://mcuxpresso.nxp.com/mcuxsdk/latest/api/devices/LPC55S69/index.html`. It defines the descriptor order as `xfercfg`, `srcEndAddr`, `dstEndAddr`, `linkToNextDesc`; defines `srcInc` and `dstInc` in transfer-width units; and documents LPADC result-FIFO APIs. This supports the interpretation of the candidate layout/control bits but does not establish that the keyboard uses an LPC55S69.
+- NXP UM11126 covers LPC55S6x/LPC55S2x/LPC552x; the device-family match remains a candidate-side correlation, not proof of the physical part.
+
+## Pinned candidate bytes
+
+The candidate identity and these hashes were independently recomputed from the raw binary during this pass:
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0x1fa4,0x2062)` | ADC-base/configure, DMA setup call, indexed operations, wait, buffer readback | `f3a2517116b5d55b3e44f32df3e477922fa4b48aea422aba63b8f99a1aeebe9c` |
+| `[0x1b28,0x1b40)` | DMA/ADC/context/descriptor literals | `14d122c3373a4a5a1016a399bfaf6b9a24d76afb4012aa5564da34a42aa80eae` |
+| `[0x1a50,0x1b26)` | two-descriptor chain construction and DMA submission/start | `bf9768197ec5af83b3dfb0a1ee156e3e4b96129d32384e1db9c12cf4407a8912` |
+| `[0x1a9aa,0x1aa12)` | descriptor word layout and end-address arithmetic | `8218f38d0eafc34febfed55f2c613f8512ff362da790ffe0025b50e1321fa197` |
+| `[0x2064,0x2080)` | ADC base and transfer literals used by `0x1fa4` | `ca616cc17d01615103e4cf999a12a7858d515732be6445d67f8041e83cd04ac2` |
+
+## Remaining unknowns and next safe step
+
+- Exact MCU/board revision, installed-image identity, physical address map, and runtime execution of the DMA/ADC setup are unverified.
+- The analog channels and mux settings selected by indices `0..7`, physical pin/row/column/key mapping, signal conditioning, conversion units, sample scaling, threshold-table contents, and classifier/event-to-HID mapping remain unresolved.
+- The next useful static step is to trace `FUN_00001ed0` and the descriptor/ADC configuration records back to concrete ADC command/channel selection and the candidate pin-mux setup, then correlate those selections with the 72 buffer positions and the 68 valid classifier indices. Do not infer hardware pin mapping from candidate indices alone.
+- No physical keyboard operation is needed or authorized for this analysis.

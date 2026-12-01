@@ -1,0 +1,58 @@
+# Candidate Key-Event Queue Consumer and Endpoint-Callback Path
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; no remote or publication.
+
+## Evidence identity and boundary
+
+Offline static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), reported by the user as installed but not read back from this unit. The same bytes are present in the `.firmware` section of `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o`.
+
+No keyboard/HID access, report transmission, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Candidate-static consumer path
+
+1. `FUN_000042b0` `[0x42b0,0x431a)` uses the pointer literals at `[0x431c,0x4324)` for queue objects `0x20001560` and `0x20001590`. It waits on a local semaphore, calls `FUN_00013e74` first for `0x20001560`, and, unless that returns zero, tries `0x20001590`. On a zero result from either pop, it calls `FUN_00007ed4(sp+0x28, 0x40, 0)`. The bounded `FUN_00013e74` path returns zero on a successful dequeue and `-0x23` when empty without a wait request. The task's scheduled execution remains unverified.
+2. The category-3 key-event path previously captured constructs a 10-byte message `[4, 8, 3, event_id, source, curve, scaled_sample_lo, scaled_sample_hi, setting_a, setting_b]` and attempts to enqueue it to `0x20001560` through `0x4324`/`0x13dc4`. This links the producer to the queue that `0x42b0` can pop, statically; it does not prove a successful enqueue or task execution.
+3. The `FUN_00007ed4` branch body and literals occupy `[0x7ed4,0x7f5c)`; it reads a mode byte through `FUN_00009688` (literal `[0x9690,0x9694)` → `0x2000123a`) and tests a separate flag at literal `[0x7f50,0x7f54)` → `0x2000121a`. For mode 3 or 6 with `(*flag & 0xfb) == 1`, it takes a special path. Otherwise, mode 5 with third argument zero returns `-0x0b`; other cases acquire the lock at `0x20001680` (300-tick argument) and call `FUN_000187ec(*0x2000654c, buffer, 0x40, 0)`. A failed call visibly releases the lock and returns its status. Success returns zero without a visible `FUN_00014098` release in this bounded helper; lock-release ownership remains unresolved.
+4. `FUN_000187ec` `[0x187ec,0x1880c)` proceeds only when the nested service object's byte at `+0x13` is nonzero and byte `+0x14` is zero. It then forwards the nested object's selector byte at `[ *(*(object+4)+0x20) + 4 ]`, the dequeued buffer, length `0x40`, and a null output pointer to `FUN_00017c4c`. If the state gate fails, it returns `-0x0b`.
+5. `FUN_00017c4c` `[0x17c4c,0x17c7c)` calls `FUN_0000d77c` with those four arguments, returning unless the result is `-0x0b`; if that status occurs it delays and retries up to 11 attempts. The bounded `0xd77c` implementation maps its callback result to `0` or `-5`, and rejects invalid selectors with `-0x16`, so this exact implementation does not produce `-0x0b` and does not reach the wrapper's retry arm. `FUN_0000d77c` `[0xd77c,0xd7ba)` validates a byte selector using `((selector >> 7) + 2*selector) & 0xff < 12` and requires selector bit 7 set. For byte-valued selectors, the accepted values are `0x80..0x85`, mapping arithmetically to internal rows `1,3,5,7,9,11`. It then dispatches through the vtable at `[0x200049b8+0x0c]` (method offset `+8`) with object pointer `[0x200049b8+8]`, selector, buffer, length, and output pointer. The vtable target is conditionally resolvable from candidate initialization: `FUN_0000d444` stores `0x22340` at `[0x200049b8+0x0c]` when state byte `+0xb8` is zero; vtable slot `+8` is Thumb pointer `0x1b337` (entry `0x1b336`). `FUN_0001b336` indexes the 12-record transfer table by selector, checks the selected record's `+0x21` flag, then conditionally stores the supplied buffer pointer and length at record `+0x0c/+0x10` and calls `FUN_0001b240`. Its bounded path can continue through `FUN_0001b15c` to `FUN_0001afc0`, which updates transfer state and writes through the pointer loaded from `[param_1+0x164]`. This resolves the candidate callback implementation and a conditional transfer-scheduling path, not the runtime value/persistence of the RAM vtable/object pointers, task execution, actual USB endpoint/report-ID mapping, physical peripheral identity, or a host-visible transfer.
+
+The root address `0x200049b8` is also used by candidate endpoint-row helpers, including `0xd7e0`'s row table at `+0xb4`. The candidate descriptor bytes at `[0x23701,0x23799)` (152 bytes; SHA-256 `b3beed1d550105197072d7e45935657fbd07787c6e7e07258222a2db075f3677`) declare vendor-page Report ID 4 as Input with 63 data bytes; including the Report ID prefix, its buffer size is 64 bytes. This matches the producer's first byte `4` and the consumer's forwarded length `0x40`. It is a candidate-static shape correlation only: it does not prove the dynamic vtable callback submits Report ID 4, that this descriptor is delivered live, or that the user-reported installed image matches the candidate. The common root/shape is not proof that the callback is a USB HID send or that internal rows are endpoint addresses/report IDs.
+
+## Queue geometry and copy-size result
+
+Startup routine `0x0c040` calls `0x149d8` at `0xc086`. Its first copy initializes RAM `[0x20000000,0x20001900)` from candidate image `[0x23c3c,0x2553c)`, including both queue descriptors. The image words for `0x20001560` initialize `+8=0x40` (64-byte item size), `+0xc=4` (four-item capacity), storage `[0x20010c58,0x20010d58)` (256 bytes), and read/write cursors at the start. The adjacent queue `0x20001590` is also initialized with item size 64, capacity 64, and storage `[0x2000fc58,0x20010c58)` (4096 bytes). Queue helpers `0x13dc4` and `0x13e74` use `[queue+8]` as the copy size; insertion checks count `[queue+0x20]` against capacity `[queue+0xc]` and copies the full item into the ring or a waiting consumer's buffer. See `keyboard-candidate-key-event-queue-initial-config-2026-11-29.txt` for the exact descriptor words and pinned ranges. Later runtime mutation/reinitialization remains unknown.
+
+The category-3 producer reserves a 68-byte stack local but explicitly writes only bytes 0–9; the remaining bytes 10–63 are read by a successful 64-byte queue copy, but no specific prior writer or data source is identified. The read remains inside the reserved local area (not an out-of-bounds read); the values depend on prior stack contents and are unknown. The known insert/pop helpers do not write the size/capacity fields; an exact-pointer scan found no other q0/q1 literal references beyond the consumer, enqueue wrapper, and descriptor self-pointers. This does not exclude computed aliases or pointer-derived writes. See `keyboard-candidate-key-event-stack-tail-and-queue-writer-scan-2026-11-29.txt` for caller, wrapper, scan, and range evidence.
+
+## Buffer-length caveat
+
+The task allocates a 68-byte local output buffer at `sp+0x28`; its shown initialization clears only the preceding `0x24` bytes, not this buffer. It passes length `0x40` after a successful dequeue. Therefore the producer and task each leave bytes outside their explicitly shown initialization unresolved, while the queue's copied item length is now known from the startup descriptor and helper behavior. The runtime contents of those bytes, later queue reconfiguration, condition satisfaction, descriptor/report mapping, hardware transfer, and host visibility remain unverified. This is not an observed leak or device vulnerability.
+
+## Pinned candidate ranges
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x42b0,0x431a)` task consumer | 106 | `50b42a14dd702d959812b065eb4c21e9f521cb5ab45532f912b8845f6f6da590` |
+| `[0x431c,0x4324)` queue-pointer literals | 8 | `5fc0ff007cd881a5eec6b1dda2f9b39ec4903305bc32fb03d2b7d0c489acd58c` |
+| `[0x13e74,0x13f24)` queue pop | 176 | `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7` |
+| `[0x15c90,0x15cd6)` 10-byte message builder | 70 | `58736441ac739941681eee52ee40410dcc8fc12edf7cbd28ec011f28059cf3f6` |
+| `[0x7ed4,0x7f5c)` mode-gated dispatcher body and literals | 136 | `d3530c4485a9b41d1c33e000edcd44d7f63d89b4d7b9ad1695b66a9e7f46a981` |
+| `[0x7f50,0x7f5c)` global pointer literals | 12 | `7911e925e48d1316c67869ecc1754f0674ad7634607025648dbf83571f3cd1cd` |
+| `[0x7f5c,0x7f7e)` adjacent block tail-calling `0x7ed4` with different arguments | 34 | `dc90fa2a1885119533c536dbdb09140900b66b7fea705e222fb0230fcaa720eb` |
+| `[0x9688,0x968e)` mode-byte getter | 6 | `3787d264263fd384c0cca30c1cb635548a949ca3cb52a253b35f174b0a7032d2` |
+| `[0x9690,0x9694)` mode pointer literal | 4 | `f3484622eda32fba27213355d8897ee2e4cc20b6a0473e826b3fddf52ddcaf02` |
+| `[0x187ec,0x1880c)` service-state gate | 32 | `fcd101153542b7d3b2b75637a82dc89fa60d400a86c0079f3f900c07143b2707` |
+| `[0x17c4c,0x17c7c)` bounded retry wrapper | 48 | `d9da6fd303aa3714f33a1dfa385517b882b98a1969b54354f325d2bd7e373549` |
+| `[0xd77c,0xd7ba)` selector/vtable dispatch | 62 | `710b77a43ffa4bf8d7a72a68b94ab04c85aa278ba3ff6c8a660c94462b086233` |
+| `[0xd7bc,0xd7c0)` global-root literal | 4 | `6ee68e2504958a50e692a64dff33067e3031e252f8a581c62e4043af261b6948` |
+| `[0xd444,0xd4a0)` conditional vtable initializer and literals | 92 | `dd4fbb9fe22e139ac0d2e7e629bbb62fda2d55a43737292f3c16349c5631cb56` |
+| `[0x22340,0x2235c)` candidate operation-table words | 28 | `12809ef4f1b0c34bdc355dc4b59af0bc2eac52026552ea1bf8411da2018a400c` |
+| `[0x1b336,0x1b378)` selected transfer-record method | 66 | `c7cca8f04dc69ed912df05a2ea8f92a3946300aa477a3a151eb7052be9d85fb2` |
+| `[0x1b240,0x1b2ea)` conditional transfer scheduler helper | 170 | `6b2e6b7fdbb793485db6ab86cfdd62058d162398e45fb495de7aedae69dc67f3` |
+| `[0x1b15c,0x1b240)` record-to-controller submission path | 228 | `42175aea22291738b16c91937b2a5ffc687a50e53047731c04d18898f28149a7` |
+| `[0x1afc0,0x1b080)` low-level controller-state update | 192 | `b47dd757f0afa6f6b532bdc2aaae782d21b2908f60b39aca55eb314fd732c96c` |
+
+## Remaining work
+
+Establish the runtime/configured queue item size and the provenance of bytes 10–63; trace all writers and runtime contents of `[0x200049b8+8]` and `[0x200049b8+0x0c]`; then map the 12 transfer records and selector values to the live USB endpoint and HID report descriptor. Keep task scheduling, callback reachability, physical positions, installed-image identity, and actual device behavior separate from candidate-static paths.

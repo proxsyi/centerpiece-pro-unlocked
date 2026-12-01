@@ -1,0 +1,53 @@
+# Candidate logical-key index to settings-slot map (2026-11-29)
+
+## Scope and identity
+
+Read-only, candidate-static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Address interpretation is the repository's zero-linked Thumb model. The user reports this image is installed; no unit-specific readback confirms it. No keyboard/HID access, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Candidate case-9 lookup
+
+Bounded Thumb disassembly of `[0x4534,0x456e)` (SHA-256 `90b742fbebeb65f1649b6640e40e446472727a781ab46a16a58085ec1ec41bec`) shows the case-9 actuation GET loop:
+
+- At `0x4534..0x4538`, it loads the first payload byte and rejects values above `0x43` (67).
+- At `0x453a..0x4548`, it loads the count byte and clamps it to `0x3b` (59).
+- Literal `[0x4700,0x4704)` is `0x22d06`; literal `[0x4708,0x470c)` is `0x20005574`.
+- At `0x455c..0x4568`, each iteration loads one byte from `0x22d06 + start + i`, multiplies the result by 16, reads byte offset `+0x0e` from the record based at `0x20005574`, and appends that value to the reply buffer.
+
+The map range `[0x22d06,0x22d4a)` is exactly 68 bytes (SHA-256 `7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50`). Its values are:
+
+```text
+02 0b 14 1d 26 2f 38 41 00 09 12 1b 24 2d 36 3f
+03 0c 15 1e 27 30 39 42 06 0f 18 21 2a 33 3c 45
+05 0e 17 20 29 32 3b 44 01 0a 13 1c 25 2e 37 40
+04 0d 16 1f 28 31 3a 43 08 11 1a 23 2c 35 3e 47
+07 19 34 46
+```
+
+There are 68 unique values, spanning 0 through 71; the only absent values in that range are 16, 34, 43, and 61. Under quotient/remainder by 9, all four absent values are in residue row 7. This is an arithmetic description of the table, not proof of physical key locations, matrix wiring, orientation, or an 8-by-9 hardware scan.
+
+The largest selected value (71) makes the indexed byte address `0x20005574 + 71*16 + 0x0e = 0x200059f2`; the corresponding 16-byte slot would end at `0x200059f4`. This bound follows from the formula and table contents. It does not establish the actual allocation, initialization, runtime validity, or meaning of every slot.
+
+## Limits
+
+The candidate supports a 68-entry request-index map into a 72-number slot domain for this case-9 read path. This does not identify a physical matrix or prove that all 68 request indices correspond to currently present keys. The handler's independent `start <= 67` and `count <= 59` checks do not prove `start+count <= 68`; the possibility of reading past the 68-byte map remains a candidate-static bounds concern, not evidence of an executed over-read or physical vulnerability. The logical/request numbering scheme, report-ID mapping, installed image, runtime execution, and device behavior remain unverified.
+
+## Reproduction
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import hashlib, struct
+b = Path('firmware/cp-pro-mcu-0.6.2-362dfdd.bin').read_bytes()
+assert len(b) == 153296
+assert hashlib.sha256(b).hexdigest() == '9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43'
+assert struct.unpack_from('<I', b, 0x4700)[0] == 0x22d06
+assert struct.unpack_from('<I', b, 0x4708)[0] == 0x20005574
+m = list(b[0x22d06:0x22d4a])
+assert len(m) == 68 and len(set(m)) == 68
+assert set(m) == set(range(72)) - {16, 34, 43, 61}
+assert max(m) == 71
+assert hashlib.sha256(b[0x4534:0x456e]).hexdigest() == '90b742fbebeb65f1649b6640e40e446472727a781ab46a16a58085ec1ec41bec'
+assert hashlib.sha256(b[0x22d06:0x22d4a]).hexdigest() == '7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50'
+print('candidate, literals, 68-entry map, value domain, and pinned ranges verified')
+PY
+```

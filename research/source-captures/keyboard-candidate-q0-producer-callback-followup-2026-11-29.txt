@@ -1,0 +1,100 @@
+# Candidate q0 producer/callback follow-up — 2026-11-29
+
+## Scope and identity
+
+Read-only candidate-static analysis of the user-reported installed image; no unit-specific readback or runtime observation. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The `.firmware` section of `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o` was parsed and byte-compared with the candidate (exact match). Raw disassembly: Apple LLVM 21.0.0 `llvm-objdump`, Thumb-v7M, zero-linked addresses. No device/HID I/O, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## `0xb168` → `0x0aed8`: argument and record trace
+
+Raw Thumb at `0xb168` reads the byte at the end of the pointer chain rooted at `[r5+0x24c]`, reads data through `[r5+0x238]` into a stack buffer with maximum `0x400` passed to `0x179c8`, and calls `0x0aed8` at `0xb1b2`. At that call, `r0` is the selected byte, `r1` is the buffer, `r2` is the length-derived value in `r4` (decremented by one when the low nine bits of the returned length are zero), and `r3=2`.
+
+Under the AAPCS stack-argument layout, argument 5 is at the caller's `[sp]` and argument 6 at `[sp+4]`. The caller stores the Thumb-tagged word loaded from literal slot `0xb1c4` (`0xb269`) at `[sp]`, and stores `r5-0x18` at `[sp+4]`. The decompiled `FUN_0000aed8` signature identifies these as `param_5` and `param_6`; its raw-backed stores place them at record offsets `+0x14` and `+0x18`. This proves the value/field flow, not that `0xb269` is semantically a callback or is ever invoked. Candidate code begins at address `0xb268` (the Thumb pointer is odd); execution of that entry is not established by this trace.
+
+Raw Thumb excerpt for the caller's stack/register setup (AAPCS arg 5 at current `[sp]`, arg 6 at `[sp+4]`):
+
+```text
+0xb1a0  f1a5 0318  sub.w r3, r5, #0x18
+0xb1a4  9301      str   r3, [sp, #4]
+0xb1a6  4b07      ldr   r3, [pc, #0x1c]       ; 0xb1c4
+0xb1aa  9300      str   r3, [sp]
+0xb1ac  4622      mov   r2, r4
+0xb1ae  2302      movs  r3, #2
+0xb1b0  4638      mov   r0, r7
+0xb1b2  f7ff fe91 bl    0xaed8
+0xb1c4  b269 0000 .word 0x0000b269
+```
+
+`FUN_0000aed8` uses fixed record-table base literal `0x2000743c` and stride `0x48`, scans four candidate records, and stores the passed values as above. On its `param_4 & 2` branch, it calls `0x1d542` with destination literal `0x200048c0` (`0xafb4`) and node `record_base + 0x34`. In the `0xb168` callsite, `param_4` is exactly 2, so this is a candidate-static conditional producer route if the caller and its allocation/state checks execute successfully.
+
+Raw Thumb excerpt pinning the branch and enqueue arguments:
+
+```text
+0xaf4e  9a0c      ldr   r2, [sp, #0x30]       ; incoming arg 5 after 0x30-byte push
+0xaf52  616a      str   r2, [r5, #0x14]
+0xaf54  9a0d      ldr   r2, [sp, #0x34]       ; incoming arg 6 after 0x30-byte push
+0xaf58  61aa      str   r2, [r5, #0x18]
+0xaf8a  f019 0f02 tst.w r9, #2
+0xaf8c  d008      beq   0xafa0
+0xaf8e  2248      movs  r2, #0x48
+0xaf90  fb02 a104 mla   r1, r2, r4, r10
+0xaf94  4807      ldr   r0, [pc, #0x1c]       ; 0xafb4
+0xaf96  3134      adds  r1, #0x34
+0xaf98  f012 fad3 bl    0x1d542
+0xafb4  48c0 2000 .word 0x200048c0
+0xafb8  743c 2000 .word 0x2000743c
+```
+
+## Code beginning at `0xb268`
+
+The instructions at `0xb268` set byte `[r2+0x48]` to 1. If word `[r2]` and byte `[r2+0x4a]` are nonzero, the code calls `0x1d542` with destination literal `0x200048c0` (`0xb2a8`) and node `r2+8`. It then reads ring positions from the object at `[r4+0x250]`; if the positions differ, it tail-branches to `0x14264` with destination `0x200048c0`, node `r4+0x18`, and zero timeout/flags. These are conditional candidate-code paths only. The trace does not prove that the value `0xb269` is invoked as a callback or that this code services the queue.
+
+```text
+0xb268  2301      movs  r3, #1
+0xb26c  f882 3048 strb.w r3, [r2, #0x48]
+0xb270  6813      ldr   r3, [r2]
+0xb274  b13b      cbz   r3, 0xb286
+0xb276  f892 304a ldrb.w r3, [r2, #0x4a]
+0xb27a  b123      cbz   r3, 0xb286
+0xb27c  480a      ldr   r0, [pc, #0x28]       ; 0xb2a8
+0xb27e  f102 0108 add.w r1, r2, #8
+0xb282  f012 f95e bl    0x1d542
+0xb286  f8d4 3250 ldr.w r3, [r4, #0x250]
+0xb28a  689a      ldr   r2, [r3, #8]
+0xb28c  691b      ldr   r3, [r3, #0x10]
+0xb28e  429a      cmp   r2, r3
+0xb290  d008      beq   0xb2a4
+0xb292  f104 0118 add.w r1, r4, #0x18
+0xb296  2200      movs  r2, #0
+0xb29c  2300      movs  r3, #0
+0xb29e  4802      ldr   r0, [pc, #8]           ; 0xb2a8
+0xb2a0  f008 bfe0 b.w   0x14264
+0xb2a8  48c0 2000 .word 0x200048c0
+```
+
+## Bounded aligned-word cross-checks
+
+A 4-byte-aligned little-endian word scan of the complete candidate found `0x18f9` only at image offset `0x14260`. This agrees with the prior setup trace of worker entry `0x18f8`, whose task argument is `0x20005208`; it does not exclude computed or indirect setup. The same scan found 13 words equal to `0x200048c0`, at offsets `0xae78`, `0xaed4`, `0xafb4`, `0xaff4`, `0xb03c`, `0xb0a8`, `0xb0c8`, `0xb100`, `0xb164`, `0xb2a8`, `0xb35c`, `0xb3e8`, and `0xb414`, matching the earlier task-binding inventory. A fixed-word scan cannot rule out computed/indirect references.
+
+## Subsequent static callback-chain correction (2026-11-29)
+
+This earlier capture traced the producer and queue submission but did not trace the matching node handler and conditional call-through. The later hash-pinned capture `research/source-captures/keyboard-candidate-q0-callback-chain-2026-11-29.txt` establishes that candidate-static edge: stored callback `0xb269` can be loaded from record `+0x14` and reach `BLX` at `0xae74` if setup, producer, queue dispatch, status, and thread-mode conditions hold. The earlier producer-only limitation is historical; neither capture proves runtime invocation or device behavior.
+
+## Conclusion and limits
+
+The candidate contains a record-backed conditional submission through `0x0aed8`, reached statically from `0xb168`, plus conditional submission code beginning at `0xb268`. These findings add candidate producer paths to destination `0x200048c0`; they do not establish that any path executes, that `0xb269` is called, or which task (if any) drains the destination. The known worker object `0x20005208` remains distinct from `0x200048c0`. The relation `0x200047e8 + 0xd8 == 0x200048c0` remains arithmetic only. Physical installed-image identity, runtime scheduling, and keyboard wire behavior remain unverified.
+
+## Pinned candidate ranges
+
+All ranges are half-open candidate-image byte ranges; hashes cover exactly the listed bytes.
+
+| Evidence | Range `[start,end)` | SHA-256 |
+|---|---|---|
+| `FUN_0000aed8` raw body | `[0xaed8,0xafb0)` | `fe4d6373c1b62bdaefbddd1e8eaae5d4768b5ea621ec9f559fff5bc198e05265` |
+| q0 destination literal | `[0xafb4,0xafb8)` | `935cae856410ea9232d98fa7f51c8b213dcc5ec18a39949b75b8b140cea29ba4` |
+| record-table base literal | `[0xafb8,0xafbc)` | `faaf575c9199cb7ae00cb37d928c490481105299c0d214569f7cbd69f03a533d` |
+| `0xb168` raw body | `[0xb168,0xb1c4)` | `8d3d447766b7f0f5351021570dd00470208f751d217da05bd3a7808953d90298` |
+| `0xb168` fifth-argument literal | `[0xb1c4,0xb1c8)` | `387d8c78c7993fa11ae8c4a12635b3b1609ba1691304b6a3a4f734e6be1c50ec` |
+| code beginning `0xb268` | `[0xb268,0xb2a4)` | `1b93defc059d911f5579b67585d82b0c2f1483fdb8827717ffb72ba913ecdc1b` |
+| `0xb268` q0 destination literal | `[0xb2a8,0xb2ac)` | `935cae856410ea9232d98fa7f51c8b213dcc5ec18a39949b75b8b140cea29ba4` |
+| worker setup/queue initialization excerpt | `[0x141f4,0x14264)` | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| known worker bounded excerpt | `[0x18f8,0x1988)` | `529da2d7916f8a78f89b437d58007b04ec72a7b719ad7370f22e84ba817fb6ec` |

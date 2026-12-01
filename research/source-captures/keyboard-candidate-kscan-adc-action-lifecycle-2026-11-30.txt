@@ -1,0 +1,46 @@
+# Candidate `kscan_adc` action lifecycle and callback semantics
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+This is static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The scratch ELF `.firmware` section was checked byte-equal to that image. Disassembly used Apple LLVM `llvm-objdump` 21.0.0. Address interpretation is zero-linked Thumb, consistent with this project’s analysis but not proof of physical mapping or installed-image identity. No device/HID command, report, reset, recovery, flash, or update occurred.
+
+This follows the four candidate-static action records documented in `keyboard-candidate-kscan-adc-action-table-2026-11-30.txt`. It traces callback bodies, not the table consumer or any runtime invocation.
+
+## `start` path and status handling
+
+The `start` record points to Thumb entry `0x15bb8`. At `[0x15bb8,0x15bce)`, it calls `0x3c0c`; if `r0==0`, it returns `-0x16`. Otherwise it calls `0xeb14`, then unconditionally overwrites `r0` with zero and returns. Thus the wrapper masks the callee’s return value if initialization is entered.
+
+`FUN_00003c0c` at `[0x3c0c,0x3c1e)` reads the word at RAM address `0x2000542c`; if nonzero, it returns that word. If zero, it calls `0x14f54` with literal `0x22ca3` and still returns zero. The call’s purpose and the global’s runtime meaning are not established here. Candidate literal at `0x3c20` is `0x2000542c`; at `0x3c24` it is `0x22ca3`.
+
+At `0xeb14`, candidate code reads byte `[0x20007808+8]`; a nonzero value takes the early return. Otherwise it stores halfword `1` at `[0x20007808+8]` (bytes `+8/+9` become `1/0`), calls `0x31e0(0x48)` and `0x32a8()`, restores its small entry frame, then tail-branches to `0x6154`. This is a noncontiguous Ghidra function: its entry stub is `[0xeb14,0xeb34)`, and the bounded tail-target code region examined here is `[0x6154,0x63cc)`. The manifest reports 624 bytes for `FUN_0000eb14`; do not interpret that size as one contiguous `[0xeb14,0xed84)` interval. The two called setup routines use candidate literal bases including `0x40082000`, `0x40006000`, and `0x400a0000`; exact peripheral/runtime effects are not inferred here.
+
+## `pause` / `resume` state gates
+
+The state base used by both routines is candidate RAM `0x20007808`.
+
+- `resume` entry `0xeb38` acts only if byte `+8` is nonzero and byte `+9` is nonzero. It calls `0x63cc(1)` and then stores zero to byte `+9`.
+- `pause` entry `0xeb58` acts only if byte `+8` is nonzero, byte `+9` is zero, and the word at candidate RAM `0x20007818` is nonzero. It calls `0x63cc(0)`, stores one to byte `+9`, and calls `0x148b0(3,0)`.
+- `force_stop` remains as in the prior capture: entry `0x15b9a` reaches `0xebac`, which clears byte `[0x20007808+8]` before its cleanup path. The table’s consumer and callback invocation remain unknown.
+
+`0x63cc` at `[0x63cc,0x63f8)` uses index words at `0x200063ec` and `0x200063e8`, base literal `0x40085000`, and value words at `0x200063e4` and `0x200063e0`. For nonzero `r0`, it stores those two value words at indexed locations `base + (index + 0x60) * 8`; for zero `r0`, it stores zero at the same two locations. The address matches the candidate’s LPC55S6x SCTimer/PWM cross-reference in the force-stop capture, but channel meaning, timer behavior, and physical hardware are unverified.
+
+## Pinned ranges
+
+| Half-open range | Length | SHA-256 |
+|---|---:|---|
+| `[0x3c0c,0x3c1e)` guard helper | 18 | `4e90009ead4a2fc91dec1f556b5240557021dc6287a9256615880a7ceea9fe15` |
+| `[0x15bb8,0x15bce)` start wrapper | 22 | `846ca7783cafdc94be1d7a2775e7c8b191c3bd6e1ccf67365b3844a6e69b7426` |
+| `[0xeb14,0xeb34)` initialization entry stub | 32 | `ffa6046424d5458dccf0fba7923d81bb504d563dbe12875282400b7093f2be6d` |
+| `[0x6154,0x63cc)` tail-target region | 632 | `d6c9dd162002f492da173c5bb0f0d53fc98e141eb3b7ca8d53c3a7d32249572b` |
+| `[0xeb38,0xeb52)` resume | 26 | `8735dc5aca93255e7474ab2841dc87a2ad7ce278200ba3fe267602868fd30cb7` |
+| `[0xeb58,0xeb80)` pause | 40 | `64b87cd70c2ff1bb234e1570f2d42f380d2a010459a5b8eca4de62fbc21a4e46` |
+| `[0x63cc,0x63f8)` indexed timer-word update | 44 | `618f3d88822cba12655a5b1858f4f245f9547d40bb2dba0b80fadecb74c3a153` |
+| `[0x31e0,0x3260)` setup called by start | 128 | `00db6be51eaca6dbad19231a635615e84c010ff33acc0c3958667979bd8a85cc` |
+| `[0x32a8,0x3318)` setup called by start | 112 | `512fb062cea5d8363ed712d54abd1c45f5810cb7ec91611b1e312f0357f8f10e` |
+| `[0xebac,0xebc8)` force-stop state clear/cleanup entry | 28 | `c57eef04315a5e2ddef8e5d8d8f2af00e193f4210c4982249152482e67dfabce` |
+
+## Limits
+
+This narrows the candidate `kscan_adc` lifecycle: initialization is gated by a candidate RAM pointer; the state bytes gate pause/resume; those actions write two indexed timer-area words. It does not establish table registration, callback execution, task scheduling, actual ADC/key sampling, pin/matrix mapping, host-visible key reports, exact physical MCU, or any safe update procedure. The addresses and state fields are candidate-static only.

@@ -1,0 +1,44 @@
+# Candidate key-event producer: exact task-stack interval
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; unpublished.
+
+## Evidence scope
+
+Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`; the user reports it is installed, but it has not been read back from this unit. Candidate `.firmware` equality and the listed byte-range hashes were checked. Static analysis only; no device/HID access or firmware operation.
+
+## Stack derivation at the enqueue attempt
+
+The task's prepared PSP is `0x2000e848`. The candidate setup path selects PSP (`CONTROL.SPSEL` set in the reset prefix; `0xc128` clears CONTROL bit 2 but not SPSEL bit 1) and calls a trampoline before entry. The trampoline's live `push {r7,lr}` lowers SP by eight bytes before its `BLX` to `0x13a08`; its intervening calls to `0x148e0` and `0x1dfbc` are six-byte load/return helpers with no stack adjustment. Therefore the task-entry SP at that `BLX` is `0x2000e840`, not the prepared PSP value.
+
+Following the direct category-3 event path, the live stack pointer changes as follows:
+
+| Call boundary / prologue | SP after instruction(s) |
+|---|---:|
+| `0xc128` loads the prepared PSP | `0x2000e848` |
+| trampoline `0x9ef0`: `push {r7,lr}`; then `BLX` entry | `0x2000e840` |
+| task entry `0x13a08`: `push {r3,lr}`; before call to `0x6d88` | `0x2000e838` |
+| `FUN_00006d88`: `push {r3,r4,r5,r6,r7,lr}`; before call to `0xe9dc` | `0x2000e820` |
+| `FUN_0000e9dc`: `push {r4,r5,r6,lr}`, then `sub sp,#8`; before `0x15d0c` | `0x2000e808` |
+| `FUN_00015d0c`: `push {r0,r1,r2,r3,r4,lr}`; before `0x15c90` | `0x2000e7f0` |
+| `FUN_00015c90`: `push {r4,r5,lr}`, then `sub sp,#0x44` | `0x2000e7a0` |
+
+Consequently, the producer's 68-byte local allocation is `[0x2000e7a0,0x2000e7e4)`. The candidate's category-3 arm explicitly writes offsets 0–9, `[0x2000e7a0,0x2000e7aa)`. An accepted q0 insertion copies 64 bytes, `[0x2000e7a0,0x2000e7e0)`. The copied-but-unwritten tail is exactly 54 bytes, `[0x2000e7aa,0x2000e7e0)`. The last four allocated bytes `[0x2000e7e0,0x2000e7e4)` are not part of that copy. These intervals lie within the configured task stack `[0x2000e058,0x2000e858)` and are in-bounds.
+
+The tail interval is below the live caller's SP at the `0x15c90` call (`0x2000e7f0`), so it does not overlap that caller's live stack-passed arguments or saved-register frame. It remains uninitialized by the category-3 arm and can contain values left by prior reuse of this deeper stack area; no exact prior writer/value is identified. This refines the prior-stack-content statement, but does not establish nonzero or sensitive values, a successful queue insertion, task execution, a host-visible transfer, or an observed leak. Reset-time BSS zeroing ends at `0x20009c94`, well below this task stack; see `keyboard-candidate-startup-zeroing-vs-event-stack-2026-11-29.txt`.
+
+## Pinned instruction ranges
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x13a08,0x13a34)` task entry | 44 | `709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e` |
+| `[0xc128,0xc170)` PSP/thread setup and trampoline call | 72 | `4bbe916cc138e1a459b4f12c1a19f820cfbf170e14dabbdc6a69f3df9959d3eb` |
+| `[0x9ef0,0x9f24)` entry trampoline | 52 | `8b7632c0e0933b847670680537307f1fe7a5e979a3c3e7dc6636d1bb296dcc4a` |
+| `[0x6d88,0x6f42)` event-loop caller | 442 | `cdfe408f1347df8bad501fdecf13236436ca102a2d183242ca248d75b7e41a38` |
+| `[0xe9dc,0xea6a)` producer caller/prologue/stack arguments | 142 | `1abbb3c76e4d66ab9f9c9476c0ff05ba2a96d6124258690c4efab26a0162c760` |
+| `[0x15d0c,0x15d2c)` category-3 argument marshalling | 32 | `4e845a76c3f3e7c04f56d4bf5a364f28e675f2b3e9e4c6720c73ebac84bb06f0` |
+| `[0x15c90,0x15cd6)` producer local and initialized stores | 70 | `58736441ac739941681eee52ee40410dcc8fc12edf7cbd28ec011f28059cf3f6` |
+| `[0x148e0,0x148e6)` trampoline helper | 6 | `5a0d1a907826c6e36c1f79f5d582d1964a8dbc044ee305814f388ba8a784ed00` |
+| `[0x1dfbc,0x1dfc2)` trampoline helper | 6 | `579f66b93cd2bbcb53693929db18e36025cdc6e5d94aa3e7590989e1d8a117b1` |
+
+The derivation uses only explicit push/sub-SP instructions and the known prepared PSP. It does not trace every prior invocation that may have reused these addresses, scheduler/interrupt interleavings, later writes to the queue configuration, or physical runtime execution.

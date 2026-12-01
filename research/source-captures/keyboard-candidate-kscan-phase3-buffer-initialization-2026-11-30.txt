@@ -1,0 +1,51 @@
+# Candidate kscan phase-3 buffer initialization
+
+Date: 2026-11-30
+Repository: `/Users/cashm/Documents/Projects/Personal/Cpro-mcu-source/`
+Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+Candidate size: 153,296 bytes
+Candidate SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+Scope: offline static analysis only. No keyboard/HID operation occurred.
+
+## Finding
+
+The candidate phase-3 table contains a `kscan` entry at `[0x1e190,0x1e198)`: callback `0x0000e089` (Thumb target `0xe088`) with argument row `0x1e5f0`. The row's name pointer `0x23b39` resolves to `kscan`; its `+0x14` pointer resolves to a startup-copied helper object at `0x200005b0`. `FUN_0000e088` zero-fills two 0x480-byte RAM regions—`[0x200059f4,0x20005e74)` and `[0x20005574,0x200059f4)`—then returns zero. The phase manager's follow-up helper `FUN_00017b88(row)` sees the row's non-null `+0x14` pointer. Its startup-copied helper-object template word at `+0x64` is zero, so if that word is unchanged when the helper runs, the bit-8 gate returns without entering the generic `0x0a15c` path. The template already contains `0x0000e07d` (Thumb target `0xe07c`) at object `+0x6c`; whether the gate or callback changes at runtime is unresolved.
+
+This statically ties the named `kscan` phase entry to initialization of the scanner/classifier RAM regions traced elsewhere. It does not prove task execution, scanner hardware activity, physical key or pin correspondence, or host-visible input.
+
+## Evidence
+
+- Phase boundaries at `[0x226bc,0x226d4)` place phase 3 at `[0x1e040,0x1e1b0)`.
+- The phase-3 record `[0x1e190,0x1e198)` is `(0x0000e089, 0x0001e5f0)`.
+- The six words at `[0x1e5f0,0x1e608)` are `0x23b39, 0, 0x22488, 0x20001470, 0x20007808, 0x200005b0`. The string at `0x23b39` is `kscan`.
+- `FUN_0000e088` uses fill byte 0 and length `0x480` for both fixed RAM destinations. The destination pointers are the words at `[0xe0a8,0xe0b0)`: `0x200059f4` and `0x20005574`. The resulting adjacent regions are `[0x20005574,0x200059f4)` and `[0x200059f4,0x20005e74)`, each 72 records of 16 bytes. `FUN_0001ded6` is the byte-fill loop.
+- The copied template for RAM object `0x200005b0` comes from image `[0x241ec,0x2425c)`. It has `+0x64=0`, `+0x68=0`, and `+0x6c=0x0000e07d`. If `+0x64` remains unchanged through the phase-3 follow-up, `FUN_00017b88(row)` returns on bit 8 clear; whether another writer changes the live field before this call is unresolved. No execution of the `+0x6c` callback is established by the phase template.
+- A sibling phase-3 row at `[0x1e198,0x1e1a0)` is named `pwmleds`; it points to a different helper object (`0x20000620`) with its own template and callback. Do not conflate it with `kscan` or HID_0.
+- Existing scanner traces separately connect `0x200059f4` to per-key classifier records and `0x20007814` to the active discriminator. This phase callback clears two adjacent 72-entry, 16-byte-per-entry state arrays rooted at `0x20005574` and `0x200059f4`; it does not clear `0x20007814`.
+
+## Limits
+
+- No runtime execution, device readback, GPIO/ADC identity, or physical-key mapping is established.
+- The startup template's `0x200005b0+0x64` value is zero, but any writer or live value before the phase-3 helper call is unresolved; whether `0xe07c` is invoked elsewhere is also unresolved.
+- The `pwmleds` row is included only to distinguish the adjacent phase-3 entry; its broader behavior was not investigated here.
+
+## Pinned byte ranges
+
+SHA-256 over the exact half-open ranges in the hash-pinned candidate.
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x226bc,0x226d4)` | 24 | `eb51817813a29826ee6ee4c0bf2d483bf45f42251a85e554ef72d66f3c6b785c` |
+| `[0x1e190,0x1e1a0)` | 16 | `563a9e3d134ce6d144a0c7e7127fa53e20e80b1049243e499e967ca019dd3fca` |
+| `[0x1e5f0,0x1e608)` | 24 | `edec5f3af9f907d0ac46d67c890ac80263edfeed54def57564b55ce905881b51` |
+| `[0x1e608,0x1e620)` | 24 | `c4d66609acecfd7e3e0551a913f224252a8e754433059e2ff6b79b798dc95cab` |
+| `[0x23b39,0x23b3f)` | 6 | `732e4afcfd523caf2063c78760bdb962cbc5fb9f7df8165d82588bda20dfcad9` |
+| `[0x23b49,0x23b51)` | 8 | `375624bd041692e90738a32c5e44c20ae6ddaf32484853291f07f1b7e1c0cf86` |
+| `[0x241ec,0x2425c)` | 112 | `6cdd6d1abd61bbe2775e1d5c625a65a9cda66f18a2e5f86030c49a308d593fb6` |
+| `[0x2425c,0x242cc)` | 112 | `98e751a5c7230db1b8f4956c45696cf39313e9f2a03dcbbf7b0504355027908b` |
+| `[0xe07c,0xe088)` | 12 | `785f22323420f4b8e0bb34b6460bf0686db2192371abf20717e56c454a9d7b45` |
+| `[0xe088,0xe0a6)` | 30 | `dac850ecb86dc5cc25501b5c716aee81354437e6171d7e449e81d302e750a53b` |
+| `[0xe0a8,0xe0b0)` | 8 | `8edb625bddfa480f8c2d85329e114f274b3998e0a5ef2dccc63af753e76e6ac6` |
+| `[0x1ded6,0x1dee6)` | 16 | `9b992ee6e518ade6aeccbcc2f9595e3383491ddd472d229742a9aba1ea9f673f` |
+| `[0x17b88,0x17ba8)` | 32 | `53236695985d334d3bcd916973a43d9dbec8b2f7c5fdf228d8dde989a6da4d04` |
+| `[0x192f2,0x1931e)` | 44 | `f577b3dde4f6e4e6ee10d5e8a5927e406a7c9862b9977ef2e83bdd90e33a7cf9` |

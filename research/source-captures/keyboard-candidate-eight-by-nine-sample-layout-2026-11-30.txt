@@ -1,0 +1,61 @@
+# Candidate eight-by-nine scan-buffer crosswalk
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+Static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, under the zero-linked Thumb model. This resolves the candidate's software index-to-buffer mapping; it does not establish physical matrix orientation, pin-to-sensor routing, exact ADC channels, runtime DMA order, or execution on the keyboard. No device/HID operation, report, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Acquisition and consumer path
+
+- In the candidate branch where mode byte `0x200094b3` is zero, `FUN_00003798` calls `FUN_00002368(stack_buffer, 9, 8)`. The direct Thumb `BL` is at `0x380e`; the arguments immediately before it are 9 and 8. The call's setup branch configures ADC command slots 1, 2, and 3 from records at `0x20000990`, `0x200009b4`, and `0x200009d8`, asks the DMA helper for `param_2 * param_3 = 72` transfers, then iterates selector indices 0 through 7 via `FUN_00001ed0(i)`, followed by `FUN_00005674(1)` and `FUN_000056bc()` on each iteration. It then waits/cleans up and copies/scales 72 halfwords from `0x20005430` into the caller's output buffer.
+- In the zero-mode branch after acquisition, `FUN_00003798` iterates logical indices `i=0..67`, loads a selector-group value from `0x1ee7c + 4*i` and a within-group slot from `0x1ed6c + 4*i`, then indexes its 72-element output as `group*9 + slot`.
+- A second branch selected when `0x200094b3` is nonzero indexes the RAM sample buffer using the byte map at `0x22d06`; for every entry, that map value equals the same flattened coordinate `group*9 + slot`. This is a candidate-static alternate path, not evidence of the live mode value.
+
+Thus the candidate software treats the 72 sample positions as eight selector groups with nine ordered slots per group. This is a verified indexing convention in the analyzed code/data, not proof that the hardware produces nine physical ADC channels per pin state or that the selector values are physical rows.
+
+## Caller context and mode gates
+
+The acquisition/crosswalk routine is mode-gated in the candidate task, not an unconditional scan path. `FUN_00006d88` calls `FUN_00003900` at `0x6f16` in its loop. `FUN_00003900` reads byte `0x200094b6`: zero returns; values 1 or 8 take another cleanup/setup branch; other nonzero values call `FUN_00003798` at `0x393c`. Separately, `FUN_00003798` takes its 72-value acquisition branch only when byte `0x200094b3` is zero; otherwise it reads from the existing RAM sample buffer via the map. After returning from `FUN_00003798`, control continues at `0x3850`, where the candidate calls event builder `FUN_00015d2c` with a one-based counter and two halfword table values, then advances a counter through 0..67. These are candidate-static branch and call facts only; the live flag values, path reachability, task execution, and event-builder effect on a physical keyboard remain unknown.
+
+## Crosswalk and holes
+
+The 68-word group array and 68-word slot array form 68 unique coordinates in an 8 × 9 space. The 68-byte map at `0x22d06` equals `group*9+slot` for every logical index. The 72-byte event table at `0x22cbe` is the inverse on valid cells: `event_table[group*9+slot] == logical_index`, with the candidate classifier adding one to obtain its internal event ID. The four unused coordinates contain sentinel `0x44` (68) in that event table:
+
+| Selector group / slot | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 08 | 40 | 00 | 16 | 48 | 32 | 24 | 64 | 56 |
+| 1 | 09 | 41 | 01 | 17 | 49 | 33 | 25 | — | 57 |
+| 2 | 10 | 42 | 02 | 18 | 50 | 34 | 26 | 65 | 58 |
+| 3 | 11 | 43 | 03 | 19 | 51 | 35 | 27 | — | 59 |
+| 4 | 12 | 44 | 04 | 20 | 52 | 36 | 28 | — | 60 |
+| 5 | 13 | 45 | 05 | 21 | 53 | 37 | 29 | 66 | 61 |
+| 6 | 14 | 46 | 06 | 22 | 54 | 38 | 30 | — | 62 |
+| 7 | 15 | 47 | 07 | 23 | 55 | 39 | 31 | 67 | 63 |
+
+Values are zero-based candidate logical indices; `—` means no logical index is mapped. The holes are `(group,slot) = (1,7), (3,7), (4,7), (6,7)`, flattened sample offsets 16, 34, 43, and 61. The coordinate table does not identify physical keys, keycap positions, rows/columns, or HID usages.
+
+## Pinned ranges
+
+All ranges are half-open; SHA-256 values were recomputed from the raw candidate image.
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0x2368,0x2440)` | parameterized eight-group acquisition and 72-sample path | `3440069057fb675c4e748de47b3729945f28459c3b36a49fcf0d07b492673c89` |
+| `[0x3798,0x3830)` | 68-index consumer, direct acquisition call, and `group*9+slot` lookup | `f806ec2c6101b70f89d27864ef35925fb3309e6e0a951cf39cf2ccb16b4b37b4` |
+| `[0x3830,0x3850)` | consumer literal pool, including map/array/buffer pointers | `371924639fb06a73ccfd8c081b43e8bf838f2c1889e165024207610346a64abe` |
+| `[0x1ed6c,0x1ee7c)` | 68 within-group slot indices | `c5cdd1880a7d6b817acc940c9dd88f06a097dd8328f26eba3429c14df84b6eac` |
+| `[0x1ee7c,0x1ef8c)` | 68 selector-group indices | `395760c11a66a8755d79c7dd7add936f850e498660d3b67e2f40ee071839200e` |
+| `[0x22cbe,0x22d06)` | 72-entry event-index table | `e6a43787fd194f23264354655553fa4b4f8394b78a2727a02f9f723c1402aadc` |
+| `[0x22d06,0x22d4a)` | 68-entry logical-index-to-flattened-sample map | `7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50` |
+| `[0x3850,0x3878)` | post-acquisition event-builder/counter continuation | `0b3ad42aab905a09a48fb32a22a279843cb498fcb53c0509110987fe9821f71d` |
+| `[0x3878,0x3884)` | continuation literal pool, including counter and table pointers | `e173bbba90362a58ebddf162814c455f9e3fdc4601873db2dc24bc1561ab9be0` |
+| `[0x3900,0x3948)` | `0x200094b6` mode gate and direct call to `FUN_00003798` | `b7349d7e2f55342612af9f409e107d3e0d20682fda154959af2562f8222cdf24` |
+| `[0x3948,0x3960)` | mode-gate literal pool | `ec34a93f1ba73e001978d7b846de502cbd601ad68410d6f226d32cf50f53cb31` |
+| `[0x6f0c,0x6f24)` | candidate task-loop direct call to `FUN_00003900` | `34d7ece22ed00f68bdbfde268b31975db113e0405388761b9fa295af892991bc` |
+
+## Validation and remaining limits
+
+A raw-data check verified all 68 coordinate pairs are in range and unique, the map equals `group*9+slot` for each pair, the event table returns the matching logical index for every valid slot, and the four remaining slots contain sentinel 68. The candidate's GPIO trace ties selector indices 0..7 to port-field 0 bit 19 and port-field 1 bits 31 and 4. Combining those findings yields a candidate-static eight-group/nine-slot scan representation.
+
+Still unknown: which physical electrodes/channels each slot samples, physical board/pad mapping, scan signal timing, whether DMA records values in the intended order at runtime, actual key geometry/orientation, and the mapping from internal events to host-visible HID reports. See the companion captures `keyboard-candidate-scan-index-gpio-control-2026-11-30.txt`, `keyboard-candidate-adc-dma-buffer-writer-2026-11-30.txt`, and `keyboard-candidate-sample-buffer-to-classifier-discriminator-2026-11-30.txt`.

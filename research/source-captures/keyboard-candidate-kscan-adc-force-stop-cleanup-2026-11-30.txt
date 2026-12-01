@@ -1,0 +1,111 @@
+# Candidate `kscan_adc` force-stop callback: cleanup path and peripheral correlation
+
+Status: static analysis of the public firmware candidate only. No keyboard command, HID report,
+reset, recovery, flash, or update was performed. The action-table consumer and runtime invocation
+remain unidentified.
+
+## Candidate identity and address model
+
+- Image: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Length: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Scratch ELF `.firmware` section: byte-equal to the candidate image (rechecked 2026-11-30).
+- Address interpretation: zero-linked Thumb addresses, as in the existing project analysis; this is not
+  proof of the physical flash mapping or installed-image identity.
+
+## Action-table entry into cleanup
+
+Prior capture `keyboard-candidate-kscan-adc-action-table-2026-11-30.txt` records four action-like
+records at `[0x1ed08,0x1ed58)`, named `start`, `resume`, `pause`, and `force_stop`, all paired with
+`HID keyboard (kscan_adc)` text. The `force_stop` record contains Thumb pointer `0x15b9b` (entry
+`0x15b9a`). The bounded wrapper `[0x15b9a,0x15ba4)` calls `0xebac`; SHA-256
+`d45af97a6a35fbc7d27cd2ad09edb48f3a9c9b7ad229f401e0b1d7b562b98ed5`.
+
+At `[0xebac,0xebc8)` (SHA-256
+`c57eef04315a5e2ddef8e5d8d8f2af00e193f4210c4982249152482e67dfabce`), the code stores zero to
+`[0x20007808+8]` (candidate state byte `0x20007810`), then calls, in order, `0x6120`, `0x3324`,
+`0x1e54`, and tail-branches to `0x3280`. These are candidate-static instructions. They do not establish
+the table's consumer, callback invocation, timing, or keyboard behavior.
+
+## Cleanup operations
+
+All following ranges and literals are from the candidate image. Values/state in RAM and actual
+hardware effects are not observed.
+
+1. **`0x6120` → `0x1ac22` → `0x60e0`**
+   - `[0x6120,0x614a)` SHA-256 `7966379d628af8d1658b486795633d9999973d296d90422655351c519996a0ad` writes `0x1000`
+     to `[0xe000e100+0x80]`, then executes `DSB`/`ISB`. It loads literal `0x40085000`, sets bit 2
+     at `[0x40085000+4]`, calls `0x1ac22`, then tail-branches to `0x60e0`.
+   - `[0x1ac22,0x1ac36)` SHA-256 `f5caf8f7a9ef4a4f4a3af3dc1bbf8ada0304785f973d17806adfa740c543a001` ORs `0x40004`
+     into `[0x40085000+4]` and stores `4` at `[0x40000000+0x244]`.
+   - `[0x60e0,0x611a)` SHA-256 `d35043807a73670d5cbf5bb5d1d9d8ea31984e02391a79980e6d0d6953aa1cf2` stores `0x2000`
+     at `[0x40000000+0x220]`; then, using literal mask `0xfffffef0`, it updates candidate
+     configuration words at `0x4000104c`, `0x400010fc`, and `0x40001090` by masking and ORing `0x100`.
+
+2. **`0x3324` driver cleanup**
+   - Range `[0x3324,0x344a)` SHA-256 `0c4655b753d151fc6dac71686fccf94ad9e0d0a21af8b949b0dae46689841f2a` operates on
+     descriptor objects at `0x1e230` and `0x1e248`. Their `+0x10` state-word pointers are respectively
+     `0x200077f0` and `0x200077fc`; each `+8` points to callback table `0x22464`.
+   - It changes selected bits in those state words and makes indirect calls through the table using
+     selectors including `0x18`, `0x13`, `0x1f`, `4`, `0x10`, `0x1b`, `0x0f`, and `0x10000`, with
+     flag arguments `0x20000` or `0x20001`. Additional calls select table slots `+0x0c` or `+0x10`
+     according to state bits. Exact runtime branch choices and pin meanings are unresolved.
+   - Descriptor configurations at `[0x22434,0x22464)` (SHA-256
+     `7678ce4a3f0aba581fd095c3d53dd449870d84c29805aec1ad8bdcb0011a717a`) and object data at
+     `[0x1e230,0x1e260)` (SHA-256
+     `47007b8466960db01b60dd1589e58eedbfc642a75828d1383453f5b8c904bf7f`) contain configuration
+     bases `0x4008c000` and `0x40001000`. Callback table `[0x22464,0x22480)` (SHA-256
+     `0a246922c0be4bce0697c5dc30b85c55b3df23466413cff745a9a1ae4b3e64ff`) has method pointers
+     `0x19067` at slot `+0`, `0x1915b` at `+0x0c`, and `0x1916d` at `+0x10` (Thumb entries
+     `0x19066`, `0x1915a`, `0x1916c`).
+   - `0x19066` `[0x19066,0x19126)` (SHA-256
+     `e97312643dc16bffa32676bb68774e73d24e0186cc95eddfb48324f9ffb5d8ca`) performs configuration-
+     dependent reads/writes using these descriptor-provided bases and selectors. When called by
+     `0x3324` with flag `0x20000`, it avoids its explicit `r2 & 0x30000 == 0x30000` error return;
+     runtime peripheral words and individual branches remain unknown. Methods `0x1915a`
+     `[0x1915a,0x1916c)` (SHA-256
+     `9b540c77efae1765e6fbb5d17ae7aa2ff4e935162e6c0e0e9212208fed685a02`) and `0x1916c`
+     `[0x1916c,0x1917e)` (SHA-256
+     `bde488cae6d1829123bea1aaedeff8aab8014a6fb5373729793aec49b81d4b99`) store supplied values to
+     descriptor-derived peripheral addresses. This is not enough to assign physical pins or matrix
+     rows/columns.
+
+3. **`0x1e54` state-helper calls**
+   - Range `[0x1e54,0x1ec4)` SHA-256 `373e1aac5ee6816c47d9df1335bb352cc16bc995f4d6d9650ad92a8ace28c750` reads the
+     state words at `0x200077f0`/`0x200077fc`, selects indirect methods at callback-table offsets
+     `+0x0c`/`+0x10`, and stores byte value `1` to `0x20009464..0x20009467`. Those state-dependent
+     method calls and flags are candidate-static; their physical meaning is not identified.
+
+4. **`0x3280` ADC-base wait loop**
+   - Range `[0x3280,0x32a4)` SHA-256 `bf96c35411f2920f07f08e9c4a9a7219638bfcb4463ca1e13feb2ae4e63aab9a`; literal at
+     `0x32a4` is `0x400a0000`. The loop reads `[0x400a0000+0xe0]`; while bit 31 is set it reads
+     `[0x400a0000+0x300]` and checks the status word again. There is no timeout in this bounded body.
+     Exact register meanings and runtime completion are not established from the candidate alone.
+
+## Conditional NXP memory-map cross-check
+
+The candidate literals `0x40001000`, `0x40085000`, `0x4008c000`, and `0x400a0000` match the
+LPC55S6x data sheet's peripheral map: IOCON, SCTimer/PWM, High Speed GPIO, and ADC0, respectively.
+This is a strong *candidate-family consistency* signal for the `kscan_adc` label and cleanup path; it
+does not identify the keyboard's physical MCU, authenticate the installed image, or prove execution.
+
+External source provenance:
+- NXP, *LPC55S6x Data Sheet*, Rev. 2.5 (29 August 2024),
+  `https://www.nxp.com/docs/en/data-sheet/LPC55S6x.pdf`.
+- Retrieved 2026-11-30 to `/Users/cashm/.hermes/cache/scratch/lpc55s6x-ds-20261130.pdf`;
+  3,294,076 bytes; SHA-256 `9ec53e8300e4bd140f0602b7ae925a2d5a4a1e8c716891564a2291290fb1dd0e`.
+- Relevant Table 7/Table 8 rows: PDF pages 51–52 (printed pages 51/135–52/135). Text was extracted from
+  those PDF pages with macOS PDFKit `PDFPage.string`; revision/date metadata was read with the document
+  text extractor. The full source is retained in scratch, not in the project repository.
+
+## Limits and next investigative target
+
+- The action-table consumer and whether it calls any record remain unknown; no action execution is
+  demonstrated.
+- No runtime state/register values, physical pin assignments, key matrix geometry, ADC channel use,
+  task schedule, or host-visible HID change is established here.
+- The NXP table is a comparison against a vendor reference design, not silicon identification.
+- No device command/report or state-changing hardware interaction occurred.
+
+The next safe static target is the setup/reachability of the `kscan_adc` action table, then a separate
+ROM/update compatibility audit using the now-stronger candidate LPC55S-family hardware correlation.

@@ -1,0 +1,51 @@
+# Candidate queue API follow-up — 2026-11-29
+
+## Scope and identity
+
+Candidate-static, offline-only analysis. Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this candidate is installed; no unit-specific readback is available. Nothing here establishes physical-device execution or runtime scheduling.
+
+The temporary Thumb ELF used for disassembly was checked byte-for-byte against the pinned candidate before inspection.
+
+## Queue helpers
+
+- `FUN_00013dc4`, candidate bytes `[0x13dc4,0x13e70)` (172 bytes), SHA-256 `fad36c0582b16fdf681eb7681c268fec144d63cf9f96ee1f68204f044879d38b`: queue insertion/send path in `src/queue_scheduler.c`.
+- `FUN_00013e74`, candidate bytes `[0x13e74,0x13f24)` (176 bytes), SHA-256 `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7`: queue receive/pop path in `src/queue_scheduler.c`; successful receive returns 0. With an empty queue and both timeout args zero, the recovered body returns `0xffffffdd`; nonzero timeout args take a wait path.
+
+These are distinct ring-queue helpers, not the task/list insertion path through `0x14264` / `0x14134`.
+
+## Separate queue object `0x200015c0`
+
+Raw Thumb in candidate task entry `0xe2a0` has **four** direct `BL 0x13dc4` calls. Each passes the same queue pointer in `r0`, a stack item pointer in `r1`, and zero timeout args in `r2/r3`:
+
+| Call | Queue-pointer literal load | Literal value | SHA-256 of 4-byte BL |
+|---|---|---|---|
+| `0xe5ba` | `0xe5b6` → literal `0xe808` | `0x200015c0` | `63f55eafcdf7d4f6665f2e843480203100a4f46407a50a781f7e48fb797dd177` |
+| `0xe758` | `0xe756` → literal `0xe808` | `0x200015c0` | `cfeba3ef468eab093ac361983e27b8577680f4451dd799d595908f89b4ece5e6` |
+| `0xe7d0` | `0xe7cc` → literal `0xe808` | `0x200015c0` | `53ed06fa3d5aa4bf72ac190ec9e73caa5e68a5a83714fffb48c9668a2782bdbc` |
+| `0xe8be` | `0xe8ba` → literal `0xe9c4` | `0x200015c0` | `5f06b39d4f5f8cc5d5aa3567f8ead27b9dee0263c1fc1a7916cb5a76d115bd1d` |
+
+The literal words at `[0xe808,0xe80c)` and `[0xe9c4,0xe9c8)` are both `c0 15 00 20` (little-endian `0x200015c0`); each range SHA-256 is `26fe39e027a926acb1bf612f3b825e9f635fabd3a64268a1bda3ce61d9917038`. The fourth call at `0xe7d0` was missing from the prior three-call working inventory; this correction is based on the pinned candidate bytes and direct Thumb disassembly.
+
+In `src/module_00006000_00007fff.c`, `FUN_00007430` loads `DAT_000074b0`; candidate word `[0x74b0,0x74b4)` is `0x200015c0`. Raw Thumb at `0x7444` calls `0x13e74` with this queue in `r0`, output pointer `sp+0x0c` in `r1`, and zero timeout args. Function range `[0x7430,0x74ae)` is 126 bytes, SHA-256 `a9a6c6f8d50f699f494bfa4f92e6160ecf11f1199ccf4686c42c59310595fd37`.
+
+This supports a **candidate-static producer/consumer pairing** for queue `0x200015c0` (`0xe2a0` inserts; `0x7430` receives). It does not establish that either path executes or that the receiver is scheduled.
+
+## Bounded direct-call inventory for `0x13e74`
+
+The recovered C contains four direct call expressions in three functions:
+
+- `FUN_000042b0` (`src/module_00004000_00005fff.c`): two calls, queue literals at `0x431c` and `0x4320`; candidate words are `0x20001560` and `0x20001590`.
+- `FUN_00007430` (`src/module_00006000_00007fff.c`): one call, queue `0x200015c0`.
+- `FUN_0000d298` (`src/endpoint_dispatch.c`): one call, queue literal at `0xd438` is `0x20001620`; timeout args are `-1,-1`.
+
+This inventory is limited to recovered direct call expressions; it does not exclude indirect, computed, or unrecognized paths.
+
+## Keep `0x200048c0` separate
+
+The candidate’s calls through `0x14264` / `0x14134` pass `0x200048c0` as a destination argument and a separate work node in `context+0x18`. That is a different API from the `0x13dc4`/`0x13e74` ring queue above. This queue-pop inventory neither identifies nor rules out service of `0x200048c0`; it makes no claim about the overall consumer path for that target.
+
+Also, `0x1d8ac` is a 4-byte unconditional branch to `0x14c58`, not a queue-pop routine. Range `[0x1d8ac,0x1d8b0)` SHA-256: `cf4656cf6a2ddbba19f603e3cfd915669f00b8e1d3a42697ce86dbe7a3def75d`.
+
+## Verification limits
+
+Candidate bytes and cited ranges were checked locally; no firmware was executed, and no HID or physical-device operation occurred. This note records static disassembly/source interpretation only.

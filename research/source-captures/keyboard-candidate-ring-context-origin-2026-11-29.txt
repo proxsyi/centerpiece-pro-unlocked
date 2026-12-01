@@ -48,6 +48,10 @@ Scripts: `research/scripts/scan_candidate_ring_context_tables.py` (5,848 bytes, 
 | `[0x226bc,0x226e0)` | 36 | `90b9be74a0ec20ed28a65400d1b44dbd26e415688733be9744ef4b13a9cb7760` |
 | `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` |
 
+## 2026-11-29 reset/startup registration follow-up (clarifies the earlier invocation caveat)
+
+The earlier direct-reference census still found no direct code reference to `0xb2ac`, but that negative result did not cover its phase-table caller. A separate pinned raw-instruction trace now resolves the candidate-static path under the same zero-linked Cortex-M/Thumb model: reset entry `0xbe8c` calls `0xc040`, which calls `0x13ad0`; `0x13ad0` invokes `FUN_000139a4(1)`, and phase-1 record `[0x1e030]` calls `FUN_0000b2ac(0x1e260)`. Thus the earlier “whether this sequence executes is unresolved” is superseded for candidate control-flow reachability: the initializer is on the candidate startup path, not merely an unreferenced pointer. This still does not prove that the physical keyboard runs this candidate or that reset/startup was observed. The initializer associates callback `0xb168` and flags `0x100` with context item `C+0x18`, where `C=0x20000070`. It does not establish that table slot `0x22254+0x14` is dispatched to `0xb0cc`, that the dispatch uses descriptor `0x1e260`, or that any task drains destination `0x200048c0`. Full pinned ranges and instruction details: `research/source-captures/keyboard-candidate-phase1-registration-b2ac-2026-11-29.txt`.
+
 ## Unresolved
 
-Whether any pointer block is consumed by code, whether the registry object is ever created/selected on the physical keyboard, what writes `context+0x24c` or `context+0x250`, whether either field can equal/alias `0x20000c30`, and whether any writer is reachable remain unknown. This is not evidence of a physical vulnerability or a safe firmware update path.
+Whether any pointer block is consumed by code, whether the registry object is ever created/selected on the physical keyboard, what writes `context+0x24c` or `context+0x250`, whether either field can equal/alias `0x20000c30`, and whether any writer is reachable remain unknown. The candidate queue service for `0x200048c0` also remains unidentified. This is not evidence of a physical vulnerability or a safe firmware update path.

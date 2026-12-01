@@ -1,0 +1,32 @@
+# Candidate `a284` Method-Field Consumer Trace (2026-11-29)
+
+## Scope and identity
+
+Offline candidate-static analysis only. Candidate file: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The candidate is user-reported as installed; no unit-specific readback establishes that identity. Thumb disassembly was checked against the hash-bound candidate bytes and `candidate-entry.o`.
+
+No keyboard/HID access, report transmission, firmware execution, reset/recovery, erase, flash, or update occurred.
+
+## Conditional callback chain
+
+`FUN_0000a978` at `[0xa978,0xa990)` loads object base `0x20007370` and stores the Thumb pointer values `0xa541` at `base+0x28`, `0xa245` at `base+0x2c`, `0xa2e5` at `base+0x30`, and `0xa285` at `base+0x18`. The last pointer is `FUN_0000a284`; `a978` itself is reached through the previously traced conditional `a9a4` path.
+
+Dispatcher `FUN_0000a394` at `[0xa394,0xa3ba)` reads the first byte at `0x20007370`, extracts bits `[6:5]`, and loads a method pointer from `base + (10 + bits[6:5]) * 4`. If the selector bits are zero, it loads `base+0x28`, which the initializer sets to Thumb pointer `0xa541` (entry `0xa540`). It calls a non-null slot by `BLX`.
+
+The routine at `0xa540` is outside `MANIFEST.csv`, but its entry has a coherent Thumb prologue and is independently present as the `0xa541` method pointer. It immediately reads `r3 = *(uint32_t *)(0x20007370+0x18)`; if nonzero, it reaches `BLX r3` at `0xa58a`. Since the same initializer sets this field to `0xa285` (Thumb entry `0xa284`), this is a conditional candidate-static consumer of the installed `a284` method. The call preserves incoming `r0-r2`; after return, nonzero `r0` retries the routine's input-processing loop, while zero returns through the function epilogue. This describes the candidate instructions, not the meaning of the callback result or a runtime event.
+
+The caller routine at `0xa886` contains two direct BLs to `a394`, at `0xa8ea` and `0xa93c`. The raw image BL sweep and bounded disassembly confirmed these callsites; the coherent caller range is also absent from `MANIFEST.csv`. The first byte used by `a394` is copied into the object from local `[sp+8]`. Follow-up tracing shows the call at `0xa8a0` forwards that buffer through `0x18832` to `0xd7e0`; on its accepted nonempty path, `d7e0` copies from the source-buffer pointer stored in record 0 of the table rooted at `[0x200049b8+0xb4]`. Thus the candidate source of a fresh selector byte is traced, but the host-visible endpoint/report mapping, runtime byte value, and freshness at the caller remain unverified; `a886` passes no count-output pointer and does not establish a nonzero fresh length. See `research/source-captures/keyboard-candidate-a284-selector-buffer-origin-2026-11-29.txt`. This trace still does not show selector bits are zero, that `a978` executes or its pointers persist, or that any routine runs on the physical keyboard.
+
+## Pinned ranges
+
+| Candidate range | Length | SHA-256 |
+|---|---:|---|
+| `[0xa540,0xa5b2)` callback-field consumer | 114 | `0edf867690b17fabdf0807e72822d60faaab71ec9b09b3dc81edfc560b5d907a` |
+| `[0xa7d8,0xa7dc)` `0x20007370` literal | 4 | `381dbbf08aae9915da35f2366e4019f3373cb113d24ef7bedcdfd0b73c9db588` |
+| `[0xa394,0xa3ba)` selector dispatcher | 38 | `b060406872d35d7e4475c321122464d79215dd455bca77d95b0b2547feb37a50` |
+| `[0xa886,0xa95a)` conditional caller code | 212 | `d9577dc58fcf4f4b95fc12361cbe42f2a036155d7f982fe3d4381efbf8a648fe` |
+| `[0xa978,0xa990)` method initializer | 24 | `0db41272725c3a5547b0e07b3ca8cd49827a9335ceebf9ed6aecdf5cf880fbad` |
+| `[0xa990,0xa9a4)` method-pointer literals | 20 | `4076a85a971fe67e68036d0d4e226227833768249fe5ffc1eaed4e09a46dd0f0` |
+
+## Limits and remaining questions
+
+This closes a conditional static consumer for the `a284` pointer at `base+0x18`, complementing the previously traced conditional `a2e4` consumer at `base+0x30`. The selectors, initializer reachability, pointer persistence, caller paths into the unmanifested code, runtime registry state, and physical installed-image identity remain unverified. The exact semantics of `a284`'s registry callbacks and any corresponding safe update operation are separate questions. No update-safety conclusion follows.

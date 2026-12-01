@@ -1,0 +1,49 @@
+# Candidate Startup-Initialized Key-Event Queue Geometry and Copy Length
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; no remote or publication.
+
+## Evidence identity and boundary
+
+Offline static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`). The user reports this candidate is installed; no unit-specific readback confirms it. Addresses use the assumed zero-linked Cortex-M Thumb image model. No keyboard/HID access, report transmission, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Conditional startup copy binds the initial RAM queue objects
+
+- Candidate reset path reaches `FUN_0000c040`; its direct `BL` at `0xc086` calls `FUN_000149d8`. The call follows `FUN_00013a3c` and precedes `FUN_0000be74` / `FUN_00013ad0` in this bounded startup routine. Reaching and completing this path on the physical keyboard is not established.
+- In `FUN_000149d8`, the first call sets destination `r0=0x20000000`, source `r1=0x00023c3c`, and length `r2=0x20001900-0x20000000=0x1900`, then calls thunk `0x1d252`, which branches to byte-copy helper `0x1de88`. Therefore under this candidate startup-copy model, image `[0x23c3c,0x2553c)` initializes RAM `[0x20000000,0x20001900)`.
+- Queue object `0x20001560` corresponds to source offset `0x23c3c + 0x1560 = 0x2519c`; object `0x20001590` corresponds to `0x251cc`. Both descriptors lie inside the copied interval.
+
+## Initial queue descriptors and geometry
+
+The 12 little-endian words at each source location are copied as follows:
+
+| RAM object | Field offsets / copied initial values | Candidate meaning supported by queue helpers |
+|---|---|---|
+| `0x20001560` | `+0: 0x20001560`; `+4: 0x20001560`; `+8: 0x40`; `+0xc: 4`; `+0x10: 0x20010c58`; `+0x14: 0x20010d58`; `+0x18: 0x20010c58`; `+0x1c: 0x20010c58`; `+0x20: 0`; `+0x24/+0x28: 0x20001584`; `+0x2c: 0` | `+8` is copied item size (64 bytes); `+0xc` is item capacity (4); `+0x10/+0x14` bound the ring storage; `+0x18` read cursor; `+0x1c` write cursor; `+0x20` current item count. Storage extent is `0x100` bytes = 4 × 64. |
+| `0x20001590` | `+0: 0x20001590`; `+4: 0x20001590`; `+8: 0x40`; `+0xc: 0x40`; `+0x10: 0x2000fc58`; `+0x14: 0x20010c58`; `+0x18/+0x1c: 0x2000fc58`; `+0x20: 0`; `+0x24/+0x28: 0x200015b4`; `+0x2c: 0` | Same 64-byte item size, with capacity `0x40` (64). Storage extent is `0x1000` bytes = 64 × 64. |
+
+The meanings of fields `+0/+4` and the embedded/self-linked words at `+0x24/+0x28` are not inferred from these values alone. The queue helpers do not store the size/capacity words in their bounded bodies. A whole-image direct-`BL` scan found no additional direct call to startup copier `0x149d8`, and an exact-pointer word scan found only the expected q0/q1 code references and descriptor self-pointers; neither scan excludes computed aliases or writes through derived pointers. See `keyboard-candidate-key-event-stack-tail-and-queue-writer-scan-2026-11-29.txt` for scope and limits.
+
+## Queue helper behavior and key-event implication
+
+- `FUN_00013dc4` compares count `[queue+0x20]` with capacity `[queue+0x0c]`. On its accepted insertion path, it obtains item size from `[queue+8]` and calls `FUN_0001de88` to copy that many bytes from the supplied item pointer to either the current write slot or a waiting consumer's buffer. In the ring path it advances write cursor `[queue+0x1c]`, wrapping at end `[queue+0x14]` to start `[queue+0x10]`, then increments count. If full and no wait is requested it returns `-0x23`. The producer wrapper's handling of this return is separately documented; a callsite alone does not prove a successful enqueue.
+- `FUN_00013e74` on a nonempty queue uses the same `[queue+8]` size to copy from the read cursor `[queue+0x18]` into the supplied output buffer, then advances/wraps the cursor and decrements `[queue+0x20]`.
+- The category-3 producer at `0x15c90` allocates a `0x44`-byte stack area and writes the first 10 message bytes. Its bounded instructions do not clear the remaining bytes. With the initial `0x20001560` item size of 64, an accepted `FUN_00013dc4` insertion copies 64 bytes from this item pointer; therefore bytes 10–63 are read/copied, but their values and origins are unknown. The task at `0x42b0` later requests a 64-byte dequeue. A separate bounded trace follows that buffer conditionally through `0x7ed4 → 0x187ec → 0x17c4c → 0xd77c → 0x1b336` and into the candidate transfer-scheduling path.
+
+This is a candidate-static potential stack-tail propagation path. It does not prove the producer branch runs, the queue accepts the item, the initial descriptor remains unchanged, the consumer task executes, the selected callback schedules a real transfer, or bytes 10–63 reach a host-visible report. It is not an observed leak or physical-device finding.
+
+## Pinned candidate ranges
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x0c040,0x0c0b0)` startup caller and copy call | 112 | `435a86406f9295893b80f569723c8d74b97aaff634fad07fa1dc80c414a415f0` |
+| `[0x149d8,0x14a0c)` copy routine and literals | 52 | `13f7cbc2bd1bab64cbe9635a28b516c0fdd0a3a80edb292ca67d43f5cad12ce9` |
+| `[0x1de88,0x1dea2)` byte-copy primitive | 26 | `0d5c4b465e140f90dbb75f744244d741b359fc0816fd7970d6c7c850c7dd38ae` |
+| `[0x13dc4,0x13e70)` queue insertion | 172 | `fad36c0582b16fdf681eb7681c268fec144d63cf9f96ee1f68204f044879d38b` |
+| `[0x13e74,0x13f24)` queue pop | 176 | `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7` |
+| `[0x2519c,0x251cc)` queue `0x20001560` descriptor | 48 | `82170fae99f785a4462be5c07dea1c4d270c91f936ed3780afcb1de4d4da9796` |
+| `[0x251cc,0x251fc)` queue `0x20001590` descriptor | 48 | `77c750b8fbb0412ae16301e64eceb661890f50ee90e967b7e37c10c678fca696` |
+| `[0x15c90,0x15cd6)` 10-byte key-event producer | 70 | `58736441ac739941681eee52ee40410dcc8fc12edf7cbd28ec011f28059cf3f6` |
+| `[0x42b0,0x431a)` queue consumer task | 106 | `50b42a14dd702d959812b065eb4c21e9f521cb5ab45532f912b8845f6f6da590` |
+
+For the downstream conditional callback/transfer trace and its exact qualifications, see `keyboard-candidate-key-event-queue-consumer-2026-11-29.txt`.

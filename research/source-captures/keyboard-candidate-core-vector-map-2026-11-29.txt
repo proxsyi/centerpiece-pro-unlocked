@@ -1,0 +1,56 @@
+# Candidate core-vector and scheduler trace — 2026-11-29
+
+## Scope and identity
+
+Static analysis only. Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. A local ELF32 little-endian parser extracted `.firmware` from `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o`; the section was 153,296 bytes and byte-equal to the candidate. This verifies the analyzed object/image correspondence, not the physical keyboard's installed image.
+
+NXP AN13183 Table 1 capture identifies the candidate's split vector-table fields at `[0x08,0x20)`, `[0x2c,0x34)`, and `[0x38,0x40)`, with header fields in the intervening slots. Under that documented LPC55(S)1x image layout and Arm's generic Cortex-M exception numbering/order (preserved in `arm-cmsis-core-vector-order-2026-11-29.txt`), the vector words resolve as follows. This format correlation does not identify the physical MCU.
+
+## Candidate vector entries
+
+| Exception number/name | File offset | Raw word | Thumb target | Candidate target |
+|---|---:|---:|---:|---|
+| 2 NMI | `0x08` | `0x0000bb65` | `0x0000bb64` | `FUN_0000bb64` |
+| 3 HardFault | `0x0c` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 4 MemManage | `0x10` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 5 BusFault | `0x14` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 6 UsageFault | `0x18` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 7 SecureFault | `0x1c` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 11 SVCall | `0x2c` | `0x0000bfdd` | `0x0000bfdc` | `FUN_0000bfdc` |
+| 12 DebugMonitor | `0x30` | `0x0000be61` | `0x0000be60` | `FUN_0000be60` |
+| 14 PendSV | `0x38` | `0x0000bf45` | `0x0000bf44` | `FUN_0000bf44` |
+| 15 SysTick | `0x3c` | `0x0000ed05` | `0x0000ed04` | raw entry at `0x0000ed04` |
+
+Offsets `0x20`, `0x24`, `0x28`, and `0x34` are image-header fields in the cited NXP layout, not vector words in that image format.
+
+## Handler evidence
+
+- **NMI (`0xbb64`):** at `0xbb66`, `LDR r3` reads a literal at `0xbb74`; the little-endian literal is `0x20000cac`. At `0xbb68`, code dereferences that RAM address, then `BLX r3` at `0xbb6a`. Thus the candidate has an indirect NMI callback through a pointer stored at RAM `0x20000cac`; the pointer's runtime value, writer, and execution are unresolved. The post-call branch at `0xbb70` targets `0xbbe0`.
+- **Shared fault/debug handler (`0xbe60`):** reads MSP and PSP, preserves MSP and LR, passes MSP/PSP/EXC_RETURN in `r0/r1/r2` to `0xbd38`, then restores the preserved LR into PC. This is a shared exception-entry diagnostic/trampoline path; the helper's full semantics and whether faults reach it at runtime are not established.
+- **SVCall (`0xbfdc`):** selects MSP or PSP from EXC_RETURN, obtains the stacked exception frame, and calls `0x1800c`. The wrapper at `0x1800c` passes the first stacked word plus frame pointer to `0x13974`. Raw Thumb at `0x13974` raises BASEPRI, calls `0x1d248`, restores BASEPRI, and tail-branches to `0xbee0`. This ties SVC into privileged scheduler/context machinery, but does not establish a syscall-number contract; the inspected compare of the stacked SVC immediate to `2` branches to the next instruction and has no distinguishable branch effect in this bounded handler.
+- **PendSV (`0xbf44`, 140 bytes):** raw Thumb saves `r4-r11` and PSP into a task-like context, conditionally takes a second register-save path based on EXC_RETURN, raises/restores BASEPRI, loads and stores scheduler-state pointers, restores the selected context, sets PSP, and returns with `BX LR`. The identity/layout of every scheduler-state field and actual context-switch execution remain unverified. This is strong candidate-static evidence of a scheduler context switch, not identification of a particular RTOS.
+- **SysTick (raw entry `0xed04`):** the inspected entry calls `0xec80`, updates 64-bit time/counter state, divides a delta by `15000`, and calls `0x14b84`; that routine walks scheduler/timer-like list state and calls additional helpers. This supports a tick/timekeeping and timeout-processing interpretation. Units/calibration of `15000`, callback reachability, and runtime behavior are unknown.
+
+### Function-boundary caveat
+
+The vector's raw target is `0xed04`. `MANIFEST.csv` also has a broad range beginning at `0xeb14` with size 624 that contains `0xed04`, while the decompilation separately labels a handler beginning at `0xed04`. Treat `0xed04` as the exact vector entry and use raw bytes for this conclusion; the overlapping Ghidra range is not independent proof of a function boundary.
+
+## Pinned candidate ranges
+
+All offsets are half-open in the candidate binary:
+
+| Range | SHA-256 |
+|---|---|
+| `[0x0000,0x0040)` vector/header area | `c4dea955edf2762cde732b0b42750d8aa3d1ce860f685e4a9e09c6a82d7c5eff` |
+| `[0xbb64,0xbb88)` NMI entry/literal region | `cdca473689228e647acdd80a1325c91e0374ef53f0e89a0b21cc4fe0e57ab807` |
+| `[0xbe60,0xbe72)` shared fault/debug entry | `f03a25ebff06b0659ddab40c407043c7526bbd8495bf1af62acfc25fbc8a1c56` |
+| `[0xbfdc,0xbffc)` SVC entry | `6312356415507aa27b97dd294f736611119cc63dddd55e699a4aaad621c9c047` |
+| `[0xbf44,0xbfd0)` PendSV entry, 140 bytes | `abf740fc9fe89ac8d7a82f2c6ffcb7af8142d7857c1fe4ddca91799dc6a71d52` |
+| `[0xed04,0xed4a)` SysTick entry slice | `59aa7a15bf4323ce1e8c9d60016f125536026333971885c200fded74c1ef0dff` |
+| `[0x14b84,0x14c9e)` called scheduler/timer routine | `4e68140834c70f0302f4c8a579b8e0591f57ef936d24330d00e73c4f6713a133` |
+| `[0x1800c,0x18014)` SVC wrapper | `5dc59f67ad7a5d5ead4d510473d1fb331aabc8f1c2b74c6f31a6d839893338bc` |
+| `[0x13974,0x13a62)` privileged helper | `35c37159cb547ab4148c4a74c3cd3e2310245c0ec0f4a432c078277e86ab0193` |
+
+## Result and limits
+
+The candidate contains clear exception and scheduling scaffolding: SVC-mediated privileged work, a PendSV context-switch path, and a SysTick timebase/timeout path. This materially narrows how task callbacks and queue wakeups could be scheduled. It does **not** identify the consumer of `0x200048c0`, prove that the q0 callback path executes, establish installed-image identity, or reveal the physical keyboard's wire/update behavior. No device/HID access, firmware execution, reset, recovery, erase, flash, or update occurred.

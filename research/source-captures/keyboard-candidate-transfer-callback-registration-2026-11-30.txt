@@ -1,0 +1,46 @@
+# Candidate internal transfer-table callback registration
+
+Date: 2026-11-30
+
+## Scope and evidence identity
+
+Static analysis only of user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`) under the zero-linked Thumb model. This follows the q1 event-to-transfer-scheduler trace; it does not establish that these initializers run on the physical keyboard. No device/HID operation, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Root object and conditional operation table
+
+- The literal words at `[0xd494,0xd4a0)` resolve to root object `0x200049b8`, candidate 12-row table base `0x20007674`, and operation-table base `0x22340`.
+- `FUN_0000d444` stores `0x20007674` at `[0x200049b8+0xb4]`. If state byte `[0x200049b8+0xb8]` is zero, it stores `0x22340` at `+0x0c`, calls `FUN_00010aa0(6, root, root+8, vtable)`, and on success sets `+0xb8=1` before calling the method at vtable `+0x14`. The vtable word at `0x22340+8` is Thumb pointer `0x1b337` to `FUN_0001b336`, the previously traced transfer-record method. Assignment and call paths are candidate-static; the RAM values and runtime call are unverified.
+- `FUN_0000d918` computes `index = ((selector >> 7) + 2*selector) & 0xff`, rejects indices above 11 or a zero root state byte, then stores its callback argument at `[table + index*0x18 + 0x10]`. Thus selector `0` maps to internal row 0 and `0x80` to row 1. These are internal indices; no USB endpoint, direction, or HID report meaning is established by this arithmetic.
+
+## Candidate startup-template callback lists
+
+The existing startup-copy capture establishes the conditional candidate copy `[0x23c3c,0x2553c) -> [0x20000000,0x20001900)`. In that template, `FUN_0000a9cc` reads list bounds `0x200017ac` and `0x200017f4`; two records of stride `0x24` contain 3 and 2 `(Thumb callback pointer, selector byte)` entries. The records and pointed-to lists map back into the copy image as follows:
+
+- Record `[0x200017ac,0x200017d0)` comes from `[0x253e8,0x2540c)`, count 3, entries at `0x20000c94` (image `[0x248d0,0x248e8)`): `(0x0000b075,0x80)`, `(0x0000ae7d,0)`, `(0x0000ae7d,0x80)`.
+- Record `[0x200017d0,0x200017f4)` comes from `[0x2540c,0x25430)`, count 2, entries at `0x20000cd4` (image `[0x24910,0x24920)`): `(0x0000ce31,0x80)`, `(0x0000ce05,0)`.
+- The bounded `FUN_0000a9cc` loop calls `FUN_0000d918(selector, callback)` for each pair in order. It also first registers `0x0000a885` for selectors 0 and `0x80`. If the initialization guards succeed and the complete loop runs, the final candidate callbacks in internal rows 0 and 1 are respectively Thumb pointers `0x0000ce05` (`FUN_0000ce04`) and `0x0000ce31` (`FUN_0000ce30`), because later list entries overwrite the earlier row-0/row-1 registrations. This is a conditional static last-writer result, not a runtime readback.
+- The decompiled `FUN_0000ce04` and `FUN_0000ce30` bodies have different `param_2` gates (1 and 2) and make indirect method calls through lookup-derived objects. Their runtime context and protocol semantics remain unresolved.
+
+This narrows how candidate callback slots for two selectors are populated. It does **not** identify these slots as USB endpoints or map either selector/callback to Report ID 4, 5, or 6. The earlier q1 path's 64-byte shape match remains correlation only. Initialization reachability, actual RAM writers/mutation, callback execution, selected transfer-record contents, peripheral identity, and host-visible transfer remain unverified.
+
+## Pinned candidate ranges
+
+All ranges are half-open. Hashes below are over the raw candidate image.
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0xa9cc,0xaad6)` | conditional setup, list iteration, callback-registration calls | `87684070ec3030650516da975237e05e5abe08e992dd14aab58ed70e92dbd157` |
+| `[0xaae0,0xaaf0)` | callback and list-bound literals | `e8a1e69b23731a61e6976b89507aa7ccc7551fa071aa04922e54f6fd9dbe8296` |
+| `[0xd444,0xd49c)` | root/table/vtable initializer and literal pool | `8221eb0df8b4bfb76151e2067ba737a028c0aa6863679227610252e79267875e` |
+| `[0xd918,0xd946)` | selector arithmetic and callback-slot store | `2c4da5af521bdf569d6d7f0d9eae47403e54684aa5f45d5a854038f5c22585f5` |
+| `[0xd948,0xd94c)` | root-object literal used by callback installer | `6ee68e2504958a50e692a64dff33067e3031e252f8a581c62e4043af261b6948` |
+| `[0x253e8,0x25430)` | two copied callback-list records | `f2a3a3471448f0135fcdd2406078d43b75e6ce160439a58b9383a983ef11dd72` |
+| `[0x248d0,0x248e8)` | first 3-entry callback list | `a98b5841d1af0984f30c503ec69c437fe63411cbe59a7ed11823cddf9ed2387b` |
+| `[0x24910,0x24920)` | second 2-entry callback list | `e964f9d550b7e8230bd7747f4cb9ccd28a1e2ca6b3322851b0e05fa4e541c51b` |
+| `[0x22340,0x2235c)` | candidate operation-table words | `12809ef4f1b0c34bdc355dc4b59af0bc2eac52026552ea1bf8411da2018a400c` |
+| `[0xce04,0xce2a)` | row-0 callback implementation | `8d448c33edb418542ae432f1ff0512dca88c97ced91be33716cb8b3b29b2dc52` |
+| `[0xce30,0xce56)` | row-1 callback implementation | `a0dc25c95075d35eb417e6fe28a9579c47f4386d13f7be537490db6c15b52777` |
+
+## Validation limits
+
+The candidate hash, literal values, Thumb disassembly, copy-image address translation, table bounds, record counts/strides, list entries, selector-to-row arithmetic, and all pinned-range hashes were checked against the same raw image. This remains candidate-static evidence. It does not establish that the user-reported installed image is byte-identical, that startup or `FUN_0000a9cc` executes, or that the internal rows correspond to USB endpoints or delivered HID reports.

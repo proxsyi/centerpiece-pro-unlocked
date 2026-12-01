@@ -1,0 +1,153 @@
+# Candidate HID_0 phase registration and object-field distinction
+
+Date: 2026-11-30
+Repository: `/Users/cashm/Documents/Projects/Personal/Cpro-mcu-source/`
+Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+Candidate size: 153,296 bytes
+Candidate SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+Scope: offline static analysis only. No keyboard/HID operation occurred.
+
+## Finding
+
+The candidate's `HID_0` registry row is included in a phase-3 initializer table; its callback target is a two-instruction function that returns zero. The phase manager marks a status bit through the row's `+0x0c` lifecycle pointer, then calls a separate helper with the registry-row pointer. Critical distinction: the row's `+0x10` pointer is `0x200075ec`, while its `+0x14` word is null. The helper first loads `row+0x14` and returns on null, so this `HID_0` phase-3 call does not reach the helper's bit gate or indirect-callback path. A later phase-4 entry registers the HID descriptor through the row's `+0x10` object; `FUN_0000d044` populates that object with descriptor metadata. The receive callback's distinct row `+4` context points to a nested object through its own `+0x20` field; the startup-copy template initializes that nested pointer to `0x20000cd4`, whose byte at `+0x0c` (the selector read by event-1 callback `0x4ad0`) is initially zero. The helper's bit-8/6/5 logic remains valid for non-null `row+0x14` objects, but it is not evidence about the `0x200075ec` object or this `HID_0` phase-3 call. The template selector maps to internal row 0 but is not a live-value or immutability proof.
+
+This resolves the static registration order and the relevant row-field distinction, but not all writers to the descriptor object, runtime selector mutation, physical execution, USB endpoint identity, or report-ID mapping. It corrects an earlier conflation of the row's `+0x10` descriptor object with the separate pointer the phase helper reads at `+0x14`.
+
+## Evidence and derivation
+
+### Phase table and invocation
+
+- At candidate `[0x226bc,0x226d4)`, the six phase boundaries decode as:
+  `0x1dfd0, 0x1dfd0, 0x1e038, 0x1e040, 0x1e1b0, 0x1e1e8`.
+- `FUN_000139a4` loads boundaries `[phase]` and `[phase+1]`, iterates 8-byte `(callback, argument)` records, calls non-null callbacks with the argument, updates the argument's state byte according to the return value, and then calls `FUN_00017b88(argument)` on the non-null-callback path.
+- Candidate startup code at `0x13a08` calls `FUN_000139a4(3)` followed by `FUN_000139a4(4)`.
+- Phase 3 includes the record `[0x1e148,0x1e150)`: callback word `0x00018789` (Thumb target `0x18788`), argument `0x0001e578` (the `HID_0` registry row).
+- The callback at `[0x18788,0x1878c)` is `movs r0,#0; bx lr`, so it returns zero and does not itself initialize the nested callback-state pointer. `FUN_000139a4`'s subsequent `FUN_00017b88(row)` call is separate and must not be conflated with that callback.
+- Phase 4 includes `[0x1e1e0,0x1e1e8)`: callback word `0x00007e7d` (Thumb target `0x7e7c`), argument zero. The existing `keyboard-candidate-hid0-registration-to-receive-callback-2026-11-28.txt` traces this function to `FUN_0000d044`, which conditionally registers the `HID_0` descriptor.
+
+### State object and receive selector
+
+- The `HID_0` row `[0x1e578,0x1e590)` contains words `0x236fb, 0x200017d0, 0x22334, 0x20001460, 0x200075ec, 0`. The row's `+4` context pointer is `0x200017d0`; the separate `+0x0c` lifecycle/status pointer is `0x20001460`; `+0x10` is the descriptor-registration object pointer `0x200075ec`; `+0x14` is null. Do not conflate these fields.
+- Candidate startup-copy arithmetic maps image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`. Context `0x200017d0` is initialized from image `[0x2540c,0x25430)`. Its word at `+0x20` is `0x20000cd4`, not null.
+- The nested object at `0x20000cd4` is initialized from image `[0x24910,0x24930)`. Its byte at `+0x0c` is zero in the candidate template. `FUN_0000d7e0` maps selector zero to internal row 0; this remains candidate-internal indexing, not a USB endpoint or report ID.
+- The previously traced event-1 callback `0x4ad0` loads the context pointer from `HID_0 row+4`, reads `[context+0x20]`, then reads `[nested_pointer+0x0c]` before calling `FUN_0000d7e0`. The startup value is therefore selector 0, but no live value or runtime immutability is established.
+- The distinct lifecycle/status object `0x20001460` is initialized from image offset `0x2509c`; its template has zero at `+0x20`. That field is not the selector source used by `0x4ad0`.
+- `FUN_00017b88` loads the argument's `+0x14` pointer; null returns zero immediately. For a non-null pointer, it tests bit 8 at `record+0x64`, returning zero if clear and entering `0x0a15c` if set. `FUN_00017ae8` performs `LDA r0,[r0]`, shifts by `r1`, masks with 1, and returns the selected bit; `FUN_00017ad8` selects bit 6.
+- For a generic non-null `record` reaching `0x0a15c`, null returns `-0x86`; bit 6 set returns `-1`; bit 5 set skips callback work and returns zero (with conditional cleanup). If the gate permits continuation and bit 6 is clear, when `record[0]` is zero the path stores the row pointer at `record+0x30` and calls `FUN_0001d584(record+0x30,0x17b2f)`. That helper calls `FUN_0001ded6(base,0,0x30)`, stores `0x17b2f` at `record+0x34`, and stores `0x100` at `record+0x3c`; `0x17b2f` is a Thumb pointer to `FUN_00017b2e`. `FUN_0001ded6(dst,fill,len)` stores `fill` to every byte in `[dst,dst+len)`; this call clears `record[+0x30,+0x60)`. The block then checks byte `record+0x68` and may call `[record+0x6c]` with `[record]` as its argument. A nonnegative callback result sets byte `record+0x68`, clears `record+0x28`, and atomically ORs `0x20` into the word at `record+0x64` with an `LDAEX`/`STLEX` retry loop. This is general helper behavior; it is not reached through the `HID_0` phase-3 row because that row's `+0x14` pointer is null.
+
+### Phase-4 descriptor object
+
+- `FUN_00007e7c` finds the `HID_0` row by the key pointer `0x236fb`, then calls `FUN_0000d044(row,0x23701,0x98,0x20890)`. The row's `+0x10` pointer resolves to `0x200075ec`.
+- `FUN_0000d044` writes descriptor pointer `0x23701` at object `+0`, length `0x98` at `+4`, name/key pointer `0x20890` at `+8`, zero at `+0x1c`, and the registry-row pointer at `+0x18`; it then links the object into a global list. These stores do not assign object `+0x6c`.
+- `FUN_000187ce(row,1)` and `FUN_000187d8(row)` update fields reached through the separate `+4` context. `0x187d8` copies the registered descriptor length into context bytes `+0x10/+0x11`. These operations do not establish the semantics of object `0x200075ec+0x6c`.
+
+### Cross-check against the startup callback-pair list
+
+- The pointer at context `0x200017d0+0x20` resolves to `0x20000cd4`, exactly the second callback-pair list iterated by `FUN_0000a9cc`; its image bytes are `[0x24910,0x24920)`.
+- That list contains `(Thumb callback 0x0000ce31, selector 0x80)` followed by `(Thumb callback 0x0000ce05, selector 0)`. `FUN_0000d918` maps these selectors to internal rows 1 and 0 respectively. If its conditional setup runs, the later list entry installs callback `0x0000ce05` (`FUN_0000ce04`) in internal row 0.
+- The event-1 callback `0x4ad0` reads byte `0x20000cd4+0x0c`, which is the selector field of the second pair (`0`). It passes this value to `FUN_0000d7e0`, whose selector arithmetic resolves to internal row 0. This connects the receive callback's static selector to the startup pair table; it does not connect row 0 to a USB endpoint or HID Report ID, nor prove runtime immutability or execution.
+- The pair list is read as initializer input by `FUN_0000a9cc`; the listed bytes do not by themselves exclude other computed writers to the copied RAM object.
+
+### Phase-3 post-callback helper: bounded direct effects
+
+- Raw Thumb at `0x17b88` shows `FUN_000139a4`'s follow-up call receives the registry-row pointer in `r0`. It loads only `[row+0x14]` before the first gate; null returns zero. For a non-null record it calls `0x17ae8` with `r0=record+0x64`, `r1=8`; a zero result returns zero, while a nonzero result restores the original row pointer and branches to block `0x0a15c`.
+- In block `0x0a15c`, `r4` is loaded from `[row+0x14]` and `r5` retains the row. The bounded instructions directly access the pointed record at offsets `+0x28`, `+0x30`, `+0x64`, `+0x68`, and `+0x6c`; when the record's first word is zero, the code stores the row pointer at record `+0x30`. A later `BLX` calls the function pointer at record `+0x6c` with the record's first word as `r0`.
+- The inspected direct instructions do not load the row's `+4` callback-list context or directly store to the selector pair at `0x20000ce0`. LLVM's `thumbv8m.main-none-eabi` decode resolves the previously unknown words as acquire/exclusive instructions; using the `thumbv7em-none-eabi` triple leaves them unknown. The target triple is a decode setting, not proof of the physical MCU or installed-image identity.
+- Selector immutability remains unproven because the callback at `record+0x6c`, the exact effect of `FUN_0001ded6(base,0,0x30)`, and other computed writers have not been traced to completion.
+
+Relevant bounded instruction excerpt:
+
+```text
+0x17b88  push {r3, lr}
+0x17b8a  mov r3, r0
+0x17b8c  ldr r0, [r0, #0x14]
+0x17b8e  cbz r0, 0x17ba4
+0x17b90  movs r1, #8
+0x17b92  adds r0, #0x64
+0x17b94  bl 0x17ae8
+0x17b98  cbz r0, 0x17ba4
+0x17b9a  mov r0, r3
+0x17b9c  pop.w {r3, lr}
+0x17ba0  b.w 0x0a15c
+0x17ade  lda r0, [r0]
+0x17ae2  ubfx r0, r0, #6, #1
+0x17ae8  lda r0, [r0]
+0x17aec  asrs r0, r1
+0x17aee  and r0, r0, #1
+0x17af2  bx lr
+0x0a15e  ldr r4, [r0, #0x14]
+0x0a160  mov r5, r0
+0x0a18a  bl 0x17ae8  ; r0=record+0x64, r1=5
+0x0a198  str r5, [r0], #48
+0x0a1a6  ldr r3, [r4, #0x6c]
+0x0a1a8  ldr r0, [r4]
+0x0a1aa  blx r3
+0x0a1ba  ldaex r3, [r6]  ; r6=record+0x64
+0x0a1be  orr r3, r3, #0x20
+0x0a1c2  stlex r2, r3, [r6]
+0x0a1c6  cmp r2, #0      ; retry on failed exclusive store
+0x1d584  push {r3, r4, r5, lr}
+0x1d586  movs r2, #0x30
+0x1d58e  bl 0x1ded6      ; base, 0, 0x30
+0x1d592  mov.w r3, #0x100
+0x1d596  str r5, [r4, #4]
+0x1d598  str r3, [r4, #0xc]
+```
+
+Disassembler: Apple LLVM 21.0.0 `llvm-objdump`, invoked with `--triple=thumbv8m.main-none-eabi --mcpu=cortex-m33`; bytes are independently pinned above. The v8-M triple is only a decoding configuration.
+
+### Bounded sweep for writes to the `row+0x10` object's `+0x6c` field
+
+- The `HID_0` row's `+0x10` pointer targets object `0x200075ec`; the address of that object's `+0x6c` field is `0x20007658`. The field's meaning is not established, and it is not the callback slot used by the generic `0x0a15c` path for this row. A byte-aligned scan of all 153,296 candidate bytes found no little-endian literal `0x20007658`. This excludes only a direct embedded pointer literal, not computed addresses or copied data.
+- A full-section LLVM disassembly over `[0,0x25610)` produced five textual `STR` instructions with an immediate `#0x6c`: `0x129dc`, `0x1c2fa`, `0x207d0`, `0x207f0`, and `0x207f4`. The latter three fall in an unclassified region and are not accepted as executable stores merely because the disassembler rendered them as instructions.
+- Source and instruction context classify `0x129dc` as `FUN_000128e8` storing a checked numeric bound (`local_4c`) into its `param_1+0x6c` field; `0x1c2fa` is `FUN_0001c2ba` storing a configured value from `param_2+0x3c`, with fallback `0xff`, into an I/O-context field. Neither function is proven to receive object `0x200075ec`; their field offsets alone do not make them writers to its `+0x6c` field.
+- No writer to fixed address `0x20007658` is identified by this bounded sweep. Register-derived aliases, runtime copies, indirect effects, and unclassified code/data remain open; do not claim exhaustive writer coverage or callback semantics.
+
+### Reset-time state and phase ordering
+
+- `FUN_0001ded6` at `0x1ded6` is the byte-fill loop: it stores the supplied fill byte from `dst` through, but not including, `dst+len`. Startup wrapper `FUN_00013a3c` calls the fill thunk with destination `0x20001a00`, fill `0`, and length `0x8294`, giving `[0x20001a00,0x20009c94)`. This is also captured in `keyboard-candidate-startup-zeroing-vs-event-stack-2026-11-29.txt`.
+- The `row+0x10` descriptor object `0x200075ec` and its fields at `+0x64` (`0x20007650`) and `+0x6c` (`0x20007658`) lie in that zero-fill interval. They begin zero on this candidate reset path, conditional on that startup routine executing; this is not a live-device observation. Phase-4 `FUN_0000d044` later writes descriptor metadata at `+0..+8` and `+0x18/+0x1c`; its shown stores do not reach `+0x64` or `+0x6c`.
+- The reset/startup path calls `FUN_00013a3c` before `FUN_00013ad0`. `FUN_00013ad0` invokes phases 0, 1, and 2 in order, then creates a task whose entry is `0x13a08`; that task body invokes phases 3 and 4 in order. Phase 1 contains 13 initializer records and phase 2 one record. The phase-2 callback `0xeccc` (argument zero) enables CPACR and configures fixed RAM/timer state (`0x200078f0=0x3a98`, `0x200078ec=0`, SysTick LOAD `0x3a97`, VAL `0`, CTRL OR `7`); it does not directly access the target record. Phase-1 callback bodies and any indirect initialization they may trigger remain untraced; none of their table arguments directly equals the HID_0 row or target record.
+- For the `HID_0` phase-3 call, `0x17b88` reads the row's `+0x14` word, which is zero, and returns before loading any record word. Therefore the phase-3 helper does not read `0x20007650` or call through `0x20007658`; those addresses are fields in the distinct row-`+0x10` descriptor object. Other call sites/uses for the generic non-null-record path and the semantics or writers of these object fields remain unresolved.
+
+## Pinned byte ranges
+
+Hashes are SHA-256 over the exact half-open byte ranges in the pinned candidate image.
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x226bc,0x226d4)` | 24 | `eb51817813a29826ee6ee4c0bf2d483bf45f42251a85e554ef72d66f3c6b785c` |
+| `[0x1e148,0x1e150)` | 8 | `0340cb158b79842bf4db62d72cd9e6c386a6aca56d603bcb355469ea949f9d6e` |
+| `[0x1e1e0,0x1e1e8)` | 8 | `aadef66542407657425c3ddc22bf9c1c59ecd3d9e87022a77a112274da72d35f` |
+| `[0x1e578,0x1e590)` | 24 | `8c1df4b57e5518ec05a5519cb990ba7dd063cdc4b232764ac3b1938302490467` |
+| `[0x139a4,0x13a04)` | 96 | `a17e2e56d0c7091d909364464efeacc10dd986403849ac2cd42f1795f396a8a4` |
+| `[0x18788,0x1878c)` | 4 | `a7ddd513d149ea16fdd4db3f82267f83087aeaddd06b5dde5468adb704205fc4` |
+| `[0x17b88,0x17ba8)` | 32 | `53236695985d334d3bcd916973a43d9dbec8b2f7c5fdf228d8dde989a6da4d04` |
+| `[0x2509c,0x250dc)` | 64 | `1c3ce2fd505b0176ab2a66fe39a4aa73c1a235e67f9a19544747eeeb7cd3911f` |
+| `[0x2540c,0x25430)` | 36 | `acc1f2e81e96d5371d8767259bf1eb554a9c3f3f3fab33fa760177fd4b5e963a` |
+| `[0x24910,0x24930)` | 32 | `25ebfc86a6b2d5d27e541ee60d6f06ebea407f4b0fc5bb4d61bf57d196d0b277` |
+| `[0x17ad8,0x17af4)` | 28 | `29a38059db939eb3962bb6ba739708afb95f205b0fff03849fa4065dbe97a9b6` |
+| `[0x0a15c,0x0a1ec)` | 144 | `1e6fc3083f1b5408ba06c8944016cf7059262f78216736cec7dab4392445e877` |
+| `[0x1d584,0x1d59c)` | 24 | `cb46066c1ec9671ca349bc7ab639ee9cb59b420bc79d34f46fc7812c73006763` |
+| `[0x0a1ec,0x0a1f4)` | 8 | `c3effbb2a356aa16a779b2f4598857fbb608983bb06ce05dcc885abda313d338` |
+| `[0x129d2,0x129f6)` | 36 | `a3febb50dec4e95c0dc622de479332d21781d240a75425d98af489440b61e646` |
+| `[0x1c2e4,0x1c30c)` | 40 | `8cad107033526c3819bedc4632c0059b4092c0bc7c03d2ea1304d02ed905c368` |
+| `[0x207d0,0x207f8)` | 40 | `1fc11ec7e55546a0e96a55ae3ca64797d8406f9f3dd3aa91e191c8331f17176f` |
+| `[0x13a08,0x13a34)` | 44 | `709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e` |
+| `[0x13a3c,0x13a54)` | 24 | `b47f968eb40e47c21d50f48eb7a06b585e00abbd1ff2af5d4568da00fcce60a0` |
+| `[0x13ad0,0x13ba2)` | 210 | `a5a32ef97585f06152110139a6abb31777108ae051068587f93604d33ff7c032` |
+| `[0x1ded6,0x1dee6)` | 16 | `9b992ee6e518ade6aeccbcc2f9595e3383491ddd472d229742a9aba1ea9f673f` |
+| `[0xeccc,0xed04)` | 56 | `3ad00a760efeddc96076ba9dbea5d7d85a87e1c374e03291b132a3b894067f9b` |
+| `[0x1dfd0,0x1e040)` | 112 | `81d3e050f5c3c5103d3a9a073d44dfdfe7a4405c118e5b3760971d9f6c05e268` |
+| `[0x187ce,0x187ec)` | 30 | `5efb514a020a58c096eecbe078907dfab87b424a90936c94bd245373e3287e56` |
+| `[0x7e7c,0x7eac)` | 48 | `9a59993207e8fc5a7f51d441cb4de0a725165f0b62fde3ccdcd837255d85a573` |
+| `[0x7eac,0x7ebc)` | 16 | `2d1932ba3e4e29a30dcaf33b417a315cabc02c4b99b77cbce175e14518a3ad90` |
+| `[0xd044,0xd06a)` | 38 | `b2c1eac35cefd6cecc5aac754d23e43ce50395e8f911d3c7a6e886f232c5ad2b` |
+| `[0x13920,0x1396c)` | 76 | `e46f6127aea223c4469e148e4b4c6212b7c78575f1924c3207220350c9718fb9` |
+
+## Limits / next unresolved edge
+
+- The `HID_0` row's `+0x10` descriptor object and null `+0x14` phase-helper pointer are distinguished; phase-4 descriptor writes are traced. Generic `0x17b88`/`0x0a15c` behavior is not linked to that descriptor object's `+0x6c` field. Other uses/writers of object offsets `+0x64/+0x6c`, selector mutation, and generic helper call sites remain unresolved.
+- No exhaustive proof of all writers to `0x20000ce0` is claimed.
+- This is candidate-static evidence only. The user reports this candidate is installed, but no unit-specific readback, live callback state, USB/HID transfer, endpoint mapping, report-ID mapping, or physical key mapping was verified.
+- No device-side operation, report send, reset, recovery, erase, flash, or update was performed.

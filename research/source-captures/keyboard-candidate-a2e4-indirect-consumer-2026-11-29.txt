@@ -1,0 +1,40 @@
+# Candidate `a2e4` Indirect-Consumer Trace (2026-11-29)
+
+## Scope and identity
+
+This is offline, candidate-static analysis only. The file is `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. It is the user-reported candidate, not a unit-specific readback. Disassembly was checked against the raw candidate bytes and `candidate-entry.o`.
+
+No keyboard/HID access, firmware execution, reset/recovery, erase, flash, update, or command transmission occurred.
+
+## Method-pointer installation
+
+`FUN_0000a978` at `[0xa978,0xa990)` loads base `0x20007370` from literal `0xa990` and writes:
+
+- `base+0x24 = param_1`
+- `base+0x28 = 0x0000a541`
+- `base+0x2c = 0x0000a245`
+- `base+0x30 = 0x0000a2e5` (Thumb pointer to `0xa2e4`)
+- `base+0x18 = 0x0000a285` (Thumb pointer to `0xa284`)
+
+The literal words at `[0xa990,0xa9a4)` are respectively `0x20007370, 0xa541, 0xa245, 0xa2e5, 0xa285`. This initialization remains conditional on the previously traced `0xa9a4` path; the capture does not establish runtime execution.
+
+## Indirect consumer for `a2e4`
+
+`FUN_0000a394` at `[0xa394,0xa3ba)` loads the same base `0x20007370` from literal `0xa3bc`. Raw Thumb instructions show it reads the base's first byte, extracts bits `[6:5]` (`UBFX #5,#2`), adds 10, and loads a function pointer from `base + (index * 4)`. Thus selector bits `[6:5] == 2` select the pointer at `base+0x30`; if non-null, the routine calls it with `BLX`. When the installed `0xa2e5` pointer is still present, this is a candidate-static indirect path to `FUN_0000a2e4`. The routine converts the callback's signed result into a 0/1 result.
+
+A raw whole-image Thumb BL scan found two direct calls to `0xa394`, at `0xa8ea` and `0xa93c`. Both decode in a coherent code region beginning at `0xa886`, where the surrounding code populates the same `0x20007370` object before making these conditional calls. This code region is not represented as a function in `MANIFEST.csv`; therefore the previous manifest-bounded caller scan did not cover it. No exact little-endian word `0xa394` or Thumb pointer `0xa395` was found elsewhere in the candidate; indirect/computed entry paths are not excluded.
+
+## Pinned ranges
+
+| Candidate range | Length | SHA-256 |
+|---|---:|---|
+| `[0xa394,0xa3ba)` dispatcher | 38 | `b060406872d35d7e4475c321122464d79215dd455bca77d95b0b2547feb37a50` |
+| `[0xa3bc,0xa3c0)` base literal | 4 | `381dbbf08aae9915da35f2366e4019f3373cb113d24ef7bedcdfd0b73c9db588` |
+| `[0xa886,0xa95a)` caller code | 212 | `d9577dc58fcf4f4b95fc12361cbe42f2a036155d7f982fe3d4381efbf8a648fe` |
+| `[0xa95c,0xa960)` base literal | 4 | `381dbbf08aae9915da35f2366e4019f3373cb113d24ef7bedcdfd0b73c9db588` |
+| `[0xa978,0xa990)` initializer | 24 | `0db41272725c3a5547b0e07b3ca8cd49827a9335ceebf9ed6aecdf5cf880fbad` |
+| `[0xa990,0xa9a4)` pointer literals | 20 | `4076a85a971fe67e68036d0d4e226227833768249fe5ffc1eaed4e09a46dd0f0` |
+
+## Limits and remaining questions
+
+This closes one **conditional candidate-static consumer** for the installed `+0x30` method field, not proof that `0xa9a4` ran, that selector bits ever equal 2, that the callback remains installed, or that `0xa394`/`0xa2e4` executes on the keyboard. The field at `base+0x18` containing `0xa285` (`0xa284`) still has no identified consumer. The meaning/source of the first-byte selector, external/indirect entry paths, later pointer writers, runtime registry contents, and physical installed-image identity remain unresolved. No update-safety conclusion follows.

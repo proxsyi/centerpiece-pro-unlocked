@@ -1,0 +1,50 @@
+# Candidate `kscan_adc` scanner setup and threshold-to-event path
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+Static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The scratch ELF `.firmware` section was parsed as ELF32 little-endian and matched the candidate bytes exactly. Instructions were inspected with Apple LLVM `llvm-objdump` 21.0.0 using a zero-linked Thumb model. These are candidate-static traces only. No device/HID operation, firmware execution, reset, recovery, flash, or update occurred.
+
+This continues the callback lifecycle capture `keyboard-candidate-kscan-adc-action-lifecycle-2026-11-30.txt`. It narrows the initialization and classification path but does not establish the table consumer, runtime invocation, exact physical MCU/pins, ADC sample provenance, physical key positions, or host report behavior.
+
+## Initialization: ADC block and SCT-style event configuration
+
+The `start` callback described in the lifecycle capture reaches `0xeb14`, which calls `0x32a8` and then tail-branches to `0x6154` after its state gate. In `0x32a8` (`[0x32a8,0x3318)`), the literal at `0x3318` is `0x400a0000`. Candidate code writes relative offsets `+0xe0`, `+0x1c`, `+0x18`, and `+0x14`, then calls `0x15e2c(base,1,0)`. Those are direct instructions/literals; interpreting this as an ADC configuration is supported by the candidate's peripheral-address cross-reference, not by physical-device observation.
+
+At `0x6154`, code obtains candidate base `0x40085000` (literal at `0x63a8`), configures two related records through `0x104c4` using selectors `0x2400` and `0x2800`, and calls `0x15f56(base,9,8,2,...)`. It then makes eight calls to `0x5f70`, using successive channel/index values `i+1` through `i+7`, then `i`; each configures a related record through `0x104c4` with selector `0x2400` and sets indexed peripheral fields. Seven intermediate calls are followed by `0x10750` counter updates. The bodies show coordinated peripheral/event setup; exact signal routing, pin assignment, and trigger-to-conversion timing are not inferred here.
+
+## Threshold classification and internal key-event construction
+
+The candidate event loop `0x6d88` conditionally calls `0xe9dc` at `0x6eea` only when its mode/iteration predicates pass; the loop waits `100` units through `0x148b0(100,0)` before repeating. This call is static evidence, not proof the task is scheduled or executes on the keyboard.
+
+At `[0xe9dc,0xea8e)`, the routine:
+
+1. Reads an 8-bit active index from RAM `0x20009c76` and a signed halfword discriminator from RAM `0x20007814`.
+2. Selects a 40-halfword threshold record at absolute candidate address `0x04000000 + index*0x50`, checks its first and last signed halfword bounds (`+0`, `+0x4e`), and binary-searches the 40 entries (indices `0..0x27`). The result is a threshold bucket `0..0x28`; this establishes candidate threshold classification, but not the origin or units of the signed discriminator value, or the physical memory mapping/content at `0x04000000`.
+3. Uses the active index in the 72-byte candidate table at `0x22cbe` and adds one to obtain an internal event ID. The adjacent 68-byte map at `0x22d06` remains a separate index-to-settings-slot table; neither table proves physical keyboard geometry or HID usage mapping.
+4. Selects a 16-byte per-index record at RAM `0x20005574 + index*0x10`, reads its flags/parameters, and calls `0x15d0c` with the internal event ID, threshold bucket, and record-derived fields. That builder's candidate path can route category-3 messages into the already documented 64-byte q0 event queue.
+
+Thus the candidate contains a static path from an active key index and threshold-classified scalar to an internal key-event builder, plus a separate initializer that configures ADC- and SCT-addressed peripheral blocks. The inspected bytes do **not** establish a direct dataflow from an ADC result register into `0x20007814`: its use as a signed discriminator is established, while the hardware-sample provenance and transformations remain open.
+
+## Pinned ranges
+
+All half-open ranges below were recomputed from the hash-bound candidate in this capture pass.
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x32a8,0x3318)` ADC-block setup routine | 112 | `512fb062cea5d8363ed712d54abd1c45f5810cb7ec91611b1e312f0357f8f10e` |
+| `[0x3318,0x3324)` adjacent setup literals | 12 | `449747fe72506b564d8b760dfd5d5900c5386fcc56ad7c8e5462529ceb0e52ae` |
+| `[0x6154,0x63cc)` initializer tail / event configuration | 632 | `d6c9dd162002f492da173c5bb0f0d53fc98e141eb3b7ca8d53c3a7d32249572b` |
+| `[0x5f70,0x606a)` indexed event/channel setup helper | 250 | `019dd59a85008c321a721ba24b84e4c6ee5f0e2ed1d19174366a2fe38569fdf6` |
+| `[0x104c4,0x105c0)` record/event configuration helper | 252 | `cf05a1c3a00dab80c021588d5e23e16033cce39d055d662191bf6c5a1bbea46b` |
+| `[0x15f56,0x16000)` timing/event helper | 170 | `1b71e2d968abd666747917df1cbcadb6741b09e3263ff0ace33ca08fafd96959` |
+| `[0x6d88,0x6f42)` guarded event-loop callsite | 442 | `cdfe408f1347df8bad501fdecf13236436ca102a2d183242ca248d75b7e41a38` |
+| `[0xe9dc,0xea8e)` threshold classifier/event bridge | 178 | `bd28f8c17102fe42212777182da933f8a5cf141f94022cfe1d5d7faaf5319b87` |
+| `[0xea90,0xeaa8)` classifier/record literals | 24 | `75fdabd544bed93d8bd5069e9ae267db1987e99169a5a2258bbb197d0047d532` |
+| `[0x22cbe,0x22d06)` index-to-event table | 72 | `e6a43787fd194f23264354655553fa4b4f8394b78a2727a02f9f723c1402aadc` |
+| `[0x22d06,0x22d4a)` index-to-settings-slot map | 68 | `7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50` |
+
+## Limits and next trace
+
+Static candidate evidence connects `kscan_adc` setup to configured peripheral/event records and traces the signed threshold classifier into the internal event builder. A follow-up capture now connects a RAM sample-buffer element at `0x20005430` through candidate table interpolation and the active per-key record to the classifier scalar `0x20007814`; this closes only the intermediate dataflow. It does not identify the buffer writer or prove that the element is an ADC result. See `research/source-captures/keyboard-candidate-sample-buffer-to-classifier-discriminator-2026-11-30.txt`. The next offline step is to trace all candidate writers/producers of `0x20005430`, including indirect, interrupt, and DMA paths. The physical mapping/content at `0x04000000`, table initialization, live sampling, physical key mapping, and report delivery remain unverified.

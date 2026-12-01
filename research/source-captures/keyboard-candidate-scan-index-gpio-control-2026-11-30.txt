@@ -1,0 +1,70 @@
+# Candidate scan-index to GPIO control path
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+Static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, using the zero-linked Thumb model. Instructions were checked with Apple LLVM 21.0.0 `llvm-objdump`; image bytes and all ranges below were re-hashed from the candidate. This establishes candidate code and data only: no runtime GPIO state, physical package pin routing, exact MCU identity, ADC execution, or installed-image readback was observed. No keyboard/device/HID operation, report send, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## `FUN_00001ed0`: eight bounded scan indices drive four GPIO output bits
+
+The acquisition routine `FUN_00001fa4` calls `FUN_00001ed0(i)` for `i=0..7`. The target rejects `i >= 8`; on the accepted path it stores the index at `0x20005570`, then makes indirect calls through two static GPIO-like objects:
+
+- Object `0x1e230` uses a descriptor at `0x22434`, with GPIO register base `0x4008c000`, IOCON base `0x40001000`, and descriptor port field `1`; its state word is at `0x200077f0`.
+- Object `0x1e248` uses a descriptor at `0x2244c`, with the same GPIO/IOCON bases and descriptor port field `0`; its state word is at `0x200077fc`.
+- Both objects refer to callback table `0x22464`. Entries at offsets `+0x0c` and `+0x10` resolve to `FUN_0001915a` and `FUN_0001916c`. Those helpers write the requested mask to GPIO-base offsets `(port + 0x880)*4` and `(port + 0x8a0)*4`, respectively. The candidate uses them as the two output-state arms; exact package pin names and board routing are not identified.
+
+The bounded `0..7` index affects three GPIO mask bits as binary selector bits, with polarity XORed by runtime state:
+
+| Candidate GPIO port field | Mask | Bit | Selector input | Candidate polarity state |
+|---:|---:|---:|---|---|
+| 0 | `0x00080000` | 19 | index bit 0 | bit 19 of `0x200077fc` |
+| 1 | `0x80000000` | 31 | index bit 1 | bit 31 of `0x200077f0` |
+| 1 | `0x00000010` | 4 | index bit 2 | bit 4 of `0x200077f0` |
+
+In each case the set-versus-clear callback depends on the index bit XOR the corresponding state bit. The function also writes mask `0x01000000` (port field 1, bit 24) twice, choosing the same callback arm from bit 25 of `0x200077f0`, independent of the index. It also calls `FUN_000148b0(1,0)` and returns zero; the call's timing semantics are not inferred here. These branches were checked in the raw Thumb listing, not inferred from the decompiler alone.
+
+Because the caller iterates all eight values after configuring the ADC/DMA path, the code is consistent with an eight-state GPIO selection mechanism feeding the ADC capture. The DMA setup requests 72 values, so nine values per state would follow only if transfers are evenly partitioned; that distribution is not yet proven. The observed GPIO masks are MCU GPIO port/bit numbers in this candidate model—not keyboard package pins, matrix rows, or key identities.
+
+## Candidate pin-mux initialization and scan-task call path
+
+`FUN_00003324` loads the same two objects (`0x1e230`, port field 1; `0x1e248`, port field 0) and invokes callback-table slot zero through `BLX`. The table entry is Thumb pointer `0x19067`, so the target is `FUN_00019066`. Its candidate code computes IOCON word index `port*32 + pin`, clears that word's low four function bits, and, when `param_3 & 0x20000` is set, sets the corresponding GPIO direction bit. `FUN_00003324` calls it for eight pins, all with output-direction bit `0x20000` set (four calls use `0x20000`; four use literal `0x20001`, whose bit 0 has no observed effect in this callback):
+
+| Candidate GPIO port field | Pin | Software-state word | Initial shadow bit | Use observed elsewhere in candidate |
+|---:|---:|---|---|---|
+| 1 | 24 | `0x200077f0` | cleared | separately state-controlled in `FUN_00001ed0` |
+| 0 | 19 | `0x200077fc` | cleared | selector index bit 0 in `FUN_00001ed0` |
+| 1 | 31 | `0x200077f0` | cleared | selector index bit 1 in `FUN_00001ed0` |
+| 1 | 4 | `0x200077f0` | cleared | selector index bit 2 in `FUN_00001ed0` |
+| 1 | 16 | `0x200077f0` | set | controlled by case 3 of `FUN_00001d70` |
+| 0 | 4 | `0x200077fc` | set | controlled by case 2 of `FUN_00001d70` |
+| 1 | 27 | `0x200077f0` | set | controlled by case 1 of `FUN_00001d70` |
+| 1 | 15 | `0x200077f0` | set | controlled by case 0 of `FUN_00001d70` |
+
+The initial shadow-bit edits are followed by callback writes through the object's GPIO set/clear methods. The earlier `FUN_00001ed0` trace confirms that the three index bits alter only port-field-0 pin 19 and port-field-1 pins 31 and 4; it is not evidence that these are physical matrix rows or an external analog multiplexer.
+
+`FUN_00003458` directly calls `FUN_00003324`. Candidate task `FUN_00006d88` calls `FUN_00003458` at `0x6e08` and again on its alternate branch at `0x6f30`; on the normal branch, it then calls `FUN_00001d04(1)`, calls `FUN_000148b0(0x32,0)`, drives cases 0–3 of `FUN_00001d70` to 1, and calls `FUN_000148b0(200,0)`. No timing semantics are inferred for those calls. The candidate force-stop wrapper `0x15b9a` also calls helper `0x0ebac`, which clears state byte `0x20007810` and reaches `FUN_00003324` before continuing its cleanup chain. These are static call paths; task execution and action-table consumption remain unverified.
+
+The code now establishes candidate IOCON/GPIO pin indices and candidate GPIO-output configuration for these eight port/bit pairs. It does not identify physical package pads, exact silicon, board routing, external circuitry, ADC-channel correspondence, physical keys, or runtime electrical states. The state words are modified by candidate initialization and control routines, but their live values are not observed.
+
+## Pinned ranges
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0x1ed0,0x1f96)` | index bound, GPIO object selection, per-bit conditional callbacks, wait/return | `8c62b0b871687b415c8b35f44c402d153207aec38a14be1e16e3b21154a16e71` |
+| `[0x1f98,0x1fa4)` | object pointers `0x1e230`, `0x1e248`, and index word `0x20005570` | `ee6b0a28fc52e78e22e4dc82ab68e1a2c18bffbb70a203b2c10677fcdc9845b7` |
+| `[0x1e230,0x1e260)` | two GPIO-object records, descriptor/table pointers and state-word pointers | `47007b8466960db01b60dd1589e58eedbfc642a75828d1383453f5b8c904bf7f` |
+| `[0x22434,0x22464)` | GPIO/IOCON base and port configuration records | `7678ce4a3f0aba581fd095c3d53dd449870d84c29805aec1ad8bdcb0011a717a` |
+| `[0x22464,0x2247c)` | callback table including `0x19067`, `0x1915b`, `0x1916d` entries | `60ce93d4a792cef327d1dbe70e8f911a98100d693208a7c66b7b33bcdb787be5` |
+| `[0x19066,0x19126)` | GPIO/IOCON configuration callback body; reached by indirect callback from `0x3324`, but runtime execution unverified | `e97312643dc16bffa32676bb68774e73d24e0186cc95eddfb48324f9ffb5d8ca` |
+| `[0x1915a,0x1916c)` | mask store through GPIO base + `(port+0x880)*4` | `9b540c77efae1765e6fbb5d17ae7aa2ff4e935162e6c0e0e9212208fed685a02` |
+| `[0x1916c,0x1917e)` | mask store through GPIO base + `(port+0x8a0)*4` | `bde488cae6d1829123bea1aaedeff8aab8014a6fb5373729793aec49b81d4b99` |
+| `[0x3324,0x344a)` | eight-pin IOCON/GPIO setup and output-latch initialization | `0c4655b753d151fc6dac71686fccf94ad9e0d0a21af8b949b0dae46689841f2a` |
+| `[0x344c,0x3458)` | object pointers and configuration literal `0x00020001` | `1f13b7f0d9f1a3c44bfbefd8abfada9153d2eb7218cd716a43f5fcd5c32b6145` |
+| `[0x3458,0x3474)` | setup wrapper that calls `0x3324` and makes two register writes | `e4a9f47dcbe979ce2b617abd0ca6d16cd2bb60997d41cc023b10b2d523f1590c` |
+| `[0x6d88,0x6f42)` | candidate task setup and output-call sequence | `cdfe408f1347df8bad501fdecf13236436ca102a2d183242ca248d75b7e41a38` |
+| `[0xebac,0xebc8)` | candidate force-stop helper path through setup callback | `c57eef04315a5e2ddef8e5d8d8f2af00e193f4210c4982249152482e67dfabce` |
+
+## Next safe static step
+
+Trace how the eight configured GPIO outputs relate to the scanner's ADC/DMA destination layout and candidate pin/channel routing tables. Keep the result at candidate-static level unless independent board/part evidence or authorized passive measurements establish physical pin and key correspondence; do not send reports or alter device state.

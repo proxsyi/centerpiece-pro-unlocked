@@ -49,8 +49,8 @@ Pinned helper range `[0xd7e0,0xd8a0)` SHA-256: `5ff2babbcdfd32774d9df382487152c3
 
 ## Interpretation boundary
 
-- The selector formula and bit-7 rejection are statically established for this candidate path. Its shape is consistent with a direction/endpoint-index encoding, but the callback field's exact semantic name is not established here.
-- The trace narrows the source of the copied 64-byte buffer to one of six even-numbered candidate endpoint-table rows. It does **not** establish which row is live, its USB endpoint address, whether report-ID bytes are present in its source, or how any row corresponds to HID report IDs 3–6.
-- The candidate report descriptor's IDs and the endpoint-record selector are different pieces of evidence; no descriptor-to-endpoint-to-callback map is proven by this trace.
+- The selector formula and bit-7 rejection are statically established for this candidate path. Follow-up capture `keyboard-candidate-endpoint-event-row-production-2026-11-29.txt` traces the separate 12-row producer/dispatcher encoding: internal row `k` is encoded as `(k >> 1) | ((k & 1) << 7)` and decoded back to `k`. Thus accepted callback selectors `0..5` map to even rows `0,2,4,6,8,10`, the direction-bit-zero half of those internal endpoint-number pairs. The exact USB direction meaning and callback field's semantic name remain unverified.
+- The trace narrows the source of the copied 64-byte buffer to one of six even-numbered candidate endpoint-table rows. It does **not** establish which row is live, its host-visible USB endpoint, whether report-ID bytes are present in its source, or how any row corresponds to HID report IDs 3–6.
+- The candidate report descriptor's IDs and the endpoint-record selector are different pieces of evidence; no descriptor-to-endpoint-to-callback map is proven by these traces.
 - The queue/worker/parser trace in `keyboard-candidate-hid0-worker-dispatch-report3-2026-11-28.txt` remains conditional: it does not prove enqueue, execution, buffer stability, installed-image identity, or host-visible report-ID mapping.
 - No device was opened, no HID report sent, no firmware executed, and no update/reset/erase/write was attempted.

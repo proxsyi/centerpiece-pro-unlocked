@@ -40,11 +40,11 @@ A scan of the pinned image for Thumb-2 `BL` instructions targeting `0x12fdc` fou
 |---|---|
 | `0x3a28` | `0x39b8`, registry-ID-2 record read/checksum verification |
 | `0x3ac8` | `0x3a60`, constructs a registry-ID-2 record and stores the checksum at `0x554` |
-| `0x10eb6`, `0x10f16`, `0x1100c`, `0x11044` | `0x10df4`, a tagged-record parser; higher-level meaning remains unresolved |
+| `0x10eb6`, `0x10f16`, `0x1100c`, `0x11044` | `0x10df4`, a tagged-record parser reached from storage-backed path traversal and metadata scanning; see [`research/source-captures/keyboard-candidate-update-crc-caller-trace-2026-11-29.txt`](../research/source-captures/keyboard-candidate-update-crc-caller-trace-2026-11-29.txt) |
 | `0x1c70c` | `0x1c6e0`, stateful storage helper that updates a caller-held checksum |
 | `0x1ca26`, `0x1caac` | `0x1c936`, storage/block-record path; one call updates a 4-byte field and the other a 1-byte field per loop iteration |
 
-This caller inventory supports a narrow conclusion: the recovered `0x12fdc` core is used by registry-record and storage/parser paths in the candidate. No identified call site validates a firmware-update image. That is not proof that the candidate contains no other image validation, and says nothing about validation performed by the host updater or ROM bootloader.
+This caller inventory supports a narrow conclusion: the recovered `0x12fdc` core is used by registry-record and storage/parser paths in the candidate. Raw Thumb further ties `0x10df4` to storage-backed path traversal and tagged metadata scanning, not to a demonstrated updater path. No identified call site validates a firmware-update image. That is not proof that the candidate contains no other image validation, and says nothing about validation performed by the host updater or ROM bootloader.
 
 ## Offline verification
 

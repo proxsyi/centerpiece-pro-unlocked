@@ -1,0 +1,54 @@
+# Candidate task-target insertion semantics for 0x200048c0 — 2026-11-29
+
+## Scope and safety
+
+Offline candidate-static analysis only. The user reports the pinned candidate is installed, but no unit-specific firmware readback was performed. No keyboard/HID access, firmware execution, reset, recovery, erase, flash, write, or update occurred. This capture establishes argument/data-structure behavior in candidate bytes only; it does not establish runtime reachability, live object identity, task scheduling, or a physical-device effect.
+
+## Artifact and reproduction anchors
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`; 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Raw Thumb cross-check used Apple `llvm-objdump` 21.0.0 against a Thumb ELF wrapper around the unchanged candidate. Relevant exported Ghidra pseudocode is in `src/module_00014000_00015fff.c`; the bounded instructions below were read from the pinned candidate bytes.
+- `FUN_00014264`, range `[0x14264,0x142b4)`, is 80 bytes, SHA-256 `4f72ee8744036c2aca04a070acaf8c9e4d534cf78ca45a6c51699d5db9003516`.
+- `FUN_00014134`, range `[0x14134,0x141e2)`, is 174 bytes, SHA-256 `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f`.
+- Caller ranges `[0xb0e8,0xb0f8)` and `[0xb12e,0xb13a)` hash to `7421bad94beb111d536db6460b152329b4b49a0c4ecb42e4ea2f8161c8824774` and `4ba35d5b7acaf867e2e3cca4f9bb512bf8dea61c2e16e5b76e568ae9a29d22d6`, respectively. Literal words at `[0xb100,0xb104)` and `[0xb164,0xb168)` are both `0x200048c0`; each four-byte range hashes to `935cae856410ea9232d98fa7f51c8b213dcc5ec18a39949b75b8b140cea29ba4`.
+
+## Caller arguments
+
+At `0xb0e8..0xb0f8`:
+
+```text
+0xb0e8  mov r4,r0
+0xb0ea  movs r2,#0
+0xb0ec  movs r3,#0
+0xb0ee  ldr r0,[pc,#0x10]     ; literal at 0xb100 = 0x200048c0
+0xb0f0  add.w r1,r5,#0x18
+0xb0f4  bl 0x14264
+```
+
+At `0xb12e..0xb13a`:
+
+```text
+0xb12e  movs r2,#0x0a
+0xb130  movs r3,#0
+0xb132  ldr r0,[pc,#0x30]     ; literal at 0xb164 = 0x200048c0
+0xb134  add.w r1,r4,#0x18
+0xb138  bl 0x14264
+```
+
+Thus these two candidate call sites pass `0x200048c0` as `r0` (first argument) and an owner/context subobject at `context+0x18` as `r1` (second argument). The first call has zero delay/flags. The second has delay argument `0x0a`.
+
+## Helper behavior in the candidate
+
+`FUN_00014264` saves its first argument at `[sp+4]`, moves the second argument into `r0`, raises `BASEPRI`, and checks the second argument object's flags at `+0x0c`. When those flags permit processing and `r2|r3 == 0`, it passes the second argument and a pointer to the saved first argument to `FUN_00014134`, then restores `BASEPRI`. `FUN_00014134` treats that saved first argument as an explicit destination, falling back to the second argument object's `+8` field only when the explicit destination is null. On its accepted path it links the second-argument node into the destination object's `+0xd8/+0xdc` list and calls `FUN_0001d456` with that destination; the already-traced notification path checks the destination's `+0xe0` waiter list.
+
+Therefore, at `0xb0f4`, `0x200048c0` is the candidate-static explicit destination/task-like object, while `context+0x18` is the node being submitted. `0x200048c0` is not itself the node or the list head. The insertion and wakeup remain conditional on the helper's state checks; no runtime execution is established.
+
+At `0xb138`, `r2=0x0a`, so `FUN_00014264` takes its timed path through `FUN_00014a98`; that call does not directly perform the immediate `FUN_00014134` list insertion. A later timer-triggered effect, if any, is not established here.
+
+If `0x200048c0` is used as the destination object, its candidate list fields would be at `0x20004998` (`+0xd8`) and `0x2000499c` (`+0xdc`), and waiter-list field at `0x200049a0` (`+0xe0`). These are derived addresses, not evidence those fields are initialized or used at runtime.
+
+## Identity and consumer limits
+
+The task-table row at `0x1e650` records object base `0x200047e8` and Thumb entry `0x98dd` (code address `0x98dc`). The arithmetic relation `0x200047e8 + 0xd8 == 0x200048c0` is verified but does not show that the row owns the destination object, that the destination is an embedded task, or that the row-1 entry services its list. The known `0x18f8` worker has a separately traced setup argument `0x20005208`; that setup is not a binding to `0x200048c0`.
+
+This target-object/list API (`0x14264` → `0x14134`) is distinct from the ring-buffer helpers `0x13dc4`/`0x13e74`. A bounded direct-call inventory for `0x13e74` does not identify or exclude the service for `0x200048c0`. The identity and execution of any consumer/waiter for this destination remain unresolved.

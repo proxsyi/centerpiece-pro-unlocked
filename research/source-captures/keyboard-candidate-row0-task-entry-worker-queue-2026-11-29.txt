@@ -1,0 +1,50 @@
+# Candidate row-0 task entry and worker-queue binding — 2026-11-29
+
+## Scope and safety
+
+Offline static analysis only. The user confirms the candidate firmware below is currently on the keyboard; no unit-specific readback was performed. No HID/device access, firmware execution, reset, recovery, erase, flash, write, or update occurred. The task-table initializer's invocation, scheduler reachability, runtime queue state, and item-callback execution remain unproven.
+
+## Artifact and reproduction
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`; 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Initial report generation used Ghidra 12.1.4 / Java 21.0.11 in a disposable copy with `-noanalysis`. That helper version (SHA-256 `878b0e93806d45347dafaa7f33782c1d54600361f1d95e898b7215449f4eb8ae`) opened the report with truncation before validating the candidate and did not guard the current project; its original output remains in local scratch as `row0-task-entry-report.txt`, SHA-256 `50714d47315668f491ec4f646dfc1a120d20a852325500eee7253f7fb09d4aef`.
+- After independent review, the repository helper was hardened. Current `research/scripts/TraceCandidateRow0TaskEntry.java` SHA-256 is `6317c464e49e788c61789a96e76000013e0b1adfaa02cd72ce97d6926313c384`. It requires a project name containing `disposable`, verifies that the project directory is nested under an explicit scratch root, requires `--confirm-disposable-copy-mutation`, validates the program hash and target literal before creating output, writes to a scratch-side temporary file, and refuses to replace an existing report.
+- The hardened helper was compiled against the local Ghidra 12.1.4 jars and run with `-noanalysis` on a copied project named `CproCandidateRow0-disposable`. At test time it wrote `row0-safe-output.txt` in scratch with SHA-256 `d9b34175bb8c61b9c0e70fb70efc7cfdae2f8fba5bcb3618365683e3095efe40`; after removing the added `PROJECT_NAME=` metadata line, the recorded comparison found all 48 original report lines matched the first report exactly. The named safe-output file is absent from scratch in the 2026-11-29 follow-up, so its prior hash and line comparison are historical and are not independently revalidated here. The earlier run also recorded that a collision test preserved the old report hash and left no temporary file, and an incorrect scratch-root test was refused before output creation; Ghidra logged script errors for both intentional negative tests even though `analyzeHeadless` returned exit code 0. No Ghidra rerun was performed in this follow-up; the negative-test claims remain those recorded from the earlier run, not a result newly produced here.
+- A second byte-level disassembly check used Apple clang 21.0.0 / LLVM 21.0.0 to wrap the unchanged raw image in a Thumb ELF section and disassemble bounded ranges. LLVM output was used only as an instruction cross-check; Ghidra's isolated function body supplied the CFG/body membership used below.
+
+## Forced function body and call sites
+
+The task table row at image range `[0x1e620,0x1e650)` contains object base `0x20004f50` and Thumb entry word `0x0000e2a1`, giving code address `0xe2a0`. In the copied Ghidra project, forced disassembly/function creation produced a 1,706-byte body in three ranges:
+
+| Half-open image range | Bytes | SHA-256 |
+|---|---:|---|
+| `[0x0e2a0,0x0e4fe)` | 606 | `dc45c48ea41e0ca75dbc232648b68891ca285000d5149261ba7eeb9a604ac0e6` |
+| `[0x0e538,0x0e7fc)` | 708 | `564761d692addaebfd38e419da2a423adfc74b950c555aca9959902c90735fb9` |
+| `[0x0e830,0x0e9b8)` | 392 | `91eccf895763b2b50dbf923f274f6a915c5794941d8bf923ebe500f3e058307a` |
+
+Ghidra listed 627 instructions in this body. It found four direct calls from the body to `0x141e8`, at `0xe5c0`, `0xe75e`, `0xe7d6`, and `0xe8c4`. The call instruction ranges are respectively `[0xe5c0,0xe5c4)`, `[0xe75e,0xe762)`, `[0xe7d6,0xe7da)`, and `[0xe8c4,0xe8c8)`; their SHA-256 values are `2c01e1f09c7a85a387387143c556ef0353ab05b715fc471f8083aaab1694ae29`, `a88de7e6ab9af333df37cdb22667c63ec1ef36d5e0a0e343916537641f0e6d3b`, `70661483891edb756997c3240075f67fa56422f8887c1f9e77091dd112fe3231`, and `3ecd35b1d8f32e4d95d430bb2a4f6acad33b85a64bd7614099cfc6eaa5af206e`.
+
+## Queue-target data flow
+
+At `0x141e8`, exact Thumb instructions are:
+
+```text
+0x141e8  mov r1,r0             ; preserve incoming item pointer
+0x141ea  ldr r0,[pc,#4]        ; load word at 0x141f0
+0x141ec  b.w 0x1d542
+0x141f0  .word 0x20005208
+```
+
+The wrapper therefore calls `0x1d542` with target object `0x20005208` in `r0` and the incoming item pointer in `r1`. The pinned wrapper-plus-literal range `[0x141e8,0x141f4)` (12 bytes) hashes to `655eb6e9c04a93ca2fd83b5486ae3bfc636dc2f3d45acad9e4f89db3ec4f4848`; the literal word `[0x141f0,0x141f4)` is `0x20005208` and hashes to `824ddb12d14721cfbf965ec7e088117e68ba4b9bbb5ad2e16fad2fe7c99d7750`.
+
+The exact `[0x1d51a,0x1d564)` instructions (74 bytes; SHA-256 `4bd2ed59b120fbae00df05582bd96adafbe73d0b63b5ca4cfde6770f2248c314`) show `0x1d542` calling `0x1d51a`; the latter preserves the target pointer, moves the item pointer into `r0`, passes a pointer to the saved target in `r1`, and calls `0x14134`. `0x1d542` calls `0x1d77c` only if the insertion helper returns a positive value. The insertion helper's candidate-static `+0xd8/+0xdc` list-link behavior and state checks are documented in `keyboard-candidate-ring-context-plus18-enqueue-2026-11-29.txt` and `keyboard-candidate-queue-waiter-wakeup-2026-11-29.txt`.
+
+The separate setup at `0x141f4` initializes object list fields `+0xd8/+0xdc` and creates worker entry `0x18f8` with argument `0x20005208`; the worker's candidate-static dequeue accesses that argument's `+0xd8` queue. The setup range `[0x141f4,0x14264)` hashes to `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d`. The bounded worker excerpt `[0x18f8,0x1988)` is 144 bytes and hashes to `529da2d7916f8a78f89b437d58007b04ec72a7b719ad7370f22e84ba817fb6ec`; it is not the full worker body.
+
+**Best-supported conclusion:** if execution reaches one of the four row-0 entry call sites and queue state permits insertion, the item is submitted to the separate `0x20005208` worker object, not directly to `0x200048c0`. This identifies a candidate-static producer path for the known `0x18f8` worker; it does not establish task-table initialization or runtime execution.
+
+The forced function body and the current Ghidra xref database contain no recorded reference to `0x200048c0`. This is bounded static evidence only; it does not exclude computed pointers, indirect calls, unlisted setup, or dynamic object aliasing. The arithmetic `0x200048c0 == 0x200047e8 + 0xd8` remains insufficient to identify the consumer of `0x200048c0`. That queue's service task remains unresolved.
+
+## Next static edge
+
+Trace row-1 entry `0x98dc` and the queue wait/dequeue operands against `0x200048c0`, including computed/indirect data flow. Keep queue submission, waiter notification, dequeue, callback invocation, and task execution as distinct claims. No live-device probe is justified by this evidence.

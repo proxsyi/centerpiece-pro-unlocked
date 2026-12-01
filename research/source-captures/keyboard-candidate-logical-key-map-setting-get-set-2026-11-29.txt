@@ -1,0 +1,70 @@
+# Candidate logical-key map across per-key get/set paths (2026-11-29)
+
+## Scope and candidate identity
+
+Read-only, candidate-static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Address interpretation is the repository's zero-linked Thumb model. The user reports this image is installed; no unit-specific readback confirms it. No keyboard/HID access, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Shared logical-index table
+
+The dispatcher loads pointer `0x22d06` from literal `0x4700`; range `[0x22d06,0x22d4a)` is a 68-byte map, SHA-256 `7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50`. It has 68 unique values in `0..71`, omitting `16, 34, 43, 61`. Its structure is documented in `keyboard-candidate-logical-key-slot-map-2026-11-29.txt`. Handler and helper evidence below shows this same table used by per-key set and get paths.
+
+## Candidate setter paths
+
+The case-`0x0d` and case-`0x0e` paths in dispatcher range `[0x45e8,0x4720)` (SHA-256 `b8d8b2eddd961725808be2c5d529d94b4d3771d85a4848626f0082b499e844de`) both:
+
+1. Require at least two payload bytes and reject first-byte start indices above `0x43` (67).
+2. Use that start plus the same `0x22d06` map pointer; for each remaining payload byte, call a setter with the mapped slot ID.
+3. Stop at the payload end or after 68 loop iterations. They do not establish `start + item_count <= 68`.
+4. Call `FUN_0000508c(3)` and build replies with subcommands `0x10` and `0x11`, respectively.
+
+The call from case `0x0d` reaches setter `0x5154`, passing each input value normalized to Boolean. The setter checks slot ID `<=71`; if valid, it writes the Boolean to `0x20005574 + slot_id*16 + 0x0f`. It also mirrors that value to `0x200094fc + 0xfb * *0x200094fb + slot_id + 0x68`.
+
+The call from case `0x0e` reaches setter `0x5194`. It checks slot ID `<=71`, clamps the supplied byte to `[2,10]`, writes it to `0x20009469 + slot_id`, and mirrors it to `0x200094fc + 0xfb * *0x200094fb + slot_id + 0xb0`.
+
+## Candidate getter paths
+
+The case-`0x10` getter uses `0x22d06`, reads mapped slot IDs, and calls `0x5140`. That helper returns `0x20005574 + slot_id*16 + 0x0f` for IDs `0..71`, or zero for larger IDs. The case-`0x11` getter uses the same map and calls `0x5184`, which returns `0x20009469 + slot_id` for IDs `0..71`, or zero otherwise. The getters cap the requested count at 59 but their separate start/count checks do not prove `start+count <=68`.
+
+The exact helper window `[0x5140,0x51d4)` has SHA-256 `f1497f2e74357de1689122f879e0d14a58adc855ae830e03992f65932f010b7b`. Relevant literal words decode as:
+
+```text
+0x5150 -> 0x20005574
+0x5178 -> 0x20005574
+0x517c -> 0x200094fb
+0x5180 -> 0x200094fc
+0x5190 -> 0x20009469
+0x51c8 -> 0x20009469
+0x51cc -> 0x200094fb
+0x51d0 -> 0x200094fc
+```
+
+## Interpretation and limits
+
+This establishes, candidate-statically, that one 68-entry request-index map is shared by two per-key set/get pairs, and that the mapped IDs index settings-like RAM and selected-profile records. The observed storage layout is a 72-number slot domain; four IDs in the domain are absent from the map. The exact user-facing meaning of the two values, the role/validity of every slot, the physical key-scan matrix, and correspondence to a live host report remain unidentified. Calls to `FUN_0000508c(3)` and reply construction do not prove durable persistence or device execution. No executed out-of-bounds access or physical vulnerability is established.
+
+## Reproduction
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import hashlib, struct
+b = Path('firmware/cp-pro-mcu-0.6.2-362dfdd.bin').read_bytes()
+assert len(b) == 153296
+assert hashlib.sha256(b).hexdigest() == '9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43'
+assert hashlib.sha256(b[0x45e8:0x4720]).hexdigest() == 'b8d8b2eddd961725808be2c5d529d94b4d3771d85a4848626f0082b499e844de'
+assert hashlib.sha256(b[0x5140:0x51d4]).hexdigest() == 'f1497f2e74357de1689122f879e0d14a58adc855ae830e03992f65932f010b7b'
+assert hashlib.sha256(b[0x22d06:0x22d4a]).hexdigest() == '7ad3a23ad9669e8b79968d0ab00554ad1258937fb22eecbed3134eb3facdbe50'
+assert struct.unpack_from('<I', b, 0x4700)[0] == 0x22d06
+assert struct.unpack_from('<I', b, 0x5150)[0] == 0x20005574
+assert struct.unpack_from('<I', b, 0x517c)[0] == 0x200094fb
+assert struct.unpack_from('<I', b, 0x5180)[0] == 0x200094fc
+assert struct.unpack_from('<I', b, 0x5190)[0] == 0x20009469
+assert struct.unpack_from('<I', b, 0x51c8)[0] == 0x20009469
+assert struct.unpack_from('<I', b, 0x51cc)[0] == 0x200094fb
+assert struct.unpack_from('<I', b, 0x51d0)[0] == 0x200094fc
+m = list(b[0x22d06:0x22d4a])
+assert len(m) == 68 and len(set(m)) == 68
+assert set(m) == set(range(72)) - {16, 34, 43, 61}
+print('candidate, dispatcher/helper ranges, map, and all pinned literals verified')
+PY
+```

@@ -1,0 +1,49 @@
+# Candidate phase-1 startup registration of the 0x1e260 descriptor
+
+**Scope:** read-only static analysis of the user-reported candidate image; this is not a unit-specific readback. No keyboard/HID operation, firmware execution, update, reset, recovery, erase, or flash operation occurred.
+
+## Artifact and address model
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Length: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Analysis assumes zero-linked Cortex-M Thumb addresses (file offset 0 equals image address 0). Physical flash mapping and installed-image identity remain unverified.
+- Raw Thumb cross-checks used the candidate-derived ELF object at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o` with `llvm-objdump`; relevant Ghidra-decompiled functions are in `src/module_00012000_00013fff.c` and `src/module_0000a000_0000bfff.c`.
+
+## Candidate reset/startup path to the phase-1 table
+
+1. The reset-vector target is `0xbe8d` (Thumb code address `0xbe8c`); existing vector details are recorded in `research/source-captures/candidate-vector-reset-startup-thumb-2026-11-28.txt`.
+2. Raw instructions at `0xbe8c` call `0x180a0`, configure processor state, and call `0xc040` at `0xbeb2`.
+3. Raw instructions at `0xc040` call `0x13ad0` at `0xc08e`.
+4. In `0x13ad0`, raw instructions call `FUN_000139a4(0)` at `0x13ad6`, `FUN_000139a4(1)` at `0x13b36`, and `FUN_000139a4(2)` at `0x13b3e`.
+5. `FUN_000139a4` reads the two phase-boundary pointers from the table at `0x226bc`; for the supplied phase, it walks 8-byte records `[function, argument]`. A non-null argument is passed in `r0` to the function pointer in `r3` and invoked with `BLX r3` (`0x139d2–0x139d4`). The function's pseudocode is in `src/module_00012000_00013fff.c`; raw Thumb confirms the indirect-call sequence.
+6. Phase 1 uses the candidate range `[0x1dfd0,0x1e038)`, comprising thirteen 8-byte records. Record 12 at `[0x1e030,0x1e038)` is `[0x0000b2ad, 0x0001e260]`: Thumb target `0xb2ac`, argument `0x1e260`. Thus the candidate reset/startup control-flow and table bytes statically resolve this phase-1 indirect call to `FUN_0000b2ac(0x1e260)`. This is a candidate-code path, not proof that the physical unit runs this image or that reset was observed.
+
+## What the initializer establishes in candidate code
+
+- The descriptor at `0x1e260` has word `+0x10 = 0x20000070`, used by `FUN_0000b2ac` as context base `C`.
+- `FUN_0000b2ac` stores the descriptor pointer at `C+0x264` (`0x200002d4`) and links the embedded node at `C+0x268` (`0x200002d8`) into the list rooted at `0x2000755c`.
+- It initializes an item at `C+8` through `0x1d508` and a work item at `C+0x18` through `0x1d584`. The latter helper receives Thumb pointer `0x0000b169` (code `0xb168`) and stores flags `0x100`, so the candidate initializer associates that item with callback `0xb168`. See the raw `0xb2ac–0xb2f4` range and `research/source-captures/keyboard-candidate-ring-context-origin-2026-11-29.txt` for the bounded producer/context trace.
+- Descriptor word `+8` is `0x22254`; the 12-word table `[0x22254,0x22284)` includes Thumb pointer `0x0000b0cd` at byte offset `+0x14` (slot 5). Code at `0xb0cc` has a conditional enqueue call using destination `0x200048c0`, but this table word alone does **not** prove that slot 5 is read, that `0xb0cc` is invoked, or that its `r0` identifies descriptor `0x1e260`.
+- Accordingly, this trace closes a candidate startup-registration path to descriptor `0x1e260`; it does **not** identify a consumer/service for destination object `0x200048c0`, establish a task binding, or prove any callback, enqueue, waiter, or worker runs. The separate worker object `0x20005208` remains distinct.
+
+## Pinned binary ranges
+
+All ranges are half-open file-offset/address ranges; hashes are SHA-256 of exactly the listed bytes.
+
+| Range | Bytes | SHA-256 | Use |
+|---|---:|---|---|
+| `[0xbe8c,0xbeb6)` | 42 | `2f908de62e2a35ebc25534725599e45f80d3f3fc37b6c7fff9fa276f106eba02` | Reset path calls `0xc040` |
+| `[0xc082,0xc092)` | 16 | `a4a4ca58721d987e60b37e8817e00071ab91416fc7e59df4bd8d662b3b0c435c` | Startup function's calls including `0x13ad0` |
+| `[0x13ad0,0x13b42)` | 114 | `2c0c7b6fdf90c33fc9fff55de1ec568f8e7de0028ec0d980cb306c18ceda1fc5` | Phase 0/1/2 calls and setup prefix |
+| `[0x13b34,0x13b3a)` | 6 | `b733fe340489d56f7b0d2907edef2ae025f2ba7adf40432c5c40f761fcc99c29` | `r0=1; BL 0x139a4` |
+| `[0x139a4,0x13a04)` | 96 | `a17e2e56d0c7091d909364464efeacc10dd986403849ac2cd42f1795f396a8a4` | Phase-record walk and indirect call |
+| `[0x1dfd0,0x1e038)` | 104 | `35a00fe7737e93e6f2ae83a8dd8451207a9eac9e7b024961199862b05aa040fe` | Phase-1 record table |
+| `[0x1e030,0x1e038)` | 8 | `718af93b795ca2bb1a33f8c7e7a102e592c0b64ac48d9a615b6ad33864bba351` | Record 12: `[0xb2ad,0x1e260]` |
+| `[0x1e260,0x1e280)` | 32 | `5e354cd7bdb04c3f58bf6d6aa80a625fa6308f3704a24b9620852facd14c089b` | Descriptor words |
+| `[0xb2ac,0xb2f4)` | 72 | `244ae2ad58bab8f4b1b895315657c07dad5a4df8435ad5e073ea8923e2fbd055` | Registration and callback-item initialization |
+| `[0x22254,0x22284)` | 48 | `b6e08e2b44b7c7fc973c5a9a6f734888d7b0caf26d3545ca83a39c559bf08366` | Descriptor's 12-word table, including slot 5 |
+
+## Next bounded static question
+
+Identify the code that loads table slot `0x22254+0x14`, trace its indirect call's `r0`/descriptor provenance, and determine whether it can reach `0xb0cc` with descriptor `0x1e260`. Keep that separate from identifying a consumer of `0x200048c0`; no device-side probe or command is needed for this static step.

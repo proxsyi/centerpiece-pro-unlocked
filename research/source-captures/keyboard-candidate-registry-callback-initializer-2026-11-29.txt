@@ -1,0 +1,99 @@
+# Startup-image audit of the 0x200017ac callback records
+
+**Scope:** read-only static analysis of the user-reported 0.6.2 candidate image. No physical keyboard/HID access, firmware execution, reset, recovery, erase, flash, write, or update occurred. The installed-image identity remains user-reported, not unit-specific readback.
+
+## Artifact and address model
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+- Length: 153,296 bytes
+- SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+- Assumed address model: zero-linked Cortex-M image, Thumb code pointers have bit 0 set. This maps candidate file offsets to the corresponding addresses in the static analysis; it does not establish the physical flash map or installed bytes.
+- Raw Thumb was checked with `xcrun llvm-objdump` against the candidate-derived `.firmware` object at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o`; candidate SHA and prior section-equality check are recorded in the phase-1 registration capture.
+
+## Startup copy places the registry records in SRAM
+
+The existing startup trace identifies `FUN_000149d8` as called during startup. In raw Thumb `[0x149d8,0x149f4)`, it loads:
+
+- destination `r0 = 0x20000000` (literal at `0x149f4`);
+- destination end `0x20001900` (literal at `0x149f8`), then computes `r2 = end - destination = 0x1900`;
+- source `r1 = 0x00023c3c` (literal at `0x149fc`);
+- it calls thunk `0x1d252`, whose sole instruction is a branch to `0x1de88`.
+
+The raw helper `[0x1de88,0x1dea2)` copies `r2` bytes from `r1` to `r0` with post-increment byte loads/stores. Therefore, **conditional on this candidate startup path executing**, SRAM `[0x20000000,0x20001900)` is initialized from candidate `[0x23c3c,0x2553c)`. The registry range `[0x200017ac,0x200017f4)` maps to image bytes `[0x253e8,0x25430)`.
+
+The mapping is arithmetic over the observed copy operands: `0x23c3c + (0x200017ac - 0x20000000) = 0x253e8`; end `0x23c3c + 0x17f4 = 0x25430`.
+
+## Two initialized 0x24-byte records
+
+The copied initializer is 0x48 bytes, exactly two records at stride 0x24. Little-endian words:
+
+| Record | SRAM range | Image range | `+0x04` | `+0x08` | `+0x0c` | `+0x10` | `+0x14` | `+0x18` | `+0x1c` | `+0x20` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | `[0x200017ac,0x200017d0)` | `[0x253e8,0x2540c)` | `0x200016eb` | `0x00017cef` | `0x0000b365` | `0x0000b1c9` | **`0`** | `0` | `3` | `0x20000c94` |
+| 1 | `[0x200017d0,0x200017f4)` | `[0x2540c,0x25430)` | `0x20001725` | `0x00018781` | `0x0000cfb1` | `0x0000ced5` | **`0`** | `0x0000ce5d` | `2` | `0x20000cd4` |
+
+The exact copied initializer `[0x253e8,0x25430)` has SHA-256 `f2a3a3471448f0135fcdd2406078d43b75e6ce160439a58b9383a983ef11dd72`. Both callback-slot words at record `+0x14` are zero in this startup image; neither is initialized to `0xb0cd`/`0xb0cc` by this copy.
+
+## Candidate indirect reader of these callback slots
+
+Raw Thumb `[0xa2e4,0xa318)` confirms that `FUN_0000a2e4` loads base `0x200017ac` and end `0x200017f4`, iterates by `0x24`, reads each record's `+0x14`, skips zero, and `BLX`s a nonzero value with the function's incoming `r0`, `r1`, and `r2`. A nonzero callback returning zero ends the loop; otherwise it advances to the next record. Thus the initialized values alone would cause this function to skip both records. A later write to either slot could change that behavior; this capture does not rule such a write out or prove the function is called.
+
+The descriptor at `[0x1e260,0x1e278)` has `+0x04 = 0x200017ac`, `+0x08 = 0x22254`, and `+0x10 = 0x20000070`. The separate 12-word table `[0x22254,0x22284)` contains `0x0000b0cd` at `[0x22268,0x2226c)` (slot `+0x14`, Thumb code address `0xb0cc`). The startup source bytes for the two SRAM records have zero at both `+0x14` callback slots, so this startup copy does not copy table slot `0x22268` into either record. An aligned little-endian scan of the complete candidate found `0x0000b0cd` only at offset `0x22268`; that bounded result does not exclude computed values, unaligned representations, or later copies/writes.
+
+These findings weaken the hypothesis that `0xb0cc` reaches the callback reader through its two startup-initialized records. They do **not** identify every possible consumer of table slot `0x22268`, establish that no later writer exists, establish `r0` provenance at a future indirect call, or identify a runtime service for queue object `0x200048c0`.
+
+## Bounded raw Thumb excerpts
+
+From `[0x149d8,0x149f4)`; following literal values are listed separately, not decoded as instructions:
+
+```text
+149d8: push {r3, lr}
+149da: ldr  r0, [pc, #0x18]  ; 0x149f4 -> 0x20000000
+149dc: ldr  r2, [pc, #0x18]  ; 0x149f8 -> 0x20001900
+149de: ldr  r1, [pc, #0x1c]  ; 0x149fc -> 0x00023c3c
+149e0: subs r2, r2, r0
+149e2: bl   0x1d252
+```
+
+At `[0x1d252,0x1d256)`, the thunk is `b.w 0x1de88`. The copy loop at `[0x1de88,0x1dea2)` begins `add r2,r1; subs r3,r0,#1; cmp r1,r2`, then loops `ldrb r4,[r1],#1` / `strb r4,[r3,#1]!` until source reaches `r2`.
+
+The decisive `[0xa2e4,0xa318)` instructions are:
+
+```text
+a2ee: ldr  r4, [pc, #0x28]  ; 0x200017ac
+a2f0: ldr.w r8, [pc, #0x28] ; 0x200017f4
+a2f4: cmp  r4, r8
+a2fe: ldr  r3, [r4, #0x14]
+a300: cbnz r3, 0xa306
+a302: adds r4, #0x24
+a304: b    0xa2f4
+a306: mov  r2, r7
+a308: mov  r1, r6
+a30a: mov  r0, r5
+a30c: blx  r3
+a30e: cmp  r0, #0
+a310: bne  0xa302
+```
+
+## Independent read-only audit
+
+A separate Codex review against the isolated scratch packet independently confirmed the startup-copy mapping, the two zero-initialized `+0x14` words, and the raw `0xa2e4` skip/indirect-call behavior. It did not establish an incoming caller or `r0` provenance for `0xa2e4`, a post-startup writer, or a copy from table `[0x22254]` into these callback slots. The review's bounded whole-image search found no literal words equal to RAM slots `0x200017c0` or `0x200017e4`; its raw `0x6f80` walker used fields `+4` and `+0x1c`, not `+0x14`. These negative scans do not exclude computed/aliased stores, bulk copies, DMA, or runtime writes. Parent-side assertions independently rechecked the candidate hash, eight pinned range hashes, and mapped words.
+
+## Pinned candidate ranges
+
+All intervals are half-open file-offset/address ranges; digests cover exactly the listed bytes.
+
+| Range | Bytes | SHA-256 | Use |
+|---|---:|---|---|
+| `[0x149d8,0x149f4)` | 28 | `7ed6cd102fce1fef8f2a49d79bcec2dff690cf2c8730bd8c9dba80e56a4ea3e0` | Startup copy operands and call |
+| `[0x149f4,0x14a0c)` | 24 | `12dedcc49012bdf58d7d84d962db0b858e11f0a0e0fbd669113ff0f49d4c4f9b` | Startup copy literals |
+| `[0x1d252,0x1d256)` | 4 | `e94092337a720f97042eb3f49e557ca4c1f42f0c17afa01bdd655adc8eaa7f88` | Branch thunk to `0x1de88` |
+| `[0x1de88,0x1dea2)` | 26 | `0d5c4b465e140f90dbb75f744244d741b359fc0816fd7970d6c7c850c7dd38ae` | Byte-copy helper |
+| `[0xa2e4,0xa318)` | 52 | `d9626ee75d509aaea11308fa09e9cdeecbbc725d06d72d90c26feafb84bdee20` | Registry callback reader/indirect call |
+| `[0x1e260,0x1e278)` | 24 | `abf8880ffac54cada2712519f7a27e73265fca7818d1236d207e867be162dce9` | Descriptor pointers/context |
+| `[0x22254,0x22284)` | 48 | `b6e08e2b44b7c7fc973c5a9a6f734888d7b0caf26d3545ca83a39c559bf08366` | Twelve-word table containing `0xb0cd` |
+| `[0x253e8,0x25430)` | 72 | `f2a3a3471448f0135fcdd2406078d43b75e6ce160439a58b9383a983ef11dd72` | Two initialized registry records |
+
+## Next discriminating static step
+
+Locate any candidate-static post-startup writes to RAM words `0x200017c0` and `0x200017e4` (the two `+0x14` slots), and trace whether either write can source table word `0x22268`. Separately trace a real call to `FUN_0000a2e4` and its incoming `r0`. Do not equate this alternate registry with the `0x22254` table without that dataflow. Keep candidate execution and physical-device behavior explicitly unverified.

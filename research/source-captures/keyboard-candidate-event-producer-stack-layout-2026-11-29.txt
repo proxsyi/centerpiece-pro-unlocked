@@ -1,0 +1,59 @@
+# Candidate event-producer stack layout and absolute buffer range
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; unpublished.
+
+## Evidence boundary
+
+Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`; its `.firmware` section in `candidate-entry.o` was previously verified byte-equal. The user reports this candidate is installed, but no unit-specific readback establishes that. All stack calculations below are candidate-static and conditional on the traced call path executing with the prepared PSP. No device/HID access, report send, reset, recovery, erase, flash, update, or firmware execution occurred.
+
+## Call-chain stack arithmetic
+
+The task initializer supplies PSP `0x2000e848`. Raw Thumb instructions show this path and cumulative downward stack movement:
+
+| Call/frame | Stack effect | SP after effect |
+|---|---:|---:|
+| `FUN_0000c128` writes PSP | prepared task PSP | `0x2000e848` |
+| `FUN_00009ef0` prologue | `push {r7,lr}` (8), retained at `BLX r5` | `0x2000e840` |
+| `FUN_00013a08` entry / prologue | entry SP, then `push {r3,lr}` (8) | `0x2000e840` → `0x2000e838` |
+| `FUN_00006d88` prologue | `push {r3-r7,lr}` (24) | `0x2000e820` |
+| `FUN_0000e9dc` prologue | `push {r4-r6,lr}` (16) | `0x2000e810` |
+| `FUN_0000e9dc` locals | `sub sp,#8` | `0x2000e808` |
+| `FUN_00015d0c` prologue | `push {r0-r4,lr}` (24) | `0x2000e7f0` |
+| `FUN_00015c90` prologue | `push {r4,r5,lr}` (12) | `0x2000e7e4` |
+| `FUN_00015c90` local message area | `sub sp,#0x44` (68) | `0x2000e7a0` |
+
+`FUN_00009ef0` is important to this arithmetic: `FUN_0000c128` sets PSP to `0x2000e848`, then calls the trampoline, whose `push {r7,lr}` remains on the stack at its `BLX r5` into entry `0x13a08`. The phase calls in `0x13a08` return before the direct call to `0x6d88`, so its entry SP at that call is `0x2000e838` after its own push. `FUN_00015c90` passes current SP (`0x2000e7a0`) to queue wrapper `0x4324`. With q0 item size 64, an accepted insertion reads `[0x2000e7a0,0x2000e7e0)`. Its explicitly populated bytes 0–9 occupy `[0x2000e7a0,0x2000e7aa)`. The unwritten copied tail is therefore `[0x2000e7aa,0x2000e7e0)`, 54 bytes. The final four bytes of the 68-byte local (`[0x2000e7e0,0x2000e7e4)`) are not copied. The message-builder's saved registers begin at `0x2000e7e4`, above the local; the 64-byte source does not include those saved registers or the queue call's stacked arguments.
+
+The later 68-byte producer local reuses part of a prior stack buffer. `FUN_00006d88` calls `FUN_00015c32` at `0x6ea0` before the guarded event call. At that call, SP is `0x2000e820`; `FUN_00015c32` pushes 8 bytes and reserves a 136-byte output buffer `[0x2000e790,0x2000e818)`. It calls `FUN_00003f0c(buffer)`, which writes 68 signed halfwords across that entire buffer, then `FUN_00003e74(buffer)`, which reads the same halfwords and writes to separate global arrays rather than back to the supplied buffer. The later producer local starts at `0x2000e7a0`, 16 bytes into this old buffer. Thus producer-tail byte offsets 10–63 correspond to old-buffer byte offsets 26–79, i.e. halfword elements 13–39, if those bytes survive intervening stack reuse.
+
+The previous version incorrectly treated the `0x6ec6` call as a confirmed later stack writer. The caller first invokes `FUN_0000eb14` at `0x6e8c`, before `FUN_00015c32` at `0x6ea0`; every path that reaches the vector producer passes this earlier call. `FUN_0000eb14` tests byte `0x20007810` and, when zero, stores halfword `1` there before its initialization path. Thus the `0x6154` zero store at `[0x2000e7c0,0x2000e7c4)` can occur during that earlier initialization, but if it does, the later `FUN_00003f0c` writes all 68 halfwords of the overlapping vector buffer before the event producer. That early zero store is not a later overwrite of the event buffer.
+
+A second conditional call to `FUN_0000eb14` at `0x6ec6` does occur after `FUN_00015c32`; its heavy initialization path would require byte `0x20007810` to have been cleared since the earlier call. Candidate helper `0x0ebac` clears that byte, and the only direct `BL` to `0x0ebac` in the whole `.firmware` section is at `0x15b9c`; the containing wrapper entry `0x15b9a` has no direct `BL`/`B.W` caller in that scan. This does not exclude indirect/callback/thread/interrupt entry or derived aliases, so a late `0x6154` frame remains possible but unproven. Exact later last writers and bytes 10–63 remain unresolved; do not describe the conditional four-byte store as a confirmed overwrite or infer a leak. The copy is in-bounds.
+
+The call occurs only after `FUN_00006d88`'s candidate-static guards permit it; that function's loop cadence does not prove elapsed-time units or runtime scheduling. The prior captures establish candidate q0 capacity/item size and the conditional queue-consumer path, not queue acceptance or transfer to USB/HID.
+
+## Pinned candidate ranges
+
+| Half-open range | Length | SHA-256 |
+|---|---:|---|
+| `[0x9ef0,0x9f24)` indirect entry trampoline | 52 | `8b7632c0e0933b847670680537307f1fe7a5e979a3c3e7dc6636d1bb296dcc4a` |
+| `[0x13a08,0x13a34)` task entry/prologue and call | 44 | `709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e` |
+| `[0x6d88,0x6f42)` event-loop caller | 442 | `cdfe408f1347df8bad501fdecf13236436ca102a2d183242ca248d75b7e41a38` |
+| `[0xe9dc,0xea8e)` event producer caller | 178 | `bd28f8c17102fe42212777182da933f8a5cf141f94022cfe1d5d7faaf5319b87` |
+| `[0x15d0c,0x15d2c)` category wrapper | 32 | `4e845a76c3f3e7c04f56d4bf5a364f28e675f2b3e9e4c6720c73ebac84bb06f0` |
+| `[0x15c90,0x15cf2)` message builder | 98 | `6423877cf43a5eb65f0481ae4d500778c93bf0be4840998267722e67c8a0cf20` |
+| `[0x15c32,0x15c4a)` earlier stack-buffer producer | 24 | `7d34663344e173b6971fafe355b9b2e2200a3b9ac86f1fcb2c2ef88a5eec8c45` |
+| `[0x3f0c,0x401c)` 68-halfword vector writer | 272 | `385607dfe8c95d48155719394569dd1bbae5f55571ae7ada7ef644a595eed032` |
+| `[0x3e74,0x3ef8)` vector reader/global updater | 132 | `1ce18e6d79f6ebe2d690f7c7edf409b5750aa7b68ba6820ca06929a23bb21e4e` |
+| `[0xeb14,0xeb38)` conditional init wrapper | 36 | `1accdb9a5c5a5315bed204a14892fedfdb43e6574972c89d147d5ea80cd9b3dd` |
+| `[0x6154,0x61c0)` tail-called init frame and overlapping zero store | 108 | `be50471a2ac0574085ffb4639864c6b0b10a26e2a463ad68504863e61144d5a2` |
+| `[0x6ea0,0x6eee)` intervening call sequence through event call | 78 | `f46df294983dec5849d97b752cb28a1ccc0bf458712831ebfa3852e077ecf396` |
+| `[0x6e7e,0x6ec6)` pre/post-vector state-gate call order | 72 | `cc2e8fe1620636856ff2166b16c3a52f3929c1176645e99de273ccb199456afc` |
+| `[0xebac,0xebc8)` candidate state-byte clear helper | 28 | `c57eef04315a5e2ddef8e5d8d8f2af00e193f4210c4982249152482e67dfabce` |
+| `[0x15b9a,0x15ba4)` wrapper containing direct `BL 0xebac` | 10 | `d45af97a6a35fbc7d27cd2ad09edb48f3a9c9b7ad229f401e0b1d7b562b98ed5` |
+| `[0x4324,0x4344)` queue selector/wrapper | 32 | `96c478dfa520ffb66d72c27ccc2d9660762d4a9bb623a38dc971561142a35667` |
+| `[0x13c48,0x13cc6)` task/stack initializer | 126 | `b7bcb14279eb3b1ba01acadf3b4ddec27b9f0be7aba63a2eb2a73a1a4a06efc3` |
+| `[0xc128,0xc170)` PSP selection/trampoline | 72 | `4bbe916cc138e1a459b4f12c1a19f820cfbf170e14dabbdc6a69f3df9959d3eb` |
+
+Stack calculations were recomputed from the stated push/sub instruction sizes. Candidate identity, `.firmware` equality, and each half-open range must be rechecked against exact bytes before reusing this capture. Related evidence: `keyboard-candidate-key-event-stack-tail-and-queue-writer-scan-2026-11-29.txt`, `keyboard-candidate-key-event-task-stack-binding-2026-11-29.txt`, and `keyboard-candidate-startup-zeroing-vs-event-stack-2026-11-29.txt`.

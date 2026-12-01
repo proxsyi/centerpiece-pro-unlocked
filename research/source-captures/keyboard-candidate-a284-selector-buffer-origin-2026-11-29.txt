@@ -1,0 +1,29 @@
+# Candidate Selector-Byte Buffer Origin (2026-11-29)
+
+## Scope and identity
+
+Offline candidate-static analysis of `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`). This is the user-reported candidate, not unit-specific readback. Raw Thumb instructions were compared with the same hash-bound candidate bytes and `candidate-entry.o`.
+
+No device/HID access, report transmission, firmware execution, reset/recovery, erase, flash, or update occurred.
+
+## Input buffer to selector path
+
+1. In the candidate code region `[0xa886,0xa95a)`, the branch at `0xa896` reaches the route-zero setup when incoming `r1` is zero. Instructions at `0xa898–0xa8a0` set `r2=8`, `r3=0`, `r1=sp+8`, preserve `r0=0`, and call `FUN_00018832`.
+2. `FUN_00018832` at `[0x18832,0x18850)` saves the incoming `r0-r2`, then calls `FUN_0000d7e0` without changing `r0-r3`. Thus this call forwards route selector `0`, the local buffer pointer, requested length `8`, and a null count-output pointer to the receive helper. If `d7e0` returns zero and the saved buffer/length are nonzero, the wrapper calls `FUN_0000d8a4(0)` before returning.
+3. `FUN_0000d7e0` at `[0xd7e0,0xd8a0)` computes its row index as `((param1 >> 7) + 2*param1) & 0xff`; route `0` selects row 0. It loads the internal endpoint-row table from global `0x200049b8+0xb4`, selects row `0*0x18`, rejects a busy row (`row+0x16` bit 1 set), and uses `row+4` as the available-byte count. On the accepted copy path, it copies from the source pointer stored at `row+0` into `param2`, up to `min(available, requested_length)`. The exact raw copy is `LDRB r5,[r12,r4]` at `0xd86c` followed by `STRB r5,[r1,r4]` at `0xd870`. Since the busy bit must be clear to reach this path, the initial copy offset is zero.
+4. After successful wrapper return, the caller at `0xa8b4–0xa8ba` loads the local word at `sp+8` and stores it at `0x20007370+0`. It later calls `FUN_0000a394` at `0xa8ea` or `0xa93c`. `a394` extracts bits `[6:5]` from that first byte to choose a method-table field. When bits are zero, slot `0x20007370+0x28` contains the installed `0xa541` pointer to `a540`; `a540` then conditionally calls the installed `a284` pointer at `0x20007370+0x18`. The conditional `a2e4` slot at `+0x30` remains the separate bits-equal-2 path.
+
+## Limits
+
+This traces a candidate-static data path from an internal endpoint-row buffer into the selector byte when at least one byte is available and the helper succeeds. A follow-up capture, `keyboard-candidate-endpoint-event-row-production-2026-11-29.txt`, traces a conditional producer/dispatcher path into this table: the 12-row table pointer is initialized from candidate data to `0x20007674`, and internal row index 0 is encoded with selector `0`. Thus, when that path supplies available bytes, `d7e0` can copy row 0's source buffer into this local selector input. The caller passes no count-output pointer and does not establish a fresh-byte check before using the local word; if no bytes are copied, this trace cannot guarantee the local contents are fresh. The route number `0` is an internal row selector, not proof of a host-visible USB endpoint address or HID report ID. Row registration/runtime contents, actual direction semantics, host-visible producer, selector value, callback reachability, and installed-image identity remain unverified. No protocol-write or update safety conclusion follows.
+
+## Pinned ranges
+
+| Candidate range | Length | SHA-256 |
+|---|---:|---|
+| `[0xa886,0xa95a)` selector caller code | 212 | `d9577dc58fcf4f4b95fc12361cbe42f2a036155d7f982fe3d4381efbf8a648fe` |
+| `[0x18832,0x18850)` receive wrapper | 30 | `256a43d5d19cd6a3c8ed1cc343363e9392d34285f19418ab84bbb3f5da61ff11` |
+| `[0xd7e0,0xd8a0)` buffer reader | 192 | `5ff2babbcdfd32774d9df382487152c3109e4a19de913c69781cf8757534a8d4` |
+| `[0xd8a0,0xd8a4)` global pointer literal (`0x200049b8`) | 4 | `6ee68e2504958a50e692a64dff33067e3031e252f8a581c62e4043af261b6948` |
+| `[0xa540,0xa5b2)` `a284` field consumer | 114 | `0edf867690b17fabdf0807e72822d60faaab71ec9b09b3dc81edfc560b5d907a` |
+| `[0xa394,0xa3ba)` method selector | 38 | `b060406872d35d7e4475c321122464d79215dd455bca77d95b0b2547feb37a50` |

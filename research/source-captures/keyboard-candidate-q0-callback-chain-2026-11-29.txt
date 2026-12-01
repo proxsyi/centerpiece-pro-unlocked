@@ -1,0 +1,66 @@
+# Candidate q0 callback-chain follow-up — 2026-11-29
+
+## Scope and identity
+
+Read-only static analysis of user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The candidate `.firmware` section extracted from `candidate-entry.o` was byte-compared with the file (exact whole-section match). Address model: zero-linked Cortex-M Thumb. No physical keyboard/HID access, firmware execution, reset, recovery, erase, flash, or update occurred. This does not independently verify which image is installed on the unit.
+
+This follow-up extends `keyboard-candidate-q0-producer-callback-followup-2026-11-29.txt`. That earlier capture established the producer's value/field flow but did not trace a consumer of record `+0x14`; its narrow statement that callback invocation was not then shown is superseded by the additional candidate-static path below. Neither capture establishes runtime invocation.
+
+## Producer arguments and queue-node submission
+
+At callsite `0xb1b2`, AAPCS arguments are: `r0=r7`, `r1=[sp+0x0c]`, `r2=r4`, `r3=2`; stack argument 5 is `[sp]=0xb269` and argument 6 is `[sp+4]=r5-0x18`. The first stack word is argument 5 after `r0-r3`. `0xaed8` pushes 48 bytes, so it loads these words at its `[sp+0x30]` and `[sp+0x34]`, then stores them to the selected record's `+0x14` and `+0x18` fields at `0xaf4e–0xaf58`.
+
+`0xaed8` uses four `0x48`-byte records based at `0x2000743c`. At `0xaf88`, it tests saved flags `r9` with mask 2. Since the caller sets `r3=2`, the branch is taken; `0xaf90–0xaf98` computes node `record+0x34` and calls `0x1d542` with destination `0x200048c0` (literal `0xafb4`). This is a candidate-static conditional enqueue path, not proof the caller executes or the target is serviced.
+
+## Node handler and callback field
+
+The setup routine at `0xb040` starts `r4=0x20007470`, loads `r6=0xad79`, initializes four nodes at `0x48` strides, and calls `0x1d508` with `(node,0xad79)`. `0x20007470 == 0x2000743c+0x34`. `0x1d508` clears `0x10` bytes at the node and stores the handler pointer at node `+4` (`0x1d50e–0x1d516`). This statically associates the same pool nodes' handler field with Thumb entry `0xad78`, if the setup is reached and the queue consumer uses that field as a handler. The consumer/dispatch convention and setup execution are not established here.
+
+If `0xad78` receives `r0=node=record+0x34`, its relevant negative offsets map as follows:
+
+| Node-relative operand | Record-relative location | Observed use |
+|---|---|---|
+| `node-0x30` | `record+0x04` | status word, loaded at `0xad7c` and rechecked at `0xadac` |
+| `node-0x34` | `record+0x00` | byte value loaded into `r6` at `0xad84` |
+| `node-0x24` | `record+0x10` | first `ldrd` word into `r7` at `0xadb4` |
+| `node-0x20` | `record+0x14` | callback pointer into `r5` at `0xadb4`; cleared at `0xae5e` |
+| `node-0x1c` | `record+0x18` | context into `r8` at `0xadb8` |
+| `node-0x18` | `record+0x1c` | cleanup argument to `0x14098` at `0xae62` |
+
+The initial status branch at `0xad88` enters the processing body when `record+4 == -0x10`; otherwise it proceeds to the completion check at `0xadac`. That check returns when the status is still `-0x10`; status changed away from that sentinel enters callback/defer handling. This is an instruction-level status condition, not a claim about the firmware's higher-level status names.
+
+At `0xadb4–0xadc0`, `0xad78` loads callback/context fields and calls `0x1d3b6`. The helper's instructions at `0x1d3b6–0x1d3c0` read IPSR, returning zero when IPSR is zero (thread mode) and one when IPSR is nonzero (exception/interrupt context). Branch polarity at `0xadc2` is decisive: `beq 0xae5e` means **zero/thread mode** takes the direct completion path. A nonzero result falls through to `0xadc4–0xadc8` and attempts to defer the node by submitting it to `0x200048c0` through `0x1d542`; this does not itself prove later execution.
+
+On the direct path, `0xae5e` writes zero to `record+0x14` before cleanup. If the previously loaded callback pointer in `r5` is nonzero (`0xae6a–0xae6c`), `0xae6e–0xae74` performs `BLX r5` with `r0=record[0]`, `r1=record+0x10`, and `r2=record+0x18`. Therefore the candidate contains a conditional indirect-call edge from this completion path through the stored record callback.
+
+Combining the producer stores with this consumer-side load/call means the candidate bytes support a **conditional candidate-static call path** for stored value `0xb269` (Thumb entry `0xb268`): the producer stores `0xb269` at record `+0x14`, and the completion path can load that same field and call it. This is stronger than the earlier producer-only trace, but still not a runtime invocation proof. The setup at `0xb040`, producer at `0xb168`, service dispatch to `0xad78`, and completion status/branch conditions are all conditional/unverified at runtime.
+
+## Target body at `0xb268`
+
+The corrected entry bytes include `push {r4,lr}` at `0xb26a` and `mov r4,r2` at `0xb272`; the earlier q0 excerpt omitted both instructions. Under the call above, `r2` is `record+0x18`, so this body treats it as the context pointer:
+
+- `0xb26c` sets byte `context+0x48` to 1.
+- If both word `[context]` and byte `[context+0x4a]` are nonzero, `0xb27c–0xb282` submits node `context+8` to `0x200048c0` through `0x1d542`.
+- It reads `[context+0x250]+8` and `[context+0x250]+0x10`; if unequal, `0xb292–0xb2a0` submits `context+0x18` with `r2=0`, `r3=0` to `0x14264`, using destination `0x200048c0`.
+
+These are candidate code effects conditional on the callback being invoked and on the memory/branch conditions. They do not identify which task drains `0x200048c0`, prove either submission is accepted, or prove that the context passed at runtime has this layout.
+
+## Pinned candidate ranges
+
+All ranges are half-open candidate-file offsets; each digest was recomputed from the exact candidate bytes.
+
+| Evidence | Range | SHA-256 |
+|---|---:|---|
+| `0xb168` producer excerpt and literal | `[0xb168,0xb1c8)` | `1e87ee8b621cda66d444315cd183bc16851875575d05f663a090ff723097d875` |
+| `0xaed8` record selection/store/enqueue | `[0xaed8,0xafb0)` | `fe4d6373c1b62bdaefbddd1e8eaae5d4768b5ea621ec9f559fff5bc198e05265` |
+| `0xb040` four-node handler setup | `[0xb040,0xb072)` | `a6e50f6020c886fa2b4fe87e95d1d8c1a55ae84e33cfa61886df515f3c59614c` |
+| `0x1d508` node clear and handler store | `[0x1d508,0x1d51a)` | `214b75bb71243c9d458bc49decafcc76c86ad707ae190a37a7d3bdaddacdb4e7` |
+| `0xad78` completion and indirect call | `[0xad78,0xae78)` | `c2ff12aabe3e000f68552981b8bf967e7c4a1ac15064e8fceec95ac008160259` |
+| `0x1d3b6` IPSR normalization | `[0x1d3b6,0x1d3c2)` | `57f4bb44a72c1a1e670fc8bc7937c21785be6c88d337af659c5b667978528975` |
+| corrected `0xb268` callback body and destination literal | `[0xb268,0xb2ac)` | `a9792ee5fd99b6832363774f784e27b87f47f885c36b25684142b678c2c499f0` |
+| queue destination literal | `[0xafb4,0xafb8)` | `935cae856410ea9232d98fa7f51c8b213dcc5ec18a39949b75b8b140cea29ba4` |
+| pool base literal | `[0xafb8,0xafbc)` | `faaf575c9199cb7ae00cb37d928c490481105299c0d214569f7cbd69f03a533d` |
+
+## Conclusion and remaining work
+
+The candidate supports a conditional producer → record callback field → completion handler → indirect call at `0xb268` data-flow chain, including a direct thread-mode branch and an interrupt-context deferral attempt. This resolves the narrow static question of whether `0xb269` can become a callback value and reach a `BLX` site; it does **not** resolve whether any part of the chain executes, what task consumes `0x200048c0`, whether the queue's handler convention calls `0xad78`, whether the candidate is actually installed, or what the physical keyboard does. No updater, protocol sender, or device operation has been tested or authorized by this analysis.

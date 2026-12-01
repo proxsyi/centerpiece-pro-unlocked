@@ -1,0 +1,40 @@
+# ARM CMSIS core-vector reference — 2026-11-29
+
+This is a bounded preservation of the architecture names/order used to interpret candidate vector slots. It does not identify the keyboard's physical MCU.
+
+## Source A: CMSIS startup exception/handler mapping
+
+- Publisher: Arm, ARM-software/CMSIS_6.
+- File: `CMSIS/Documentation/Doxygen/Core/src/core_startup_c.md`.
+- Source URL: `https://raw.githubusercontent.com/ARM-software/CMSIS_6/main/CMSIS/Documentation/Doxygen/Core/src/core_startup_c.md`.
+- Retrieved: 2026-11-29 via a credential-free `curl` GET.
+- Original: 6,095 bytes; SHA-256 `4c1d4067cfb23a61eb7915e8f94221de21ba1911187512504d98faedcdb38734`.
+- Excerpt location: source lines 15–26, extracted by UTF-8 decoding and 1-based line enumeration. The original file is preserved in scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/arm-cmsis-core-startup.md`; not included in the repository.
+
+Bounded verbatim table excerpt:
+
+```text
+NonMaskableInt_IRQn | NMI_Handler
+HardFault_IRQn | HardFault_Handler
+MemoryManagement_IRQn | MemManage_Handler
+BusFault_IRQn | BusFault_Handler
+UsageFault_IRQn | UsageFault_Handler
+SecureFault_IRQn | SecureFault_Handler
+SVCall_IRQn | SVC_Handler
+DebugMonitor_IRQn | DebugMon_Handler
+PendSV_IRQn | PendSV_Handler
+SysTick_IRQn | SysTick_Handler
+```
+
+## Source B: CMSIS core exception numbers
+
+- Publisher: Arm, CMSIS-Core (Cortex-M), CMSIS_6 documentation.
+- Page: `Core/group__NVIC__gr.html`.
+- Source URL: `https://arm-software.github.io/CMSIS_6/main/Core/group__NVIC__gr.html`.
+- Retrieved: 2026-11-29 via a credential-free GET.
+- Original response: 87,470 bytes; SHA-256 `705d2af93e5b6412acb4620980b8c1b747a89a71c782fa32a299c4f58a2432d6`.
+- Byte extraction: exact-string search in the downloaded HTML. Relevant textual spans are `Exception 2: Non Maskable Interrupt` at `[46537,46572)`, `Exception 11: SVC Interrupt` at `[48354,48381)`, `Exception 14: Pend SV Interrupt` at `[48946,48977)`, and `Exception 15: System Tick Interrupt` at `[49253,49288)`. IRQn enumerators for HardFault, MemoryManagement, BusFault, UsageFault, SecureFault, SVCall, DebugMonitor, PendSV, and SysTick are present in the HTML near byte offsets 7,649–8,284. The complete response is in scratch at `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/arm-cmsis-nvic.html`; not included in the repository.
+
+## Interpretation boundary
+
+The names and exception numbers above are Arm's generic Cortex-M mapping. Candidate slot-to-handler assignments additionally depend on the candidate's documented LPC55(S)1x-style split vector-table layout (see `nxp-an13183-lpc55s1x-image-header-2026-11-28.txt`). The mapping is candidate-static only and does not establish the exact physical MCU or execution.

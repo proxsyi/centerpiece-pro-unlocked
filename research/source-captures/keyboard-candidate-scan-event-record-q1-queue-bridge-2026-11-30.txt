@@ -1,0 +1,54 @@
+# Candidate scan record to q1 event-queue path
+
+Date: 2026-11-30
+
+## Scope and evidence identity
+
+Static analysis only of user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`) under the zero-linked Thumb model. No physical device, HID access, report transmission, reset, recovery, erase, flash, update, or firmware execution occurred.
+
+This extends the eight-group/nine-slot crosswalk in `keyboard-candidate-eight-by-nine-sample-layout-2026-11-30.txt` and the existing q0/q1 consumer trace in `keyboard-candidate-key-event-queue-consumer-2026-11-29.txt`. It resolves another candidate-static software path; it does not prove the path executes on the keyboard or submits a host-visible report.
+
+## Producer record and queue selection
+
+- In the mode-gated `FUN_00003900` continuation, the candidate calls `FUN_00015d2c(counter+1, table_a[counter], table_b[counter])`, with `counter` cycling through 0..67; the call follows the conditional `FUN_00003798` scan/crosswalk routine. The caller's mode gates and the separate acquisition flag are documented in the companion eight-by-nine capture.
+- Exact Thumb stores in `FUN_00015d2c` reserve a 68-byte local area (`push {lr}; sub sp,#0x44`) and initialize only bytes 0..7:
+  - bytes 0..1: little-endian `0x0604`, i.e. `04 06`;
+  - byte 2: `04`;
+  - byte 3: the one-based counter, 1..68;
+  - bytes 4..5: a halfword loaded from `0x04004be4 + 2*counter`;
+  - bytes 6..7: a halfword loaded from `0x04004b5c + 2*counter`.
+  The two table values' runtime contents and physical backing are unknown. The frame allocation and stores are statically visible; this does not identify the values' meaning.
+- `FUN_00015d2c` passes the local record to `FUN_00004324`. That wrapper compares byte `record+2` with 3 and tail-branches to `FUN_00013dc4`. Since this record's byte is 4, the selected queue-object literal is `0x20001590` (the `>3` arm), not `0x20001560`.
+
+## Candidate queue and consumer path
+
+The candidate startup-copy image initializes q1 descriptor `0x20001590` at file offset `0x251cc`: item size `+8 = 0x40` (64 bytes), capacity `+0xc = 0x40` (64 items), ring storage `[0x2000fc58,0x20010c58)`. This is initializer evidence only; startup execution and later mutation are unverified. `FUN_00013dc4` copies the queue's configured item size on its accepted insertion path and has a separate full/error path. The producer does not check or expose insertion success, so this is an enqueue attempt, not a proven queue entry.
+
+The existing `FUN_000042b0` consumer tries q0 `0x20001560` first and q1 `0x20001590` when q0 is empty. On successful q1 dequeue it passes a 64-byte buffer to mode-gated `FUN_00007ed4`. The prior consumer capture traces a conditional path from there through `FUN_000187ec`, `FUN_00017c4c`, `FUN_0000d77c`, and transfer scheduling at `FUN_0001b336`; it explicitly leaves the live callback, USB endpoint/report mapping, task execution, and host-visible transfer unresolved. A candidate Report ID 4 Input descriptor has a matching 64-byte total shape, but that is only corroborating candidate-static shape evidence, not proof that this record becomes that report.
+
+If the q1 insertion succeeds under the candidate's initial descriptor, the queue helper requests a 64-byte copy from the producer's local record although `FUN_00015d2c` writes only its first 8 bytes. Thus bytes 8..63 (56 bytes) are read from within the 68-byte allocated frame but their final values and provenance are unknown. This establishes neither sensitive content nor external disclosure; it is a bounded stack-tail propagation possibility, subject to queue state, mode gates, callback state, and runtime reachability.
+
+## Pinned ranges
+
+All ranges are half-open. Hashes were recomputed from the candidate image.
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0x15d2c,0x15d56)` | 8-byte record construction | `61e1630f8f18b55abbdaf7e2ac39dde584d63e34b1c078b1458b3e2c467ac02e` |
+| `[0x4324,0x433c)` | byte-2 queue selector and tail call | `39a8bd2cb2871848278c25dc2195f7476e9b7ac6558016f2e2bda5e0482e7c2b` |
+| `[0x433c,0x4344)` | q0/q1 pointer literals | `5fc0ff007cd881a5eec6b1dda2f9b39ec4903305bc32fb03d2b7d0c489acd58c` |
+| `[0x42b0,0x431a)` | q0/q1 consumer task | `50b42a14dd702d959812b065eb4c21e9f521cb5ab45532f912b8845f6f6da590` |
+| `[0x431c,0x4324)` | consumer queue-pointer literals | `5fc0ff007cd881a5eec6b1dda2f9b39ec4903305bc32fb03d2b7d0c489acd58c` |
+| `[0x13dc4,0x13e70)` | queue insertion helper | `fad36c0582b16fdf681eb7681c268fec144d63cf9f96ee1f68204f044879d38b` |
+| `[0x13e74,0x13f24)` | queue dequeue helper used by `FUN_000042b0` | `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7` |
+| `[0x251cc,0x251fc)` | q1 startup descriptor | `77c750b8fbb0412ae16301e64eceb661890f50ee90e967b7e37c10c678fca696` |
+| `[0x23701,0x23799)` | candidate HID descriptor bytes cited for size-shape comparison | `b3beed1d550105197072d7e45935657fbd07787c6e7e07258222a2db075f3677` |
+| `[0x7ed4,0x7f5c)` | mode-gated downstream dispatcher | `d3530c4485a9b41d1c33e000edcd44d7f63d89b4d7b9ad1695b66a9e7f46a981` |
+| `[0x187ec,0x1880c)` | downstream service-state gate | `fcd101153542b7d3b2b75637a82dc89fa60d400a86c0079f3f900c07143b2707` |
+| `[0x17c4c,0x17c7c)` | bounded downstream retry wrapper | `d9da6fd303aa3714f33a1dfa385517b882b98a1969b54354f325d2bd7e373549` |
+| `[0xd77c,0xd7ba)` | candidate selector/vtable dispatch | `710b77a43ffa4bf8d7a72a68b94ab04c85aa278ba3ff6c8a660c94462b086233` |
+| `[0x1b336,0x1b378)` | selected transfer-record method from companion trace | `c7cca8f04dc69ed912df05a2ea8f92a3946300aa477a3a151eb7052be9d85fb2` |
+
+## Validation and limits
+
+The candidate hash, byte ranges, Thumb branch targets, queue literals, q1 descriptor fields, record stores, and crosswalk values were checked against the raw image. The 8-byte record's fixed header selects q1 under the candidate wrapper; successful insertion, q1 consumption, downstream callback selection, USB/HID delivery, and physical keyboard behavior remain unverified. See the companion crosswalk, queue-consumer, queue-initialization, and stack-tail captures listed above.

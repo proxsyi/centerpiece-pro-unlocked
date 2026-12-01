@@ -1,0 +1,39 @@
+# Candidate startup RAM initialization versus key-event task stack
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; unpublished.
+
+## Question and scope
+
+Does the candidate's reset-time initialization clear the task stack previously identified for the key-event loop, or otherwise establish its initial bytes? Static analysis only; no physical device I/O or firmware operation.
+
+Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this image is installed; this is not unit-specific readback.
+
+## Reset path and stack pointers
+
+The first two vector words are initial MSP `0x2000e858` and reset handler pointer `0x0000be8d` (Thumb code at `0xbe8c`). The bounded reset prefix calls `0x180a0` before changing stack selection. It then loads `0x2000d718`, adds `0x800`, writes PSP=`0x2000df18`, sets `CONTROL.SPSEL`, and branches to startup routine `0xc040`. Thus the reset-time initial MSP equals the *top* of the later key-event task's configured stack, although startup subsequently selects the separate PSP value `0x2000df18`. The reset path's initial stack activity may touch the task stack's top; this observation does not imply its contents at the later event call. Later `FUN_0000c128` clears `CONTROL` bit 2 but not SPSEL bit 1, loads the task PSP `0x2000e848`, and calls the entry trampoline. This is consistent with PSP-backed entry absent an intervening change to CONTROL; runtime behavior is unverified.
+
+`FUN_0000c040` calls `FUN_00013a3c` before `FUN_000149d8`, `FUN_0000be74`, and task setup `FUN_00013ad0`. `FUN_00013a3c` passes destination `0x20001a00`, fill byte `0`, and length `0x20009c94 - 0x20001a00` to `0x1d24e`; the exact instruction at `0x1d24e` tail-branches to byte-fill helper `0x1ded6`. Therefore this candidate startup zero-fill covers the half-open range `[0x20001a00,0x20009c94)`, length `0x8294` (33,428 bytes). The task stack `[0x2000e058,0x2000e858)` is outside this range; its base is 0x43c4 (17,348 bytes) above the zero-fill end.
+
+`FUN_000149d8` copies initialized data into `[0x20000000,0x20001900)`. Its second copy call has length zero, so it does not extend the initialized-data copy into the task stack. This review pins the two calls and their arguments; it is not an exhaustive proof that no unrelated routine can write the stack.
+
+The task initializer remains as previously traced: `FUN_00013c48`/`FUN_0000bb80` calculates top `0x2000e858`, zero-fills only `[0x2000e850,0x2000e858)`, and prepares PSP `0x2000e848`; `FUN_0000c09c` writes selected initial-frame words. No full task-stack clear is shown in this chain. A later candidate call `FUN_00015c32` can write a 68-halfword vector into stack addresses subsequently reused by the producer, but the intervening helpers include a conditional explicit zero store into part of the copied tail. The complete last-writer/value map is therefore unresolved; see `keyboard-candidate-event-producer-stack-layout-2026-11-29.txt`. No runtime values, sensitive content, successful queue transfer, disclosure, or physical execution is established. The 64-byte copy remains within the producer's 68-byte local allocation, not an out-of-bounds read.
+
+## Pinned candidate ranges
+
+Half-open file-offset ranges and SHA-256 values are listed for reproducibility:
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x000000,0x000008)` vector words | 8 | `4a93e339cbba57a186ea27b7213d36395a6c1e1b21af511b19d6f397d37163a3` |
+| `[0xbe8c,0xbeb6)` reset prefix | 42 | `2f908de62e2a35ebc25534725599e45f80d3f3fc37b6c7fff9fa276f106eba02` |
+| `[0xbeb8,0xbebc)` PSP base literal | 4 | `38cc97632f24067602bf2a72675826c8136ad95ab82f0a22be065d09edea5ebf` |
+| `[0x13a3c,0x13a54)` zero-fill call and literals | 24 | `b47f968eb40e47c21d50f48eb7a06b585e00abbd1ff2af5d4568da00fcce60a0` |
+| `[0x1d24e,0x1d252)` fill thunk | 4 | `cba1fd6722cd678b857dcf8128c27ae58709d582772cb5fe7e69a2a999579fec` |
+| `[0x1ded6,0x1dee6)` byte-fill helper | 16 | `9b992ee6e518ade6aeccbcc2f9595e3383491ddd472d229742a9aba1ea9f673f` |
+| `[0xc040,0xc094)` startup call sequence | 84 | `3cf3b80ad6e1b3e851a4b24d770ee8d3b3766b96e4a5f1ead2323157a1659d7d` |
+| `[0x149d8,0x14a0c)` data-copy calls/literals | 52 | `13f7cbc2bd1bab64cbe9635a28b516c0fdd0a3a80edb292ca67d43f5cad12ce9` |
+| `[0x13c48,0x13cc6)` task/stack initializer | 126 | `b7bcb14279eb3b1ba01acadf3b4ddec27b9f0be7aba63a2eb2a73a1a4a06efc3` |
+| `[0xbb80,0xbbca)` stack arithmetic | 74 | `6e5f99a83e0fc1d92e249400668065402bda67442de4eb3e720e423e2a899de0` |
+
+Keep conclusions qualified as candidate-static; the candidate is user-reported installed, not unit-verified.

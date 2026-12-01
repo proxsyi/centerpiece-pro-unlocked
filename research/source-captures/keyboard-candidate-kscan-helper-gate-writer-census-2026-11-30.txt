@@ -1,0 +1,43 @@
+# Candidate kscan helper gate: bounded writer census
+
+Date: 2026-11-30
+Repository: `/Users/cashm/Documents/Projects/Personal/Cpro-mcu-source/`
+Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`
+Candidate size: 153,296 bytes
+Candidate SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+Scope: offline static analysis. No keyboard/HID operation occurred.
+
+## Question
+
+Does candidate code establish who can change the phase-3 `kscan` helper gate at RAM `0x200005b0+0x64` (`0x20000614`), or invoke the stored `+0x6c` callback (`0xe07d`, Thumb target `0xe07c`)?
+
+## Findings
+
+- The `kscan` row at `[0x1e5f0,0x1e608)` contains helper pointer `0x200005b0`. Its startup-copy template is `[0x241ec,0x2425c)`; word `+0x64` is zero, `+0x68` is zero, and `+0x6c` is `0x0000e07d`. Raw bytewise scans of the complete candidate found the `0x200005b0` literal only at `0x1e604`, no literal `0x20000614`, and the `0x0000e07d` callback pointer only at `0x24258`. This does not exclude computed aliases, copies, or indirect writes.
+- `FUN_00017b88` is directly called from the phase dispatcher at `0x139cc`. It reads the row's `+0x14` pointer and tests bit 8 in the pointed-to record's `+0x64`; a clear bit returns before the generic callback path. Its later atomic update in the generic path sets bit 5 (`0x20`), not bit 8. This describes candidate code, not the live value of the RAM word at phase time.
+- A manifest-bounded census of immediate-offset store instructions found two code routines storing a word at their parameter object's `+0x64`: `FUN_0001c2ba` (stores a parameter-derived word) and `FUN_0001dc80` (conditionally stores a list link). A third matching instruction is a stack-local store in `FUN_000098dc`. No argument or pointer provenance connects either routine's `+0x64` base to `0x200005b0`, so these are possible aliases, not established kscan writers. The stack-local store is not evidence of a RAM-object write.
+- `FUN_0001dc80` is the callback pointer `0x0001dc81` stored at image word `0x14ee0` and passed by `FUN_0001dcb0` into list walker `FUN_0001d832`. `FUN_0001dcb0` is called from `FUN_00017b2e`, part of the generic helper subsystem. `FUN_0001dc80` writes `node+0x64` only after a mask/sign-bit filter on `node+0x68` and `node+0x6c`. If the kscan helper were presented as a node with its unchanged startup template (`+0x68=0`, `+0x6c=0x0000e07d`, high bit clear), that filter's nonzero-intersection path would reject it and make no `+0x64` store. The candidate does not establish that this list contains the kscan helper or that the template fields remain unchanged.
+- The candidate has no direct `BL`/`BLX` immediate target to `0xe07c` in the disassembly scan. The stored function pointer could still be reached by an indirect call. No complete runtime caller or invocation condition for that pointer is established.
+
+## Limits and coverage
+
+- Raw 32-bit literal searches were bytewise across the entire 153,296-byte candidate.
+- Thumb disassembly used `llvm-objdump -D --triple=thumbv8m.main-none-eabi --mcpu=cortex-m33` on the scratch ELF whose `.firmware` bytes were previously verified equal to the candidate. Disassembly of data is not treated as code evidence.
+- The immediate-offset store census intersected disassembly hits with the 912 recognized intervals in `MANIFEST.csv`; it is not an exhaustive alias analysis. Computed addresses, indirect calls, unrecognized code, byte/bit writes through other instruction forms, or runtime-generated pointers may be missed.
+- The candidate template does not establish live RAM state, executed phases, installed-image identity, physical MCU, or safe update behavior.
+
+## Pinned byte ranges
+
+SHA-256 over exact half-open ranges in the candidate image.
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x14ee0,0x14ee4)` | 4 | `173aa72bad0ff9cccefbb444660fa6033ac97360ae7bf50017716c6a85f84129` |
+| `[0x17b2e,0x17b88)` | 90 | `edafe3cfd63aa7936fc18c12c29d4ed85d8c416320622547f174bb7e5e5ec929` |
+| `[0x17b88,0x17c28)` | 160 | `9a45ee810d13ae49824b02a67ccef5e5318ea6aed6d5bc16e430006603e9c4c6` |
+| `[0x1c2ba,0x1c368)` | 174 | `a884ccfbffb70bb1c807c77f2f1a41e00ce50cadd41c2446a5ecbdfe23418ced` |
+| `[0x1d832,0x1d878)` | 70 | `39e9e6853c588738dd02550c17ce2decfe5463b2b64271b019ff39c5052f91af` |
+| `[0x1dc80,0x1dcb0)` | 48 | `bbf10539d5647e1a9489ab5a654a77f4dea351947e76646ae49863fc959f615d` |
+| `[0x1dcb0,0x1dd12)` | 98 | `386359478e8d1eba0ab9b4b4b2a05ff10279de0a690230cf17ae9f1176df76d2` |
+| `[0x1e5f0,0x1e608)` | 24 | `edec5f3af9f907d0ac46d67c890ac80263edfeed54def57564b55ce905881b51` |
+| `[0x241ec,0x2425c)` | 112 | `6cdd6d1abd61bbe2775e1d5c625a65a9cda66f18a2e5f86030c49a308d593fb6` |

@@ -1,0 +1,42 @@
+# Candidate task-list offset sweep — 2026-11-29
+
+## Scope and identity
+
+This is a read-only, candidate-static scan for direct immediate-offset memory operands at `+0xd8` and `+0xdc` that might reveal another user of the task-like list around `0x200048c0`. It does not establish execution, installed-image identity, or physical behavior. No keyboard/HID I/O, firmware execution, reset, update, recovery, erase, or flash occurred.
+
+Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+Before disassembly, the ELF32 `.firmware` section in `/Users/cashm/.hermes/cache/scratch/cpro-ghidra/candidate-entry.o` was extracted by section-table offsets and compared byte-for-byte with the candidate file: exact match (153,296 bytes; same SHA-256). This pins the disassembler input to the candidate image.
+
+## Method
+
+`MANIFEST.csv` contains 912 function ranges, all with `decompile_status=ok`. Each `[address, address + size_bytes)` range was separately disassembled from the verified `.firmware` section using Apple LLVM `llvm-objdump`, version `Apple LLVM version 21.0.0`, triple `thumbv7m-none-eabi`. The scan selected memory-operand immediates `0xd8`, `0xdc` and their decimal forms 216/220, then distinguished register-based object operands from PC-relative literal loads and SP-relative stack slots. Function and instruction offsets below are candidate image offsets under the zero-linked Thumb model.
+
+## Direct register-base matches
+
+The sweep found direct `[Rn, #0xd8/#0xdc]`-style operands in five functions:
+
+- `FUN_00014134`: at `0x141b4`, loads `[r5,#0xdc]`; at `0x141ba`, stores a pair at `[r5,#216]` (`0xd8`); at `0x141d6`, stores `[r5,#0xdc]`. This agrees with the already traced candidate-static insertion of a supplied node into the destination list.
+- `FUN_000141f4`: at `0x141fc`, stores a zero pair at `[r4,#216]` (`0xd8`), consistent with initialization, not draining.
+- `FUN_0001d464`: loads/stores the `+0xd8/+0xdc` links while unlinking a caller-supplied node using its owner pointer. This helper does not select a pending item or identify a service task; see `keyboard-candidate-row1-task-entry-followup-2026-11-29.txt` for the earlier bounded analysis.
+- `FUN_00001b40`: at `0x1bf0` loads `[r4,#0xd8]`; at `0x1c5c` loads `[r4,#0xdc]`. The function passes many fields from the supplied record to `FUN_00014f24`/`FUN_00014f54`; these are candidate formatting/output helpers (`0x14f24` forwards to `0x15144`, and `0x14f54` emits characters through a callback). In this body, the two values are reported as fields; there is no list walk, node unlink, or dispatch.
+- `FUN_0000cb44`: at `0xcb6e` loads `[r6,#0xdc]`, then reads `+0x28` through that loaded pointer and passes the value to `FUN_0001d2ee`. This is a nested structure-field access, not a traversal of the `+0xd8/+0xdc` linked-list pair; a relationship to `0x200048c0` was not found.
+
+PC-relative operands such as `[pc,#0xd8]`/`[pc,#0xdc]` are literal-pool references, and SP-relative occurrences are stack slots; neither is evidence of a queue-object field. No other direct immediate-offset object-base access appeared in the scanned manifest function ranges.
+
+## Conclusion and limits
+
+This exhaustive-for-the-recorded-ranges immediate-offset sweep did not identify a consumer for destination `0x200048c0`. The only candidate list mechanics found are the previously traced insertion/initialization and generic unlink helper; the additional direct field readers are a formatting/output routine and a nested structure lookup. This narrows the static search but does not prove no consumer exists: register-derived addresses, other offset constructions, computed/indirect control flow, omitted code outside the 912 manifest ranges, and runtime scheduling remain possible. The distinct ring queue `0x20000c30` used by row-1 entry `0x98dc` is not evidence that it services `0x200048c0`.
+
+## Pinned candidate ranges
+
+| Function | Range `[start,end)` | SHA-256 |
+|---|---|---|
+| `FUN_00001b40` | `[0x1b40,0x1cfc)` | `30b747429507ccb66aea80f0a3071413c6092358bc9f3898e10d38a23ed079c5` |
+| `FUN_0000cb44` | `[0xcb44,0xcbe8)` | `81a5ba908a97bb83b9a306e30a5f45d24791994fda64a7854a13081e162a2c8a` |
+| `FUN_00014134` | `[0x14134,0x141e2)` | `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f` |
+| `FUN_000141f4` | `[0x141f4,0x14264)` | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| `FUN_0001d464` | `[0x1d464,0x1d4ca)` | `be006fba2aa6b5cff0fa0d358ae8120a3dc9b3d3146d8dbc6b26b9864e894647` |
+| `FUN_00014f24` | `[0x14f24,0x14f42)` | `1d1524370d8a7e12671f9dbfddeadec0ae9220768c6fbe1341caa81a8e22599c` |
+| `FUN_00014f54` | `[0x14f54,0x14f8e)` | `c1daa40006fd55c8cd997535e692fd846829911826502009077439e6b359fedb` |
+| `FUN_00015144` | `[0x15144,0x1558c)` | `7ec770464790255f102fb02c185712ac1f07677d2e235355fe030cf86d5d2a02` |

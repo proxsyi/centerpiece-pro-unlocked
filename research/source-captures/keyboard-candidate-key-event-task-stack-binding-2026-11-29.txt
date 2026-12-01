@@ -1,0 +1,45 @@
+# Candidate key-event caller task and stack setup (static only)
+
+Date: 2026-11-29  
+Repository: personal local `Cpro-mcu-source`; unpublished.
+
+## Scope and identity
+
+Candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`: 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The user reports this candidate is installed; there is no unit-specific readback or authenticated attestation. All findings below are candidate-static. No physical device/HID access, report send, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Candidate task-entry chain
+
+- In `FUN_00013ad0`, the bounded task-setup call at `0x13b62` supplies task object `0x20005110`, stack base `0x2000e058`, stack size `0x800`, and Thumb entry `0x00013a09` (code entry `0x13a08`) to `FUN_00013c48`. The literal words are `0x13b94=0x13a09`, `0x13b98=0x20005110`, and `0x13ba0=0x2000e058`; `0x800` is loaded at `0x13b50`.
+- `FUN_00013c48` rounds the supplied size up to eight-byte alignment, computes/stores the stack base and aligned size at task-object offsets `+0x74/+0x78`, prepares the initial stack frame through `FUN_0000bb80` and `FUN_0000c09c`, and returns the prepared pointer. `FUN_0000c128` receives that pointer and writes it to PSP, then calls `FUN_00009ef0`; the latter calls its entry argument with `BLX r5`. `FUN_00013ad0` later issues `SVC #0x18`. This is a candidate-static setup/call chain, not proof of task scheduling or physical execution.
+- Entry `FUN_00013a08` performs candidate phase calls and then directly calls `FUN_00006d88` at `0x13a24`. The latter is the only direct Thumb-2 `BL` caller found for per-key event producer `FUN_0000e9dc`: callsite `0x6eea`. That call remains gated by `FUN_0000eb88()!=0`, a modulo-10 loop counter equal to zero, and `FUN_00004344()!=0`.
+- The reset prefix sets PSP and `CONTROL.SPSEL`; later `FUN_0000c128` clears `CONTROL` bit 2 (not SPSEL bit 1), loads the prepared task PSP, and calls the entry trampoline. This candidate-static path is consistent with the task entry using PSP absent an intervening `CONTROL` change, but task execution and the physical unit's use of this candidate remain unverified. The reset-time RAM zero-fill and its range are separately pinned in `keyboard-candidate-startup-zeroing-vs-event-stack-2026-11-29.txt`.
+
+## What the stack initializer does—and does not—clear
+
+For the supplied base/size, `FUN_00013c48` computes candidate stack top `0x2000e858`. In `FUN_0000bb80`, constants read from `[0xbbcc,0xbbe0)` are `1, 0, 4, 0x0001e6dc, 8`. The bounded instructions calculate a zero-length copy (`FUN_0001de88` receives length `0`) and then call `FUN_0001ded6` to fill only `[0x2000e850,0x2000e858)` with zero. The helper stores `0x2000e848` at task-object `+0x84` and returns 16; `FUN_00013c48` consequently passes `0x2000e848` to `FUN_0000c09c` and then to `FUN_0000c128` as the PSP value.
+
+With `param3=0x2000e848`, `FUN_0000c09c` writes initial-frame words at `0x2000e828`, `0x2000e82c`, `0x2000e830`, `0x2000e834`, `0x2000e840`, and `0x2000e844`, and updates task-object fields. `FUN_0000c128` sets PSP and invokes the entry trampoline; its bounded body contains no bulk stack clear. Thus this traced task-setup chain does **not** fill or zero the entire `[0x2000e058,0x2000e858)` region. It does not establish whether some separate earlier startup or boot path initializes that RAM, what bytes occupy the event producer's tail when called, or whether the prepared PSP is the active SP on the physical keyboard.
+
+The prior conclusion remains narrow: category-3 producer `0x15c90` writes bytes 0–9 of its 68-byte local; a successful 64-byte q0 insertion copies bytes 10–63 from the same local. Those bytes remain prior-stack-content unknown. This is neither an out-of-bounds read nor evidence of sensitive content, successful insertion, host-visible disclosure, or a physical vulnerability.
+
+## Reproduction and pinned ranges
+
+The stack arithmetic was recomputed from the exact candidate words. Half-open candidate-image ranges:
+
+| Range | Length | SHA-256 |
+|---|---:|---|
+| `[0x13a08,0x13a34)` task-entry instructions | 44 | `709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e` |
+| `[0x13ad0,0x13ba2)` setup routine and literals | 210 | `a5a32ef97585f06152110139a6abb31777108ae051068587f93604d33ff7c032` |
+| `[0x13b94,0x13ba4)` entry/object/stack-base literal words | 16 | `c7bd2aef923b2981feb19f83030b2014add06f09063032e18816706a4428c26a` |
+| `[0x13c48,0x13cc6)` task/stack initializer | 126 | `b7bcb14279eb3b1ba01acadf3b4ddec27b9f0be7aba63a2eb2a73a1a4a06efc3` |
+| `[0xbb80,0xbbca)` stack initialization arithmetic | 74 | `6e5f99a83e0fc1d92e249400668065402bda67442de4eb3e720e423e2a899de0` |
+| `[0xbbcc,0xbbe0)` stack-helper constants | 20 | `67b9f6d74dfc9d27c0cf6c8d31e8e7aaee1a33f3d4f1e07bfa2cb1b44aacc14a` |
+| `[0xc09c,0xc0d8)` initial frame writes | 60 | `b3d509f362ef2d19f733bf97e71d958aa25e6d0c06f7cc17a5cfa4b0d79fb21e` |
+| `[0xc128,0xc170)` PSP setup and entry call | 72 | `4bbe916cc138e1a459b4f12c1a19f820cfbf170e14dabbdc6a69f3df9959d3eb` |
+| `[0x9ef0,0x9f24)` indirect entry trampoline | 52 | `8b7632c0e0933b847670680537307f1fe7a5e979a3c3e7dc6636d1bb296dcc4a` |
+| `[0x1de88,0x1dea2)` byte-copy helper | 26 | `0d5c4b465e140f90dbb75f744244d741b359fc0816fd7970d6c7c850c7dd38ae` |
+| `[0x1ded6,0x1dee6)` byte-fill helper | 16 | `9b992ee6e518ade6aeccbcc2f9595e3383491ddd472d229742a9aba1ea9f673f` |
+| `[0x6d88,0x6f42)` event-loop caller | 442 | `cdfe408f1347df8bad501fdecf13236436ca102a2d183242ca248d75b7e41a38` |
+| `[0x6eea,0x6eee)` direct call to `0xe9dc` | 4 | `b3eb72b020677d3aa7ccc541b7a4f6c1a91684316881e1ef246c6469ec6835f0` |
+
+This extends `keyboard-candidate-init-phase3-a9a4-dispatch-2026-11-29.txt` and `keyboard-candidate-key-event-stack-tail-and-queue-writer-scan-2026-11-29.txt`. It narrows the candidate call path and stack provisioning but does not resolve runtime stack contents or establish installed-image identity.

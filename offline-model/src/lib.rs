@@ -3,6 +3,7 @@
 pub mod checksum;
 pub mod command_shape;
 pub mod framing;
+pub mod image_header;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Gate {

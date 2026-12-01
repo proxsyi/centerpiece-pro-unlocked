@@ -1,0 +1,41 @@
+# Candidate sample-buffer to threshold-classifier discriminator path
+
+Date: 2026-11-30
+
+## Evidence boundary
+
+Static analysis of the user-reported candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The scratch ELF32 little-endian `.firmware` section was previously verified byte-for-byte equal to this candidate. Instructions were checked with Apple LLVM `llvm-objdump` 21.0.0 using the zero-linked Thumb model. This capture follows a candidate-static dataflow; it does not prove live values, task execution, physical memory mapping, installed-image identity, runtime ADC/DMA behavior, physical key geometry, or host reports. A follow-up candidate-static descriptor trace strengthens the ADC-result DMA interpretation; see `research/source-captures/keyboard-candidate-adc-dma-buffer-writer-2026-11-30.txt`. No device/HID access, report send, firmware execution, reset, recovery, erase, flash, or update occurred.
+
+## Newly connected dataflow
+
+1. Follow-up candidate-static disassembly resolves the acquisition path's transfer direction: `FUN_00001fa4` passes count `0x48` and pointer `0x20005430` to `FUN_00001a50`, which builds linked DMA descriptors sourcing fixed address `0x400a0300` and advancing the destination through RAM at `0x20005430`. Under the candidate's compatible LPC55 address/descriptor model, this is strong evidence for ADC-result DMA into the sample buffer; exact MCU/register identity and runtime execution remain unverified. `FUN_00001fa4` then invokes `FUN_00001ed0` for indices `0..7`, waits through `0x140e4`, cleans up via `0x56dc`, and transforms 72 halfword values from the same RAM region into its caller's output array. Full descriptor construction and range hashes are in `research/source-captures/keyboard-candidate-adc-dma-buffer-writer-2026-11-30.txt`.
+2. The unmanifested function-like entry at `0xe2a0` reads candidate halfwords from base `0x20005430` with a four-byte index stride. At `0xe412`, the candidate loads a signed halfword from `[r1 + r2*4]`; literal `0xe520` sets `r1 = 0x20005430`. The index traverses the routine's per-key iteration. A separate consumer path in `FUN_00001fa4` reads/transforms 72 halfwords from the same region after the DMA completion wait. The candidate DMA producer path is described in the follow-up capture; the exact meaning of every element and its mapping to physical keys remain unestablished.
+3. The routine compares the indexed value with signed threshold data rooted at absolute candidate address `0x04000000` (literal `0xe524`) and performs bounded searches/interpolation. The resulting value is combined with per-index configuration and stored in a 16-byte RAM record rooted at `0x200059f4`; representative record stores occur at `0xe380`, `0xe396`, `0xe3ac`, `0xe3c2`, `0xe3d8`, and `0xe3ea`, to record offset `+4`. Exact record selection is record/table-derived; neither the physical meaning of the record nor the mapping between sample indices and physical keys is established.
+4. At `0xe69a..0xe6ae`, the same routine loads the active index byte from `0x20009c76`, computes `index*16`, reads a halfword from `[0x200059f4 + index*16 + 0]` and a word from `[0x200059f4 + index*16 + 4]`, adds them, and stores the sum to `0x20007814`.
+5. At `0xe9dc`, the separately documented classifier consumes that signed field and compares it with the selected 40-entry threshold record at `0x04000000 + index*0x50`, then constructs an internal event.
+
+This establishes a candidate-static, conditional computational path from a value read out of RAM `0x20005430`, through per-key table interpolation/update, into the scalar consumed by the threshold classifier. The follow-up descriptor trace identifies the candidate DMA direction and fixed peripheral-side source at `0x400a0300`, with the destination advancing through `0x20005430`; under the compatible LPC55 model this is strong evidence for ADC-result DMA. It does not prove physical MCU identity, exact source-register semantics on the unit, DMA execution, sample freshness/units, or the mapping from indices to physical keys. The addresses at `0x04000000` are candidate absolute references; their physical mapping and contents remain unverified. The two distinct uses of that address region (interpolation/configuration in the `0xe2a0` path and classification in `0xe9dc`) do not prove that either reads valid physical data on the unit.
+
+## Instruction- and byte-range evidence
+
+Candidate hash and range hashes were recomputed from the raw candidate during this pass. The decisive Thumb disassembly was also checked against `candidate-entry.o`:
+
+| Range | Role | SHA-256 |
+|---|---|---|
+| `[0x1fa4,0x2062)` | acquisition-shaped function passing `0x20005430` into transfer setup, issuing indices, waiting, then transforming 72 values | `f3a2517116b5d55b3e44f32df3e477922fa4b48aea422aba63b8f99a1aeebe9c` |
+| `[0x1a50,0x1b26)` | transfer/controller record setup helper | `bf9768197ec5af83b3dfb0a1ee156e3e4b96129d32384e1db9c12cf4407a8912` |
+| `[0x1a9aa,0x1aa12)` | descriptor-record field construction helper called by `0x1a50` | `8218f38d0eafc34febfed55f2c613f8512ff362da790ffe0025b50e1321fa197` |
+| `[0xe2a0,0xe6b0)` | bounded loop through the input read, table updates, and scalar store; not asserted to be a complete function boundary | `2a745831f62c4e90d53c54d428a88ad24155cf1c8f1b3e354143f93e0735aefc` |
+| `[0xe36a,0xe3f6)` | selected-record computation and repeated `+4` stores | `3f88a414fbe8f3caff494c8681d72a097f4637bf2c1cbd3f0d42ca354c457dc4` |
+| `[0xe412,0xe420)` | signed input-buffer read and threshold comparison | `2fea20844b2e0a6acebb9b2d119957f47063daf9d6cf11da3175d89330de91e3` |
+| `[0xe69a,0xe6b0)` | active-index lookup, `+0/+4` sum, and scalar write | `8c12bcf9d16ae1d86eaef0419e8efd4194ea158c6c239d6dd76b14fba3defae3` |
+| `[0xe508,0xe530)` | literals including `0x200059f4`, `0x20005430`, and `0x04000000` | `a75abd3b09f97de96262710a08666332f45d8f50cf0b584dadfb6ad0b64934d1` |
+| `[0xe810,0xe828)` | literals including active-index pointer `0x20009c76` and scalar pointer `0x20007814` | `1802ba55a3940a31d06eb5ea0f83a478fcc9f86cc6917e1391de05d802b597a6` |
+| `[0xe9dc,0xea8e)` | downstream threshold classifier and event bridge | `bd28f8c17102fe42212777182da933f8a5cf141f94022cfe1d5d7faaf5319b87` |
+| `[0xea90,0xeaa8)` | classifier literals, including `0x20007814` and `0x04000000` | `75fdabd544bed93d8bd5069e9ae267db1987e99169a5a2258bbb197d0047d532` |
+
+A raw little-endian pointer-word scan found `0x20007814` as literals at `0xe824` and `0xea94`; bounded Thumb LDR-literal decoding associated the former with the `0xe6ae` store and the latter with classifier read at `0xe9e0`. The `0xe520` literal is `0x20005430` and is loaded at `0xe412`/`0xe498`. These are literal-reference results, not an exhaustive proof against computed pointers, aliases, indirect stores, DMA, or interrupt writers.
+
+## Next unresolved trace
+
+The candidate DMA producer path is now traced; the next static target is the `FUN_00001ed0` index operation and its ADC/channel/pin-mux setup, followed by mapping its selections to the 72 buffer positions and 68 classifier indices. Separately establish the bounds/initialization and physical mapping of the table at `0x04000000`. This is candidate-static evidence, not proof of runtime ADC measurements on the keyboard. No physical operation is needed or authorized for this analysis.

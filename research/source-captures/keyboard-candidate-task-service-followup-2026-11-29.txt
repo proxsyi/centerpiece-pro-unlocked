@@ -1,0 +1,46 @@
+# Candidate task/wait-list follow-up — 2026-11-29
+
+## Scope and identity
+
+Read-only candidate-static continuation of the search for a service of task-like destination `0x200048c0`. The candidate remains the user-reported image, not unit-specific readback. Candidate size: 153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The `.firmware` section used for disassembly was previously verified byte-for-byte against this candidate in `keyboard-candidate-task-list-offset-sweep-2026-11-29.txt`. No keyboard/HID I/O, firmware execution, reset, update, recovery, erase, or flash occurred.
+
+## Wait-list offset and helper cross-check
+
+Using Apple LLVM 21.0.0 `llvm-objdump -d --triple=thumbv7m-none-eabi` on the byte-matched `.firmware` section, the 912 recorded manifest ranges produced 30 unique instruction addresses with an immediate `0xe0`/224 operand after deduplicating overlapping ranges. The queue-object provenance hits are `0x141f4` (adds object `+0xe0`, then initializes the two links) and `0x1d456` at `0x1d45a` (adds `+0xe0` before tail-branching to `0x1d7ea`). Other hits do not establish queue access: `0x1b40` passes a record field to formatting/output helpers; four routine groups (`0x1fa4`, `0x2368`, `0x245c`, `0x2ee4`) read/write through the literal base `0x400a0000` (no exact MCU/peripheral mapping is established); `0x1a78a` and `0x32a8` access a parameter/register base at `+0xe0` without a demonstrated link to this queue; remaining hits are PC-relative literal loads, stack access, or other arithmetic/constant-offset operations. No additional direct `+0xe0` path with q-waiter-list provenance was identified in the recorded ranges. Computed/indirect accesses remain possible.
+
+The direct-`BL` scan across the recorded 912 ranges matched `0x14134 → 0x1d456` at `0x141c0`; `0x1d456` then tail-branches to `0x1d7ea`. The generic unlink helper `0x1d464` has direct-`BL` callsites from wrappers `0x1d564` (`0x1d576`) and `0x1d59c` (`0x1d5b6`) in those ranges. This bounded direct-call inventory does not bind either wrapper's node to `0x200048c0`, and does not exclude indirect calls. The separate `0x142b8` wrapper loads destination `0x20005208`, as pinned below.
+
+## Previously untraced task entry `0x42b0`
+
+The earlier task-binding trace associates entry `0x42b0` with task object `0x200039c0` if its setup path is invoked (`research/source-captures/keyboard-candidate-task-bindings-queue-service-2026-11-28.txt`). Raw Thumb for `[0x42b0,0x431a)` shows it:
+
+1. initializes a local record with `0x1ded6`; at each outer-loop iteration it calls `0x14dcc(local_record, 2, 0xffffffff, 0xffffffff)` before entering the inner pop loop;
+2. calls ring pop helper `0x13e74` with queue pointer `0x20001560` and a local 64-byte buffer;
+3. when that pop returns zero, skips the second pop; otherwise it calls `0x13e74` with the separate queue pointer `0x20001590`;
+4. while either pop returns zero, calls `0x7ed4(buffer, 0x40, 0)`; after both return nonzero, it masks fields in its local record and loops.
+
+Image literals at `0x431c` and `0x4320` are respectively `0x20001560` and `0x20001590`. The bounded code-plus-literal range `[0x42b0,0x4324)` contains no word equal to `0x200048c0`. This entry therefore exposes another candidate consumer of two distinct ring queues, not a service of destination `0x200048c0`; its setup/execution remains unverified.
+
+## Conclusion and limits
+
+The `+0xe0` cross-check narrows the identified waiter-list mechanics to the known initialization and wakeup path; it does not reveal who waits on or drains destination `0x200048c0`. The newly traced `0x42b0` task uses ring queues `0x20001560` and `0x20001590`; row-1 entry `0x98dc` uses the separate ring `0x20000c30`; the known `0x18f8` worker uses object `0x20005208`. None of those distinct queue paths identifies the unresolved `0x200048c0` consumer. Candidate runtime scheduling and physical keyboard behavior remain unverified.
+
+## Pinned ranges
+
+| Function or data | Range `[start,end)` | SHA-256 |
+|---|---|---|
+| `FUN_00014134` | `[0x14134,0x141e2)` | `c96892f96c63e9435ea91579ed134cd7e28872325f7c5ddb84c18bf5b758237f` |
+| `FUN_000141f4` | `[0x141f4,0x14264)` | `399cc4e344584e05a2ac2545185f07e5630a5eddd658963f35f1ee6a3819ac7d` |
+| `FUN_000142b8` | `[0x142b8,0x142c0)` | `b9b700485cbf587eefd04a7b4828c43f6e85eada25b748effd22401bd8ae0981` |
+| `FUN_0001d456` | `[0x1d456,0x1d464)` | `4a9d7d3dcf8b62a7f7f647002e1c01ec5397d67f41d9f7b1fd65c27f77b772fb` |
+| `FUN_0001d464` | `[0x1d464,0x1d4ca)` | `be006fba2aa6b5cff0fa0d358ae8120a3dc9b3d3146d8dbc6b26b9864e894647` |
+| `FUN_0001d564` | `[0x1d564,0x1d584)` | `0261982eb60475bff3d6bf0d35acc87f2ca23d2ad0c97257c6690e35f2ecaa3a` |
+| `FUN_0001d59c` | `[0x1d59c,0x1d5c4)` | `5a58cedec3d27349fc965f76e283a83b0b57ff8cc2f9f26e86f74bf19ea223f8` |
+| `FUN_000042b0` | `[0x42b0,0x431a)` | `50b42a14dd702d959812b065eb4c21e9f521cb5ab45532f912b8845f6f6da590` |
+| `0x42b0` literal words | `[0x431c,0x4324)` | `5fc0ff007cd881a5eec6b1dda2f9b39ec4903305bc32fb03d2b7d0c489acd58c` |
+| `FUN_00007ed4` | `[0x7ed4,0x7f7e)` | `17639926d3a8b251a20d1a1b6ee14f6818b9805d7b70fd43f40cc143ddd81a08` |
+| `FUN_00013e74` | `[0x13e74,0x13f24)` | `4b178773c2d48793038f528b89da4ba0330a1bd448c2bda25bb043cb111cc3e7` |
+| `FUN_00014dcc` | `[0x14dcc,0x14e76)` | `718170848250d013518d27b1c05151453a1169742b05105da521794188fe8550` |
+| `FUN_000187ec` | `[0x187ec,0x1880c)` | `fcd101153542b7d3b2b75637a82dc89fa60d400a86c0079f3f900c07143b2707` |
+| `FUN_0001d7ea` | `[0x1d7ea,0x1d832)` | `a512bc4f99ba82dd1cd69810e229aa0d7642702820d5e1cce4fca3881d953d00` |
+| `0x142b8` destination literal | `[0x142c0,0x142c4)` | `824ddb12d14721cfbf965ec7e088117e68ba4b9bbb5ad2e16fad2fe7c99d7750` |
