@@ -1,0 +1,97 @@
+Source: live, explicitly authorized flash backup of the user's Centerpiece-Pro-MCU, performed on
+Rita (Windows), 2026-12-01, same session as keyboard-live-bootloader-entry-getproperty-reset. User
+authorization: "okay do it" in direct response to "the next real milestone... a full authenticated
+backup of the flash contents (read-only -- ReadMemory, not a write)". This is a READ-ONLY
+operation: no WriteMemory, FlashEraseRegion, or FlashEraseAll command was sent at any point.
+
+== Properties queried first (all read-only GetProperty) ==
+  CurrentVersion (1): status=0, raw value 0x4B030000 (bootloader version; exact major.minor.bugfix
+    byte mapping not independently re-derived here).
+  FlashStartAddress (3): status=0, value=0x00000000
+  FlashSizeInBytes (4): status=0, value=0x00040000 (262,144 bytes / 256 KiB, declared)
+  FlashSectorSize (5): status=0, value=0x00008000 (32,768 bytes / 32 KiB)
+  AvailableCommandsBitmask (7): status=0, value=0x00110dcf
+  MaxPacketSizeBytes (0x0b): status=0, value=0x38 (56 bytes -- the data-channel payload size per
+    HID report, confirmed empirically by the actual data-packet lengths received below)
+  ReservedRegions (0x0c): status=0, value=0 (no reserved-region pairs returned)
+  FlashSecurityState (0x11): status=0, value=0x5AA55AA5 -- **NXP's standard "unsecure" magic
+    value**. The chip's flash readout protection is OFF. This is the strongest available evidence
+    on the current protection-state question in docs/UPDATE-READINESS.md gate 4; it does not by
+    itself establish debug/boot protection state or write-protection, only flash security/readout.
+
+== Readable-range discovery ==
+A validation read of 64 bytes at address 0 returned bytes beginning `58 e8 00 20 8d be 00 00` --
+an EXACT match to the previously-documented candidate image's first bytes (docs/UPDATE-PROTOCOL.md
+"Candidate image start and reset path"). Final response: tag 0xa0, status 0, echoed command tag 3.
+A full-range attempt (0 to 262,144 in 4096-byte chunks) succeeded for the first 63 chunks and then
+returned a non-success status (116) partway into the last chunk. A follow-up 512-byte-granularity
+probe across [0x3f000, 0x40000) found the exact boundary: every read below address **0x3f600**
+(259,584) succeeds cleanly; every read at or above 0x3f600 returns a consistent, repeatable
+non-success status (10211) with zero data -- not a hang, crash, or inconsistent result across
+repeated attempts. This is almost certainly the chip's factory configuration/CMPA-CFPA-style
+protected region at the end of main flash, which NXP parts commonly protect from generic ReadMemory
+regardless of overall flash-security state. This was a deliberate, controlled probe (small reads,
+immediate stop at the first consistent failure), not a parameter-fuzzing exercise.
+
+== Full backup ==
+Read the confirmed-safe range [0x00000000, 0x0003f600) -- 259,584 bytes -- in 4096-byte chunks
+(the last chunk truncated to the remainder). All 64 chunks (63 full + 1 partial) succeeded with
+status 0 and the expected echoed command tag (3) on every call. SHA-256 of the complete 259,584-byte
+dump: `74024f4ec09708691a6d4e51093609797ac9358a6746627b65bd2f4de9fd2f81`. Transferred to the Mac via
+scp; SHA-256 recomputed independently on the Mac and matched exactly. Stored locally at
+`backups/cpro-pro-mcu-flash-backup-2026-12-01.bin` (gitignored -- not committed; this repo is
+intended to be shared and a full proprietary firmware dump does not belong in it. This document and
+the hashes below are the durable, shareable record).
+
+== Comparison against the candidate CDN image ==
+SHA-256 of the dump's first 153,296 bytes: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+Candidate CDN image SHA-256 (cp_pro_mcu_0.6.2-362dfdd_release.bin, cited throughout this project):
+  `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`
+**EXACT MATCH.** This is the strongest possible confirmation available without vendor cooperation:
+not a version string, not a descriptor byte, but a full cryptographic hash match between the live
+flash contents of the user's physical unit and the publicly downloaded candidate firmware image
+analyzed throughout this entire project. The "candidate" qualifier used everywhere else in this
+project's documentation for that image can now be read as "confirmed installed," specifically for
+this unit, on 2026-12-01, for the first 153,296 bytes of flash.
+
+== Beyond the image: settings/profile data and debug strings (open question, not fully resolved) ==
+The dump's remaining 106,288 bytes (flash offset 153,296 to 259,584) are not simple erased (0xFF)
+padding throughout, despite starting with erased bytes immediately after the image. Notable finds:
+  - ASCII "Desktop" at absolute flash offset **240,663** (0x3AC17) -- this is the exact profile
+    name returned live by CMD_GET_ACTIVE_PROFILE earlier in this project
+    (keyboard-live-keycal-keylut-profile-probe-2026-12-01.txt), now located to a specific physical
+    flash address. Confirms profile data persists to flash, not just RAM, consistent with
+    docs/KEYMAP-PERSISTENCE.md's CMD_SAVE_ALL_SETTINGS hypothesis.
+  - Debug/log ASCII strings from offset ~163,940 onward, including `kscan_adc_init`,
+    `[!] KSCAN_ADC already running`, `KSCAN_ADC started`, `[!] KSCAN_ADC not started`,
+    `[!] KSCAN_ADC not paused`, `KSCAN_ADC resumed`, `KSCAN_ADC paused`,
+    `[!] KSCAN_ADC not running`, `KSCAN_ADC force-stopped`,
+    `[!] KSCAN is running, please stop it first`, `[!] CALIBRATION is ongoing, please stop it first`.
+    These match the module-naming scheme ("kscan", ADC-based ADC scanning, calibration lifecycle)
+    already independently derived from pure Ghidra disassembly earlier in this project
+    (docs/PROTOCOL.md's kscan/ADC sections) -- strong, independent human-readable corroboration of
+    that static naming.
+  - An ASCII-art grid of dashes/dots at offset ~165,730 resembling a keyboard-row diagram
+    (`.------.------....`), not yet decoded.
+  **Open question, explicitly not resolved here:** why this content exists beyond the 153,296-byte
+  boundary that hash-matches the CDN image exactly. Candidates include (a) the flashed build
+  retaining debug strings stripped from the published release artifact, (b) a second firmware
+  region/table appended after the main image, (c) this project's assumption that the CDN image is
+  the complete flashed image being only partially correct. No conclusion is drawn; this is flagged
+  as a new, concrete, addressable item for docs/KNOWN-UNKNOWNS.md rather than explained away.
+
+== Recovery ==
+Sent Reset (tag 0x0b) after the property query, after the boundary probe, and after the full
+backup -- three separate bootloader sessions in total this round, each one individually verified
+to return the device to normal application mode via re-enumeration as Centerpiece-Pro-MCU (VID
+0x361D/PID 0x0200) with its original serial. The keyboard was left in normal, fully functional
+mode at the end of this session.
+
+== Scope and remaining gates ==
+This substantially advances docs/UPDATE-READINESS.md gate 3 (known-good recovery baseline): a
+real, hash-verified backup now exists for [0, 0x3f600) of main flash. It is explicitly NOT complete
+coverage -- the final 2,560 bytes [0x3f600, 0x40000) are excluded by the chip's own protection and
+were not captured by any means. No WriteMemory, FlashEraseRegion, or FlashEraseAll command has been
+sent at any point in this project. Gates 2 (artifact trust/signing), 5-9 (write effects, exit
+behavior, failure handling, documented recovery procedure, post-write acceptance) remain entirely
+open and are not informed by this session.

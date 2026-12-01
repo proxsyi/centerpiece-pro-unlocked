@@ -1,0 +1,8 @@
+# Flash backups contain the vendor's proprietary firmware image and
+# unit-specific data (profile names, calibration). Keep these local
+# only; document hashes/metadata in docs/ and research/, never the
+# binary itself, in a repo intended to be shared.
+/backups/
+
+# Rust build output
+/offline-model/target/

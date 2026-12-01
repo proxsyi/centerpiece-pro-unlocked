@@ -243,3 +243,26 @@ device by this research.
   semantics, exhaustive xrefs, reachability, runtime values, device safety, or wire behavior" — this
   sentence or its equivalent recurs in nearly every source report and applies to every claim
   summarized in `docs/PROTOCOL.md`, `docs/STORAGE.md`, and `docs/UPDATE-PROTOCOL.md`.
+
+## 12. Live flash backup (2026-12-01): confirmed identity, one new open question
+
+- **Resolved.** An explicitly authorized `ReadMemory` backup of `[0, 0x3f600)` (259,584 bytes) was
+  captured and independently re-hashed on a second machine
+  (`research/source-captures/keyboard-live-flash-backup-2026-12-01.txt`). Its first 153,296 bytes
+  hash-match the candidate CDN image exactly. The "installed-firmware identity" question in item 1
+  above is now closed for this unit, on this date, for that address range: this is cryptographic
+  confirmation, not a version string or descriptor inference.
+- **New, unresolved:** the backup's remaining 106,288 bytes are not simple erased padding. They
+  contain the live-read "Desktop" active-profile name at a specific flash address (0x3AC17) and a
+  run of debug/log ASCII strings (`kscan_adc_init`, `KSCAN_ADC started`, `[!] CALIBRATION is
+  ongoing, please stop it first`, etc.) matching this project's independently-derived static
+  module-naming scheme, plus an undeciphered ASCII-art grid resembling a keyboard layout. Why this
+  content exists beyond the exact byte range that hash-matches the published CDN image is not
+  established: candidates include retained debug strings stripped from the public release build, a
+  second appended firmware/data region, or an incomplete prior assumption that the CDN image is the
+  entire flashed image. Not decoded further; flagged here as a concrete, addressable open item.
+- **Also newly confirmed:** `FlashSecurityState` property returns NXP's "unsecure" magic
+  (`0x5AA55AA5`) and a small, deliberate boundary probe found `[0x3f600, 0x40000)` consistently
+  inaccessible via generic `ReadMemory` (a defined non-success status, not a crash) — almost
+  certainly a protected factory-config region independent of the overall security state. No
+  WriteMemory, FlashEraseRegion, or FlashEraseAll has been sent anywhere in this project.
