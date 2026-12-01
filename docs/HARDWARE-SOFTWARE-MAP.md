@@ -1,0 +1,436 @@
+# Finalmouse Centerpiece Pro — Keyboard MCU: Consolidated Reverse-Engineering Reference
+
+**Status as of 2026-12-01.** This document consolidates ~a month of static reverse engineering
+(Ghidra 12.1.4 decompilation of a public candidate firmware image) with a new, one-day session of
+authorized, read-only, live device interaction. It supersedes no individual source document —
+every claim below is cited back to the specific file it came from — but it is the single place to
+read the current state of knowledge end-to-end.
+
+---
+
+## 1. Executive summary
+
+The subject device is the keyboard MCU inside a **Finalmouse "Centerpiece Pro"** keyboard: a USB
+composite device, VID `0x361D`, PID `0x0200` in normal application mode and PID `0x0201` when
+reset into its bootloader (`docs/BOOTLOADER-ENTRY-TRACE.md`). A sibling USB node, PID `0x0202`
+("Centerpiece-Pro-GPU" in macOS's label, actually the unit's display/GPU-adjacent controller),
+shares the same physical enclosure (`research/source-captures/keyboard-live-usb-hid-enumeration-2026-12-01.txt`).
+
+For over three weeks, everything known about this firmware came from one source: a 153,296-byte
+"candidate" firmware binary (`cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`, SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`) downloaded from the public CDN
+that the vendor's own web-based configuration tool (XPanel) uses, decompiled offline with Ghidra.
+That image was never proven to be what actually runs on the user's physical keyboard — it was
+only a byte-identical copy of what the CDN serves, plus the user's own (unverified) assertion that
+it is installed (`README.md`). Every static document in this project (`docs/PROTOCOL.md`,
+`docs/STORAGE.md`, `docs/UPDATE-PROTOCOL.md`, etc.) was written with that caveat foregrounded, and
+most of the MCU's internal logic — command dispatch, settings persistence, keymap storage, the
+ADC-based rapid-trigger key-scanning pipeline — remained purely hypothetical: real-looking
+disassembly and decompiled C, but never exercised, never confirmed against the running hardware.
+
+**On 2026-12-01, with explicit, incremental user authorization for each step, that changed.** A
+read-only HID exchange with the user's actual keyboard (performed on a separate Windows PC because
+macOS's kernel blocks privileged HID access to keyboard-class devices) confirmed, in order of
+increasing significance:
+
+1. The physical device's USB descriptors match the candidate firmware's embedded descriptor
+   byte-for-byte, without sending any report at all (`keyboard-live-usb-hid-enumeration-2026-12-01.txt`).
+2. A `CMD_VERSION` query returned the device's own self-reported firmware version string,
+   `0.6.2-362dfdd` — an exact match to the candidate's build tag
+   (`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`).
+3. An authorized `CMD_BOOTLOADER` command genuinely reset the device into a real NXP bootloader,
+   which identifies itself over USB as **"NXP SEMICONDUCTOR INC."** — confirming the MCU-family
+   hypothesis that static analysis had built purely from matching register addresses against NXP
+   documentation (`keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`).
+4. A full, hash-verified `ReadMemory` backup of the readable flash range showed that the **first
+   153,296 bytes of the physical unit's actual flash are byte-for-byte, SHA-256-identical** to the
+   publicly downloaded candidate image — the first cryptographic (not just descriptor- or
+   version-string-based) proof that this exact build is what runs on this unit
+   (`keyboard-live-flash-backup-2026-12-01.txt`).
+5. The device returned to fully normal operation every time, across three separate
+   bootloader-entry/exit round trips, with no write, erase, or flash-modifying command ever sent.
+
+What remains hypothesis, not fact: the internal firmware architecture (task/queue scheduling, the
+command dispatcher's ~32 still-opaque cases, the ADC/kscan rapid-trigger pipeline, keymap/settings
+persistence mechanics) is still known only from static Ghidra decompilation of the candidate image
+— now known to be a byte-identical copy of the real installed firmware, but still never traced
+live at the instruction level. The exact silicon part number, board revision, debug/boot
+protection state, and all write-class bootloader behavior (`WriteMemory`, `FlashEraseRegion`,
+`FlashEraseAll`) remain completely unestablished. A newly discovered mystery — debug strings and
+the live "Desktop" profile name sitting in flash beyond the exact byte range that hash-matches the
+public CDN image — is flagged as open, not explained.
+
+---
+
+## 2. Hardware identity
+
+| Field | Value | Source |
+|---|---|---|
+| Product | Finalmouse Centerpiece Pro, keyboard MCU | `README.md` |
+| USB VID | `0x361D` | live-confirmed, `keyboard-live-usb-hid-enumeration-2026-12-01.txt` |
+| USB PID (application mode) | `0x0200` | live-confirmed, same file |
+| USB PID (bootloader mode) | `0x0201` | live-confirmed by actually entering it, `keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt` |
+| Sibling device PID | `0x0202` ("Centerpiece-Pro-GPU" in OS label; display/second controller, same physical enclosure/`kUSBContainerID`) | `keyboard-live-usb-hid-enumeration-2026-12-01.txt` |
+| bcdDevice | `0x0305` | live-confirmed; matches candidate image bytes `[0x25304,0x25316)` exactly, `docs/PROTOCOL.md` §1 |
+| bDeviceClass/Sub/Protocol | `0xEF`/2/1 (Miscellaneous composite, IAD) | live-confirmed, same file |
+| bMaxPacketSize0 | 64 | live-confirmed, same file |
+| USB strings (app mode) | Vendor "Finalmouse", Product "Centerpiece-Pro-MCU" | live, same file |
+| Serial number | `7F8689969E752ABE` | live, same file |
+| Bootloader manufacturer string | **"NXP SEMICONDUCTOR INC."**, product "USB COMPOSITE DEVICE" | live, `keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt` |
+| MCU vendor/family | **NXP, LPC55-family** — register-address/errata/image-header match in static analysis, now **self-confirmed** via the bootloader's own USB string | `docs/NXP-LPC55-CONTROLLER-CORRELATION.md`, `docs/MCU-FAMILY-IDENTIFICATION-LEAD.md`, live confirmation above |
+| Exact MCU part number / silicon revision | **Still unknown** — family-level only | `docs/UPDATE-READINESS.md` gate 1 |
+| Bootloader version (raw GetProperty value) | `0x00004B03` | `keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`; exact major.minor.bugfix decode not independently re-derived |
+| Flash start address | `0x00000000` | `GetProperty(3)`, live, `keyboard-live-flash-backup-2026-12-01.txt` |
+| Flash size (declared) | `0x00040000` = 262,144 bytes (256 KiB) | `GetProperty(4)`, live, same file |
+| Flash sector size | `0x00008000` = 32,768 bytes (32 KiB) | `GetProperty(5)`, live, same file |
+| Readable range (confirmed) | `[0x00000000, 0x0003f600)` = 259,584 bytes | deliberate 512-byte-granularity boundary probe, live, same file |
+| Protected region | `[0x0003f600, 0x00040000)` — 2,560 bytes; every read returns a consistent non-success status (10211), not a crash; likely a CMPA/CFPA-style factory config region, independent of overall security state | same file |
+| Flash security state | `GetProperty(0x11)` = `0x5AA55AA5` — NXP's standard **"unsecure"** magic value; flash readout protection is OFF | same file |
+| Available-commands bitmask | `0x00110dcf` | `GetProperty(7)`, live, same file |
+| Max packet size (bootloader data channel) | `0x38` = 56 bytes | `GetProperty(0x0b)`, live, same file; empirically confirmed by observed packet lengths |
+| Reserved regions | `GetProperty(0x0c)` = 0 (no reserved-region pairs returned) | same file |
+| Installed firmware build | `0.6.2-362dfdd` | live self-report via `CMD_VERSION`, `keyboard-live-cmd-ping-version-probe-2026-12-01.txt`; **cryptographically confirmed** as the exact candidate CDN image for the first 153,296 bytes of flash (SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), `keyboard-live-flash-backup-2026-12-01.txt` |
+| Image format | NXP AN13183 LPC55(S)1x/LPC551x type-0 (non-CRC, normal unsecure-boot) image header; candidate fields at `0x20/0x24/0x28/0x34` all zero, matching that layout | `docs/NXP-LPC55-CONTROLLER-CORRELATION.md`, `docs/MCU-FAMILY-IDENTIFICATION-LEAD.md` |
+
+Board revision, debug-protection state, and write/erase-command acceptance are explicitly **not**
+established by anything above (`docs/UPDATE-READINESS.md` gate 1 and gate 4).
+
+---
+
+## 3. USB/HID protocol reference
+
+### 3.1 Report descriptor layout
+
+Live-decoded from the device's own 126-byte HID report descriptor (`keyboard-live-usb-hid-enumeration-2026-12-01.txt`), and independently matched against the candidate firmware's static descriptor registration (`docs/PROTOCOL.md` §1):
+
+| Report ID | Collection / usage page | Type | Size | Role |
+|---|---|---|---|---|
+| 1 | Generic Desktop / Keyboard (0x01/0x06) | Input | modifier + 1 reserved + 6 keycodes | standard boot-protocol keyboard report |
+| 2 | Consumer (0x0C/0x01) | Input | 6×16-bit usages | standard consumer-control report |
+| 3 | Vendor-defined (0xFF00/0x01) | Output | 63 bytes | vendor **command** channel, OUT |
+| 4 | Vendor-defined (0xFF00/0x01) | Input | 63 bytes | vendor **command** channel, IN (response) |
+| 5 | Vendor-defined (0xFF00/0x01) | Output | 63 bytes | vendor **data** channel, OUT |
+| 6 | Vendor-defined (0xFF00/0x01) | Input | 63 bytes | vendor **data** channel, IN (response) |
+
+This exactly matches the report-ID map already derived purely from static Ghidra disassembly of
+the candidate's 152-byte embedded HID descriptor at image offset `[0x23701,0x23799)`
+(`docs/PROTOCOL.md` §1), now independently reconfirmed by decoding the real device's own
+descriptor without sending a single report.
+
+### 3.2 Outgoing framing (host → device, normal mode, report ID 3)
+
+```
+byte 0        = 2 + payload_length        (header length field)
+byte 1        = marker (0xF0 normal-mode command | 0x10 RPC)
+byte 2        = command                    (0xF0 path only)
+bytes 3..     = payload (max 60 bytes)
+remaining     = zero padding to 63 bytes
+```
+
+(`docs/PROTOCOL.md` §1, host-construction evidence; now live-exercised and confirmed for the
+`0xF0` normal-mode path in `keyboard-live-cmd-ping-version-probe-2026-12-01.txt`.) For the RPC
+(`0x10`) marker, a captured client instead sets byte 0 to `M+3`, byte 1 to `0x10`, and copies `M`
+payload bytes from byte 2 onward (`docs/PROTOCOL.md` §1). This RPC path was never exercised live.
+
+### 3.3 Incoming framing / response marker (device → host, report ID 4)
+
+```
+byte 0 = 0x04                   (report ID, confirmed on the wire)
+byte 1 = payload_length + 2     (header length field)
+byte 2 = 0xF1                   (response marker)
+byte 3 = echoed command byte
+bytes 4.. = response payload
+remainder = stale/leftover scratch-buffer bytes, NOT zeroed between calls
+```
+
+This exact shape, and the `0xF1` marker byte specifically, were **static-only, explicitly flagged
+as unverified** in `docs/REVIEW.md` ("not independently established as a host-visible HID report
+ID") until 2026-12-01. The live `CMD_PING`/`CMD_VERSION` exchange reproduced this shape exactly,
+byte for byte, **live-confirming** it for the first time
+(`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`). The response builder was also confirmed
+to write only the declared payload length and never clear the rest of the 63-byte buffer: four
+separate live responses (`CMD_PING`, `CMD_VERSION`, `CMD_GET_KEYCAL`, `CMD_GET_KEYLUT`,
+`CMD_GET_PROFILE_COUNT`, `CMD_GET_ACTIVE_PROFILE`) all carried identical leftover tail bytes that
+decode (little-endian) to RAM addresses `0x200094b7` and `0x20007d38`. The first of those is
+*exactly* the "event-1 callback buffer" address that pure static disassembly had already derived
+at `docs/PROTOCOL.md` §1 (candidate function `0x4ad0`) — an independent live corroboration of a
+purely static trace. `0x20007d38` is a newly observed address with no prior static documentation
+and an unresolved meaning.
+
+---
+
+## 4. Normal-mode command dispatcher (0xF0, `0x4370`, 38 cases)
+
+The dispatcher bounds `command <= 0x25` (37 decimal / 0x25 hex, i.e. 38 values `0x00`–`0x25`) and
+uses a Thumb table-branch-halfword (`TBH`) jump table at `0x4384`; all 38 target addresses were
+independently recomputed from the pinned image bytes and checked against an explicit target list
+(`docs/PROTOCOL.md` §3). That establishes the *jump-table arithmetic only* — it is not proof of
+device reachability or complete semantic understanding of every case, and **no case is certified
+side-effect-free**: every non-`return` path converges on the shared response builder `0x15c5c` and
+then unconditionally tail-calls endpoint dispatcher `0xd8a4`, which contains an unresolved indirect
+callback (`blx r6` at `0xd8ea`) whose target depends on runtime RAM pointers.
+
+The table below merges the vendor's own command names (captured from the XPanel client's JavaScript
+enum) with the static risk/call-graph classification from `docs/PROTOCOL.md` §3, and flags which
+six commands were actually sent live on 2026-12-01.
+
+| # | Name (from captured client enum) | Static risk classification (`docs/PROTOCOL.md` §3) | Live-tested 2026-12-01? |
+|---:|---|---|---|
+| 0 | `CMD_PING` | opaque response; no direct non-response calls | **Yes** — replied with marker `0xF1`, echoed cmd 0 |
+| 1 | `CMD_ADC_STOP` | opaque calls (`0x3184`) | No |
+| 2 | `CMD_DISTMAPCOMP` | opaque calls (`0x3670`) | No |
+| 3 | `CMD_APP_START` | opaque calls (`0x3c0c`, `0xeb14`, `0x14f54`) | No |
+| 4 | `CMD_APP_STOP` | opaque calls (`0xeb58`, `0xeb38`) | No |
+| 5 | `CMD_REBOOT` | **system-control write; loop** | No |
+| 6 | `CMD_BOOTLOADER` | **IRQ/register changes; loop** (writes PMC `AOREG1`, requests system reset — the NXP LPC55 auto-ISP workaround) | **Yes** — genuinely reset the device into bootloader mode (see §5) |
+| 7 | `CMD_GET_KEYCAL` | opaque response; reads a conditional runtime-base + index | **Yes** — returned a 21-byte per-key calibration blob |
+| 8 | `CMD_GET_KEYLUT` | opaque calls (`0x1ded6`, `0x1de88`); fixed tables + index | **Yes** — returned a monotonically increasing 16-bit lookup table (sensor-distance curve) |
+| 9 | `CMD_GET_ACT_POINT` | opaque response; fixed map + indexed RAM (GET actuation) | No |
+| 10 | `CMD_SET_ACT_POINT` | setter calls (`0x508c`, `0x14f24`, `0x3510`); replies by **echoing** case-9's format, not a status | No |
+| 11 | `CMD_CAL` | opaque calls (`0x3c88`) | No |
+| 12 | *(unnamed in captured enum)* | opaque calls (`0x3c28`); reads settings-registry base + index, 20 bytes/element | No |
+| 13 | `CMD_SET_RT_ENABLE` | setter calls (`0x5154`, `0x508c`) | No |
+| 14 | `CMD_SET_RT_SENSITIVITY` | setter calls (`0x5194`, `0x508c`) | No |
+| 15 | `CMD_WATCHDOG` | optional setter/input-buffer write (`0x6d38`, `0x6d54`) | No |
+| 16 | `CMD_GET_RT_ENABLE` | opaque calls (`0x5140`) | No |
+| 17 | `CMD_GET_RT_SENSITIVITY` | opaque calls (`0x5184`) | No |
+| 18 | `CMD_SAVE_ALL_SETTINGS` | opaque calls (`0x15dc4`) | No |
+| 19 | `CMD_SOM_RECOVERY` | conditional control calls (`0x69b4`, `0x15c58`, `0x698c`, repeated) | No |
+| 20 | `CMD_VERSION` | opaque response; fixed pointer; no direct non-response calls | **Yes** — returned ASCII `"0.6.2-362dfdd"`, exact match to candidate build tag |
+| 21 | `CMD_GET_PROFILE_COUNT` | opaque response; constant | **Yes** — returned `4` (4 onboard profiles) |
+| 22 | `CMD_GET_ACTIVE_PROFILE` | opaque calls (`0x5360`, `0x5518`, `0xdb6`) | **Yes** — returned index `0`, name `"Desktop"` |
+| 23 | `CMD_SET_ACTIVE_PROFILE` | opaque calls (`0x536c`) | No |
+| 24 | `CMD_GET_PROFILE_NAME` | opaque calls (`0x5518`, `0xdb6`) | No |
+| 25 | `CMD_SET_PROFILE_NAME` | setter-like call (`0x1de88`, `0x5544`) | No |
+| 26 | `CMD_COPY_PROFILE` | state-changing potential (`0x538c`) | No |
+| 27 | `CMD_RESET_PROFILE` | state-changing potential (`0x5454`) | No |
+| 28 | `CMD_BACKLIGHT` | optional setter (`0x6590`, `0x6560`) | No |
+| 29 | `CMD_KEY_REPORTS` | **global 64-bit store** (`0x1d8ac`, `0xa6c`) | No |
+| 30 | `CMD_GET_SOCD_ENABLED` | opaque calls (`0x55d4`) | No |
+| 31 | `CMD_SET_SOCD_ENABLED` | setter-like call (`0x55e0`) | No |
+| 32 | `CMD_GET_SOCD_PAIR` | opaque calls (`0x5608`) | No |
+| 33 | `CMD_SET_SOCD_PAIR` | state-changing potential (`0x5624`) | No |
+| 34 | `CMD_GET_POWER_SUPPLY_STATE` | opaque calls (`0x70a8`) | No |
+| 35 | `CMD_LCD_ENABLE` | optional setter (`0x65dc`, `0x65c0`) | No |
+| 36 | `CMD_GET_POWER_SUPPLY` (per task description; unconfirmed in static docs beyond case index) | opaque calls (`0x64d8`) | No |
+| 37 | *(highest case, unnamed in captured enum beyond "more")* | opaque calls (`0x40cc`); callee-produced stack data | No |
+
+All 38 cases' static trace detail — including the per-key actuation matrix (an inferred
+eight-group-by-nine-slot, 68-entry request-to-slot map feeding a 72-entry event table), the
+RT-enable/sensitivity getters/setters, and the registry-derived case-12 base pointer — lives in
+`docs/PROTOCOL.md` §3 and is **not** reproduced here; this table is the risk/live-status index into
+it. Per that document's own explicit caution, these classifications are "calculation under the
+assumed address model, not reachability on a device or semantic correctness," and "export status:
+unresolved" — no firmware-export or arbitrary-read primitive has been demonstrated, but none has
+been ruled out either.
+
+### 4.1 The six commands actually sent, with results
+
+All sent on report ID 3 and answered on report ID 4, marker `0xF1`
+(`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`,
+`keyboard-live-keycal-keylut-profile-probe-2026-12-01.txt`):
+
+- **`CMD_PING` (0):** zero-length reply, marker `0xF1`, echoed command `0x00`.
+- **`CMD_VERSION` (20/0x14):** 13-byte ASCII payload `"0.6.2-362dfdd"` — exact match to the
+  candidate CDN build tag.
+- **`CMD_GET_KEYCAL` (7):** 21-byte payload, a per-key calibration blob (likely float/fixed-point
+  actuation calibration fields); not decoded further.
+- **`CMD_GET_KEYLUT` (8):** 60-byte payload decoding to a monotonically increasing table of
+  little-endian 16-bit values (1, 1122, 1134, 1146, 1158, …) — consistent with an
+  analog-sensor-to-distance lookup curve for Hall-effect/rapid-trigger actuation, corroborating the
+  ADC-based kscan pipeline documented purely statically elsewhere.
+- **`CMD_GET_PROFILE_COUNT` (21/0x15):** 1-byte payload `0x04` — 4 onboard profiles, matching
+  Finalmouse's published marketing claim, now device-confirmed rather than just a vendor assertion.
+- **`CMD_GET_ACTIVE_PROFILE` (22/0x16):** 8-byte payload, byte 0 = `0x00` (active profile index 0),
+  bytes 1–7 = ASCII `"Desktop"`.
+- **`CMD_BOOTLOADER` (6):** see §5 below — this is the one command among the six that actually
+  changes device mode rather than just reading state.
+
+---
+
+## 5. Bootloader protocol reference
+
+`CMD_BOOTLOADER`'s static path (dispatcher case 6, `docs/BOOTLOADER-ENTRY-TRACE.md`,
+`docs/NXP-LPC55-CONTROLLER-CORRELATION.md`) raises the BASEPRI interrupt-priority ceiling, loads
+PMC base `0x40020000`, reads register `+0x84` (`AOREG1`), clears bits 16–19, sets them to pattern
+`0xA`, writes the result back, then requests a system reset via SCB `AIRCR`. This is a highly
+specific, instruction-level match to NXP's **documented LPC55S6x/LPC55S2x errata workaround**
+(`PMC->AOREG1 |= (0x0A << 16); NVIC_SystemReset();`) for invoking ROM auto-ISP mode. On
+2026-12-01 this was **live-confirmed**: sending `CMD_BOOTLOADER` caused the device to genuinely
+disconnect and re-enumerate as a bootloader
+(`keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`).
+
+### 5.1 Bootloader-mode HID framing (standard NXP, report IDs 1–4)
+
+Used for the live GetProperty/Reset exchange, built from the generic NXP framing documented in
+`docs/UPDATE-PROTOCOL.md` (deliberately **not** the captured XPanel client's buggy byte/word-count
+conflation):
+
+| Report ID | Direction | Role |
+|---|---|---|
+| 1 | Out | Commands (3-byte mini-header `[reserved=0, lenLo, lenHi]` + payload) |
+| 2 | Out | Data |
+| 3 | In | Command responses |
+| 4 | In | Data responses |
+
+Command payload shape: `[tag, flags, reserved, paramCount, params... (u32 LE each)]`. Response
+shape: `[length, tag, paramCount, params... (u32 LE each)]` (observed live as `03 00 0c 00 a7 00
+00 02 ...` for a 12-byte GetProperty response).
+
+### 5.2 Generic NXP tags (`docs/UPDATE-PROTOCOL.md` §3, cross-referenced against live use)
+
+| Tag | Name | Status |
+|---:|---|---|
+| `0x01` | FlashEraseAll | documented only; never sent |
+| `0x02` | FlashEraseRegion | documented only; never sent |
+| `0x03` | ReadMemory | **live-used** for the full flash backup (§2/§7); `addr(u32 LE), byteCount(u32 LE), memoryID(u32 LE)` |
+| `0x04` | WriteMemory | documented only; **never sent, anywhere in this project** |
+| `0x07` | GetProperty | **live-used**, see §5.3 |
+| `0x0b` | Reset | **live-used** to return to application mode |
+| `0xa0` | response tag for Reset / FlashEraseRegion / FlashEraseAll | live-confirmed for Reset |
+| `0xa3` | response tag for ReadMemory | live-confirmed |
+| `0xa7` | response tag for GetProperty | live-confirmed |
+
+### 5.3 GetProperty IDs and their live-read values on this device
+
+| Property ID | Name | Live value | Status |
+|---:|---|---|---|
+| `0x01` | CurrentVersion (bootloader version) | `0x00004B03` | live |
+| `0x03` | FlashStartAddress | `0x00000000` | live |
+| `0x04` | FlashSizeInBytes | `0x00040000` (256 KiB) | live |
+| `0x05` | FlashSectorSize | `0x00008000` (32 KiB) | live |
+| `0x07` | AvailableCommandsBitmask | `0x00110dcf` | live |
+| `0x0b` | MaxPacketSizeBytes | `0x38` (56 bytes) | live |
+| `0x0c` | ReservedRegions | `0` (no pairs) | live |
+| `0x11` | FlashSecurityState | `0x5AA55AA5` (unsecure) | live |
+| `0x10` | (Kinetis system-device-ID register) | not queried | generic documentation only |
+| `0x12` | unique ID (potentially sensitive) | not queried | generic documentation only |
+
+A full round trip — `CMD_BOOTLOADER` → `GetProperty(1)` → `Reset` — completed cleanly three
+separate times on 2026-12-01, each time followed by a verified re-enumeration back to normal
+`CMD_PING`/`CMD_VERSION`-identical application mode
+(`keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`,
+`keyboard-live-flash-backup-2026-12-01.txt`). **No WriteMemory, FlashEraseRegion, or
+FlashEraseAll command has ever been sent to this device.**
+
+---
+
+## 6. Firmware internal architecture (from static analysis)
+
+This section is deliberately compressed; see the cited documents for full detail.
+
+- **Boot/startup.** Reset vector `0xbe8c` → `0xc040` → chain of startup copies, the most important
+  of which moves image offset `0x23c3c` (0x1900 bytes) into RAM `0x20000000`, seeding the settings
+  registry table, RPC method registry, and several callback pointers used throughout the rest of
+  the firmware (`docs/STORAGE.md` §1, `docs/PROTOCOL.md` §4.3, `docs/KEYMAP-PERSISTENCE.md`).
+- **RAM layout — pinned addresses, now partly live-confirmed.** `0x200075ec` holds the `HID_0`
+  descriptor object (`docs/KNOWN-UNKNOWNS.md` §6). `0x200094b7` is the "event-1 callback" scratch
+  buffer, derived by pure disassembly of candidate function `0x4ad0` — **and now independently
+  confirmed live**, appearing verbatim as leftover bytes in real HID responses
+  (`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`). `0x20005574` and `0x200059f4` are two
+  adjacent 72-entry × 16-byte kscan scanner-state regions, zero-filled during phase-3
+  initialization (`docs/KNOWN-UNKNOWNS.md` §1). These remain static-only beyond the one
+  corroborated address.
+- **Task/queue architecture.** An RTOS-like cooperative/preemptive scheduler with multiple task
+  objects (`0x20005208`, `0x200039c0`, `0x20004e78`, others), queue insertion/wakeup helpers
+  (`0x14134`, `0x1d456`, `0x1d7ea`), and at least one still-unidentified consumer task for queue
+  object `0x200048c0` (`docs/KNOWN-UNKNOWNS.md` §3). None of this task-level machinery has been
+  exercised or observed live; it is Ghidra-decompiled control flow only.
+- **ADC-based kscan rapid-trigger pipeline.** A DMA chain (fixed source `0x400a0300` = ADC0 base +
+  offset, incrementing RAM destination) feeds a 40-entry signed-halfword threshold table at
+  `0x04000000 + index*0x50`, which is binary-searched and mapped through an inferred
+  eight-group-by-nine-slot (68-entry) key layout to produce key-down/up events. The live
+  `CMD_GET_KEYLUT` response (§4.1) — a monotonically increasing 16-bit curve — independently
+  corroborates the existence of this analog-distance mapping, though the live data does not confirm
+  the specific DMA/threshold-table mechanics (`docs/PROTOCOL.md` §3 "Case 9", `docs/KNOWN-UNKNOWNS.md` §1).
+- **Keymap/profile persistence.** Two apparently independent persistence mechanisms exist in the
+  static analysis: (1) a 16-byte-entry, 3-partition **settings registry** (IDs 0/1/2) with a
+  `0x558`-byte structured record protected by a reflected CRC-32 (`docs/STORAGE.md` §§1–2,
+  `docs/CHECKSUM.md`), and (2) a separate **file-backed key/value store** mounted at `/storage`
+  (littlefs-shaped) persisting per-profile actuation settings and the ZMK-Studio-compatible keymap
+  (layers, bindings, layer names) via dirty-bit tracking and queued flush callbacks
+  (`docs/STORAGE.md` §5, `docs/KEYMAP-PERSISTENCE.md`, `docs/GET-KEYMAP-SERIALIZER.md`,
+  `docs/STUDIO-KEYMAP-CORRELATION.md`). Neither mechanism's successful execution, atomicity, or
+  power-loss durability was ever demonstrated statically — and the live flash backup's discovery of
+  the `"Desktop"` profile name at a specific physical flash offset (§7) is the first concrete,
+  live evidence that *some* persistence mechanism does write real, non-volatile data beyond the
+  main firmware image, though which of the two static mechanisms (or a third) produced it is not
+  established.
+- **Last-hop flash driver.** Every static write/erase/program call path in the candidate firmware
+  eventually resolves to code **outside the 153,296-byte image** — an out-of-image ROM flash API
+  table at `0x13001100`, matching NXP AN12949's documented `flashDriver` layout — meaning no static
+  analysis of this image can ever fully characterize flash-write behavior (`docs/STORAGE.md` §4).
+
+---
+
+## 7. Confirmed facts vs. open unknowns
+
+### Resolved by the 2026-12-01 live session
+
+- **Installed firmware identity.** The physical unit's flash, for the first 153,296 bytes, is
+  SHA-256-identical to the public CDN candidate image. Previously this was only a user assertion;
+  it is now cryptographically confirmed (`keyboard-live-flash-backup-2026-12-01.txt`).
+- **MCU silicon vendor.** NXP, self-confirmed via the bootloader's own USB manufacturer string
+  ("NXP SEMICONDUCTOR INC."), not merely inferred from register-address matching against NXP
+  documentation (`keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`).
+- **Flash security/readout-protection state.** `0x5AA55AA5` — unsecure — now known rather than
+  unknown (`keyboard-live-flash-backup-2026-12-01.txt`).
+- **A backup now exists** for 259,584 of the 262,144 declared flash bytes (99%), hash-verified on a
+  second machine. It is not complete — the final 2,560 bytes are chip-protected and unreadable by
+  design.
+- **The CMD_BOOTLOADER auto-ISP path is real,** not merely a plausible static hypothesis — the
+  device genuinely transitions app → bootloader → app on command, and returns cleanly.
+- **Report ID 3/4 vendor-channel framing and the `0xF1` response marker** are now live-confirmed,
+  closing a gap `docs/REVIEW.md` had explicitly flagged as unverified.
+
+### Still genuinely open
+
+- Exact MCU part number, silicon revision, and board revision.
+- Debug/boot protection state (distinct from the confirmed flash-security/readout state).
+- Whether `WriteMemory`, `FlashEraseRegion`, or `FlashEraseAll` would be accepted — none have been sent.
+- ~32 of the 38 normal-mode dispatcher cases remain "opaque calls" with no deeper static trace, let
+  alone live confirmation.
+- The RPC (`0x10` marker) layer, its 17-method registry, and the ZMK-Studio-compatible keymap
+  protocol have never been exercised live at all — only the `0xF0` normal-mode path was tested.
+- The two apparently-independent settings-persistence mechanisms' relationship to each other, and
+  to the live-observed `"Desktop"` string, is unresolved.
+- **New open question, surfaced only by the live flash backup:** 106,288 bytes beyond the exact
+  byte range that hash-matches the public CDN image are **not** simple erased padding. They contain
+  the live-read active-profile name `"Desktop"` at flash offset `0x3AC17` (240,663 decimal) —
+  confirming profile data persists to flash, not just RAM — plus a run of human-readable debug/log
+  ASCII strings (`kscan_adc_init`, `KSCAN_ADC started`, `[!] CALIBRATION is ongoing, please stop it
+  first`, etc.) that corroborate this project's independently-derived static module-naming scheme,
+  plus an undeciphered ASCII-art grid resembling a keyboard layout. **Why this content exists
+  beyond the boundary that hash-matches the published release image is not established.**
+  Candidates floated but not resolved: the flashed build retains debug strings stripped from the
+  published CDN artifact; a second firmware/data region is appended after the main image; or this
+  project's working assumption that the CDN image constitutes the *entire* flashed image was only
+  partially correct (`keyboard-live-flash-backup-2026-12-01.txt`).
+
+---
+
+## 8. Safety / update-readiness status
+
+`docs/UPDATE-READINESS.md` defines nine gates, of which **gates 1–8 are pre-write gates** (all must
+close before any physical write is considered) and **gate 9 is a post-write acceptance gate**
+(evaluated only after an operation, not a precondition for starting one). Current status:
+
+| Gate | Description | Status (2026-12-01) |
+|---:|---|---|
+| 1 | Exact target & compatibility identification | **Substantially advanced, not closed.** Live descriptor match, live version self-report, and live bootloader-vendor-string confirmation all passed; exact part number/silicon/board revision and all flash-geometry/security properties beyond those queried remain unestablished. |
+| 2 | Artifact trust & policy (signing, anti-rollback) | **Fully open.** Not addressed by anything in this session. |
+| 3 | Known-good recovery baseline | **Substantially advanced, not fully closed.** A hash-verified backup covers 259,584/262,144 flash bytes; the final 2,560 bytes are chip-protected and excluded by design, not by choice. |
+| 4 | Protection & operation effects | **Partially informed.** Flash security/readout state is now known (unsecure); debug/boot protection state and all write-class command behavior remain entirely unknown. |
+| 5 | Protocol/implementation validation | **Fully open.** The captured XPanel client's framing bugs (byte/word-count conflation, oversized packets vs. generic NXP limits) remain uncharacterized against the real device; the live session deliberately used hand-built, standards-correct framing instead of the buggy client logic. |
+| 6 | Write/atomicity/failure model | **Fully open.** |
+| 7 | Independent restore/recovery path | **Fully open.** A version query or read is explicitly not recovery validation. |
+| 8 | Explicit later authorization & bounded runbook | **Fully open.** This document grants no such authorization. |
+| 9 | Post-write evidence | **Not applicable yet** — no write has occurred. |
+
+**Stated plainly: no WriteMemory, FlashEraseRegion, or FlashEraseAll command has ever been sent to
+this device, at any point in this project.** Every live action taken on 2026-12-01 was read-only
+(enumeration, GetProperty, ReadMemory) with the single exception of `CMD_BOOTLOADER`/`Reset`, which
+are mode-transition commands, not data-modifying commands — and both were followed by verified,
+clean, byte-for-byte-identical returns to normal operation. All six normal-mode commands sent live
+were GET-only, independently flagged in the pre-existing static dispatcher analysis as the
+lowest-risk entries in the entire 38-case table before any of them were sent.
