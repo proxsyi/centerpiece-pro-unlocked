@@ -12,36 +12,65 @@ Usage: python3 tools/progress.py
 import json
 import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-
-DEF_RE = re.compile(r'^\S.*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*$')
-FUN_RE = re.compile(r'^FUN_[0-9a-f]{8}$')
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from progress_lib import count_functions_in_dir  # noqa: E402
 
 
 def count_functions():
     """Count decompiled function definitions in src/*.c: named vs FUN_xxxxxxxx."""
-    total = fun_ = named = 0
-    for f in sorted((ROOT / "src").glob("*.c")):
-        lines = f.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
-        for i, line in enumerate(lines):
-            if not line.strip() or line.startswith(("/*", " ", "\t")):
-                continue
-            m = DEF_RE.match(line.rstrip("\n"))
-            if not m:
-                continue
-            j = i + 1
-            while j < len(lines) and lines[j].strip() == "":
-                j += 1
-            if j < len(lines) and lines[j].strip() == "{":
-                total += 1
-                if FUN_RE.match(m.group(1)):
-                    fun_ += 1
-                else:
-                    named += 1
-    return {"total_functions": total, "unnamed_fun_": fun_, "named": named}
+    return count_functions_in_dir(ROOT / "src")
+
+
+def badge(label, message, color):
+    return {"schemaVersion": 1, "label": label, "message": message, "color": color}
+
+
+def write_badges(snap):
+    """Shields.io endpoint-badge JSON files, read live off raw.githubusercontent.com --
+    e.g. https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/<org>/<repo>/main/badges/functions-named.json
+    These update automatically the next time this script runs and is committed; no
+    separate hosting (GitHub Pages, a server) is required since the repo is public."""
+    badges_dir = ROOT / "badges"
+    badges_dir.mkdir(exist_ok=True)
+    f = snap["firmware_reconstruction"]
+    p = snap["live_protocol_verification"]
+    b = snap["flash_backup_coverage"]
+    w = snap["write_capability"]
+
+    def color_for_pct(pct, write_class=False):
+        if write_class:
+            return "critical" if pct == 0 else "orange"
+        if pct >= 75:
+            return "brightgreen"
+        if pct >= 40:
+            return "yellow"
+        if pct >= 10:
+            return "orange"
+        return "red"
+
+    defs = {
+        "functions-named.json": badge(
+            "functions named", f"{f['named']}/{f['total_functions']} ({f['pct_named']}%)",
+            color_for_pct(f["pct_named"]),
+        ),
+        "commands-live.json": badge(
+            "commands live-tested", f"{p['tested']}/{p['total']} ({p['pct']}%)",
+            color_for_pct(p["pct"]),
+        ),
+        "flash-backed-up.json": badge(
+            "flash backed up", f"{b['pct']}%", color_for_pct(b["pct"]),
+        ),
+        "write-ops-tested.json": badge(
+            "writes to device", str(w["tested"]), color_for_pct(w["pct"], write_class=True),
+        ),
+    }
+    for name, data in defs.items():
+        (badges_dir / name).write_text(json.dumps(data, indent=2) + "\n")
 
 
 # Normal-mode command dispatcher (0xF0, 38 cases, 0x00-0x25) — status pulled
@@ -127,6 +156,7 @@ def render_markdown_table(snap):
 def main():
     snap = build_snapshot()
     (ROOT / "progress.json").write_text(json.dumps(snap, indent=2) + "\n")
+    write_badges(snap)
 
     table = render_markdown_table(snap)
     pm_path = ROOT / "PROGRESS.md"

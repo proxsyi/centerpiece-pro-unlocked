@@ -1,0 +1,18 @@
+[
+  {
+    "sha": "5fab0b30f67f12a29a8da3d387b11cebeaaf1d3e",
+    "short_sha": "5fab0b3",
+    "date": "2026-11-27T21:29:47-05:00",
+    "named": 16,
+    "total_functions": 865,
+    "pct_named": 1.85
+  },
+  {
+    "sha": "8309303f1d4eaeff6aa8f1ebfffdfa81879ef090",
+    "short_sha": "8309303",
+    "date": "2026-12-01T14:29:37-05:00",
+    "named": 18,
+    "total_functions": 868,
+    "pct_named": 2.07
+  }
+]

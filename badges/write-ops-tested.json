@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "label": "writes to device",
+  "message": "0",
+  "color": "critical"
+}
