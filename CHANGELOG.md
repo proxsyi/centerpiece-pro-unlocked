@@ -1,0 +1,59 @@
+# Changelog
+
+All notable milestones for this research project are documented here, in
+[Keep a Changelog](https://keepachangelog.com/en/1.0.0/) style. This project
+doesn't ship a versioned artifact in the traditional sense — "versions" mark
+major evidentiary milestones in the reverse-engineering effort.
+
+## [0.3.0] — 2026-12-01
+
+### Added
+- Live, explicitly authorized, read-only USB/HID enumeration and protocol
+  probing of the physical device (previously static-analysis-only).
+- Confirmed exact installed firmware identity via a full hash-verified flash
+  backup: the device's own flash contents hash-match the candidate CDN image
+  exactly for the first 153,296 bytes.
+- Confirmed the MCU silicon vendor directly from the device's own bootloader
+  USB string ("NXP SEMICONDUCTOR INC."), independently corroborating the
+  register-address-based LPC55-family hypothesis.
+- Confirmed `FlashSecurityState` is NXP's "unsecure" magic value, and mapped
+  the exact readable-flash boundary (`[0, 0x3f600)`) via a small, deliberate,
+  non-destructive probe.
+- Live-confirmed several previously-static-only protocol details: the
+  `0xF1` response marker, the report-ID 3/4/5/6 vendor channel layout, and
+  the `0x200094b7` RAM buffer address appearing in real device traffic.
+- `docs/` hardware/software reference map consolidating all of the above.
+- `LICENSE` (MIT) and `NOTICE.md` clarifying its scope (does not cover the
+  vendor firmware binary or decompiled pseudocode derived from it).
+
+### Changed
+- `docs/UPDATE-READINESS.md`, `docs/KNOWN-UNKNOWNS.md`, `docs/PROTOCOL.md`,
+  `docs/BOOTLOADER-ENTRY-TRACE.md`, and `docs/REVIEW.md` updated throughout
+  to distinguish live-confirmed facts from static hypotheses.
+
+### Security
+- No write, erase, or firmware-update command has been sent to the device at
+  any point in this project. Every live operation is logged in
+  `research/source-captures/` with its exact bytes and the device's exact
+  response.
+
+## [0.2.0] — 2026-11-29 to 2026-11-30
+
+### Added
+- Extensive candidate-static tracing of the kscan ADC matrix-scan pipeline,
+  key-event queue/ring architecture, HID descriptor registration, and
+  task/callback setup — all static-only, no device contact.
+- `offline-model/` synthetic Rust update-state model (gated, fail-closed,
+  zero device/network/filesystem access) with image-header decoding.
+
+## [0.1.0] — 2026-11-27 to 2026-11-28
+
+### Added
+- Initial decompiled source reconstruction (`src/`) of the candidate
+  firmware image via Ghidra 12.1.4 full auto-analysis and decompilation.
+- Candidate firmware identity established via live CDN hash match.
+- Initial protocol reverse-engineering: normal-mode HID command dispatcher
+  (38 cases), captured XPanel client command enum and framing, NXP LPC55
+  bootloader/auto-ISP hypothesis built from register-address correlation.
+- Independent documentation audit (`docs/REVIEW.md`) correcting several
+  overclaims from the initial pass.
