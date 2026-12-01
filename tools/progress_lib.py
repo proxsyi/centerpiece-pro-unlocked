@@ -44,3 +44,21 @@ def count_functions_in_dir(src_dir: Path):
         fun_ += fn
         named += nm
     return {"total_functions": total, "unnamed_fun_": fun_, "named": named}
+
+
+def count_functions_per_file(src_dir: Path):
+    """Per-file breakdown: [{name, total, named, pct}], sorted by total desc.
+    Feeds the module-level treemap -- each box is one decompiled module."""
+    out = []
+    for f in sorted(Path(src_dir).glob("*.c")):
+        t, fn, nm = count_functions_in_text(f.read_text(encoding="utf-8", errors="replace"))
+        if t == 0:
+            continue
+        out.append({
+            "name": f.stem,
+            "total": t,
+            "named": nm,
+            "pct": round(100 * nm / t, 2),
+        })
+    out.sort(key=lambda d: d["total"], reverse=True)
+    return out

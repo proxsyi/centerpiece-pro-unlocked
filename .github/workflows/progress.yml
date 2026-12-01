@@ -15,6 +15,7 @@ on:
       - "tools/progress.py"
       - "tools/progress_lib.py"
       - "tools/progress_history.py"
+      - "tools/treemap.py"
   workflow_dispatch: {}
 
 permissions:
@@ -36,16 +37,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Regenerate progress snapshot, badges, and history chart
+      - name: Regenerate progress snapshot, badges, history chart, and treemap
         run: |
           python3 tools/progress.py
           python3 tools/progress_history.py
+          python3 tools/treemap.py
 
       - name: Commit regenerated files if anything changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add progress.json badges/ PROGRESS.md history.json history.md history.svg
+          git add progress.json badges/ PROGRESS.md history.json history.md history.svg dashboard.svg
           if git diff --cached --quiet; then
             echo "No progress changes to commit."
           else
