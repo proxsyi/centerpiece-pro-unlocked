@@ -5,6 +5,22 @@ All notable milestones for this research project are documented here, in
 doesn't ship a versioned artifact in the traditional sense — "versions" mark
 major evidentiary milestones in the reverse-engineering effort.
 
+## [0.4.0] — 2026-12-01
+
+### Added
+- `ROADMAP.md`: the public six-phase plan (clone the software, know the
+  hardware, build the website, change settings like XPanel can, ship a
+  first community update, open source release), with an honest status per
+  phase and links to evidence.
+- `PROGRESS.md` / `progress.json` / `tools/progress.py`: mechanically
+  generated progress metrics (functions reconstructed, commands verified
+  live, flash backed up, write-class operations tested) regenerated
+  directly from the repo's own files, not hand-typed.
+- `HARDWARE.md`: a dedicated quick-reference hardware spec sheet.
+- Restructured `README.md` with status badges, a goals summary, and links
+  to all of the above.
+- **Repository made public.**
+
 ## [0.3.0] — 2026-12-01
 
 ### Added

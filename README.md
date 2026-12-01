@@ -1,17 +1,46 @@
-# Centerpiece Pro MCU — Reverse-Engineering Research
+# Centerpiece Pro MCU — Reverse-Engineering & Open Firmware Project
 
-A personal research project to understand how the **Finalmouse Centerpiece Pro**
-keyboard's MCU works — its USB/HID protocol, its bootloader, and its firmware
-internals — well enough to eventually write and send custom firmware updates to
-it safely. This is reverse-engineering of a commercial device the author owns,
-for personal interoperability and understanding, not an official or
-vendor-sanctioned project.
+![status](https://img.shields.io/badge/status-active-brightgreen)
+![license](https://img.shields.io/badge/license-MIT%20(scoped)-blue)
+![writes to device](https://img.shields.io/badge/writes%20to%20device-0-critical)
+![phase](https://img.shields.io/badge/phase-2%20of%206-yellow)
 
-**Start here:** [`docs/HARDWARE-SOFTWARE-MAP.md`](docs/HARDWARE-SOFTWARE-MAP.md)
-is the single consolidated reference for everything currently known — hardware
-identity, USB/HID protocol, the command dispatcher, the bootloader protocol,
-firmware internals, and exactly what remains unknown. Everything below is a
-short orientation; the map is where the real content lives.
+A community project to understand, and eventually extend, the firmware
+running on the **Finalmouse Centerpiece Pro** keyboard's MCU — well enough
+to build our own tooling for it and ship our own updates. This is
+reverse-engineering of a commercial device the author owns, for personal
+interoperability and understanding, not an official or vendor-sanctioned
+project.
+
+**Start here:**
+[`docs/HARDWARE-SOFTWARE-MAP.md`](docs/HARDWARE-SOFTWARE-MAP.md) is the
+single consolidated reference for everything currently known. Then:
+
+| | |
+|---|---|
+| 🗺️ [`ROADMAP.md`](ROADMAP.md) | The six-phase plan and where each phase actually stands |
+| 📊 [`PROGRESS.md`](PROGRESS.md) | Live, mechanically-generated progress metrics |
+| 🔧 [`HARDWARE.md`](HARDWARE.md) | Quick-reference hardware spec sheet |
+| 🧭 [`docs/HARDWARE-SOFTWARE-MAP.md`](docs/HARDWARE-SOFTWARE-MAP.md) | The full consolidated technical reference |
+| ⚠️ [`docs/KNOWN-UNKNOWNS.md`](docs/KNOWN-UNKNOWNS.md) | Exactly what is **not** established yet |
+| 🛡️ [`docs/UPDATE-READINESS.md`](docs/UPDATE-READINESS.md) | The 9-gate safety framework for any future write |
+
+## The goal, in six phases
+
+1. **Clone the software** — go from decompiled read to a real, buildable
+   codebase.
+2. **Know the hardware** — understand the MCU, protocol, and storage well
+   enough that nothing is a guess.
+3. **Build the website** — our own web-based configuration tool.
+4. **Change settings like XPanel can** — confirm we can write, not just
+   read, device state.
+5. **Ship a first community update** — bug fixes and performance only,
+   pushed through the website, proven on real hardware.
+6. **Open source, for real** — public repo, documented, licensed correctly,
+   built in the open.
+
+Live status, phase by phase, with evidence links: [`ROADMAP.md`](ROADMAP.md).
+Live numbers behind the status: [`PROGRESS.md`](PROGRESS.md).
 
 ## What's actually been confirmed (not just hypothesized)
 
@@ -39,6 +68,11 @@ exact bytes and the device's exact response in `research/source-captures/`.
 
 ```
 README.md                       this file
+ROADMAP.md                      the six-phase plan, status per phase
+PROGRESS.md                     live, mechanically-generated progress metrics
+HARDWARE.md                     quick-reference hardware spec sheet
+progress.json                   machine-readable version of PROGRESS.md
+tools/progress.py               regenerates progress.json + PROGRESS.md from src/
 docs/HARDWARE-SOFTWARE-MAP.md   START HERE — consolidated findings
 docs/UPDATE-READINESS.md        the 9-gate safety framework for any future write
 docs/KNOWN-UNKNOWNS.md          what is explicitly NOT established yet
@@ -64,6 +98,13 @@ from, and smaller in scope than, actually writing to the device. Every
 live-device action taken is logged in full, including exact command bytes,
 exact device responses, and verification that the device returned to normal
 operation afterward.
+
+## Contributing
+
+Not yet formalized — this is an early-stage personal project that just went
+public. Issues and discussion are welcome; see [`ROADMAP.md`](ROADMAP.md) for
+where help is most useful (phase 1, naming decompiled functions, is the
+most approachable entry point right now).
 
 ## License and ownership
 

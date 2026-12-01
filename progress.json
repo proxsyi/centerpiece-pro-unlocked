@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-12-01T19:28:19+00:00",
+  "git_commit": "76a82ae",
+  "firmware_reconstruction": {
+    "description": "Decompiled functions in src/ with a real (non-FUN_) name",
+    "total_functions": 868,
+    "unnamed_fun_": 850,
+    "named": 18,
+    "pct_named": 2.07
+  },
+  "live_protocol_verification": {
+    "description": "Normal-mode dispatcher commands (0xF0, 38 cases) confirmed live against the physical device",
+    "tested": 7,
+    "total": 38,
+    "tested_commands": [
+      "CMD_PING",
+      "CMD_BOOTLOADER",
+      "CMD_GET_KEYCAL",
+      "CMD_GET_KEYLUT",
+      "CMD_VERSION",
+      "CMD_GET_PROFILE_COUNT",
+      "CMD_GET_ACTIVE_PROFILE"
+    ],
+    "pct": 18.42
+  },
+  "flash_backup_coverage": {
+    "description": "Bytes of declared flash successfully read back and hash-verified",
+    "backed_up_bytes": 259584,
+    "declared_bytes": 262144,
+    "pct": 99.02
+  },
+  "write_capability": {
+    "description": "Write/erase/set-class operations ever sent to the physical device (deliberately zero until separately authorized)",
+    "tested": 0,
+    "total": 10,
+    "ops": [
+      "WriteMemory (bootloader)",
+      "FlashEraseRegion (bootloader)",
+      "FlashEraseAll (bootloader)",
+      "CMD_SET_ACT_POINT",
+      "CMD_SET_RT_ENABLE",
+      "CMD_SET_RT_SENSITIVITY",
+      "CMD_SET_PROFILE_NAME",
+      "CMD_SET_ACTIVE_PROFILE",
+      "CMD_SET_SOCD_ENABLED",
+      "CMD_SET_SOCD_PAIR"
+    ],
+    "pct": 0.0
+  }
+}
