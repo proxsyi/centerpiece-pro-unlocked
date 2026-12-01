@@ -1,12 +1,15 @@
-# Centerpiece Pro MCU — Reverse-Engineering & Open Firmware Project
+# Centerpiece Pro Unlocked
+
+*Reverse-engineering and open firmware for the Finalmouse Centerpiece Pro keyboard MCU.*
 
 ![status](https://img.shields.io/badge/status-active-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT%20(scoped)-blue)
 ![phase](https://img.shields.io/badge/phase-2%20of%206-yellow)
-[![functions named](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcpro-mcu-research%2Fmain%2Fbadges%2Ffunctions-named.json)](PROGRESS.md)
-[![commands live-tested](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcpro-mcu-research%2Fmain%2Fbadges%2Fcommands-live.json)](PROGRESS.md)
-[![flash backed up](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcpro-mcu-research%2Fmain%2Fbadges%2Fflash-backed-up.json)](PROGRESS.md)
-[![writes to device](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcpro-mcu-research%2Fmain%2Fbadges%2Fwrite-ops-tested.json)](docs/UPDATE-READINESS.md)
+[![functions named](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcenterpiece-pro-unlocked%2Fmain%2Fbadges%2Ffunctions-named.json)](PROGRESS.md)
+[![commands live-tested](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcenterpiece-pro-unlocked%2Fmain%2Fbadges%2Fcommands-live.json)](PROGRESS.md)
+[![flash backed up](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcenterpiece-pro-unlocked%2Fmain%2Fbadges%2Fflash-backed-up.json)](PROGRESS.md)
+[![writes to device](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fproxsyi%2Fcenterpiece-pro-unlocked%2Fmain%2Fbadges%2Fwrite-ops-tested.json)](docs/UPDATE-READINESS.md)
+
 
 A community project to understand, and eventually extend, the firmware
 running on the **Finalmouse Centerpiece Pro** keyboard's MCU — well enough
