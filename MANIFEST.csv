@@ -284,7 +284,7 @@ address,name,size_bytes,decompile_status
 0x0000cb44,FUN_0000cb44,164,ok
 0x0000cbf0,FUN_0000cbf0,100,ok
 0x0000cc58,FUN_0000cc58,52,ok
-0x0000cc90,FUN_0000cc90,350,ok
+0x0000cc90,lfs_storage_mount_or_format,350,ok
 0x0000ce04,FUN_0000ce04,38,ok
 0x0000ce30,FUN_0000ce30,38,ok
 0x0000d044,FUN_0000d044,38,ok

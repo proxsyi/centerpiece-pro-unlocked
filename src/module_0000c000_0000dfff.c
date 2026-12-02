@@ -1119,13 +1119,13 @@ void FUN_0000cc58(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x0000cc90
- * name:     FUN_0000cc90
+ * name:     lfs_storage_mount_or_format
  * size:     350 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000cc90(int param_1)
+int lfs_storage_mount_or_format(int param_1)
 
 {
   undefined *puVar1;

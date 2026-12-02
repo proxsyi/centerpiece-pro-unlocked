@@ -182,9 +182,21 @@ speculative probing actively dangerous, not merely unexplored.
   `profiles/%d/actuation` store) has a demonstrated successful hardware program/erase, atomicity
   guarantee, or power-loss-safe behavior — all are "static call paths, not proof of execution"
   (`research/cpro-registry2-20261127/README.md`, `research/firmware-storage-static-20261127/README.md`).
-- The mount-failure fallback (`0x128e8` → `0x12820`, a "potentially destructive format-like fallback")
-  has unproven reachability but is explicitly flagged as a reason not to assume mount/settings
-  operations are safe (`research/firmware-block-io-static-20261127/README.md`).
+- **Resolved (2026-12-02), now that `lfs_mount`/`lfs_format` are confirmed names (33 new littlefs
+  matches this session — `docs/AUTOMATED-SIGNATURE-MATCH.md`):** `lfs_mount` itself (`0x128e8`)
+  does **not** call `lfs_format` anywhere in its 320-byte body — verified directly, not inferred;
+  it matches upstream littlefs's real mount logic exactly (superblock tag check, config-field
+  validation, no auto-format). The earlier "potentially destructive format-like fallback" is a
+  *caller* one level up, `lfs_storage_mount_or_format` (`0x0ccc90`, newly named and decompiled):
+  it builds the littlefs config struct (default `block_size=512`, `block_count` from a settings
+  field, etc.), calls `lfs_mount`, and **only on failure, gated by two explicit flag bits read from
+  a caller-supplied byte** (one must permit fallback at all; the other must not force an immediate
+  error exit), calls `lfs_format` followed by a retry `lfs_mount`. This is the standard, intentional
+  littlefs "mount-or-format" bootstrap pattern (used by Zephyr/ZMK storage init and many other
+  littlefs integrations) — explicitly flag-gated, not a bare/surprising destructive fallback. This
+  does not establish which caller sets those flag bits or under what real-world conditions (e.g.
+  always on first boot, or only after N failed mounts), nor that this path has ever executed on
+  real hardware.
 - Whether the ID-2 registry mechanism and the `profiles/%d/actuation` file-backed mechanism are the
   same underlying store, two independent stores, or in any way kept consistent with each other has not
   been established.

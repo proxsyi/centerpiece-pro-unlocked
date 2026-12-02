@@ -17,6 +17,11 @@ major evidentiary milestones in the reverse-engineering effort.
   auto-discovery algorithm keyed to four power-supply states, and a separate calibration flash
   partition. Full evidence in `docs/LEGACY-BUILD-BACKUP-TAIL.md` and
   `research/legacy-build-backup-tail-strings-20261202.json` (1,487 extracted strings with offsets).
+- Named `lfs_storage_mount_or_format` (`0x0ccc90`) and resolved a long-open question: the
+  mount-failure `lfs_format` fallback flagged in `docs/KNOWN-UNKNOWNS.md` §7 since 2026-11-27 is a
+  deliberate, flag-gated mount-or-format bootstrap pattern one call level above `lfs_mount` (which
+  itself never auto-formats, verified directly against its decompiled body) — not a bare
+  destructive fallback. Progress: **133/911 (14.6%)**.
 - **Deep dive on the same legacy-build strings: the MCU↔SOM protocol is SLIP-framed serial with a
   near-complete command vocabulary, and the keymap/profile store has a literal file path and a
   compaction strategy.** `docs/SOM-COMMANDER-PROTOCOL.md`: SLIP framing + CRC16 + cmd_id/keepalive
