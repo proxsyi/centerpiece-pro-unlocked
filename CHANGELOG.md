@@ -28,6 +28,31 @@ major evidentiary milestones in the reverse-engineering effort.
   Firmware-functions-named progress moves from 34/868 (3.92%) to 50/868
   (5.76%); see `docs/STORAGE.md` §§1–2 and `docs/KEYMAP-PERSISTENCE.md` for
   the evidence each name is based on.
+- Confirmed, via a real open-source library match (not inference), that nine
+  candidate functions are the littlefs block-device/metadata-commit layer:
+  byte-exact 16-entry CRC-32 table and algorithm, the exact `LFS_TYPE_CRC`
+  (`0x500`) tag constant, and structural/parameter matches against
+  `lfs_bd_read`, `lfs_bd_prog`, `lfs_bd_flush`, `lfs_bd_cmp`,
+  `lfs_cache_zero`, `lfs_bd_crc`, `lfs_crc`, `lfs_dir_fetchmatch`, and
+  `lfs_dir_commitcrc` in upstream littlefs (`lfs.c`/`lfs_util.c`). Full
+  evidence and reproduction steps in `docs/LITTLEFS-MATCH.md`.
+
+### Fixed
+- `tools/progress_lib.py`'s function-definition counter only matched
+  single-line signatures, silently excluding any Ghidra-wrapped multi-line
+  parameter list from `total_functions` **and** from `named`/`unnamed_fun_`
+  entirely (neither bucket, just invisible). This affected every historical
+  snapshot, not just functions touched this session: replaying the fixed
+  counter against the prior commit (`5f67c58`, previously reported as
+  50/868) gives **51/900** — one previously-named function had a wrapped
+  signature and was never actually counted. The fix joins continuation
+  lines (already-indented, already excluded as separate candidates) onto
+  the signature's start line before matching. `history.json`/`history.md`/
+  `history.svg` were regenerated against every past commit with the fixed
+  counter so the trend line is consistent end-to-end; the corrected
+  baseline is 51/900 (5.67%), not 50/868.
+  Combined with the littlefs matches above, current progress is
+  **59/900 (6.56%)** functions named.
 
 ### Changed
 - Updated the storage map, hardware/software map, and Notion project records

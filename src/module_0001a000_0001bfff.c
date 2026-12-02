@@ -1613,13 +1613,13 @@ undefined4 FUN_0001bde0(int param_1)
 
 /* ============================================================================
  * address:  0x0001be0c
- * name:     FUN_0001be0c
+ * name:     lfs_bd_read
  * size:     380 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001be0c(int param_1,uint *param_2,uint *param_3,uint param_4,uint param_5,uint param_6,
+int lfs_bd_read(int param_1,uint *param_2,uint *param_3,uint param_4,uint param_5,uint param_6,
                 int param_7,uint param_8)
 
 {
@@ -1753,7 +1753,7 @@ int FUN_0001bfa0(int *param_1,undefined4 param_2,undefined4 *param_3)
   undefined1 auStack_18 [12];
   
   iVar2 = *param_1;
-  iVar2 = FUN_0001be0c(iVar2,iVar2 + 0x10,iVar2,*(undefined4 *)(*(int *)(iVar2 + 0x68) + 0x1c),
+  iVar2 = lfs_bd_read(iVar2,iVar2 + 0x10,iVar2,*(undefined4 *)(*(int *)(iVar2 + 0x68) + 0x1c),
                        *param_3,param_3[1],auStack_18,8);
   if ((iVar2 == 0) && (iVar1 = FUN_0001bd04(auStack_18,param_1 + 1), iVar2 = 0, iVar1 != 0)) {
     iVar2 = 1;
@@ -1772,7 +1772,7 @@ int FUN_0001bfa0(int *param_1,undefined4 param_2,undefined4 *param_3)
 void FUN_0001bfdc(void)
 
 {
-  FUN_00010df4();
+  lfs_dir_fetchmatch();
   return;
 }
 

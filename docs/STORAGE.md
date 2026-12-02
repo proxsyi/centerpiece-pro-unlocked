@@ -84,6 +84,17 @@ flagged as unproven. No write or erase was performed.
 
 ## 3. Filesystem: `/storage` mount, `settings.dat`, and the littlefs-shaped backend
 
+> **2026-12-02 update:** nine functions in the block-device/metadata-commit
+> call graph (`lfs_bd_read`, `lfs_bd_prog`, `lfs_bd_flush`, `lfs_bd_cmp`,
+> `lfs_cache_zero`, `lfs_bd_crc`, `lfs_crc`, `lfs_dir_fetchmatch`,
+> `lfs_dir_commitcrc`) are now a **confirmed library match** against the
+> open-source littlefs project — byte-exact CRC table, exact `LFS_TYPE_CRC`
+> constant, and structural/parameter match against each named upstream
+> function. See `docs/LITTLEFS-MATCH.md` for the full evidence and
+> reproduction steps. This substantially raises confidence that "littlefs"
+> is not just a label string but an actually-linked implementation; it does
+> not establish runtime mount success on the physical unit.
+
 - The reset/startup data-copy path initializes RAM storage object base `0x20000bbc`: `FUN_000149d8` copies `0x1900` bytes from image `[0x23c3c,0x2553c)` to RAM `[0x20000000,0x20001900)`. The word at image offset `0x24800` therefore lands at RAM `0x20000bc4` (object `+8`, the path field) and points to `0x23694`, the ASCII string **`/storage/settings.dat`**. A separate mount object `0x20000a3c` is initialized with filesystem type `1` and path pointer `0x22efe` → **`/storage`**.
 - Mount registration (`0xcad4 → 0xca6c`) looks up filesystem type `1` in the two-slot registry rooted at `0x200075c0`; the registration record carries operation-table pointer `0x222ec`. Its mount callback is the Thumb pointer `0x0000cc91` at table offset `+0x2c`, selecting `FUN_0000cc90` at `0xcc90`. This call/registration is static evidence, not proof the initializer or mount ran.
 - Under the startup-copy model, image object data at `0x24678` maps to RAM mount object `0x20000a3c`; its mount-type field at `+0x08` is `1`, path pointer at `+0x0c` is `0x22efe` (`/storage`), config pointer at `+0x10` is `0x20000a60`, and the mount callback's registry selector at `+0x14` is also `1`. The mount operation table's `+0x08` slot contains Thumb pointer `0x0001849b` → write-dispatch wrapper `FUN_0001849a`. The initial copied flags byte at mount-object `+0x20` is zero (image offset `0x24698` → RAM `0x20000a5c`). Bounded callback disassembly reads this field at `0xccb2` and `0xcd92` but contains no direct store to it; writes by callees, aliases, or other code before/during the callback remain unresolved, so its callback-time value is not established. See `research/source-captures/candidate-storage-mount-thumb-2026-11-28.txt`.

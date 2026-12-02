@@ -535,7 +535,7 @@ LAB_000126cc:
   else {
     param_2[0x13] = *piVar5;
   }
-  FUN_0001c2a4(*(undefined4 *)(param_1 + 0x68),param_2 + 0x10);
+  lfs_cache_zero(*(undefined4 *)(param_1 + 0x68),param_2 + 0x10);
   if (uVar6 >> 0x14 == 0x201) {
     param_2[0xc] = param_2[0xc] | 0x100000;
     param_2[10] = 0xfffffffe;
@@ -677,7 +677,7 @@ int FUN_000128e8(int param_1)
       local_5c = 8;
       uStack_60 = uVar1;
       local_64 = param_1;
-      iVar5 = FUN_00010df4(param_1,&local_40,auStack_28,DAT_00012a30,DAT_00012a2c,0,uVar3,&local_64)
+      iVar5 = lfs_dir_fetchmatch(param_1,&local_40,auStack_28,DAT_00012a30,DAT_00012a2c,0,uVar3,&local_64)
       ;
       uVar6 = uVar6 + 1;
       if (iVar5 < 0) goto LAB_000129c6;

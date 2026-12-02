@@ -75,7 +75,7 @@ undefined4 settings_registry_id2_read_verify(void)
         }
         iVar2 = storage_device_read(local_220,uVar4,local_218,uVar5);
         if (iVar2 < 0) goto LAB_000039de;
-        iVar1 = crc32_reflected_update(iVar1,local_218,uVar5);
+        iVar1 = lfs_crc(iVar1,local_218,uVar5);
         uVar4 = uVar4 + uVar5;
       } while (uVar4 < 0x554);
       iVar2 = storage_device_read(local_220,0x554,&local_21c);
@@ -265,7 +265,7 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
 
 /* ============================================================================
  * address:  0x00012fdc
- * name:     crc32_reflected_update
+ * name:     lfs_crc
  * size:     50 bytes
  * thunk:    false
  * status:   ok
@@ -276,7 +276,7 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
  * for the instruction-level reconstruction; do not use this pseudocode to
  * characterize the helper's semantics.
  */
-void crc32_reflected_update(undefined4 param_1,int param_2,int param_3)
+void lfs_crc(undefined4 param_1,int param_2,int param_3)
 
 {
   param_3 = param_3 + param_2;

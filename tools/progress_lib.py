@@ -14,24 +14,51 @@ FUN_RE = re.compile(r'^FUN_[0-9a-f]{8}$')
 
 
 def count_functions_in_text(text):
-    """Count function definitions in one decompiled .c file's text: named vs FUN_."""
+    """Count function definitions in one decompiled .c file's text: named vs FUN_.
+
+    Handles both single-line signatures and Ghidra's wrapped multi-line
+    parameter lists. Continuation lines are indented, so the per-line
+    candidate filter below already skips them as separate candidates; this
+    joins them onto the starting line before matching DEF_RE so a
+    definition whose parameter list spans multiple lines is not silently
+    dropped from the count (an undercount this project's own metrics relied
+    on until 2026-12-02 — see CHANGELOG.md)."""
     total = fun_ = named = 0
     lines = text.splitlines(keepends=True)
-    for i, line in enumerate(lines):
+    n = len(lines)
+    i = 0
+    MAX_CONTINUATION_LINES = 6
+    while i < n:
+        line = lines[i]
         if not line.strip() or line.startswith(("/*", " ", "\t")):
+            i += 1
             continue
-        m = DEF_RE.match(line.rstrip("\n"))
-        if not m:
-            continue
-        j = i + 1
-        while j < len(lines) and lines[j].strip() == "":
+        combined = line.rstrip("\n")
+        balance = combined.count("(") - combined.count(")")
+        j = i
+        cont = 0
+        while balance > 0 and cont < MAX_CONTINUATION_LINES and j + 1 < n:
             j += 1
-        if j < len(lines) and lines[j].strip() == "{":
+            nxt = lines[j].rstrip("\n")
+            combined += " " + nxt.strip()
+            balance += nxt.count("(") - nxt.count(")")
+            cont += 1
+        m = DEF_RE.match(combined)
+        if not m:
+            i += 1
+            continue
+        k = j + 1
+        while k < n and lines[k].strip() == "":
+            k += 1
+        if k < n and lines[k].strip() == "{":
             total += 1
             if FUN_RE.match(m.group(1)):
                 fun_ += 1
             else:
                 named += 1
+            i = k + 1
+            continue
+        i += 1
     return total, fun_, named
 
 

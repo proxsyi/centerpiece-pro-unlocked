@@ -1098,7 +1098,7 @@ int FUN_00010c10(int param_1,undefined4 *param_2,uint param_3,uint param_4,int p
     iVar3 = FUN_0001bd26(local_2c[0]);
     if (uVar4 < iVar3 + 4U) goto LAB_00010cc2;
     uVar4 = uVar4 - iVar3;
-    iVar3 = FUN_0001be0c(param_1,0,param_1,4,*param_2,uVar4,local_2c,4);
+    iVar3 = lfs_bd_read(param_1,0,param_1,4,*param_2,uVar4,local_2c,4);
     if (iVar3 != 0) {
       return iVar3;
     }
@@ -1119,7 +1119,7 @@ LAB_00010cc2:
     if (param_7 <= (uVar1 & 0x3ff)) {
       uVar5 = param_7;
     }
-    iVar3 = FUN_0001be0c(param_1,0,param_1,uVar5,*param_2,param_5 + 4 + uVar4,param_6,uVar5);
+    iVar3 = lfs_bd_read(param_1,0,param_1,uVar5,*param_2,param_5 + 4 + uVar4,param_6,uVar5);
     if (iVar3 == 0) {
       FUN_0001ded6(param_6 + uVar5,0,param_7 - uVar5);
       iVar3 = iVar2 + uVar1;
@@ -1196,7 +1196,7 @@ uint FUN_00010d68(int param_1,undefined4 param_2,int param_3,undefined1 *param_4
 
 /* ============================================================================
  * address:  0x00010df4
- * name:     FUN_00010df4
+ * name:     lfs_dir_fetchmatch
  * size:     1018 bytes
  * thunk:    false
  * status:   ok
@@ -1204,7 +1204,7 @@ uint FUN_00010d68(int param_1,undefined4 param_2,int param_3,undefined1 *param_4
 
 /* WARNING: Type propagation algorithm not settling */
 
-uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint param_5,ushort *param_6,
+uint lfs_dir_fetchmatch(int param_1,uint *param_2,uint *param_3,uint param_4,uint param_5,ushort *param_6,
                  code *param_7,undefined4 param_8)
 
 {
@@ -1232,9 +1232,9 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
   if ((*param_3 < uVar4) && (param_3[1] < uVar4)) {
     local_40[0] = 0;
     local_40[1] = 0;
-    uVar4 = FUN_0001be0c(param_1,0,param_1,4,*param_3,0,local_40,4);
+    uVar4 = lfs_bd_read(param_1,0,param_1,4,*param_3,0,local_40,4);
     if ((uVar4 == 0) || (uVar4 == 0xffffffac)) {
-      uVar4 = FUN_0001be0c(param_1,0,param_1,4,param_3[1],0,local_40 + 1,4);
+      uVar4 = lfs_bd_read(param_1,0,param_1,4,param_3[1],0,local_40 + 1,4);
       if (uVar4 == 0) {
         uVar4 = (uint)(0 < (int)(local_40[1] - local_40[0]));
       }
@@ -1253,7 +1253,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
       do {
         local_40[2] = *DAT_0001115c;
         local_40[3] = DAT_0001115c[1];
-        local_48 = crc32_reflected_update(0xffffffff,param_2 + 2,4);
+        local_48 = lfs_crc(0xffffffff,param_2 + 2,4);
         iVar9 = 0;
         local_5c = 0;
         local_58 = 0;
@@ -1263,10 +1263,10 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
           uVar8 = uVar2;
           iVar1 = FUN_0001bd26(uVar11);
           iVar9 = iVar9 + iVar1;
-          uVar2 = FUN_0001be0c(param_1,0,param_1,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c),
+          uVar2 = lfs_bd_read(param_1,0,param_1,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c),
                                *param_2,iVar9,&local_44,4);
           if (uVar2 != 0) break;
-          local_48 = crc32_reflected_update(local_48,&local_44,4);
+          local_48 = lfs_crc(local_48,&local_44,4);
           uVar10 = (local_44 << 0x18 | (local_44 >> 8 & 0xff) << 0x10 |
                     (local_44 >> 0x10 & 0xff) << 8 | local_44 >> 0x18) ^ uVar11;
           local_44 = uVar10;
@@ -1283,11 +1283,11 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
           uVar2 = *(uint *)(*(int *)(param_1 + 0x68) + 0x1c);
           if (uVar2 < (uint)(iVar1 + iVar9)) goto LAB_00010efe;
           if ((uVar10 >> 0x14 & 0x700) == 0x500) {
-            uVar2 = FUN_0001be0c(param_1,0,param_1,uVar2,*param_2,iVar9 + 4,&local_30,4);
+            uVar2 = lfs_bd_read(param_1,0,param_1,uVar2,*param_2,iVar9 + 4,&local_30,4);
             if (uVar2 != 0) break;
             if (local_30 != local_48) goto LAB_00010efe;
             uVar11 = uVar10 ^ (local_44 >> 0x14) << 0x1f;
-            uVar3 = crc32_reflected_update(*(undefined4 *)(param_1 + 0x2c),&local_48,4);
+            uVar3 = lfs_crc(*(undefined4 *)(param_1 + 0x2c),&local_48,4);
             *(undefined4 *)(param_1 + 0x2c) = uVar3;
             iVar1 = FUN_0001bd26(local_44);
             *(short *)(param_2 + 5) = (short)local_5c;
@@ -1305,7 +1305,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
             while( true ) {
               uVar11 = FUN_0001bd26(local_44);
               if (uVar11 <= uVar2) break;
-              uVar11 = FUN_0001be0c(param_1,0,param_1,
+              uVar11 = lfs_bd_read(param_1,0,param_1,
                                     *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c),*param_2,
                                     iVar9 + uVar2,&local_30,1);
               if (uVar11 != 0) {
@@ -1315,7 +1315,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
                 *(undefined1 *)((int)param_2 + 0x16) = 0;
                 break;
               }
-              local_48 = crc32_reflected_update(local_48,&local_30,1);
+              local_48 = lfs_crc(local_48,&local_30,1);
               uVar2 = uVar2 + 1;
             }
             uVar11 = local_44 >> 0x14;
@@ -1338,7 +1338,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
             }
             else if (uVar2 == 0x600) {
               local_58 = uVar11 & 1;
-              iVar1 = FUN_0001be0c(param_1,0,param_1,
+              iVar1 = lfs_bd_read(param_1,0,param_1,
                                    *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c),*param_2,
                                    iVar9 + 4,local_40 + 2,8);
               if (iVar1 == -0x54) goto LAB_00010efe;
@@ -1465,7 +1465,7 @@ int FUN_000111fc(int param_1,undefined4 param_2,int param_3)
     }
     if (*(uint *)(*(int *)(param_1 + 0x68) + 0x20) >> 1 <= uVar2) break;
     uVar2 = uVar2 + 1;
-    iVar1 = FUN_00010df4(param_1,param_3);
+    iVar1 = lfs_dir_fetchmatch(param_1,param_3);
     if ((iVar1 != 0) && (iVar1 != -2)) {
       return iVar1;
     }
@@ -1561,7 +1561,7 @@ LAB_000112de:
       local_34 = param_1;
       pcStack_30 = pcVar9;
       local_2c = iVar3;
-      uVar7 = FUN_00010df4(param_1,param_2,param_2 + 0x18,0x78000000,iVar3,puVar6,
+      uVar7 = lfs_dir_fetchmatch(param_1,param_2,param_2 + 0x18,0x78000000,iVar3,puVar6,
                            PTR_FUN_0001c0ac_1_000113bc,&local_34);
       if ((int)uVar7 < 0) {
         return uVar7;
@@ -1627,7 +1627,7 @@ LAB_000113e6:
         iVar2 = FUN_0001bd26(local_c0,param_2,param_3);
         param_3 = iVar2 + extraout_r2;
         if (param_3 < *(uint *)(pbVar8 + 0xc)) {
-          iVar2 = FUN_0001be0c(param_1,0,param_1,4,*(undefined4 *)pbVar8,param_3,&local_ac,4);
+          iVar2 = lfs_bd_read(param_1,0,param_1,4,*(undefined4 *)pbVar8,param_3,&local_ac,4);
           if (iVar2 != 0) {
             return iVar2;
           }
@@ -1871,7 +1871,7 @@ uint FUN_00011720(int param_1,int param_2,int param_3,uint param_4)
         uVar2 = uVar6;
       }
       if ((*(uint *)(param_2 + 0x30) & 0x100000) == 0) {
-        uVar3 = FUN_0001be0c(param_1,0,iVar7,iVar4,*(undefined4 *)(param_2 + 0x38),
+        uVar3 = lfs_bd_read(param_1,0,iVar7,iVar4,*(undefined4 *)(param_2 + 0x38),
                              *(int *)(param_2 + 0x3c),param_3,uVar2);
       }
       else {
@@ -2110,14 +2110,14 @@ int FUN_00011a28(int param_1,int param_2)
           *(undefined4 *)(param_2 + 0x40) = *(undefined4 *)(param_1 + 0x10);
           *(undefined4 *)(param_2 + 0x44) = *(undefined4 *)(param_1 + 0x14);
           *(undefined4 *)(param_2 + 0x48) = *(undefined4 *)(param_1 + 0x18);
-          FUN_0001c2a4(*(undefined4 *)(param_1 + 0x68),param_1 + 0x10);
+          lfs_cache_zero(*(undefined4 *)(param_1 + 0x68),param_1 + 0x10);
           *(undefined4 *)(param_2 + 0x38) = uVar1;
           *(uint *)(param_2 + 0x30) = *(uint *)(param_2 + 0x30) | 0x20000;
           return 0;
         }
         iVar2 = *(uint *)(param_2 + 0x3c) - uVar3;
         if ((*(uint *)(param_2 + 0x30) & 0x100000) == 0) {
-          iVar2 = FUN_0001be0c(param_1,param_2 + 0x40,param_1,iVar2,*(undefined4 *)(param_2 + 0x38),
+          iVar2 = lfs_bd_read(param_1,param_2 + 0x40,param_1,iVar2,*(undefined4 *)(param_2 + 0x38),
                                uVar3,&uStack_2d,1);
         }
         else {
@@ -2127,7 +2127,7 @@ int FUN_00011a28(int param_1,int param_2)
         if (iVar2 != 0) {
           return iVar2;
         }
-        iVar2 = FUN_0001c3e0(param_1,param_1 + 0x10,param_1,1,uVar1,uVar3,&uStack_2d,1);
+        iVar2 = lfs_bd_prog(param_1,param_1 + 0x10,param_1,1,uVar1,uVar3,&uStack_2d,1);
         if (iVar2 != 0) break;
         uVar3 = uVar3 + 1;
       }
@@ -2201,7 +2201,7 @@ int FUN_00011b10(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 p
     local_2c = local_2c + -8;
     iVar3 = FUN_0001c2a0();
     if (iVar3 == 0) {
-      iVar3 = FUN_0001c6e0(param_1,&local_40,param_2 + 2,4);
+      iVar3 = lfs_bd_crc(param_1,&local_40,param_2 + 2,4);
       if ((iVar3 == 0) &&
          (local_54 = param_1, piStack_50 = &local_40,
          iVar3 = FUN_000113c8(param_1,param_5,0,0xffffffff,param_3,param_4,DAT_00011cf4,param_6,
@@ -2226,7 +2226,7 @@ int FUN_00011b10(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 p
           }
           if ((((local_4c == 0 && iStack_48 == 0) && local_44 == 0) ||
               (iVar3 = FUN_0001c71e(param_1,&local_40,DAT_00011cfc,&local_4c), iVar3 == 0)) &&
-             (iVar3 = FUN_0001c936(param_1,&local_40), iVar3 == 0)) {
+             (iVar3 = lfs_dir_commitcrc(param_1,&local_40), iVar3 == 0)) {
             uVar5 = *param_2;
             *param_2 = param_2[1];
             param_2[1] = uVar5;
@@ -2367,7 +2367,7 @@ uint FUN_00011d00(int param_1,uint *param_2,uint *param_3,uint *param_4,int para
         uVar3 = FUN_0001c71e(param_1,&local_40,DAT_000120d0,&local_4c);
         if (uVar3 != 0) goto LAB_00011e34;
       }
-      uVar3 = FUN_0001c936(param_1,&local_40);
+      uVar3 = lfs_dir_commitcrc(param_1,&local_40);
       if (uVar3 == 0) {
         param_2[3] = local_3c;
         param_2[4] = local_38;

@@ -1,8 +1,16 @@
-# Candidate checksum core at `0x12fdc`
+# `lfs_crc` — candidate checksum core at `0x12fdc`
 
 ## Evidence boundary
 
 This characterizes bytes in the public candidate image `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Addresses below use the project's zero-linked Cortex-M Thumb analysis assumption. It does not establish that this exact candidate is installed, that any physical record was read, or that firmware-update images use this checksum. No firmware was executed and no device was contacted.
+
+> **2026-12-02:** this function is a confirmed byte-exact match for
+> open-source littlefs's own `lfs_crc()` (same 16-entry table, same
+> two-nibbles-per-byte update). See `docs/LITTLEFS-MATCH.md` for the full
+> library-match evidence covering this and eight other functions. The
+> settings-registry caller at `0x39b8`/`0x3a60` (§"Direct-caller scope"
+> below) borrows this routine with its own seed (`0`); that specific use is
+> not part of littlefs's own metadata-CRC call graph (which seeds `0xffffffff`).
 
 ## Pointer and table
 
