@@ -25,16 +25,30 @@ codebase we can modify, extend, and reflash.
 (see [`PROGRESS.md`](PROGRESS.md) for the live function-naming count). That
 pseudocode is explicitly *not* vendor source — it doesn't compile, has no
 build system, and most functions are still unnamed Ghidra placeholders
-(`FUN_xxxxxxxx`). The firmware's own build tag (`cp-pro-zmk_...`) strongly
-suggests it's built on **Zephyr RTOS + ZMK**, which is open source — the
-realistic path to a buildable clone is standing up a ZMK board definition
-for this hardware and reimplementing behavior we've confirmed (protocol
-framing, dispatcher commands, kscan/rapid-trigger pipeline) against it,
-rather than trying to compile Ghidra's pseudocode directly.
+(`FUN_xxxxxxxx`). The firmware's build tag (`cp-pro-zmk_...`) implies a
+ZMK-Studio-*compatible* keymap/settings protocol (confirmed separately via
+the `keymap/saveChanges` RPC shape), but that is **not** the same claim as
+the underlying RTOS being Zephyr: the task/queue layer's generic
+queue-send primitive is a structural match for **FreeRTOS** (ring-buffer
+struct offsets, `BASEPRI` critical section, return-code shape — see
+[`docs/FREERTOS-QUEUE-MATCH.md`](docs/FREERTOS-QUEUE-MATCH.md)), not
+Zephyr's `k_queue` (a linked-list, not a ring buffer). Confirmed library
+matches so far: 9 functions are **littlefs** (filesystem — see
+[`docs/LITTLEFS-MATCH.md`](docs/LITTLEFS-MATCH.md)) and 7 functions are the
+**NXP LPC55S69 SYSCON/ANACTRL clock driver** (see
+[`docs/NXP-CLOCK-MATCH.md`](docs/NXP-CLOCK-MATCH.md)). The realistic path to
+a buildable clone is now: finish identifying the RTOS/driver layers by
+library match, then reimplement the confirmed application-level behavior
+(protocol framing, dispatcher commands, kscan/rapid-trigger pipeline)
+against that real base — most likely FreeRTOS + NXP MCUXpresso SDK, not a
+ZMK board definition, pending further confirmation.
 
-**Next concrete steps:** name more of the 850 still-unnamed functions in
-`src/`, confirm the Zephyr/ZMK hypothesis against the decompiled RTOS
-primitives, and scope a minimal ZMK board/shield definition for the MCU.
+**Next concrete steps:** continue naming the still-unnamed functions in
+`src/` (see [`PROGRESS.md`](PROGRESS.md) for the live count) via the same
+exact-match library-comparison method (NXP SDK drivers — USART/FlexComm,
+GPIO/IOCON, ADC, DMA — and FreeRTOS `tasks.c`/semaphore primitives are the
+next likely veins), and correct any other Zephyr/ZMK-at-the-RTOS-layer
+assumptions found elsewhere in the docs as the FreeRTOS evidence firms up.
 
 ## 2. Know the hardware
 
@@ -44,8 +58,9 @@ sending it a command is a guess.
 **Where we are:** see [`docs/HARDWARE-SOFTWARE-MAP.md`](docs/HARDWARE-SOFTWARE-MAP.md)
 and [`HARDWARE.md`](HARDWARE.md) for the full spec sheet. Confirmed live:
 NXP LPC55-family silicon, USB VID/PID in all three modes, flash
-size/sectoring/security state, the vendor HID protocol framing, and 7 of 38
-normal-mode dispatcher commands (including `CMD_BOOTLOADER`). Still open:
+size/sectoring/security state, the vendor HID protocol framing, and 15 of 38
+normal-mode dispatcher commands (including `CMD_BOOTLOADER`) — see
+[`PROGRESS.md`](PROGRESS.md) for the live count. Still open:
 exact silicon/board revision, debug protection state, and whether any
 write-class command is accepted.
 
