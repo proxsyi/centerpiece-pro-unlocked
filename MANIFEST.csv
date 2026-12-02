@@ -44,6 +44,7 @@ address,name,size_bytes,decompile_status
 0x00002ee4,FUN_00002ee4,232,ok
 0x00002fdc,FUN_00002fdc,106,ok
 0x00003064,FUN_00003064,186,ok
+0x00003184,FUN_00003184,36,ok
 0x000031e0,FUN_000031e0,128,ok
 0x000032a8,FUN_000032a8,112,ok
 0x00003324,FUN_00003324,294,ok
@@ -51,6 +52,7 @@ address,name,size_bytes,decompile_status
 0x0000347c,FUN_0000347c,78,ok
 0x000034d8,FUN_000034d8,46,ok
 0x000035e4,FUN_000035e4,136,ok
+0x00003670,FUN_00003670,42,ok
 0x000036d4,FUN_000036d4,86,ok
 0x00003738,FUN_00003738,54,ok
 0x0000377c,FUN_0000377c,22,ok
@@ -61,6 +63,7 @@ address,name,size_bytes,decompile_status
 0x000039b8,settings_registry_id2_read_verify,160,ok
 0x00003bcc,settings_registry_id2_clear_on_erase_fail,60,ok
 0x00003c0c,FUN_00003c0c,18,ok
+0x00003c28,FUN_00003c28,8,ok
 0x00003c34,FUN_00003c34,6,ok
 0x00003c40,FUN_00003c40,18,ok
 0x00003c6c,FUN_00003c6c,12,ok

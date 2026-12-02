@@ -131,8 +131,10 @@ of the true physical load address exists.
 > payload copy), not previously established as its own function. Nothing
 > below this note changes as a result; re-read it as still accurate.
 
-Of the 38 jump-table cases in `docs/PROTOCOL.md` §3, only cases **0, 7, 9, 10, 12, and 18** have been
-traced beyond the first direct call; the remaining ~32 cases are characterized only as "opaque calls"
+Of the 38 jump-table cases in `docs/PROTOCOL.md` §3, cases **0, 1, 2, 7, 9, 10, 11, 12, and 18** have
+been traced beyond the first direct call (cases 1, 2, and 11 added 2026-12-02 — see
+`docs/HARDWARE-SOFTWARE-MAP.md` §3's command table for the evidence); the remaining ~29 cases are
+characterized only as "opaque calls"
 or "opaque response" in `research/cpro-dispatch-map-20261127/README.md`. That report's explicit
 conclusion: **"Export status: unresolved. The table targets are verified, not all semantic/callee
 closures. Do not conclude that no firmware export/read mechanism exists."** Case 5's direct

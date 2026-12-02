@@ -181,8 +181,8 @@ six commands were actually sent live on 2026-12-01.
 | # | Name (from captured client enum) | Static risk classification (`docs/PROTOCOL.md` §3) | Live-tested 2026-12-01? |
 |---:|---|---|---|
 | 0 | `CMD_PING` | opaque response; no direct non-response calls | **Yes** — replied with marker `0xF1`, echoed cmd 0 |
-| 1 | `CMD_ADC_STOP` | opaque calls (`0x3184`) | No |
-| 2 | `CMD_DISTMAPCOMP` | opaque calls (`0x3670`) | No |
+| 1 | `CMD_ADC_STOP` | **decompiled 2026-12-02** (`0x3184`): calls a Zephyr-work-queue-shaped cancel routine (`0x1d564`, in the same address cluster as the confirmed `k_work_init_delayable`/`add_to_waitq_locked` Zephyr matches) on 5 distinct global work-item pointers, then a privileged-mode-gated variant (`0x1d59c`) on 2 more, zeroing 2 state flags — consistent with its name: cancels pending ADC-related scheduled work. Mutates kernel/work-queue state; not side-effect-free, but bounded and name-consistent | No |
+| 2 | `CMD_DISTMAPCOMP` | **decompiled 2026-12-02** (`0x3670`): calls the already-known lazy-init check `FUN_00003c0c` (init-if-needed guard used by case 3 too); if initialized, calls `0x141e8`→`0x1d542`→(same Zephyr-work-queue-shaped cluster)→conditionally `0x1d77c`, matching a work-item *submit* shape; returns `0` or `0xffffffea` (**-22**, Zephyr's `-EINVAL`, not an arbitrary magic number). Likely schedules a background distance-map computation, name-consistent; not side-effect-free | No |
 | 3 | `CMD_APP_START` | opaque calls (`0x3c0c`, `0xeb14`, `0x14f54`) | No |
 | 4 | `CMD_APP_STOP` | opaque calls (`0xeb58`, `0xeb38`) | No |
 | 5 | `CMD_REBOOT` | **system-control write; loop** | No |
@@ -192,7 +192,7 @@ six commands were actually sent live on 2026-12-01.
 | 9 | `CMD_GET_ACT_POINT` | opaque response; fixed map + indexed RAM (GET actuation) | **Yes** — returned 1 byte `0x00` (no key-index arg supplied; default) |
 | 10 | `CMD_SET_ACT_POINT` | setter calls (`0x508c`, `0x14f24`, `0x3510`); replies by **echoing** case-9's format, not a status | No |
 | 11 | `CMD_CAL` | **confirmed stateful calibration state machine** (`dispatch_command11_cal`, `0x3c88` — decompiled 2026-12-02); its own sub-command byte (param 1, values 0–11) drives a multi-stage sequence: arm → start KSCAN pause → two-step magic-value confirmation (`0x5555` then `0xAAAA`) for unpressed/pressed capture → commit, calling the ADC/kscan start-stop helpers at `0xeb14`/`0xeb38`/`0xeb58`/`0xeb88`/`0xead8`/`0xeac0`/`0xeaa8` and a low-level control call `0x148b0(5,0)`. **Not a safe read — this is the most state-changing "No" entry in this table** (even case 0 of its sub-state, "read status", is only safe in isolation; any other sub-value changes device state) | No |
-| 12 | *(unnamed in captured enum)* | opaque calls (`0x3c28`); reads settings-registry base + index, 20 bytes/element | No |
+| 12 | *(unnamed in captured enum)* | **decompiled 2026-12-02** (`0x3c28`): the entire function body is `return *_DAT_00003c30;` — a single pointer dereference, no writes, no calls, no branches. **Confirmed trivially side-effect-free** (pure read of a fixed global), consistent with the earlier "reads settings-registry base + index" inference, now proven down to the instruction level rather than inferred | No |
 | 13 | `CMD_SET_RT_ENABLE` | setter calls (`0x5154`, `0x508c`) | No |
 | 14 | `CMD_SET_RT_SENSITIVITY` | setter calls (`0x5194`, `0x508c`) | No |
 | 15 | `CMD_WATCHDOG` | optional setter/input-buffer write (`0x6d38`, `0x6d54`) | No |

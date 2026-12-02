@@ -8,6 +8,16 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **Decompiled dispatcher cases 1 (`CMD_ADC_STOP`), 2 (`CMD_DISTMAPCOMP`), and 12 (unnamed) for the
+  first time** (bounded Ghidra headless runs against the existing project — no new import, no
+  device access). Case 12 is confirmed trivially side-effect-free (`return *DAT;` — a single
+  pointer dereference, no writes/calls/branches). Cases 1 and 2 are not side-effect-free but are
+  now evidenced rather than opaque: both call into the same Zephyr-work-queue-shaped address
+  cluster as the confirmed `k_work_init_delayable`/`add_to_waitq_locked` matches (cancel-shaped for
+  case 1, submit-shaped for case 2), and case 2's error return `0xffffffea` is Zephyr's `-EINVAL`
+  (-22), not an arbitrary magic number. `docs/HARDWARE-SOFTWARE-MAP.md` §3 and
+  `docs/KNOWN-UNKNOWNS.md` §4 updated; 3 new unnamed functions added to `src/`
+  (`FUN_00003184`, `FUN_00003670`, `FUN_00003c28`) and `MANIFEST.csv`.
 - **The firmware's RTOS kernel is confirmed Zephyr, correcting an earlier "FreeRTOS-shaped"
   conclusion.** A second automated signature-matching round got Zephyr's kernel and Cortex-M33
   arch code to compile standalone (hand-written Kconfig/devicetree stubs, no SDK, no network) and
