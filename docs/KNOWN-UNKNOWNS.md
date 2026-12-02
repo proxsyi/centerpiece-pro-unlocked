@@ -288,3 +288,22 @@ device by this research.
   release not covered by the current `FreeRTOS/FreeRTOS-Kernel` mainline clone, or a third RTOS not
   yet checked. Not renamed. See also `docs/FREERTOS-QUEUE-MATCH.md` for the separate (and more
   confident) queue-send match, which remains the stronger evidence for the RTOS family.
+- **Update (2026-12-02): a dedicated research pass ruled out two more candidates for this specific
+  handler, without resolving it.** (1) Confirmed that NXP's MCUXpresso SDK does not maintain a
+  vendor-modified FreeRTOS port for the LPC55 family at all — `nxp-mcuxpresso/FreeRTOS-Kernel` is
+  only a CMake/Kconfig integration shim around an unmodified upstream `FreeRTOS-Kernel` submodule
+  (every GCC/IAR `ARM_CM33`-family variant checked, including third-party vendored copies, inlines
+  raw `mrs`/`msr`/`stmia`/`vstmdb` assembly, never named CMSIS-Core-style calls) — so there is no
+  missing "vendor fork" to find for FreeRTOS specifically. (2) Checked Eclipse/Azure RTOS ThreadX
+  (`eclipse-threadx/threadx`, `ports/cortex_m33/gnu/src/tx_thread_schedule.S`) as a second
+  candidate, since NXP's own community forum recommends it over FreeRTOS for LPC55S69
+  TrustZone-M scenarios and its `tx_port.h` exposes named-looking intrinsic helpers elsewhere —
+  but its actual `PendSV_Handler` is likewise raw inline assembly (`MRS r12, PSP` /
+  `STMDB r12!, {r4-r11}` / TCB field offsets `[r1,#8]`/`[r1,#24]`/`[r1,#0x90]`), not the candidate's
+  named-call shape. **Three RTOS kernels now checked (FreeRTOS, CMSIS-RTX, ThreadX); none match
+  this handler's specific "named CMSIS-Core function calls instead of inlined assembly" trait.**
+  The separate FreeRTOS queue-send match (`docs/FREERTOS-QUEUE-MATCH.md`) is a different function
+  and is unaffected by this — it remains the project's best evidence for the RTOS family overall.
+  SafeRTOS (WITTENSTEIN/HighIntegritySystems) was identified as a plausible next candidate (its
+  Cortex-M port is reported, in community discussion only, to use small discrete named asm leaf
+  functions) but is closed-source/commercial and could not be verified from public sources.
