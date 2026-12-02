@@ -7,6 +7,18 @@ major evidentiary milestones in the reverse-engineering effort.
 
 ## [Unreleased]
 
+### Fixed
+- **`MANIFEST.csv` was out of sync with `src/` for 14 long-standing entries**, found by a full
+  cross-check (not spot-checking) of every address: compiler-runtime float helpers
+  (`__aeabi_dsub`/`dadd`/`ui2d`/`i2d`/`f2d`/`dmul`/`ddiv`, `__cmpdf2`, `__aeabi_cdrcmple`), three
+  NXP clock functions (`CLOCK_GetFro1MFreq`, `CLOCK_GetFroHfFreq`,
+  `CLOCK_EnableUsbhs0DeviceClock` — already named in `src/` from an earlier session, confirmed by
+  their own inline "exact byte match" comments), and two CMSIS-Core ARM intrinsics
+  (`arm_irq_enable`, `arm_core_mpu_enable`) were all correctly named in `src/` but still listed as
+  `FUN_*` in the manifest. Does not change the named-function count (that's computed from `src/`
+  directly, not the manifest) — pure bookkeeping correctness. `tools/progress.py`'s authoritative
+  count remains unaffected: **191/914 (20.9%)**.
+
 ### Added
 - **Round 3 of automated signature matching: the LPC DMA driver (16 functions) and 10 more Zephyr
   kernel functions**, all spot-checked against the firmware's decompiled C before applying
