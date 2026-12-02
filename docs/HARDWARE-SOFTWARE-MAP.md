@@ -434,3 +434,20 @@ are mode-transition commands, not data-modifying commands — and both were foll
 clean, byte-for-byte-identical returns to normal operation. All six normal-mode commands sent live
 were GET-only, independently flagged in the pre-existing static dispatcher analysis as the
 lowest-risk entries in the entire 38-case table before any of them were sent.
+
+---
+
+## 9. 2026-12-02 firmware-tail analysis
+
+A fresh isolated Ghidra 12.1.4 raw-binary analysis imported the 153,296-byte candidate at base
+`0x00000000` using `ARM:LE:32:Cortex`, then ran automatic analysis with `TMode=1` set globally.
+The tool reported successful analysis in 13 seconds. A targeted inventory of `0x1e000..0x25690`
+found **0 defined functions**, **116 instruction units (232 bytes)**, and **576 defined data items,
+including 188 strings**. The sparse instruction islands are interspersed with strings/data; they
+are not a verified additional code region. Some strings are referenced from recognized functions
+below `0x1e000`, and the tail contains command/help strings, calibration and ADC diagnostics,
+devicetree labels, and the build version. These strings support feature hypotheses, not runtime
+behavior claims. Global Thumb mode and auto-analysis do not establish a complete code/data map.
+
+This pass did not add named functions and does not change the reproducible `tools/progress.py`
+count (**34/868**). Full method, scope, caveats, and follow-up leads: `research/source-captures/ghidra-firmware-tail-inventory-2026-12-02.md`. No device command or write was performed for this analysis.
