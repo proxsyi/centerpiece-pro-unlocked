@@ -2311,7 +2311,7 @@ uint FUN_000159bc(void)
   uVar2 = (uint)in_d0;
   if ((DAT_00015b48 & ~uVar9) == 0) {
     if ((-1 < (longlong)in_d0) || (iVar1 = FUN_00015b4c(), iVar1 == 0)) {
-      uVar2 = FUN_0000013c();
+      uVar2 = __aeabi_dadd();
       return uVar2;
     }
 LAB_00001a38:

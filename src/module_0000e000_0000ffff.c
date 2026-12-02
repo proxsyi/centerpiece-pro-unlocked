@@ -1341,7 +1341,7 @@ undefined4 FUN_0000f5ac(uint param_1)
 
 /* ============================================================================
  * address:  0x0000f604
- * name:     FUN_0000f604
+ * name:     CLOCK_GetFro1MFreq
  * size:     20 bytes
  * thunk:    false
  * status:   ok
@@ -1349,7 +1349,8 @@ undefined4 FUN_0000f5ac(uint param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f604(void)
+/* CLOCK_GetFro1MFreq: NXP MCUXpresso SDK fsl_clock.c -- exact 24B byte match, same report */
+undefined4 CLOCK_GetFro1MFreq(void)
 
 {
   undefined4 uVar1;
@@ -1383,13 +1384,14 @@ undefined4 FUN_0000f61c(void)
 
 /* ============================================================================
  * address:  0x0000f634
- * name:     FUN_0000f634
+ * name:     CLOCK_GetFroHfFreq
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000f634(void)
+/* CLOCK_GetFroHfFreq: NXP MCUXpresso SDK fsl_clock.c -- exact 24B byte match, same report */
+undefined4 CLOCK_GetFroHfFreq(void)
 
 {
   undefined4 uVar1;
@@ -1452,12 +1454,12 @@ undefined4 FUN_0000f6b4(void)
       return uVar1;
     }
     if (_DAT_40000280 == 2) {
-      uVar1 = FUN_0000f604();
+      uVar1 = CLOCK_GetFro1MFreq();
       return uVar1;
     }
     uVar1 = _DAT_40000284;
     if (_DAT_40000280 == 3) {
-      uVar1 = FUN_0000f634();
+      uVar1 = CLOCK_GetFroHfFreq();
       return uVar1;
     }
     break;
@@ -1509,11 +1511,11 @@ uint FUN_0000f76c(int param_1)
     }
     return uVar2;
   case 3:
-    uVar1 = FUN_0000f634();
+    uVar1 = CLOCK_GetFroHfFreq();
     uVar2 = *(uint *)(extraout_r2 + 0x388);
     break;
   case 4:
-    uVar2 = FUN_0000f604();
+    uVar2 = CLOCK_GetFro1MFreq();
     return uVar2;
   case 5:
     return *DAT_0000f7d8;
@@ -1558,11 +1560,11 @@ uint FUN_0000f7dc(void)
     }
     return uVar2;
   case 3:
-    uVar1 = FUN_0000f634();
+    uVar1 = CLOCK_GetFroHfFreq();
     uVar2 = *(uint *)(extraout_r2 + 0x388);
     break;
   case 4:
-    uVar2 = FUN_0000f604();
+    uVar2 = CLOCK_GetFro1MFreq();
     return uVar2;
   default:
     return 0;
@@ -1597,10 +1599,10 @@ undefined4 FUN_0000f840(int param_1)
   default:
     return 0;
   case 3:
-    uVar1 = FUN_0000f634();
+    uVar1 = CLOCK_GetFroHfFreq();
     return uVar1;
   case 4:
-    uVar1 = FUN_0000f604();
+    uVar1 = CLOCK_GetFro1MFreq();
     return uVar1;
   case 5:
     puVar2 = DAT_0000f880;
@@ -1647,10 +1649,10 @@ uint FUN_0000f884(undefined4 param_1)
       uVar1 = FUN_0000f61c();
       break;
     case 3:
-      uVar1 = FUN_0000f634();
+      uVar1 = CLOCK_GetFroHfFreq();
       break;
     case 4:
-      uVar1 = FUN_0000f604();
+      uVar1 = CLOCK_GetFro1MFreq();
       break;
     case 5:
       puVar2 = DAT_0000f768;
@@ -1665,14 +1667,14 @@ LAB_0000f73e:
     }
     return uVar1 / ((_DAT_40000384 & 0xff) + 1);
   case 3:
-    uVar1 = FUN_0000f634();
+    uVar1 = CLOCK_GetFroHfFreq();
     return uVar1;
   case 4:
     puVar2 = DAT_0000f8f0;
     break;
   case 5:
     if (_DAT_400002e0 == 0) {
-      uVar1 = FUN_0000f634();
+      uVar1 = CLOCK_GetFroHfFreq();
     }
     else if (_DAT_400002e0 == 1) {
       uVar1 = *DAT_0000f67c;
@@ -1724,7 +1726,7 @@ undefined4 FUN_0000f8fc(void)
     uVar1 = FUN_0000f61c();
     return uVar1;
   case 2:
-    uVar1 = FUN_0000f604();
+    uVar1 = CLOCK_GetFro1MFreq();
     return uVar1;
   case 3:
     uVar1 = FUN_0000f680();
@@ -1867,7 +1869,7 @@ undefined4 FUN_0000fa08(undefined4 param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0000fb00
- * name:     FUN_0000fb00
+ * name:     CLOCK_EnableUsbhs0DeviceClock
  * size:     42 bytes
  * thunk:    false
  * status:   ok
@@ -1875,7 +1877,8 @@ undefined4 FUN_0000fa08(undefined4 param_1,uint param_2)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000fb00(void)
+/* CLOCK_EnableUsbhs0DeviceClock: NXP MCUXpresso SDK -- exact 48B byte match, same report */
+undefined4 CLOCK_EnableUsbhs0DeviceClock(void)
 
 {
   _DAT_40000228 = 0x20;

@@ -891,13 +891,14 @@ int FUN_0001adba(uint *param_1,uint *param_2,int param_3,undefined4 param_4)
 
 /* ============================================================================
  * address:  0x0001aef2
- * name:     FUN_0001aef2
+ * name:     USART_Enable9bitMode
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001aef2(uint *param_1,int param_2)
+/* USART_Enable9bitMode: NXP MCUXpresso SDK USART driver -- exact 30B byte match, same report */
+void USART_Enable9bitMode(uint *param_1,int param_2)
 
 {
   uint uVar1;

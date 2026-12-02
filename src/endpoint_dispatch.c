@@ -179,7 +179,7 @@ undefined4 FUN_0000d444(void)
       return 0xfffffffb;
     }
     FUN_00018014(0x2f,2,0);
-    FUN_0000c024(0x2f);
+    arm_irq_enable(0x2f);
     *(undefined1 *)(iVar1 + 0xb8) = 1;
     (**(code **)(*(int *)(iVar1 + 0xc) + 0x14))(*(undefined4 *)(iVar1 + 8),0,0);
   }

@@ -29,13 +29,14 @@
 
 /* ============================================================================
  * address:  0x0000c024
- * name:     FUN_0000c024
+ * name:     arm_irq_enable
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000c024(char param_1)
+/* arm_irq_enable: Zephyr Cortex-M arch layer -- exact 28B byte match, same report */
+void arm_irq_enable(char param_1)
 
 {
   uint uVar1;
@@ -454,13 +455,14 @@ LAB_0000c2bc:
 
 /* ============================================================================
  * address:  0x0000c378
- * name:     FUN_0000c378
+ * name:     arm_core_mpu_enable
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000c378(void)
+/* arm_core_mpu_enable: Zephyr ARM MPU driver -- exact 24B byte match, same report */
+void arm_core_mpu_enable(void)
 
 {
   *(undefined4 *)(DAT_0000c38c + 0x94) = 5;
@@ -640,7 +642,7 @@ undefined4 FUN_0000c470(void)
       FUN_0000c1f8(*pbVar2,&local_28);
       *pbVar2 = *pbVar2 + 1;
     }
-    FUN_0000c378();
+    arm_core_mpu_enable();
     uVar5 = 0;
   }
   else {
@@ -753,7 +755,7 @@ undefined4 FUN_0000c620(void)
   FUN_0000f4a0(*puVar2);
   FUN_0000f42c(*puVar2);
   FUN_0000f3b8(DAT_0000c734);
-  FUN_0001a6e0(0x20,1,0);
+  CLOCK_SetClkDiv(0x20,1,0);
   _DAT_40000220 = 0x2000;
   FUN_0000f3b8(0x417);
   FUN_0000f3b8(0x41b);
@@ -766,11 +768,11 @@ undefined4 FUN_0000c620(void)
   uVar4 = DAT_0000c740;
   _DAT_40000248 = 0x10;
   FUN_0000fa08(0,DAT_0000c740);
-  FUN_0000fb00(0xffffffff,0);
+  CLOCK_EnableUsbhs0DeviceClock(0xffffffff,0);
   FUN_0001af54(6,uVar4,0);
   FUN_0001ded6(DAT_0000c744,0,0x4000);
   FUN_0000f3b8(0x405);
-  FUN_0001a6e0(0x25,6,1);
+  CLOCK_SetClkDiv(0x25,6,1);
   FUN_0000f3b8(0x111);
   *(undefined4 *)(iVar1 + 200) = 0x80000;
   FUN_00010318(0x40004000);

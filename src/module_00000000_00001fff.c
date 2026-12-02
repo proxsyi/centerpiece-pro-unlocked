@@ -29,13 +29,14 @@
 
 /* ============================================================================
  * address:  0x00000138
- * name:     FUN_00000138
+ * name:     __aeabi_dsub
  * size:     4 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_00000138(uint param_1,uint param_2,uint param_3,uint param_4)
+/* __aeabi_dsub: libgcc soft-fp double subtract -- exact 634B byte match, research/zmk-zephyr-library-matching-2026-12-02.md */
+ulonglong __aeabi_dsub(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   int iVar1;
@@ -269,13 +270,14 @@ LAB_000002c0:
 
 /* ============================================================================
  * address:  0x0000013c
- * name:     FUN_0000013c
+ * name:     __aeabi_dadd
  * size:     630 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_0000013c(uint param_1,uint param_2,uint param_3,uint param_4)
+/* __aeabi_dadd: libgcc soft-fp double add -- exact 630B byte match, same report */
+ulonglong __aeabi_dadd(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   int iVar1;
@@ -508,13 +510,14 @@ LAB_000002c0:
 
 /* ============================================================================
  * address:  0x000003b4
- * name:     FUN_000003b4
+ * name:     __aeabi_ui2d
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_000003b4(uint param_1)
+/* __aeabi_ui2d: libgcc unsigned int -> double -- exact 30B byte match, same report */
+ulonglong __aeabi_ui2d(uint param_1)
 
 {
   uint uVar1;
@@ -576,13 +579,14 @@ LAB_000002c0:
 
 /* ============================================================================
  * address:  0x000003d4
- * name:     FUN_000003d4
+ * name:     __aeabi_i2d
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_000003d4(uint param_1)
+/* __aeabi_i2d: libgcc signed int -> double -- exact 34B byte match, same report */
+ulonglong __aeabi_i2d(uint param_1)
 
 {
   uint uVar1;
@@ -652,13 +656,14 @@ LAB_000002c0:
 
 /* ============================================================================
  * address:  0x000003f8
- * name:     FUN_000003f8
+ * name:     __aeabi_f2d
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_000003f8(uint param_1,undefined4 param_2,undefined4 param_3,uint param_4)
+/* __aeabi_f2d: libgcc float -> double -- exact 66B byte match, same report */
+ulonglong __aeabi_f2d(uint param_1,undefined4 param_2,undefined4 param_3,uint param_4)
 
 {
   uint uVar1;
@@ -751,13 +756,14 @@ LAB_000002c0:
 
 /* ============================================================================
  * address:  0x000004a8
- * name:     FUN_000004a8
+ * name:     __aeabi_dmul
  * size:     412 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_000004a8(undefined4 param_1,uint param_2,uint param_3,uint param_4)
+/* __aeabi_dmul: libgcc soft-fp double multiply -- exact 596B byte match, same report */
+ulonglong __aeabi_dmul(undefined4 param_1,uint param_2,uint param_3,uint param_4)
 
 {
   ulonglong uVar1;
@@ -981,13 +987,14 @@ ulonglong FUN_00000684(uint param_1,uint param_2,uint param_3,uint param_4)
 
 /* ============================================================================
  * address:  0x000006fc
- * name:     FUN_000006fc
+ * name:     __aeabi_ddiv
  * size:     360 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-ulonglong FUN_000006fc(undefined4 param_1,uint param_2,uint param_3,uint param_4)
+/* __aeabi_ddiv: libgcc soft-fp double divide -- exact 464B byte match, same report */
+ulonglong __aeabi_ddiv(undefined4 param_1,uint param_2,uint param_3,uint param_4)
 
 {
   uint extraout_r2;
@@ -1258,13 +1265,14 @@ LAB_000006a0:
 
 /* ============================================================================
  * address:  0x000008dc
- * name:     FUN_000008dc
+ * name:     __cmpdf2
  * size:     122 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000008dc(uint param_1,uint param_2,uint param_3,uint param_4)
+/* __cmpdf2: libgcc soft-fp double 3-way compare (aliased __eqdf2/__nedf2) -- exact 122B byte match, same report */
+uint __cmpdf2(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   uint uVar1;
@@ -1305,13 +1313,14 @@ uint FUN_000008dc(uint param_1,uint param_2,uint param_3,uint param_4)
 
 /* ============================================================================
  * address:  0x00000958
- * name:     FUN_00000958
+ * name:     __aeabi_cdrcmple
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00000958(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+/* __aeabi_cdrcmple: AAPCS reversed double compare helper -- exact 32B byte match, same report */
+void __aeabi_cdrcmple(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   FUN_00000968(param_3,param_4,param_1,param_2);
@@ -1329,7 +1338,7 @@ void FUN_00000958(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
 undefined4 FUN_00000968(undefined4 param_1)
 
 {
-  FUN_000008dc();
+  __cmpdf2();
   return param_1;
 }
 
@@ -1398,7 +1407,7 @@ bool FUN_000009c8(void)
 {
   char in_CY;
   
-  FUN_00000958();
+  __aeabi_cdrcmple();
   return in_CY == '\0';
 }
 
@@ -1514,13 +1523,13 @@ void FUN_00000a9c(void)
   undefined8 uVar2;
   undefined8 uVar3;
   
-  uVar2 = FUN_000003f8();
+  uVar2 = __aeabi_f2d();
   uVar1 = (undefined4)((ulonglong)uVar2 >> 0x20);
-  FUN_000004a8((int)uVar2,uVar1,0,DAT_00000ad4);
+  __aeabi_dmul((int)uVar2,uVar1,0,DAT_00000ad4);
   FUN_00000a2c();
-  uVar3 = FUN_000003b4();
-  uVar3 = FUN_000004a8((int)uVar3,(int)((ulonglong)uVar3 >> 0x20),0,DAT_00000ad8);
-  FUN_00000138((int)uVar2,uVar1,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20));
+  uVar3 = __aeabi_ui2d();
+  uVar3 = __aeabi_dmul((int)uVar3,(int)((ulonglong)uVar3 >> 0x20),0,DAT_00000ad8);
+  __aeabi_dsub((int)uVar2,uVar1,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20));
   FUN_00000a2c();
   return;
 }
@@ -1838,26 +1847,26 @@ undefined4 FUN_00000dc8(void)
   undefined4 local_30;
   undefined4 uStack_2c;
   
-  uVar5 = FUN_0000013c();
+  uVar5 = __aeabi_dadd();
   uVar3 = (undefined4)((ulonglong)uVar5 >> 0x20);
   uVar2 = (undefined4)uVar5;
-  uVar5 = FUN_000004a8(uVar2,uVar3,uVar2,uVar3);
-  uVar1 = FUN_0000013c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
+  uVar5 = __aeabi_dmul(uVar2,uVar3,uVar2,uVar3);
+  uVar1 = __aeabi_dadd((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
   uVar4 = FUN_000159bc(uVar1);
-  uVar5 = FUN_000004a8();
-  uVar1 = FUN_0000013c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
+  uVar5 = __aeabi_dmul();
+  uVar1 = __aeabi_dadd((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
   FUN_000159bc(uVar1);
   local_30 = (undefined4)in_d1;
   uStack_2c = (undefined4)((ulonglong)in_d1 >> 0x20);
-  uVar5 = FUN_00000138(local_30,uStack_2c,in_s4,in_s5);
-  uVar5 = FUN_000006fc((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000ea0,DAT_00000ea4);
+  uVar5 = __aeabi_dsub(local_30,uStack_2c,in_s4,in_s5);
+  uVar5 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000ea0,DAT_00000ea4);
   uVar1 = (undefined4)((ulonglong)uVar5 >> 0x20);
-  uVar5 = FUN_0000013c((int)uVar5,uVar1,(int)uVar5,uVar1);
-  uVar6 = FUN_000006fc(uVar2,uVar3,uVar4,extraout_s1);
-  uVar7 = FUN_000006fc();
-  uVar6 = FUN_00000138((int)uVar6,(int)((ulonglong)uVar6 >> 0x20),(int)uVar7,
+  uVar5 = __aeabi_dadd((int)uVar5,uVar1,(int)uVar5,uVar1);
+  uVar6 = __aeabi_ddiv(uVar2,uVar3,uVar4,extraout_s1);
+  uVar7 = __aeabi_ddiv();
+  uVar6 = __aeabi_dsub((int)uVar6,(int)((ulonglong)uVar6 >> 0x20),(int)uVar7,
                        (int)((ulonglong)uVar7 >> 0x20));
-  uVar2 = FUN_000006fc((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),(int)uVar6,
+  uVar2 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),(int)uVar6,
                        (int)((ulonglong)uVar6 >> 0x20));
   return uVar2;
 }
@@ -1894,18 +1903,18 @@ FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
   uVar4 = DAT_00000fb8;
   while( true ) {
     if (param_8 <= param_7) break;
-    uVar5 = FUN_000003d4(param_7);
-    uVar6 = FUN_000006fc((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
-    uVar5 = FUN_000003d4(param_3);
-    uVar5 = FUN_000006fc((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
-    uVar2 = FUN_00000138(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
+    uVar5 = __aeabi_i2d(param_7);
+    uVar6 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
+    uVar5 = __aeabi_i2d(param_3);
+    uVar5 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
+    uVar2 = __aeabi_dsub(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
     FUN_00000dc8(uVar2);
     extraout_s1 = (undefined4)((ulonglong)in_d0 >> 0x20);
-    uVar5 = FUN_000003d4(param_4);
-    uVar5 = FUN_000006fc((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
-    uVar2 = FUN_00000138(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
+    uVar5 = __aeabi_i2d(param_4);
+    uVar5 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
+    uVar2 = __aeabi_dsub(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
     FUN_00000dc8(uVar2,extraout_s1,param_1,param_2,(int)uVar6,(int)(uVar6 >> 0x20));
-    uVar7 = FUN_00000138((int)in_d0,extraout_s1,(int)in_d0,extraout_s1);
+    uVar7 = __aeabi_dsub((int)in_d0,extraout_s1,(int)in_d0,extraout_s1);
     iVar3 = FUN_000009c8((undefined4)local_60,local_60._4_4_,(int)uVar7,
                          (uint)(uVar7 >> 0x20) & 0x7fffffff);
     if (iVar3 == 0) break;
@@ -1941,7 +1950,7 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
   undefined8 uVar4;
   undefined4 uVar5;
   
-  FUN_0000013c();
+  __aeabi_dadd();
   iVar1 = FUN_000009c8();
   uVar2 = DAT_000010f4;
   if (iVar1 == 0) {
@@ -1956,11 +1965,11 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,10,2000,8000);
     FUN_00015bce();
     FUN_00015bce();
-    uVar4 = FUN_000004a8(param_1,param_2,0,DAT_00001104);
+    uVar4 = __aeabi_dmul(param_1,param_2,0,DAT_00001104);
     uVar3 = (undefined4)((ulonglong)uVar4 >> 0x20);
-    FUN_0000013c((int)uVar4,uVar3,0,DAT_00001104);
+    __aeabi_dadd((int)uVar4,uVar3,0,DAT_00001104);
     uVar2 = FUN_000009dc();
-    FUN_00000138((int)uVar4,uVar3,0,DAT_00001104,uVar5,uVar2);
+    __aeabi_dsub((int)uVar4,uVar3,0,DAT_00001104,uVar5,uVar2);
     uVar2 = FUN_000009dc();
     FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,1,uVar2);
     *param_7 = CONCAT44(param_2,param_1);
@@ -2012,31 +2021,31 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
   if (((int)uVar9 == 0) &&
      (uVar9 = FUN_0000098c(param_2,param_3,0,DAT_0000127c),
      uVar4 = (undefined4)((ulonglong)uVar9 >> 0x20), (int)uVar9 == 0)) {
-    uVar9 = FUN_000004a8(param_2,param_3,0,DAT_00001284);
+    uVar9 = __aeabi_dmul(param_2,param_3,0,DAT_00001284);
     iVar7 = 0;
     do {
-      uVar10 = FUN_000003d4(iVar7);
-      uVar10 = FUN_000006fc((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),0,DAT_00001288);
-      uVar10 = FUN_00000138(DAT_00001258,DAT_0000125c,(int)uVar10,(int)((ulonglong)uVar10 >> 0x20));
+      uVar10 = __aeabi_i2d(iVar7);
+      uVar10 = __aeabi_ddiv((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),0,DAT_00001288);
+      uVar10 = __aeabi_dsub(DAT_00001258,DAT_0000125c,(int)uVar10,(int)((ulonglong)uVar10 >> 0x20));
       uVar5 = (undefined4)((ulonglong)uVar10 >> 0x20);
       uVar4 = (undefined4)uVar10;
-      uVar10 = FUN_0000013c(uVar4,uVar5,DAT_00001260,DAT_00001264);
+      uVar10 = __aeabi_dadd(uVar4,uVar5,DAT_00001260,DAT_00001264);
       uVar6 = (undefined4)((ulonglong)uVar10 >> 0x20);
       uVar2 = (undefined4)uVar10;
-      uVar10 = FUN_000004a8(uVar2,uVar6,uVar2,uVar6);
-      uVar3 = FUN_0000013c((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
+      uVar10 = __aeabi_dmul(uVar2,uVar6,uVar2,uVar6);
+      uVar3 = __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
       uVar8 = FUN_000159bc(uVar3);
-      uVar10 = FUN_000004a8(uVar4,uVar5,uVar4,uVar5);
-      uVar3 = FUN_0000013c((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
+      uVar10 = __aeabi_dmul(uVar4,uVar5,uVar4,uVar5);
+      uVar3 = __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
       uVar3 = FUN_000159bc(uVar3);
-      uVar10 = FUN_000006fc(uVar2,uVar6,uVar8,extraout_s1);
-      uVar11 = FUN_000006fc(uVar4,uVar5,uVar3,extraout_s1_00);
-      uVar10 = FUN_00000138((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar11,
+      uVar10 = __aeabi_ddiv(uVar2,uVar6,uVar8,extraout_s1);
+      uVar11 = __aeabi_ddiv(uVar4,uVar5,uVar3,extraout_s1_00);
+      uVar10 = __aeabi_dsub((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar11,
                             (int)((ulonglong)uVar11 >> 0x20));
-      uVar10 = FUN_000004a8((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar9,
+      uVar10 = __aeabi_dmul((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar9,
                             (int)((ulonglong)uVar9 >> 0x20));
-      uVar10 = FUN_000004a8((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001270,DAT_00001274);
-      FUN_0000013c((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),param_4,param_5);
+      uVar10 = __aeabi_dmul((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001270,DAT_00001274);
+      __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),param_4,param_5);
       uVar1 = FUN_00000a2c();
       *(undefined2 *)(param_6 + iVar7 * 2) = uVar1;
       iVar7 = iVar7 + 1;
@@ -2079,29 +2088,29 @@ void FUN_00001290(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
   uVar1 = DAT_000013b0;
   iVar9 = 0;
   do {
-    uVar11 = FUN_000003d4(iVar9);
-    uVar11 = FUN_000006fc((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,DAT_000013a8);
-    uVar11 = FUN_00000138(DAT_00001390,DAT_00001394,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20));
+    uVar11 = __aeabi_i2d(iVar9);
+    uVar11 = __aeabi_ddiv((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,DAT_000013a8);
+    uVar11 = __aeabi_dsub(DAT_00001390,DAT_00001394,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20));
     uVar7 = (undefined4)((ulonglong)uVar11 >> 0x20);
     uVar3 = (undefined4)uVar11;
-    uVar11 = FUN_000004a8(param_2,param_3,0,DAT_000013ac);
-    uVar12 = FUN_0000013c(uVar3,uVar7,DAT_00001398,DAT_0000139c);
+    uVar11 = __aeabi_dmul(param_2,param_3,0,DAT_000013ac);
+    uVar12 = __aeabi_dadd(uVar3,uVar7,DAT_00001398,DAT_0000139c);
     uVar8 = (undefined4)((ulonglong)uVar12 >> 0x20);
     uVar4 = (undefined4)uVar12;
-    uVar12 = FUN_000004a8(uVar4,uVar8,uVar4,uVar8);
-    uVar5 = FUN_0000013c((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
+    uVar12 = __aeabi_dmul(uVar4,uVar8,uVar4,uVar8);
+    uVar5 = __aeabi_dadd((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
     uVar10 = FUN_000159bc(uVar5);
-    uVar12 = FUN_000004a8(uVar3,uVar7,uVar3,uVar7);
-    uVar5 = FUN_0000013c((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
+    uVar12 = __aeabi_dmul(uVar3,uVar7,uVar3,uVar7);
+    uVar5 = __aeabi_dadd((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
     uVar5 = FUN_000159bc(uVar5);
-    uVar12 = FUN_000006fc(uVar4,uVar8,uVar10,extraout_s1);
-    uVar13 = FUN_000006fc(uVar3,uVar7,uVar5,extraout_s1_00);
-    uVar12 = FUN_00000138((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar13,
+    uVar12 = __aeabi_ddiv(uVar4,uVar8,uVar10,extraout_s1);
+    uVar13 = __aeabi_ddiv(uVar3,uVar7,uVar5,extraout_s1_00);
+    uVar12 = __aeabi_dsub((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar13,
                           (int)((ulonglong)uVar13 >> 0x20));
-    uVar11 = FUN_000004a8((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar11,
+    uVar11 = __aeabi_dmul((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar11,
                           (int)((ulonglong)uVar11 >> 0x20));
-    uVar11 = FUN_000004a8((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),DAT_000013a0,DAT_000013a4);
-    FUN_0000013c((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),param_4,param_5);
+    uVar11 = __aeabi_dmul((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),DAT_000013a0,DAT_000013a4);
+    __aeabi_dadd((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),param_4,param_5);
     iVar6 = FUN_000009dc();
     *(short *)(param_6 + iVar9 * 2) = (short)((iVar6 << 0xf) / 0xce4);
     iVar9 = iVar9 + 1;
@@ -2260,8 +2269,8 @@ FUN_000014f0(undefined4 param_1,undefined4 param_2,undefined2 *param_3,int param
     if (param_6 == 0) {
       local_48 = uVar3;
       local_40 = uVar3;
-      uVar11 = FUN_000003b4();
-      uVar4 = FUN_000003b4(*param_3);
+      uVar11 = __aeabi_ui2d();
+      uVar4 = __aeabi_ui2d(*param_3);
       iVar5 = FUN_00000fd0(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
                            &local_48,&local_40);
       iVar9 = iVar7 * 0x14 + param_5;
@@ -2303,8 +2312,8 @@ LAB_000016b6:
         if (*puVar10 <= local_54[1]) {
           local_48 = uVar3;
           local_40 = uVar3;
-          uVar11 = FUN_000003b4();
-          uVar4 = FUN_000003b4(*param_3);
+          uVar11 = __aeabi_ui2d();
+          uVar4 = __aeabi_ui2d(*param_3);
           iVar5 = FUN_00000fd0(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
                                &local_48,&local_40);
           iVar9 = iVar7 * 0x14 + param_5;

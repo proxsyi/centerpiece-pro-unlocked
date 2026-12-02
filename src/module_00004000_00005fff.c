@@ -176,7 +176,7 @@ void FUN_0000413c(void)
   uStack_28 = 0;
   local_30 = 1;
   FUN_0000f92c(&local_38);
-  FUN_0001a6e0(0x20,1,0);
+  CLOCK_SetClkDiv(0x20,1,0);
   FUN_0000f3b8(DAT_000041fc);
   return;
 }
@@ -201,7 +201,7 @@ void FUN_00004200(undefined4 param_1)
   FUN_0000f42c(param_1);
   FUN_0000fc60(param_1);
   FUN_0000f4a0(param_1);
-  FUN_0001a6e0(0x20,1,0);
+  CLOCK_SetClkDiv(0x20,1,0);
   FUN_0000f3b8(DAT_0000424c);
   *DAT_00004250 = param_1;
   return;

@@ -1898,13 +1898,14 @@ uint FUN_0001a6c2(void)
 
 /* ============================================================================
  * address:  0x0001a6e0
- * name:     FUN_0001a6e0
+ * name:     CLOCK_SetClkDiv
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a6e0(int param_1,uint param_2,int param_3)
+/* CLOCK_SetClkDiv: NXP MCUXpresso SDK clock divider setter -- exact 52B byte match, same report */
+void CLOCK_SetClkDiv(int param_1,uint param_2,int param_3)
 
 {
   int iVar1;
