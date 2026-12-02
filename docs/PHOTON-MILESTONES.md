@@ -13,7 +13,7 @@ that threshold `sent` with the date and the commit hash it was verified at.
 
 | Threshold | Status | Date | Commit |
 |---|---|---|---|
-| 10% | not sent | | |
+| 10% | sent | 2026-12-02 | 5e34107 |
 | 20% | not sent | | |
 | 30% | not sent | | |
 | 40% | not sent | | |
@@ -24,5 +24,4 @@ that threshold `sent` with the date and the commit hash it was verified at.
 | 90% | not sent | | |
 | 100% | not sent | | |
 
-Current verified progress as of 2026-12-02: 66/900 (7.33%) — below the 10%
-threshold, so nothing has been sent yet.
+Current verified progress as of 2026-12-02: 132/911 (14.49%) — 10% threshold sent.
