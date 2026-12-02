@@ -17,6 +17,15 @@ major evidentiary milestones in the reverse-engineering effort.
   auto-discovery algorithm keyed to four power-supply states, and a separate calibration flash
   partition. Full evidence in `docs/LEGACY-BUILD-BACKUP-TAIL.md` and
   `research/legacy-build-backup-tail-strings-20261202.json` (1,487 extracted strings with offsets).
+- **Deep dive on the same legacy-build strings: the MCU↔SOM protocol is SLIP-framed serial with a
+  near-complete command vocabulary, and the keymap/profile store has a literal file path and a
+  compaction strategy.** `docs/SOM-COMMANDER-PROTOCOL.md`: SLIP framing + CRC16 + cmd_id/keepalive
+  over UART (or USB), a Modbus-server fallback mode when no calibration is loaded, every
+  MCU→SOM `tx *` command for the skin/legend/overlay/plugin LCD feature set (with valid index
+  ranges 1–5 for skins/overlays), a full-keymap push to the SOM on layer updates, the literal
+  `/storage/settings.dat` persistence path with a line/free-block-triggered compaction-to-`.cmp`
+  strategy, a previously-undocumented physical-layout-switching feature, and VBUS-threshold detail
+  behind the already-confirmed four power-supply states.
 - Decompiled the previously-uninspected `0x3184`/`0x3670`/`0x3c0c`/`0x3c28`/`0x3c88` dispatcher-call
   addresses with a fresh bounded Ghidra headless run (consistent with existing results already in
   `src/`) specifically to risk-assess the three remaining untested normal-mode commands before

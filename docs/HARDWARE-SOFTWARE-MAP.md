@@ -376,7 +376,10 @@ This section is deliberately compressed; see the cited documents for full detail
   the current `0.6.2` candidate (whose decompiled RTOS primitives are FreeRTOS-shaped instead).
   This also reveals, for the first time with direct evidence: a **separate MCU↔SOM serial
   "commander" protocol** (`commander_parse`, CRC16-checked, distinct from the vendor HID dispatcher
-  in `docs/PROTOCOL.md`) to a second controller likely driving the per-key LCD displays; named
+  in `docs/PROTOCOL.md`) to a second controller likely driving the per-key LCD displays — now
+  further detailed in `docs/SOM-COMMANDER-PROTOCOL.md` (SLIP framing, the near-complete
+  skin/legend/overlay/plugin command vocabulary, the literal `/storage/settings.dat` persistence
+  path and its compaction strategy, and a VBUS-threshold-based power-state mechanism); named
   ZMK behaviors for that LCD feature (`skin_previous/next/select`, `legend_toggle`,
   `overlay_previous/next/select`, `plugin_*`); a four-state (`CRITICAL/INADEQUATE/MARGINAL/GOOD`)
   backlight-brightness-discovery algorithm tied to measured power supply; and a separate
