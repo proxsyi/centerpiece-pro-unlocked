@@ -340,13 +340,13 @@ undefined4 FUN_0000eb08(void)
 
 /* ============================================================================
  * address:  0x0000eb14
- * name:     FUN_0000eb14
+ * name:     kscan_adc_init
  * size:     624 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000eb14(undefined4 param_1)
+undefined4 kscan_adc_init(undefined4 param_1)
 
 {
   int iVar1;

@@ -191,7 +191,7 @@ six commands were actually sent live on 2026-12-01.
 | 8 | `CMD_GET_KEYLUT` | opaque calls (`0x1ded6`, `0x1de88`); fixed tables + index | **Yes** — returned a monotonically increasing 16-bit lookup table (sensor-distance curve) |
 | 9 | `CMD_GET_ACT_POINT` | opaque response; fixed map + indexed RAM (GET actuation) | **Yes** — returned 1 byte `0x00` (no key-index arg supplied; default) |
 | 10 | `CMD_SET_ACT_POINT` | setter calls (`0x508c`, `0x14f24`, `0x3510`); replies by **echoing** case-9's format, not a status | No |
-| 11 | `CMD_CAL` | opaque calls (`0x3c88`) | No |
+| 11 | `CMD_CAL` | **confirmed stateful calibration state machine** (`dispatch_command11_cal`, `0x3c88` — decompiled 2026-12-02); its own sub-command byte (param 1, values 0–11) drives a multi-stage sequence: arm → start KSCAN pause → two-step magic-value confirmation (`0x5555` then `0xAAAA`) for unpressed/pressed capture → commit, calling the ADC/kscan start-stop helpers at `0xeb14`/`0xeb38`/`0xeb58`/`0xeb88`/`0xead8`/`0xeac0`/`0xeaa8` and a low-level control call `0x148b0(5,0)`. **Not a safe read — this is the most state-changing "No" entry in this table** (even case 0 of its sub-state, "read status", is only safe in isolation; any other sub-value changes device state) | No |
 | 12 | *(unnamed in captured enum)* | opaque calls (`0x3c28`); reads settings-registry base + index, 20 bytes/element | No |
 | 13 | `CMD_SET_RT_ENABLE` | setter calls (`0x5154`, `0x508c`) | No |
 | 14 | `CMD_SET_RT_SENSITIVITY` | setter calls (`0x5194`, `0x508c`) | No |

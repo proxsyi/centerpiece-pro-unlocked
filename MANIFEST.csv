@@ -64,7 +64,7 @@ address,name,size_bytes,decompile_status
 0x00003c34,FUN_00003c34,6,ok
 0x00003c40,FUN_00003c40,18,ok
 0x00003c6c,FUN_00003c6c,12,ok
-0x00003c88,FUN_00003c88,402,ok
+0x00003c88,dispatch_command11_cal,402,ok
 0x00003e74,FUN_00003e74,132,ok
 0x00003f0c,FUN_00003f0c,288,ok
 0x0000404c,FUN_0000404c,112,ok
@@ -319,7 +319,7 @@ address,name,size_bytes,decompile_status
 0x0000ead8,FUN_0000ead8,2,ok
 0x0000eaec,FUN_0000eaec,22,ok
 0x0000eb08,FUN_0000eb08,6,ok
-0x0000eb14,FUN_0000eb14,624,ok
+0x0000eb14,kscan_adc_init,624,ok
 0x0000eb38,FUN_0000eb38,26,ok
 0x0000eb58,FUN_0000eb58,40,ok
 0x0000eb88,FUN_0000eb88,26,ok

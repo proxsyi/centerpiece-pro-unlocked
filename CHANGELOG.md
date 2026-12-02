@@ -17,6 +17,16 @@ major evidentiary milestones in the reverse-engineering effort.
   auto-discovery algorithm keyed to four power-supply states, and a separate calibration flash
   partition. Full evidence in `docs/LEGACY-BUILD-BACKUP-TAIL.md` and
   `research/legacy-build-backup-tail-strings-20261202.json` (1,487 extracted strings with offsets).
+- Decompiled the previously-uninspected `0x3184`/`0x3670`/`0x3c0c`/`0x3c28`/`0x3c88` dispatcher-call
+  addresses with a fresh bounded Ghidra headless run (consistent with existing results already in
+  `src/`) specifically to risk-assess the three remaining untested normal-mode commands before
+  considering any new live probe. Confirmed `0x3c88` is `CMD_CAL`'s (case 11) handler — renamed to
+  `dispatch_command11_cal` — and that it is a genuine multi-stage, stateful calibration state
+  machine (arm → KSCAN pause → two-step magic-value capture confirmation → commit), **not** a safe
+  read; its KSCAN start/stop helper at `0xeb14` is renamed to `kscan_adc_init`, matching both its
+  ADC/SCT/clock setup logic and the identically-named debug string in the legacy-build evidence
+  above. `docs/HARDWARE-SOFTWARE-MAP.md`'s command table updated accordingly. No new live command
+  was sent as a result of this finding — it confirms the caution was warranted.
 - Byte-level verification of the readable flash backup's ID-2 marker/CRC,
   filesystem/profile-related records, and an exact 20-byte correspondence
   between the retained `CMD_GET_KEYCAL` response suffix and the first stored

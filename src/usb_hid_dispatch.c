@@ -162,7 +162,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     if (iVar8 == 0) {
       return;
     }
-    FUN_0000eb14();
+    kscan_adc_init();
     FUN_00014f54(DWORD_000046f0);
     param_3 = (undefined **)0x0;
     uStack_45 = 3;
@@ -309,7 +309,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       param_3 = (undefined **)0x1;
     }
     auStack_a0[1] =
-         FUN_00003c88(*(byte *)param_2,(byte *)((int)param_2 + 1),(byte *)((int)param_3 + -1));
+         dispatch_command11_cal(*(byte *)param_2,(byte *)((int)param_2 + 1),(byte *)((int)param_3 + -1));
     iVar8 = 2;
     uVar9 = 0xb;
     auStack_a0[0] = *(byte *)param_2;

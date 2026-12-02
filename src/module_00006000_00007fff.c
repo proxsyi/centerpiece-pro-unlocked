@@ -951,7 +951,7 @@ undefined4 FUN_00006d88(void)
   if (iVar4 != 0) {
     FUN_000040fc();
     FUN_0000eaa8();
-    FUN_0000eb14();
+    kscan_adc_init();
     do {
       FUN_000148b0(10,0);
       iVar4 = FUN_0000eb88();
@@ -965,7 +965,7 @@ undefined4 FUN_00006d88(void)
   FUN_0000eac0();
   iVar4 = FUN_00003c40();
   if ((iVar4 != 0) && (iVar4 = FUN_0000eb88(), iVar4 == 0)) {
-    FUN_0000eb14();
+    kscan_adc_init();
   }
   iVar4 = FUN_00003c40();
   piVar1 = DAT_00006f64;

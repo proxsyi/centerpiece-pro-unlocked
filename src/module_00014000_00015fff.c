@@ -2828,7 +2828,7 @@ undefined4 FUN_00015ea8(uint param_1,uint param_2,undefined4 param_3,undefined4 
     if (param_1 != 0xa9) {
       return 0xffffff7a;
     }
-    FUN_00003c88(param_2 & 0xff,0,0,0xa9,param_4);
+    dispatch_command11_cal(param_2 & 0xff,0,0,0xa9,param_4);
   }
   return 0;
 }

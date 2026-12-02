@@ -1158,13 +1158,13 @@ bool FUN_00003c6c(void)
 
 /* ============================================================================
  * address:  0x00003c88
- * name:     FUN_00003c88
+ * name:     dispatch_command11_cal
  * size:     402 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00003c88(undefined4 param_1,short *param_2,uint param_3)
+uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
 
 {
   byte *pbVar1;
@@ -1204,7 +1204,7 @@ uint FUN_00003c88(undefined4 param_1,short *param_2,uint param_3)
     uVar7 = FUN_0000eb88();
     uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
     if ((int)uVar7 == 0) {
-      FUN_0000eb14();
+      kscan_adc_init();
       uVar4 = extraout_r1;
     }
   }
