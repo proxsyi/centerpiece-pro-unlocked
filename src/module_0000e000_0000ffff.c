@@ -385,15 +385,15 @@ undefined4 kscan_adc_init(undefined4 param_1)
   DataSynchronizationBarrier(0xf);
   InstructionSynchronizationBarrier(0xf);
   SCTIMER_GetDefaultConfig(auStack_34);
-  FUN_00010408(iVar1,auStack_34);
+  SCTIMER_Init(iVar1,auStack_34);
   FUN_0001abf8(DAT_000063ac);
   FUN_0001ac06(DAT_000063ac,1,0x10);
   FUN_0001ac06(DAT_000063ac,2,0xd);
   iVar6 = FUN_00010768(iVar1);
   puVar3 = DAT_000063c4;
-  iVar7 = FUN_000104c4(iVar1,0x2400,0,1,0,DAT_000063c4);
+  iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,0x2400,0,1,0,DAT_000063c4);
   puVar4 = DAT_000063c8;
-  if ((iVar7 == 0) && (iVar7 = FUN_000104c4(iVar1,&DAT_00002800,0,1,0,DAT_000063c8), iVar7 == 0)) {
+  if ((iVar7 == 0) && (iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,&DAT_00002800,0,1,0,DAT_000063c8), iVar7 == 0)) {
     FUN_00015f56(iVar1,9,8,2,uVar5,&local_58);
     uVar8 = 1 << (*puVar3 & 0xff);
     *(uint *)(iVar1 + 0x504) = *(uint *)(iVar1 + 0x504) | uVar8;
@@ -410,19 +410,19 @@ undefined4 kscan_adc_init(undefined4 param_1)
     *(uint *)(iVar1 + 8) = *(uint *)(iVar1 + 8) | uVar9 & 0xffff;
     *(uint *)(iVar1 + 0x14) = uVar9 & 0xffff | *(uint *)(iVar1 + 0x14);
     FUN_00005f70(local_58,iVar6 + 1,auStack_54,0,0,1);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 2,auStack_50,0,1,0);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 3,auStack_4c,0,1,1);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 4,&local_48,1,0,0);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 5,auStack_44,1,0,1);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 6,auStack_40,1,1,0);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6 + 7,auStack_3c,1,1,1);
-    FUN_00010750(iVar1);
+    SCTIMER_IncreaseState(iVar1);
     FUN_00005f70(local_58,iVar6,&local_38,0,0,0);
     uVar8 = 1 << (local_38 & 0xff);
     *(uint *)(iVar1 + 0x14) = *(uint *)(iVar1 + 0x14) & ~(uVar8 & 0xffff);
@@ -1158,13 +1158,13 @@ LAB_0000f390:
 
 /* ============================================================================
  * address:  0x0000f3b8
- * name:     FUN_0000f3b8
+ * name:     CLOCK_AttachClk
  * size:     112 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000f3b8(uint param_1)
+void CLOCK_AttachClk(uint param_1)
 
 {
   uint uVar1;
@@ -1194,7 +1194,7 @@ void FUN_0000f3b8(uint param_1)
 
 /* ============================================================================
  * address:  0x0000f42c
- * name:     FUN_0000f42c
+ * name:     CLOCK_SetupFROClocking
  * size:     98 bytes
  * thunk:    false
  * status:   ok
@@ -1202,7 +1202,7 @@ void FUN_0000f3b8(uint param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f42c(int param_1)
+undefined4 CLOCK_SetupFROClocking(int param_1)
 
 {
   uint uVar1;
@@ -1225,7 +1225,7 @@ undefined4 FUN_0000f42c(int param_1)
 
 /* ============================================================================
  * address:  0x0000f4a0
- * name:     FUN_0000f4a0
+ * name:     CLOCK_SetFLASHAccessCyclesForFreq
  * size:     220 bytes
  * thunk:    false
  * status:   ok
@@ -1233,7 +1233,7 @@ undefined4 FUN_0000f42c(int param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000f4a0(uint param_1)
+void CLOCK_SetFLASHAccessCyclesForFreq(uint param_1)
 
 {
   undefined4 *puVar1;
@@ -1315,7 +1315,7 @@ void FUN_0000f4a0(uint param_1)
 
 /* ============================================================================
  * address:  0x0000f5ac
- * name:     FUN_0000f5ac
+ * name:     CLOCK_SetupExtClocking
  * size:     52 bytes
  * thunk:    false
  * status:   ok
@@ -1323,7 +1323,7 @@ void FUN_0000f4a0(uint param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f5ac(uint param_1)
+undefined4 CLOCK_SetupExtClocking(uint param_1)
 
 {
   int iVar1;
@@ -1768,7 +1768,7 @@ undefined4 FUN_0000f92c(undefined4 *param_1)
   if ((int)(param_1[7] << 0x1e) < 0) {
     if ((int)(_DAT_40000594 << 3) < 0) {
       uVar2 = FUN_0000f8fc();
-      uVar5 = FUN_0001a6c2(uVar2,uVar2);
+      uVar5 = findPll0PreDiv(uVar2,uVar2);
       uVar2 = DAT_0000fa00;
       uVar3 = (uint)((ulonglong)uVar5 >> 0x20) / (uint)uVar5;
       uVar4 = DAT_0000f9f8 / uVar3 + 500;
@@ -1791,7 +1791,7 @@ LAB_0000f9d6:
 
 /* ============================================================================
  * address:  0x0000fa08
- * name:     FUN_0000fa08
+ * name:     CLOCK_EnableUsbhs0PhyPllClock
  * size:     220 bytes
  * thunk:    false
  * status:   ok
@@ -1799,7 +1799,7 @@ LAB_0000f9d6:
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000fa08(undefined4 param_1,uint param_2)
+undefined4 CLOCK_EnableUsbhs0PhyPllClock(undefined4 param_1,uint param_2)
 
 {
   bool bVar1;
@@ -2084,13 +2084,13 @@ void FUN_0000fcd0(uint param_1,uint param_2,undefined4 param_3,undefined4 param_
 
 /* ============================================================================
  * address:  0x0000fcf0
- * name:     FUN_0000fcf0
+ * name:     GetOsc32KFreq
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000fcf0(void)
+int GetOsc32KFreq(void)
 
 {
   if ((-1 < *(int *)(DAT_0000fd20 + 0xb8) << 0x19) && (-1 < *(int *)(DAT_0000fd20 + 0x98) << 0x1f))
@@ -2105,7 +2105,7 @@ int FUN_0000fcf0(void)
 
 /* ============================================================================
  * address:  0x0000fd24
- * name:     FUN_0000fd24
+ * name:     SystemCoreClockUpdate
  * size:     610 bytes
  * thunk:    false
  * status:   ok
@@ -2113,7 +2113,7 @@ int FUN_0000fcf0(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000fd24(void)
+void SystemCoreClockUpdate(void)
 
 {
   uint uVar1;
@@ -2173,7 +2173,7 @@ void FUN_0000fd24(void)
       uVar3 = DAT_0000ffa8;
       break;
     case 3:
-      uVar1 = FUN_0000fcf0();
+      uVar1 = GetOsc32KFreq();
       goto LAB_0000fdc4;
     default:
       uVar1 = 0;
@@ -2241,7 +2241,7 @@ LAB_0000fe66:
       uVar3 = DAT_0000ffa8;
       break;
     case 3:
-      uVar1 = FUN_0000fcf0();
+      uVar1 = GetOsc32KFreq();
       goto LAB_0000fee6;
     default:
       uVar1 = 0;
@@ -2281,7 +2281,7 @@ LAB_0000fee6:
     lVar8 = (ulonglong)uVar4 * ((ulonglong)uVar1 / (ulonglong)uVar3);
     goto LAB_0000fe66;
   case 3:
-    uVar1 = FUN_0000fcf0();
+    uVar1 = GetOsc32KFreq();
     break;
   default:
     uVar1 = 0;
@@ -2292,7 +2292,7 @@ LAB_0000fee6:
 
 /* ============================================================================
  * address:  0x0000ffb4
- * name:     FUN_0000ffb4
+ * name:     SystemInit
  * size:     70 bytes
  * thunk:    false
  * status:   ok
@@ -2300,7 +2300,7 @@ LAB_0000fee6:
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000ffb4(void)
+void SystemInit(void)
 
 {
   int iVar1;

@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x000120dc
- * name:     FUN_000120dc
+ * name:     lfs_dir_orphaningcommit
  * size:     770 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000120dc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
+uint lfs_dir_orphaningcommit(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
 
 {
   bool bVar1;
@@ -79,12 +79,12 @@ uint FUN_000120dc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
        )) {
       piVar7[0xf] = piVar7[0xd];
       *(undefined4 *)(param_1 + 0x60) = *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x20);
-      uVar4 = FUN_00011a28(param_1,piVar7);
+      uVar4 = lfs_file_relocate(param_1,piVar7);
       if (uVar4 != 0) {
         return uVar4;
       }
       piVar7[0xc] = piVar7[0xc] & 0xffefffff;
-      uVar4 = FUN_0001c7d4(param_1,piVar7);
+      uVar4 = lfs_file_flush(param_1,piVar7);
       if (uVar4 != 0) {
         return uVar4;
       }
@@ -100,7 +100,7 @@ uint FUN_000120dc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
   uStack_54 = param_2[5];
   uStack_50 = param_2[6];
   uStack_4c = param_2[7];
-  uVar4 = FUN_00011d00(param_1,&local_68,param_2,param_3,param_4,&local_48);
+  uVar4 = lfs_dir_relocatingcommit(param_1,&local_68,param_2,param_3,param_4,&local_48);
   if ((int)uVar4 < 0) {
     return uVar4;
   }
@@ -116,7 +116,7 @@ uint FUN_000120dc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
     param_2[7] = uStack_4c;
   }
   if (uVar4 == 2) {
-    uVar4 = FUN_00010d34(param_1,param_2,param_1 + 0x48);
+    uVar4 = lfs_dir_getgstate(param_1,param_2,param_1 + 0x48);
     if (uVar4 != 0) {
       return uVar4;
     }
@@ -124,7 +124,7 @@ uint FUN_000120dc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
     local_84 = local_44;
     local_78 = DAT_000123e0 | (*(byte *)((int)param_2 + 0x17) + 0x600) * 0x100000;
     local_74 = param_2 + 6;
-    uVar4 = FUN_00011d00(param_1,&local_48,&local_88,&local_78,1,0);
+    uVar4 = lfs_dir_relocatingcommit(param_1,&local_48,&local_88,&local_78,1,0);
     if ((int)uVar4 < 0) {
       return uVar4;
     }
@@ -160,7 +160,7 @@ LAB_000121a4:
           puVar8[0xc] = uVar2;
         }
       }
-      uVar4 = FUN_000111fc(param_1,&local_88,&local_48);
+      uVar4 = lfs_fs_parent(param_1,&local_88,&local_48);
       if ((int)uVar4 < 0) {
         if (uVar4 != 0xfffffffe) {
           return uVar4;
@@ -168,7 +168,7 @@ LAB_000121a4:
         iVar5 = 0;
         goto LAB_00012306;
       }
-      uVar6 = FUN_0001bdba(param_1,1);
+      uVar6 = lfs_fs_preporphans(param_1,1);
       if (uVar6 != 0) {
         return uVar6;
       }
@@ -193,7 +193,7 @@ LAB_00012294:
       local_74 = (undefined4 *)0x0;
       local_70 = uVar4;
       local_6c = &local_68;
-      uVar4 = FUN_00011d00(param_1,&local_48,local_80,&local_78,2,0);
+      uVar4 = lfs_dir_relocatingcommit(param_1,&local_48,local_80,&local_78,2,0);
       if ((int)uVar4 < 0) {
         return uVar4;
       }
@@ -230,7 +230,7 @@ LAB_00012306:
     goto LAB_0001231a;
   }
   if (((*(uint *)(param_1 + 0x30) & 0x3ff) != 0) &&
-     (uVar4 = FUN_0001bdba(param_1,-iVar5), uVar4 != 0)) {
+     (uVar4 = lfs_fs_preporphans(param_1,-iVar5), uVar4 != 0)) {
     return uVar4;
   }
   iVar5 = FUN_0001bd56(param_1 + 0x30,&local_48);
@@ -251,7 +251,7 @@ LAB_00012358:
   local_70 = DAT_000123e0 | ((uStack_34 >> 0x18) + 0x600) * 0x100000;
   local_74 = (undefined4 *)0x0;
   local_6c = &local_68;
-  uVar4 = FUN_00011d00(param_1,&local_48,&local_88,&local_78,2,0);
+  uVar4 = lfs_dir_relocatingcommit(param_1,&local_48,&local_88,&local_78,2,0);
   if ((int)uVar4 < 0) {
     return uVar4;
   }
@@ -334,7 +334,7 @@ LAB_000123e8:
           if (uVar5 <= *(byte *)(param_1 + 0x30)) {
             uVar3 = uVar5;
           }
-          FUN_0001bdba(param_1,(int)(char)-(char)uVar3);
+          lfs_fs_preporphans(param_1,(int)(char)-(char)uVar3);
           return;
         }
         iVar2 = FUN_0001bfdc(param_1,local_60,&local_68);
@@ -347,12 +347,12 @@ LAB_00012512:
         local_68 = iStack_48;
         local_64 = iStack_44;
       }
-      iVar2 = FUN_000111fc(param_1,&local_68,auStack_40);
+      iVar2 = lfs_fs_parent(param_1,&local_68,auStack_40);
       if (iVar2 < 0) {
         if (iVar2 != -2) {
           return;
         }
-        iVar2 = FUN_00010d34(param_1,local_60,param_1 + 0x48);
+        iVar2 = lfs_dir_getgstate(param_1,local_60,param_1 + 0x48);
         if (iVar2 != 0) {
           return;
         }
@@ -385,7 +385,7 @@ LAB_000124e0:
         uStack_88 = uVar6;
         local_84 = &local_98;
       }
-      iVar2 = FUN_000120dc(param_1,local_80,&local_90,uVar4);
+      iVar2 = lfs_dir_orphaningcommit(param_1,local_80,&local_90,uVar4);
       if (iVar2 < 0) {
         return;
       }
@@ -396,13 +396,13 @@ LAB_000124e0:
 
 /* ============================================================================
  * address:  0x000125a8
- * name:     FUN_000125a8
+ * name:     lfs_dir_drop
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000125a8(uint param_1,undefined4 param_2,int param_3)
+void lfs_dir_drop(uint param_1,undefined4 param_2,int param_3)
 
 {
   int iVar1;
@@ -411,7 +411,7 @@ void FUN_000125a8(uint param_1,undefined4 param_2,int param_3)
   
   local_18 = param_1;
   local_14 = param_2;
-  iVar1 = FUN_00010d34(param_1,param_3,param_1 + 0x48);
+  iVar1 = lfs_dir_getgstate(param_1,param_3,param_1 + 0x48);
   if (iVar1 == 0) {
     local_18 = DAT_000125e0 | (*(byte *)(param_3 + 0x17) + 0x600) * 0x100000;
     local_14 = param_3 + 0x18;
@@ -422,13 +422,13 @@ void FUN_000125a8(uint param_1,undefined4 param_2,int param_3)
 
 /* ============================================================================
  * address:  0x000125e4
- * name:     FUN_000125e4
+ * name:     lfs_file_opencfg_
  * size:     556 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint param_4,undefined4 param_5
+uint lfs_file_opencfg_(int param_1,undefined4 *param_2,undefined4 param_3,uint param_4,undefined4 param_5
                  )
 
 {
@@ -455,7 +455,7 @@ uint FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint param_
   param_2[0xd] = 0;
   param_2[0xf] = 0;
   param_2[0x13] = 0;
-  uVar2 = FUN_00011278(param_1,puVar7,&local_3c,param_2 + 1);
+  uVar2 = lfs_dir_find(param_1,puVar7,&local_3c,param_2 + 1);
   uVar1 = local_3c;
   if ((int)uVar2 < 0) {
     if ((uVar2 != 0xfffffffe) || (*(short *)(param_2 + 1) == 0x3ff)) goto LAB_00012654;
@@ -482,7 +482,7 @@ uint FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint param_
     uVar2 = 0xffffffdc;
 LAB_00012654:
     param_2[0xc] = param_2[0xc] | 0x80000;
-    FUN_0001ccb2(param_1,param_2);
+    lfs_file_close_(param_1,param_2);
     return uVar2;
   }
   *(undefined1 *)((int)param_2 + 6) = 1;
@@ -559,13 +559,13 @@ LAB_000126cc:
 
 /* ============================================================================
  * address:  0x00012820
- * name:     FUN_00012820
+ * name:     lfs_format
  * size:     182 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00012820(int param_1)
+int lfs_format(int param_1)
 
 {
   int iVar1;
@@ -585,7 +585,7 @@ int FUN_00012820(int param_1)
   undefined1 auStack_30 [22];
   undefined1 local_1a;
   
-  iVar1 = FUN_0001c2ba();
+  iVar1 = lfs_init();
   if (iVar1 == 0) {
     FUN_0001ded6(*(undefined4 *)(param_1 + 100),0,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x2c));
     iVar1 = *(int *)(param_1 + 0x68);
@@ -600,7 +600,7 @@ int FUN_00012820(int param_1)
     }
     *(undefined4 *)(param_1 + 0x5c) = 0;
     *(undefined4 *)(param_1 + 0x60) = *(undefined4 *)(iVar1 + 0x20);
-    iVar1 = FUN_0001c224(param_1,auStack_30);
+    iVar1 = lfs_dir_alloc(param_1,auStack_30);
     if (iVar1 == 0) {
       local_68[2] = 0x20000;
       local_68[3] = *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c);
@@ -632,13 +632,13 @@ int FUN_00012820(int param_1)
 
 /* ============================================================================
  * address:  0x000128e8
- * name:     FUN_000128e8
+ * name:     lfs_mount
  * size:     320 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_000128e8(int param_1)
+int lfs_mount(int param_1)
 
 {
   undefined4 uVar1;
@@ -661,7 +661,7 @@ int FUN_000128e8(int param_1)
   undefined1 auStack_28 [4];
   undefined4 local_24;
   
-  iVar5 = FUN_0001c2ba();
+  iVar5 = lfs_init();
   if (iVar5 == 0) {
     FUN_0001ded6(&local_40,0,0x1c);
     uVar4 = DAT_00012a38;
@@ -709,7 +709,7 @@ LAB_000129c0:
         goto LAB_000129c6;
       }
 LAB_00012a08:
-      iVar5 = FUN_00010d34(param_1,&local_40,param_1 + 0x30);
+      iVar5 = lfs_dir_getgstate(param_1,&local_40,param_1 + 0x30);
       if (iVar5 != 0) goto LAB_000129c6;
     }
     iVar5 = FUN_0001bcf0(param_1 + 0x20);
@@ -735,13 +735,13 @@ LAB_000129c6:
 
 /* ============================================================================
  * address:  0x00012a3c
- * name:     FUN_00012a3c
+ * name:     lfs_remove
  * size:     214 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00012a3c(int param_1,undefined4 param_2)
+uint lfs_remove(int param_1,undefined4 param_2)
 
 {
   uint uVar1;
@@ -758,7 +758,7 @@ uint FUN_00012a3c(int param_1,undefined4 param_2)
   
   local_6c = param_2;
   uVar1 = FUN_00012544();
-  if ((uVar1 == 0) && (uVar1 = FUN_00011278(param_1,auStack_60,&local_6c,0), -1 < (int)uVar1)) {
+  if ((uVar1 == 0) && (uVar1 = lfs_dir_find(param_1,auStack_60,&local_6c,0), -1 < (int)uVar1)) {
     uVar2 = (uVar1 & 0xfffff) >> 10;
     if (uVar2 == 0x3ff) {
       uVar1 = 0xffffffea;
@@ -779,7 +779,7 @@ uint FUN_00012a3c(int param_1,undefined4 param_2)
         if ((local_24 & 0xff00ffff) != 0) {
           return 0xffffffd9;
         }
-        uVar1 = FUN_0001bdba(param_1,1);
+        uVar1 = lfs_fs_preporphans(param_1,1);
         if (uVar1 != 0) {
           return uVar1;
         }
@@ -791,9 +791,9 @@ uint FUN_00012a3c(int param_1,undefined4 param_2)
       local_68[0] = uVar2 | 0x4ff00000;
       uVar1 = FUN_0001cc02(param_1,auStack_60,local_68,1);
       *(undefined4 *)(param_1 + 0x28) = local_40;
-      if ((((uVar1 == 0) && (uVar3 == 2)) && (uVar1 = FUN_0001bdba(param_1,0xffffffff), uVar1 == 0))
+      if ((((uVar1 == 0) && (uVar3 == 2)) && (uVar1 = lfs_fs_preporphans(param_1,0xffffffff), uVar1 == 0))
          && (uVar1 = FUN_0001bff6(param_1,auStack_38,auStack_60), uVar1 == 0)) {
-        uVar1 = FUN_000125a8(param_1,auStack_60,auStack_38);
+        uVar1 = lfs_dir_drop(param_1,auStack_60,auStack_38);
       }
     }
   }
@@ -802,13 +802,13 @@ uint FUN_00012a3c(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x00012b18
- * name:     FUN_00012b18
+ * name:     lfs_rename
  * size:     576 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00012b18(int param_1,undefined4 param_2,undefined4 param_3)
+uint lfs_rename(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   undefined4 uVar1;
@@ -849,7 +849,7 @@ uint FUN_00012b18(int param_1,undefined4 param_2,undefined4 param_3)
   if (uVar4 != 0) {
     return uVar4;
   }
-  uVar4 = FUN_00011278(param_1,&local_b8,&local_c8,0);
+  uVar4 = lfs_dir_find(param_1,&local_b8,&local_c8,0);
   if ((int)uVar4 < 0) {
     return uVar4;
   }
@@ -857,7 +857,7 @@ uint FUN_00012b18(int param_1,undefined4 param_2,undefined4 param_3)
   if (uVar9 == 0x3ff) {
     return 0xffffffea;
   }
-  uVar5 = FUN_00011278(param_1,auStack_98,&local_c4,&local_ca);
+  uVar5 = lfs_dir_find(param_1,auStack_98,&local_c4,&local_ca);
   uVar8 = uVar9;
   if ((int)uVar5 < 0) {
     if (uVar5 != 0xfffffffe) {
@@ -924,7 +924,7 @@ LAB_00012bfe:
       if ((local_5c & 0xff00ffff) != 0) {
         return 0xffffffd9;
       }
-      uVar7 = FUN_0001bdba(param_1,1);
+      uVar7 = lfs_fs_preporphans(param_1,1);
       if (uVar7 != 0) {
         return uVar7;
       }
@@ -975,13 +975,13 @@ LAB_00012cce:
   if ((uVar5 == 0xfffffffe) || ((uVar5 & 0x7fffffff) >> 0x14 != 2)) {
     return 0;
   }
-  uVar4 = FUN_0001bdba(param_1,0xffffffff);
+  uVar4 = lfs_fs_preporphans(param_1,0xffffffff);
   if (uVar4 != 0) {
     return uVar4;
   }
   uVar4 = FUN_0001bff6(param_1,auStack_70,auStack_98);
   if (uVar4 == 0) {
-    uVar4 = FUN_000125a8(param_1,auStack_98,auStack_70);
+    uVar4 = lfs_dir_drop(param_1,auStack_98,auStack_70);
     return uVar4;
   }
   return uVar4;
@@ -989,13 +989,13 @@ LAB_00012cce:
 
 /* ============================================================================
  * address:  0x00012d6c
- * name:     FUN_00012d6c
+ * name:     lfs_mkdir
  * size:     318 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00012d6c(int param_1,undefined4 param_2)
+int lfs_mkdir(int param_1,undefined4 param_2)
 
 {
   uint uVar1;
@@ -1040,7 +1040,7 @@ int FUN_00012d6c(int param_1,undefined4 param_2)
   iVar3 = FUN_00012544();
   if (iVar3 == 0) {
     local_48 = *(undefined4 *)(param_1 + 0x28);
-    iVar3 = FUN_00011278(param_1,&local_40,&local_b4,&local_b6);
+    iVar3 = lfs_dir_find(param_1,&local_40,&local_b4,&local_b6);
     uVar2 = local_b4;
     if (iVar3 == -2) {
       uVar5 = (uint)local_b6;
@@ -1051,7 +1051,7 @@ int FUN_00012d6c(int param_1,undefined4 param_2)
         }
         else {
           *(undefined4 *)(param_1 + 0x60) = *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x20);
-          iVar3 = FUN_0001c224(param_1,auStack_a8);
+          iVar3 = lfs_dir_alloc(param_1,auStack_a8);
           if (iVar3 == 0) {
             local_88 = local_40;
             uStack_84 = uStack_3c;
@@ -1071,7 +1071,7 @@ int FUN_00012d6c(int param_1,undefined4 param_2)
                   return iVar3;
                 }
                 if (uStack_2c._3_1_ != '\0') {
-                  iVar3 = FUN_0001bdba(param_1,1);
+                  iVar3 = lfs_fs_preporphans(param_1,1);
                   if (iVar3 != 0) {
                     return iVar3;
                   }
@@ -1085,7 +1085,7 @@ int FUN_00012d6c(int param_1,undefined4 param_2)
                   if (iVar3 != 0) {
                     return iVar3;
                   }
-                  iVar3 = FUN_0001bdba(param_1,0xffffffff);
+                  iVar3 = lfs_fs_preporphans(param_1,0xffffffff);
                   if (iVar3 != 0) {
                     return iVar3;
                   }
@@ -1119,13 +1119,13 @@ int FUN_00012d6c(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x00012eb8
- * name:     FUN_00012eb8
+ * name:     lfs_dir_open
  * size:     124 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00012eb8(int param_1,undefined4 *param_2,undefined4 param_3)
+uint lfs_dir_open(int param_1,undefined4 *param_2,undefined4 param_3)
 
 {
   uint uVar1;
@@ -1136,7 +1136,7 @@ uint FUN_00012eb8(int param_1,undefined4 *param_2,undefined4 param_3)
   
   puVar2 = param_2 + 2;
   local_24 = param_3;
-  uVar1 = FUN_00011278(param_1,puVar2,&local_24,0);
+  uVar1 = lfs_dir_find(param_1,puVar2,&local_24,0);
   if (-1 < (int)uVar1) {
     if (uVar1 >> 0x14 == 2) {
       uVar1 = (uVar1 & 0xfffff) >> 10;

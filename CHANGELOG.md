@@ -27,6 +27,23 @@ major evidentiary milestones in the reverse-engineering effort.
   ADC/SCT/clock setup logic and the identically-named debug string in the legacy-build evidence
   above. `docs/HARDWARE-SOFTWARE-MAP.md`'s command table updated accordingly. No new live command
   was sent as a result of this finding — it confirms the caution was warranted.
+- **Major: an automated binary signature-matching pipeline (sandboxed, no device/repo access,
+  independently spot-verified before merging) found 62 new confirmed function matches and one
+  correction to an earlier hand-derived match.** The tool self-calibrated against this project's
+  18 existing hand-verified matches (17/18 correct top-1, 0 wrong-symbol `HIGH` results, 0 false
+  positives on a negative-control set of the project's own named functions) before being trusted on
+  new ground. Its one disagreement with an earlier manual finding was correct: `0x1c6e0`,
+  previously named `lfs_bd_crc`, is actually `lfs_dir_commitprog` — corrected, with the earlier
+  mistake disclosed rather than silently fixed. Five of the 62 new matches (spanning the full
+  confidence range) were independently hand-re-derived before accepting the batch; all five held
+  up. New coverage: 33 more littlefs functions (essentially the rest of the littlefs core), plus
+  NXP's LPADC (ADC) and FlexComm drivers, more of the clock tree, more SCTimer/PWM, and more USART.
+  Full methodology, precision/recall numbers, and every match's evidence excerpt in
+  `docs/AUTOMATED-SIGNATURE-MATCH.md` and `research/automated-signature-match-20261202/`.
+  Firmware-functions-named progress moves from 70/900 (7.78%) to **132/911 (14.49%)** (see the
+  `### Fixed` entry below for why the denominator also changed) — past the 10% milestone for the
+  first time.
+
 - Byte-level verification of the readable flash backup's ID-2 marker/CRC,
   filesystem/profile-related records, and an exact 20-byte correspondence
   between the retained `CMD_GET_KEYCAL` response suffix and the first stored
@@ -72,6 +89,17 @@ major evidentiary milestones in the reverse-engineering effort.
   baseline is 51/900 (5.67%), not 50/868.
   Combined with the littlefs matches above, current progress is
   **59/900 (6.56%)** functions named.
+- `tools/progress_lib.py` also silently dropped any function whose decompiled signature has its
+  return type alone on the line immediately before `name(params)` (Ghidra does this for long
+  return types) — such a function was invisible to the counter entirely, not merely
+  miscategorized, removing it from both the numerator and the denominator. Found while
+  investigating why applying 62 new library-matched names only moved the named-function count by
+  60; two of those new names (`SCTIMER_SetupPwm`, `SCTIMER_CreateAndScheduleEvent`) hit this bug.
+  Fixed by merging a bare-type line with the following `name(params)` line before matching.
+  Replaying the fix against every past commit surfaces 9 more previously-invisible functions
+  project-wide (none renamed by this fix — it only corrects the denominator), moving the baseline
+  from `900` to `911` total functions at every historical commit;
+  `history.json`/`history.md`/`history.svg` regenerated accordingly.
 - Confirmed, via the open-source NXP `mcux-sdk` (`devices/LPC55S69/drivers/fsl_clock.c`),
   seven more candidate functions as the SYSCON/ANACTRL clock-frequency driver:
   `CLOCK_GetExtClkFreq`, `CLOCK_GetOsc32KFreq`, `CLOCK_GetCoreSysClkFreq`,

@@ -187,7 +187,7 @@ void FUN_00018094(void)
     setBasePriority(0);
   }
   software_interrupt(2);
-  FUN_0000ffb4(2);
+  SystemInit(2);
   _DAT_40000308 = 0x4000000;
   return;
 }
@@ -205,7 +205,7 @@ void FUN_00018094(void)
 void FUN_000180a0(void)
 
 {
-  FUN_0000ffb4();
+  SystemInit();
   _DAT_40000308 = 0x4000000;
   return;
 }
@@ -863,7 +863,7 @@ void FUN_00018466(undefined4 *param_1,undefined4 param_2,undefined4 param_3)
   
   iVar2 = *(int *)(param_1[1] + 0x10);
   FUN_00018454(iVar2);
-  uVar1 = FUN_0001cd1e(iVar2 + 0x74,*param_1,param_2,param_3);
+  uVar1 = lfs_file_read(iVar2 + 0x74,*param_1,param_2,param_3);
   thunk_FUN_0001401c(iVar2 + 0xf0);
   FUN_0000cb08(uVar1);
   return;
@@ -950,7 +950,7 @@ void FUN_0001852a(undefined4 *param_1,undefined4 param_2)
   
   iVar2 = *(int *)(param_1[1] + 0x10);
   FUN_00018454(iVar2);
-  uVar1 = FUN_0001cd54(iVar2 + 0x74,*param_1,param_2);
+  uVar1 = lfs_file_truncate(iVar2 + 0x74,*param_1,param_2);
   thunk_FUN_0001401c(iVar2 + 0xf0);
   FUN_0000cb08(uVar1);
   return;
@@ -1020,7 +1020,7 @@ void FUN_000185b8(undefined4 *param_1,int param_2)
   
   iVar2 = *(int *)(param_1[1] + 0x10);
   FUN_00018454(iVar2);
-  iVar1 = FUN_00012f3c(iVar2 + 0x74,*param_1,auStack_118);
+  iVar1 = lfs_dir_read(iVar2 + 0x74,*param_1,auStack_118);
   thunk_FUN_0001401c(iVar2 + 0xf0);
   if (iVar1 < 1) {
     if (iVar1 != 0) goto LAB_000185ee;
@@ -1078,7 +1078,7 @@ void FUN_00018636(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
   iVar2 = *(int *)(param_1 + 0x10);
   uVar1 = FUN_0000cabc(param_2,param_1);
   FUN_00018454(iVar2);
-  uVar1 = FUN_00012a3c(iVar2 + 0x74,uVar1);
+  uVar1 = lfs_remove(iVar2 + 0x74,uVar1);
   thunk_FUN_0001401c(iVar2 + 0xf0);
   FUN_0000cb08(uVar1,extraout_r1,extraout_r2,param_4);
   return;
@@ -1103,7 +1103,7 @@ void FUN_0001866a(int param_1,undefined4 param_2,undefined4 param_3)
   uVar1 = FUN_0000cabc(param_2,param_1);
   uVar2 = FUN_0000cabc(param_3,param_1);
   FUN_00018454(iVar3);
-  uVar1 = FUN_00012b18(iVar3 + 0x74,uVar1,uVar2);
+  uVar1 = lfs_rename(iVar3 + 0x74,uVar1,uVar2);
   thunk_FUN_0001401c(iVar3 + 0xf0);
   FUN_0000cb08(uVar1);
   return;
@@ -1221,7 +1221,7 @@ LAB_00018a3a:
               uVar12 = uVar12 + 1 & 0xff;
             }
             *(uint *)(iVar3 + 8) = uVar12;
-            FUN_0001a8ce(*puVar15,uVar11 + 1);
+            LPADC_SetConvCommandConfig(*puVar15,uVar11 + 1);
             uVar12 = uVar11 & 0xff;
           }
           uVar11 = uVar11 - 1;
@@ -1439,7 +1439,7 @@ LAB_00018c86:
     uVar1 = CLOCK_GetFreq(1);
     goto LAB_00018c7a;
   }
-  uVar1 = FUN_0001a714(uVar1);
+  uVar1 = CLOCK_GetFlexCommClkFreq(uVar1);
 LAB_00018c7a:
   *param_3 = uVar1;
 switchD_00018c0e_caseD_11:
@@ -2328,7 +2328,7 @@ int FUN_000193c6(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 p
     if (iVar1 == 0) {
       SCTIMER_GetDefaultConfig(&local_1c);
       uStack_18._0_2_ = CONCAT11((char)puVar3[1] + -1,(undefined1)uStack_18);
-      iVar1 = FUN_00010408(*puVar3,&local_1c);
+      iVar1 = SCTIMER_Init(*puVar3,&local_1c);
       if (iVar1 == 0) {
         iVar1 = 0;
         iVar2 = iVar4;
@@ -2408,7 +2408,7 @@ undefined4 FUN_00019438(int param_1,uint param_2,uint param_3,uint param_4,byte 
            (uVar5 = piVar6[1], local_24 / uVar5 < param_3)) goto LAB_00019522;
         *(uint *)(*piVar6 + 4) = *(uint *)(*piVar6 + 4) | 4;
         *(char *)(iVar8 + 0x52) = (char)uVar4;
-        iVar7 = FUN_000105d0(*piVar6,param_2 * 3 + 0x50 + iVar7,0,(local_24 / uVar5) / param_3,
+        iVar7 = SCTIMER_SetupPwm(*piVar6,param_2 * 3 + 0x50 + iVar7,0,(local_24 / uVar5) / param_3,
                              local_24,iVar7 + (param_2 + 10) * 4);
         if (iVar7 == 1) {
           return 0xffffff7a;
@@ -2790,7 +2790,7 @@ int FUN_00019916(int param_1)
           *(undefined1 *)(iVar5 + 0xd) = 1;
           *(undefined2 *)(iVar5 + 0xe) = 3;
           local_28 = cVar4;
-          FUN_0001adba(*puVar3,&local_2c,local_30);
+          USART_Init(*puVar3,&local_2c,local_30);
           (*(code *)puVar3[5])(param_1);
           iVar1 = 0;
         }

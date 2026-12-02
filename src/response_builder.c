@@ -166,7 +166,7 @@ void FUN_00015c4a(void)
 
 {
   FUN_0000413c();
-  FUN_0000fd24();
+  SystemCoreClockUpdate();
   return;
 }
 

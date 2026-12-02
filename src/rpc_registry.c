@@ -1873,7 +1873,7 @@ void FUN_0001a6bc(void)
 
 /* ============================================================================
  * address:  0x0001a6c2
- * name:     FUN_0001a6c2
+ * name:     findPll0PreDiv
  * size:     30 bytes
  * thunk:    false
  * status:   ok
@@ -1881,7 +1881,7 @@ void FUN_0001a6bc(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-uint FUN_0001a6c2(void)
+uint findPll0PreDiv(void)
 
 {
   uint uVar1;

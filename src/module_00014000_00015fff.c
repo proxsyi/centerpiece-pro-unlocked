@@ -2758,14 +2758,14 @@ void FUN_00015e2c(int param_1,int param_2,uint param_3,int param_4)
   local_20[3] = (param_3 & 0xff) << 0x10 ^ 0x10000;
   if (param_4 == 0) {
     if (param_3 == 0) {
-      FUN_0001a87c(param_1,6,local_20);
+      LPADC_SetConvTriggerConfig(param_1,6,local_20);
       return;
     }
-    FUN_0001a87c(param_1,0,local_20);
+    LPADC_SetConvTriggerConfig(param_1,0,local_20);
     iVar5 = 0;
   }
   else {
-    FUN_0001a87c(param_1,4,local_20);
+    LPADC_SetConvTriggerConfig(param_1,4,local_20);
     if (param_3 == 0) {
       return;
     }
@@ -2854,9 +2854,9 @@ undefined4 FUN_00015f56(int param_1,int param_2,int param_3,int param_4,uint par
                1000);
   local_28 = 0;
   local_24 = 0;
-  iVar1 = FUN_000104c4(param_1,0x1000,(uint)(param_3 * iVar3) / 1000 - 1,0,4,&local_28);
+  iVar1 = SCTIMER_CreateAndScheduleEvent(param_1,0x1000,(uint)(param_3 * iVar3) / 1000 - 1,0,4,&local_28);
   if ((iVar1 == 0) &&
-     (iVar1 = FUN_000104c4(param_1,0x1000,(uint)(iVar3 * (param_3 + param_4)) / 1000 - 1,0,4,
+     (iVar1 = SCTIMER_CreateAndScheduleEvent(param_1,0x1000,(uint)(iVar3 * (param_3 + param_4)) / 1000 - 1,0,4,
                            &local_24), iVar1 == 0)) {
     iVar1 = param_1 + param_2 * 8;
     *param_6 = local_28;

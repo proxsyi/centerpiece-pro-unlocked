@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x0001a714
- * name:     FUN_0001a714
+ * name:     CLOCK_GetFlexCommClkFreq
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a714(int param_1)
+void CLOCK_GetFlexCommClkFreq(int param_1)
 
 {
   longlong lVar1;
@@ -112,7 +112,7 @@ void FUN_0001a788(void)
 
 /* ============================================================================
  * address:  0x0001a78a
- * name:     FUN_0001a78a
+ * name:     LPADC_Init
  * size:     180 bytes
  * thunk:    false
  * status:   ok
@@ -120,7 +120,7 @@ void FUN_0001a788(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0001a78a(int param_1,char *param_2)
+void LPADC_Init(int param_1,char *param_2)
 
 {
   uint uVar1;
@@ -196,13 +196,13 @@ undefined4 FUN_0001a85a(int param_1,uint *param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001a87c
- * name:     FUN_0001a87c
+ * name:     LPADC_SetConvTriggerConfig
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a87c(int param_1,int param_2,uint *param_3)
+void LPADC_SetConvTriggerConfig(int param_1,int param_2,uint *param_3)
 
 {
   uint uVar1;
@@ -238,13 +238,13 @@ void FUN_0001a8be(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x0001a8ce
- * name:     FUN_0001a8ce
+ * name:     LPADC_SetConvCommandConfig
  * size:     124 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a8ce(int param_1,int param_2,byte *param_3)
+void LPADC_SetConvCommandConfig(int param_1,int param_2,byte *param_3)
 
 {
   uint uVar1;
@@ -711,13 +711,13 @@ void SCTIMER_UpdatePwmDutycycle(int param_1,uint param_2,uint param_3,int param_
 
 /* ============================================================================
  * address:  0x0001acc6
- * name:     FUN_0001acc6
+ * name:     USART_Deinit
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001acc6(uint *param_1)
+void USART_Deinit(uint *param_1)
 
 {
   do {
@@ -751,13 +751,13 @@ void FUN_0001ace8(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x0001ad04
- * name:     FUN_0001ad04
+ * name:     USART_SetBaudRate
  * size:     182 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001ad04(int *param_1,uint param_2,uint param_3)
+undefined4 USART_SetBaudRate(int *param_1,uint param_2,uint param_3)
 
 {
   uint uVar1;
@@ -828,13 +828,13 @@ undefined4 FUN_0001ad04(int *param_1,uint param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001adba
- * name:     FUN_0001adba
+ * name:     USART_Init
  * size:     312 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001adba(uint *param_1,uint *param_2,int param_3,undefined4 param_4)
+int USART_Init(uint *param_1,uint *param_2,int param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -845,7 +845,7 @@ int FUN_0001adba(uint *param_1,uint *param_2,int param_3,undefined4 param_4)
     iVar1 = 4;
   }
   else {
-    iVar1 = FUN_00010790(param_1,1,param_3,param_4,param_4);
+    iVar1 = FLEXCOMM_Init(param_1,1,param_3,param_4,param_4);
     if (iVar1 == 0) {
       if (*(char *)((int)param_2 + 9) != '\0') {
         param_1[0x380] = param_1[0x380] | 0x10001;
@@ -865,7 +865,7 @@ int FUN_0001adba(uint *param_1,uint *param_2,int param_3,undefined4 param_4)
                  (*(byte *)((int)param_2 + 6) & 3) << 2 | (*(byte *)((int)param_2 + 0xf) & 1) << 0xe
                  | ((byte)param_2[4] & 1) << 0xc | 1;
       if (*(char *)((int)param_2 + 0xb) == '\0') {
-        iVar2 = FUN_0001ad04(param_1,*param_2,param_3);
+        iVar2 = USART_SetBaudRate(param_1,*param_2,param_3);
         if (iVar2 != 0) {
           return iVar2;
         }
@@ -1548,13 +1548,13 @@ bool FUN_0001bd56(uint *param_1)
 
 /* ============================================================================
  * address:  0x0001bd72
- * name:     FUN_0001bd72
+ * name:     lfs_alloc_lookahead
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001bd72(int param_1,int param_2)
+undefined4 lfs_alloc_lookahead(int param_1,int param_2)
 
 {
   uint uVar1;
@@ -1572,13 +1572,13 @@ undefined4 FUN_0001bd72(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001bdba
- * name:     FUN_0001bdba
+ * name:     lfs_fs_preporphans
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001bdba(int param_1,int param_2)
+undefined4 lfs_fs_preporphans(int param_1,int param_2)
 
 {
   uint uVar1;
@@ -1733,19 +1733,19 @@ LAB_0001be3c:
 void FUN_0001bf88(void)
 
 {
-  FUN_00010c10();
+  lfs_dir_getslice();
   return;
 }
 
 /* ============================================================================
  * address:  0x0001bfa0
- * name:     FUN_0001bfa0
+ * name:     lfs_fs_parent_match
  * size:     60 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001bfa0(int *param_1,undefined4 param_2,undefined4 *param_3)
+int lfs_fs_parent_match(int *param_1,undefined4 param_2,undefined4 *param_3)
 
 {
   int iVar1;

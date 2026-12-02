@@ -215,13 +215,13 @@ undefined4 settings_registry_lookup_by_id(uint param_1,undefined4 *param_2)
 
 /* ============================================================================
  * address:  0x00012f3c
- * name:     FUN_00012f3c
+ * name:     lfs_dir_read
  * size:     150 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
+int lfs_dir_read(undefined4 param_1,int param_2,undefined1 *param_3)
 
 {
   undefined1 uVar1;
@@ -250,7 +250,7 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
         }
         *(undefined2 *)(param_2 + 4) = 0;
       }
-      iVar2 = FUN_00010d68(param_1,param_2 + 8,*(undefined2 *)(param_2 + 4),param_3);
+      iVar2 = lfs_dir_getinfo(param_1,param_2 + 8,*(undefined2 *)(param_2 + 4),param_3);
       if (iVar2 == 0) break;
       if (iVar2 != -2) {
         return iVar2;

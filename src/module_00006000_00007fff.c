@@ -889,11 +889,11 @@ undefined4 FUN_00006d88(void)
   int iVar7;
   undefined2 *puVar8;
   
-  FUN_0000fd24();
+  SystemCoreClockUpdate();
   FUN_000141e8(DAT_00006f44);
   FUN_000140e4(DAT_00006f48,extraout_r1,0xffffffff,0xffffffff,in_r3);
   FUN_0000413c();
-  FUN_0000fd24();
+  SystemCoreClockUpdate();
   FUN_000056ec();
   FUN_00013dbc();
   FUN_00013dbc();

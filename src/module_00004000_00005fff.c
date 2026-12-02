@@ -153,18 +153,18 @@ void FUN_0000413c(void)
   
   iVar1 = DAT_000041e0;
   *(undefined4 *)(DAT_000041e0 + 200) = 0x20;
-  FUN_0000f42c(DAT_000041e4);
-  FUN_0000f3b8(DAT_000041e8);
+  CLOCK_SetupFROClocking(DAT_000041e4);
+  CLOCK_AttachClk(DAT_000041e8);
   *(undefined4 *)(iVar1 + 200) = 0x100;
   uVar2 = DAT_000041ec;
   *(undefined4 *)(iVar1 + 200) = 0x100000;
-  FUN_0000f5ac(uVar2);
+  CLOCK_SetupExtClocking(uVar2);
   uVar2 = DAT_000041f0;
   _DAT_40000a18 = _DAT_40000a18 | 0x20;
   _DAT_40013020 = _DAT_40013020 | 0x1000000;
   FUN_0000fc60(DAT_000041f0);
-  FUN_0000f4a0(uVar2);
-  FUN_0000f3b8(0x20c);
+  CLOCK_SetFLASHAccessCyclesForFreq(uVar2);
+  CLOCK_AttachClk(0x20c);
   *(undefined4 *)(iVar1 + 200) = 0x200;
   *(undefined4 *)(iVar1 + 200) = 0x800000;
   local_38 = DAT_000041f4;
@@ -177,7 +177,7 @@ void FUN_0000413c(void)
   local_30 = 1;
   FUN_0000f92c(&local_38);
   CLOCK_SetClkDiv(0x20,1,0);
-  FUN_0000f3b8(DAT_000041fc);
+  CLOCK_AttachClk(DAT_000041fc);
   return;
 }
 
@@ -196,13 +196,13 @@ void FUN_00004200(undefined4 param_1)
   
   uVar1 = DAT_00004244;
   *(undefined4 *)(DAT_00004240 + 200) = 0x20;
-  FUN_0000f42c(uVar1);
-  FUN_0000f3b8(DAT_00004248);
-  FUN_0000f42c(param_1);
+  CLOCK_SetupFROClocking(uVar1);
+  CLOCK_AttachClk(DAT_00004248);
+  CLOCK_SetupFROClocking(param_1);
   FUN_0000fc60(param_1);
-  FUN_0000f4a0(param_1);
+  CLOCK_SetFLASHAccessCyclesForFreq(param_1);
   CLOCK_SetClkDiv(0x20,1,0);
-  FUN_0000f3b8(DAT_0000424c);
+  CLOCK_AttachClk(DAT_0000424c);
   *DAT_00004250 = param_1;
   return;
 }
@@ -219,7 +219,7 @@ void FUN_00004254(void)
 
 {
   FUN_00004200(DAT_00004264);
-  FUN_0000fd24();
+  SystemCoreClockUpdate();
   return;
 }
 
@@ -871,7 +871,7 @@ void FUN_00005674(undefined1 param_1)
   undefined1 local_14;
   
   uVar1 = DAT_000056b8;
-  FUN_0000f3b8(0x104);
+  CLOCK_AttachClk(0x104);
   FUN_00017ffc(auStack_24);
   FUN_0000ba14(uVar1,auStack_24);
   local_18 = 1;
@@ -1024,7 +1024,7 @@ void FUN_00005f70(int param_1,uint param_2,uint *param_3,int param_4,char param_
   *(uint *)(param_1 + 0x40085300) = 1 << (uVar2 & 0xff) & 0xffffU | *(uint *)(param_1 + 0x40085300);
   uVar2 = FUN_00010768(iVar1);
   *(uint *)(param_1 + 0x40085308) = 1 << (uVar2 & 0xff) & 0xffffU | *(uint *)(param_1 + 0x40085308);
-  iVar3 = FUN_000104c4(iVar1,0x2400,0,2,0,param_3,puVar4);
+  iVar3 = SCTIMER_CreateAndScheduleEvent(iVar1,0x2400,0,2,0,param_3,puVar4);
   if (iVar3 == 0) {
     *(uint *)(*param_3 * 8 + 0x40085304) =
          (param_2 & 0x1f) << 0xf | *(uint *)(*param_3 * 8 + 0x40085304) & 0xfff03fff | 0x4000;

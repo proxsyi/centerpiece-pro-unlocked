@@ -55,13 +55,13 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
   uVar2 = 1;
   uVar3 = DAT_00002444;
   if (param_2 == 9) {
-    FUN_0001a8ce(DAT_00002440,1,DAT_00002450);
-    FUN_0001a8ce(DAT_00002440,2,DAT_00002454);
+    LPADC_SetConvCommandConfig(DAT_00002440,1,DAT_00002450);
+    LPADC_SetConvCommandConfig(DAT_00002440,2,DAT_00002454);
     uVar2 = 3;
     uVar3 = DAT_00002458;
   }
   iVar7 = DAT_00002440;
-  FUN_0001a8ce(DAT_00002440,uVar2,uVar3);
+  LPADC_SetConvCommandConfig(DAT_00002440,uVar2,uVar3);
   *(uint *)(iVar7 + 0x18) = *(uint *)(iVar7 + 0x18) & 0xfffffffe;
   *(undefined4 *)(iVar7 + 0xe0) = 0x20000;
   puVar5 = DAT_00002448;
@@ -116,9 +116,9 @@ void FUN_0000245c(undefined4 param_1)
   while ((uVar2 & 0x1f) != 0) {
     uVar2 = *(uint *)(DAT_000024f0 + 0xe0);
   }
-  FUN_0001a8ce(DAT_000024f0,1,DAT_000024f4);
-  FUN_0001a8ce(iVar1,2,DAT_000024f8);
-  FUN_0001a8ce(iVar1,3,DAT_000024fc);
+  LPADC_SetConvCommandConfig(DAT_000024f0,1,DAT_000024f4);
+  LPADC_SetConvCommandConfig(iVar1,2,DAT_000024f8);
+  LPADC_SetConvCommandConfig(iVar1,3,DAT_000024fc);
   iVar3 = 0;
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
@@ -478,7 +478,7 @@ undefined4 FUN_00002ee4(undefined4 param_1,int *param_2)
   while ((uVar3 & 0x1f) != 0) {
     uVar3 = *(uint *)(DAT_00002fcc + 0xe0);
   }
-  FUN_0001a8ce(DAT_00002fcc,1,DAT_00002fd0);
+  LPADC_SetConvCommandConfig(DAT_00002fcc,1,DAT_00002fd0);
   *(uint *)(iVar1 + 0x18) = *(uint *)(iVar1 + 0x18) & 0xfffffffe;
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   puVar2 = DAT_00002fd4;
@@ -664,9 +664,9 @@ void FUN_000032a8(void)
   
   iVar2 = DAT_0000331c;
   iVar1 = DAT_00003318;
-  FUN_0001a8ce(DAT_00003318,1,DAT_0000331c);
-  FUN_0001a8ce(iVar1,2,iVar2 + 0x24);
-  FUN_0001a8ce(iVar1,3,iVar2 + 0x48);
+  LPADC_SetConvCommandConfig(DAT_00003318,1,DAT_0000331c);
+  LPADC_SetConvCommandConfig(iVar1,2,iVar2 + 0x24);
+  LPADC_SetConvCommandConfig(iVar1,3,iVar2 + 0x48);
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   iVar2 = DAT_00003320;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;

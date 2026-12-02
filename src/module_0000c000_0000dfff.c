@@ -745,21 +745,21 @@ undefined4 FUN_0000c620(void)
   *(undefined4 *)(iVar1 + 0x2c) = 0xffffffff;
   iVar1 = DAT_0000c71c;
   *(undefined4 *)(DAT_0000c71c + 200) = 0x20;
-  FUN_0000f42c(DAT_0000c720);
-  FUN_0000f3b8(DAT_0000c724);
+  CLOCK_SetupFROClocking(DAT_0000c720);
+  CLOCK_AttachClk(DAT_0000c724);
   _DAT_40000a18 = _DAT_40000a18 | 0x20;
   *(uint *)(DAT_0000c728 + 0x20) = *(uint *)(DAT_0000c728 + 0x20) | 0x1000000;
   puVar2 = DAT_0000c72c;
   *DAT_0000c72c = DAT_0000c730;
   FUN_0000fc60();
-  FUN_0000f4a0(*puVar2);
-  FUN_0000f42c(*puVar2);
-  FUN_0000f3b8(DAT_0000c734);
+  CLOCK_SetFLASHAccessCyclesForFreq(*puVar2);
+  CLOCK_SetupFROClocking(*puVar2);
+  CLOCK_AttachClk(DAT_0000c734);
   CLOCK_SetClkDiv(0x20,1,0);
   _DAT_40000220 = 0x2000;
-  FUN_0000f3b8(0x417);
-  FUN_0000f3b8(0x41b);
-  FUN_0000f3b8(0x41c);
+  CLOCK_AttachClk(0x417);
+  CLOCK_AttachClk(0x41b);
+  CLOCK_AttachClk(0x41c);
   FUN_0001a77a(DAT_0000c738);
   iVar3 = DAT_0000c73c;
   _DAT_40000228 = 0x10;
@@ -767,13 +767,13 @@ undefined4 FUN_0000c620(void)
   *(uint *)(iVar3 + 0x50) = *(uint *)(iVar3 + 0x50) | 0x10000;
   uVar4 = DAT_0000c740;
   _DAT_40000248 = 0x10;
-  FUN_0000fa08(0,DAT_0000c740);
+  CLOCK_EnableUsbhs0PhyPllClock(0,DAT_0000c740);
   CLOCK_EnableUsbhs0DeviceClock(0xffffffff,0);
   FUN_0001af54(6,uVar4,0);
   FUN_0001ded6(DAT_0000c744,0,0x4000);
-  FUN_0000f3b8(0x405);
+  CLOCK_AttachClk(0x405);
   CLOCK_SetClkDiv(0x25,6,1);
-  FUN_0000f3b8(0x111);
+  CLOCK_AttachClk(0x111);
   *(undefined4 *)(iVar1 + 200) = 0x80000;
   FUN_00010318(0x40004000);
   return 0;
@@ -1083,7 +1083,7 @@ undefined4 FUN_0000cbf0(undefined4 *param_1,undefined4 param_2)
     FUN_0001ded6(*param_1,0,0x34);
     uVar2 = FUN_0000cabc(param_2,param_1[1]);
     FUN_00018454(iVar3);
-    iVar1 = FUN_00012eb8(iVar3 + 0x74,*param_1,uVar2);
+    iVar1 = lfs_dir_open(iVar3 + 0x74,*param_1,uVar2);
     thunk_FUN_0001401c(iVar3 + 0xf0);
     if (iVar1 < 0) {
       FUN_0001d368(DAT_0000cc54,*param_1);
@@ -1110,7 +1110,7 @@ void FUN_0000cc58(undefined4 *param_1)
   
   iVar2 = *(int *)(param_1[1] + 0x10);
   FUN_00018454(iVar2);
-  uVar1 = FUN_0001ce02(iVar2 + 0x74,*param_1);
+  uVar1 = lfs_dir_close(iVar2 + 0x74,*param_1);
   thunk_FUN_0001401c(iVar2 + 0xf0);
   FUN_0001d368(DAT_0000cc8c,*param_1);
   FUN_0000cb08(uVar1);
@@ -1208,14 +1208,14 @@ int FUN_0000cc90(int param_1)
         puVar6[8] = uVar5 / uVar7;
         puVar6[9] = iVar9;
         puVar6[4] = puVar1;
-        iVar3 = FUN_000128e8(puVar8,puVar6);
+        iVar3 = lfs_mount(puVar8,puVar6);
         if ((iVar3 < 0) && (-1 < (int)((uint)*(byte *)(param_1 + 0x20) << 0x1f))) {
           if ((int)((uint)*(byte *)(param_1 + 0x20) << 0x1e) < 0) {
             iVar3 = -0x1e;
             goto LAB_0000ccd4;
           }
-          iVar3 = FUN_00012820(puVar8,puVar6);
-          if ((-1 < iVar3) && (iVar3 = FUN_000128e8(puVar8,puVar6), -1 < iVar3)) goto LAB_0000cdc8;
+          iVar3 = lfs_format(puVar8,puVar6);
+          if ((-1 < iVar3) && (iVar3 = lfs_mount(puVar8,puVar6), -1 < iVar3)) goto LAB_0000cdc8;
         }
         iVar3 = FUN_0000cb08();
         if (-1 < iVar3) goto LAB_0000cdc8;

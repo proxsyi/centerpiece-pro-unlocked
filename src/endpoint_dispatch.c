@@ -774,7 +774,7 @@ void FUN_00018850(int param_1)
   }
   FUN_0001a8be(local_20);
   local_20[0] = bVar5 + 1;
-  FUN_0001a87c(*piVar6,0,local_20);
+  LPADC_SetConvTriggerConfig(*piVar6,0,local_20);
   *(undefined4 *)(*piVar6 + 0x34) = 1;
   return;
 }

@@ -4,63 +4,63 @@
     "short_sha": "5fab0b3",
     "date": "2026-11-27T21:29:47-05:00",
     "named": 17,
-    "total_functions": 897,
-    "pct_named": 1.9
+    "total_functions": 908,
+    "pct_named": 1.87
   },
   {
     "sha": "9c7f5ff9cea665cfbb5060131480b99070a35be7",
     "short_sha": "9c7f5ff",
     "date": "2026-11-27T23:58:24-05:00",
     "named": 19,
-    "total_functions": 900,
-    "pct_named": 2.11
+    "total_functions": 911,
+    "pct_named": 2.09
   },
   {
     "sha": "f9cf292bcd9d0cc138276e8fcf8f7330b9a64916",
     "short_sha": "f9cf292",
     "date": "2026-12-01T20:42:53-05:00",
     "named": 35,
-    "total_functions": 900,
-    "pct_named": 3.89
+    "total_functions": 911,
+    "pct_named": 3.84
   },
   {
     "sha": "5f67c589dcc4f25232f20ab545c3d8865003a24a",
     "short_sha": "5f67c58",
     "date": "2026-12-02T02:25:04-05:00",
     "named": 51,
-    "total_functions": 900,
-    "pct_named": 5.67
+    "total_functions": 911,
+    "pct_named": 5.6
   },
   {
     "sha": "c6e23a4315e3115fcf68b43d786d4c7fc77b7260",
     "short_sha": "c6e23a4",
     "date": "2026-12-02T03:04:05-05:00",
     "named": 59,
-    "total_functions": 900,
-    "pct_named": 6.56
+    "total_functions": 911,
+    "pct_named": 6.48
   },
   {
     "sha": "f11ff7b587bdf9dd74dc631bacc27e0fe6b3d3f8",
     "short_sha": "f11ff7b",
     "date": "2026-12-02T03:51:59-05:00",
     "named": 66,
-    "total_functions": 900,
-    "pct_named": 7.33
+    "total_functions": 911,
+    "pct_named": 7.24
   },
   {
     "sha": "64bce7c4281d4a31b61e23ea97153633793cabe6",
     "short_sha": "64bce7c",
     "date": "2026-12-02T14:41:10-05:00",
     "named": 68,
-    "total_functions": 900,
-    "pct_named": 7.56
+    "total_functions": 911,
+    "pct_named": 7.46
   },
   {
-    "sha": "1cc0f6d20bf00fcf84a95ca343235b40430e11ef",
-    "short_sha": "1cc0f6d",
-    "date": "2026-12-02T15:02:11-05:00",
+    "sha": "6f55f641cd5d51f837edea660dc76c5a988c001a",
+    "short_sha": "6f55f64",
+    "date": "2026-12-02T20:03:37Z",
     "named": 70,
-    "total_functions": 900,
-    "pct_named": 7.78
+    "total_functions": 911,
+    "pct_named": 7.68
   }
 ]

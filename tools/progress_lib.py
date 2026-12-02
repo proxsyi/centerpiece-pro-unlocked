@@ -13,6 +13,9 @@ DEF_RE = re.compile(r'^\S.*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*\)\s*$')
 FUN_RE = re.compile(r'^FUN_[0-9a-f]{8}$')
 
 
+BARE_TYPE_RE = re.compile(r'^[A-Za-z_][A-Za-z0-9_ \*]*[A-Za-z0-9_\*]$')
+
+
 def count_functions_in_text(text):
     """Count function definitions in one decompiled .c file's text: named vs FUN_.
 
@@ -22,7 +25,14 @@ def count_functions_in_text(text):
     joins them onto the starting line before matching DEF_RE so a
     definition whose parameter list spans multiple lines is not silently
     dropped from the count (an undercount this project's own metrics relied
-    on until 2026-12-02 — see CHANGELOG.md)."""
+    on until 2026-12-02 — see CHANGELOG.md).
+
+    Also handles Ghidra occasionally placing a long return type alone on its
+    own line immediately before the `name(params)` line (no parens on the
+    type line at all), which the plain per-line scan would otherwise skip
+    entirely -- dropping the function from BOTH the named and total counts,
+    not just miscategorizing it (an 11-function undercount across this
+    project found and fixed 2026-12-02; see CHANGELOG.md)."""
     total = fun_ = named = 0
     lines = text.splitlines(keepends=True)
     n = len(lines)
@@ -34,6 +44,15 @@ def count_functions_in_text(text):
             i += 1
             continue
         combined = line.rstrip("\n")
+        start = i
+        # A bare return-type line (no parens, no statement punctuation) directly
+        # followed by a `name(params)` line: pull the next line in before doing
+        # the normal unbalanced-paren continuation scan below.
+        if "(" not in combined and BARE_TYPE_RE.match(combined.strip()) and i + 1 < n:
+            nxt_stripped = lines[i + 1].strip()
+            if nxt_stripped and "(" in nxt_stripped:
+                i += 1
+                combined = combined.strip() + " " + nxt_stripped
         balance = combined.count("(") - combined.count(")")
         j = i
         cont = 0
@@ -45,7 +64,7 @@ def count_functions_in_text(text):
             cont += 1
         m = DEF_RE.match(combined)
         if not m:
-            i += 1
+            i = start + 1
             continue
         k = j + 1
         while k < n and lines[k].strip() == "":

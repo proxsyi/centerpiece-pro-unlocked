@@ -2780,9 +2780,9 @@ undefined4 FUN_00001fa4(int param_1)
   while ((uVar5 & 0x1f) != 0) {
     uVar5 = *(uint *)(DAT_00002064 + 0xe0);
   }
-  FUN_0001a8ce(DAT_00002064,1,DAT_00002068);
-  FUN_0001a8ce(iVar1,2,DAT_0000206c);
-  FUN_0001a8ce(iVar1,3,DAT_00002070);
+  LPADC_SetConvCommandConfig(DAT_00002064,1,DAT_00002068);
+  LPADC_SetConvCommandConfig(iVar1,2,DAT_0000206c);
+  LPADC_SetConvCommandConfig(iVar1,3,DAT_00002070);
   *(uint *)(iVar1 + 0x18) = *(uint *)(iVar1 + 0x18) & 0xfffffffe;
   iVar7 = 0;
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
