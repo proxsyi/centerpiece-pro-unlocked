@@ -788,7 +788,7 @@ address,name,size_bytes,decompile_status
 0x0001bcf0,lfs_pair_isnull,20,ok
 0x0001bd04,lfs_pair_cmp,34,ok
 0x0001bd26,lfs_tag_dsize,20,ok
-0x0001bd3a,FUN_0001bd3a,28,ok
+0x0001bd3a,lfs_gstate_xor,28,ok
 0x0001bd56,lfs_gstate_hasmovehere,28,ok
 0x0001bd72,lfs_alloc_lookahead,52,ok
 0x0001bdba,lfs_fs_preporphans,28,ok

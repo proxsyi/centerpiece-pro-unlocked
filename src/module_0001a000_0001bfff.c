@@ -1502,13 +1502,13 @@ int lfs_tag_dsize(uint param_1)
 
 /* ============================================================================
  * address:  0x0001bd3a
- * name:     FUN_0001bd3a
+ * name:     lfs_gstate_xor
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001bd3a(int param_1,int param_2)
+void lfs_gstate_xor(int param_1,int param_2)
 
 {
   uint *puVar1;

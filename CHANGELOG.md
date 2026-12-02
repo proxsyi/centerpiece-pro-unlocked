@@ -17,9 +17,14 @@ major evidentiary milestones in the reverse-engineering effort.
   (`arm_irq_enable`, `arm_core_mpu_enable`) were all correctly named in `src/` but still listed as
   `FUN_*` in the manifest. Does not change the named-function count (that's computed from `src/`
   directly, not the manifest) — pure bookkeeping correctness. `tools/progress.py`'s authoritative
-  count remains unaffected: **191/914 (20.9%)**.
+  count was **191/914 (20.9%)** before this independently confirmed littlefs match; updated progress
+  metrics now include it.
 
 ### Added
+- **One additional high-confidence littlefs helper match**: `FUN_0001bd3a` → `lfs_gstate_xor`,
+  supported by the exact three-word XOR loop, the matching `lfs_gstate_t` layout, and its
+  global-state call context (`docs/ROUND4-LITTLEFS-MATCH.md`). The Round 4 `z_thread_prio_set`
+  proposal remains tier B and was not applied; timeout leads remain unresolved.
 - **Round 3 of automated signature matching: the LPC DMA driver (16 functions) and 10 more Zephyr
   kernel functions**, all spot-checked against the firmware's decompiled C before applying
   (`docs/ROUND3-DMA-ZEPHYR-MATCH.md`). DMA presence confirmed by literal base-address/clock-table/
