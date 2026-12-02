@@ -5,6 +5,24 @@ All notable milestones for this research project are documented here, in
 doesn't ship a versioned artifact in the traditional sense — "versions" mark
 major evidentiary milestones in the reverse-engineering effort.
 
+## [Unreleased]
+
+### Added
+- Byte-level verification of the readable flash backup's ID-2 marker/CRC,
+  filesystem/profile-related records, and an exact 20-byte correspondence
+  between the retained `CMD_GET_KEYCAL` response suffix and the first stored
+  20-byte element.
+- A local-only `tools/verify_flash_evidence.py` check for reproducible hashes,
+  record CRC, documented string offsets, and the live GET_KEYCAL/flash byte match.
+- Reproducible, parameterized Ghidra scripts for Thumb-context setup and
+  bounded range inventory; exercised with Ghidra 12.1.4 on the 259,584-byte
+  readable-flash backup (range counts and caveats in `tools/ghidra/README.md`).
+
+### Changed
+- Updated the storage map, hardware/software map, and Notion project records
+  to distinguish byte-level evidence from unresolved request/index semantics
+  and runtime behavior.
+
 ## [0.4.0] — 2026-12-01
 
 ### Added

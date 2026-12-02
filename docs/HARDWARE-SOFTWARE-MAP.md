@@ -1,10 +1,12 @@
 # Finalmouse Centerpiece Pro — Keyboard MCU: Consolidated Reverse-Engineering Reference
 
-**Status as of 2026-12-01.** This document consolidates ~a month of static reverse engineering
-(Ghidra 12.1.4 decompilation of a public candidate firmware image) with a new, one-day session of
-authorized, read-only, live device interaction. It supersedes no individual source document —
-every claim below is cited back to the specific file it came from — but it is the single place to
-read the current state of knowledge end-to-end.
+**Status as of 2026-12-02.** This document consolidates ~a month of static reverse engineering
+(Ghidra 12.1.4 decompilation of a public candidate firmware) with authorized, read-only, live device
+interaction and byte-level checks of the existing flash backup. The candidate image's first 153,296
+bytes match the physical unit's flash; the ID-2 record marker and CRC at `0x3f000` have now been
+independently verified, and filesystem/profile-related bytes are mapped in the statically predicted
+ID-1 region. The map supersedes no individual source document — every claim below is cited back to its
+specific file — but it is the single place to read the current state of knowledge end-to-end.
 
 ---
 
@@ -16,17 +18,19 @@ reset into its bootloader (`docs/BOOTLOADER-ENTRY-TRACE.md`). A sibling USB node
 ("Centerpiece-Pro-GPU" in macOS's label, actually the unit's display/GPU-adjacent controller),
 shares the same physical enclosure (`research/source-captures/keyboard-live-usb-hid-enumeration-2026-12-01.txt`).
 
-For over three weeks, everything known about this firmware came from one source: a 153,296-byte
-"candidate" firmware binary (`cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`, SHA-256
-`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`) downloaded from the public CDN
-that the vendor's own web-based configuration tool (XPanel) uses, decompiled offline with Ghidra.
-That image was never proven to be what actually runs on the user's physical keyboard — it was
-only a byte-identical copy of what the CDN serves, plus the user's own (unverified) assertion that
-it is installed (`README.md`). Every static document in this project (`docs/PROTOCOL.md`,
-`docs/STORAGE.md`, `docs/UPDATE-PROTOCOL.md`, etc.) was written with that caveat foregrounded, and
-most of the MCU's internal logic — command dispatch, settings persistence, keymap storage, the
-ADC-based rapid-trigger key-scanning pipeline — remained purely hypothetical: real-looking
-disassembly and decompiled C, but never exercised, never confirmed against the running hardware.
+Before 2026-12-01, this analysis relied on a 153,296-byte candidate firmware
+binary (`cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`, SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`)
+downloaded from the public CDN used by the vendor's XPanel configuration tool.
+At that point, the file had not been compared with a physical flash readback;
+the user’s assertion that it was installed was not independent proof. On
+2026-12-01, an authorized read-only flash backup established that its first
+153,296 bytes match the candidate byte-for-byte. This proves image identity
+for that prefix, not runtime execution of every statically inferred path. The
+internal command dispatcher, settings persistence, keymap storage, and
+ADC-based rapid-trigger pipeline remain primarily static analyses; only the
+specific live exchanges and byte-level correlations cited below are
+hardware-confirmed.
 
 **On 2026-12-01, with explicit, incremental user authorization for each step, that changed.** A
 read-only HID exchange with the user's actual keyboard (performed on a separate Windows PC because
@@ -343,19 +347,20 @@ This section is deliberately compressed; see the cited documents for full detail
   `CMD_GET_KEYLUT` response (§4.1) — a monotonically increasing 16-bit curve — independently
   corroborates the existence of this analog-distance mapping, though the live data does not confirm
   the specific DMA/threshold-table mechanics (`docs/PROTOCOL.md` §3 "Case 9", `docs/KNOWN-UNKNOWNS.md` §1).
-- **Keymap/profile persistence.** Two apparently independent persistence mechanisms exist in the
-  static analysis: (1) a 16-byte-entry, 3-partition **settings registry** (IDs 0/1/2) with a
-  `0x558`-byte structured record protected by a reflected CRC-32 (`docs/STORAGE.md` §§1–2,
-  `docs/CHECKSUM.md`), and (2) a separate **file-backed key/value store** mounted at `/storage`
-  (littlefs-shaped) persisting per-profile actuation settings and the ZMK-Studio-compatible keymap
-  (layers, bindings, layer names) via dirty-bit tracking and queued flush callbacks
-  (`docs/STORAGE.md` §5, `docs/KEYMAP-PERSISTENCE.md`, `docs/GET-KEYMAP-SERIALIZER.md`,
-  `docs/STUDIO-KEYMAP-CORRELATION.md`). Neither mechanism's successful execution, atomicity, or
-  power-loss durability was ever demonstrated statically — and the live flash backup's discovery of
-  the `"Desktop"` profile name at a specific physical flash offset (§7) is the first concrete,
-  live evidence that *some* persistence mechanism does write real, non-volatile data beyond the
-  main firmware image, though which of the two static mechanisms (or a third) produced it is not
-  established.
+- **Keymap/profile persistence.** The static analysis exposes two distinct persistence paths, but the
+  available evidence does not establish whether they are independent: (1) a 16-byte-entry,
+  3-partition **settings registry** (IDs 0/1/2) with a `0x558`-byte structured record protected by a
+  reflected CRC-32 (`docs/STORAGE.md` §§1–2, `docs/CHECKSUM.md`), and (2) a distinct **file-backed
+  key/value path** mounted at `/storage` (littlefs-shaped) for per-profile actuation settings and the
+  ZMK-Studio-compatible keymap (layers, bindings, layer names), with dirty-bit tracking and queued
+  flush callbacks (`docs/STORAGE.md` §5, `docs/KEYMAP-PERSISTENCE.md`, `docs/GET-KEYMAP-SERIALIZER.md`,
+  `docs/STUDIO-KEYMAP-CORRELATION.md`). Neither path's successful execution, atomicity, or power-loss
+  durability was demonstrated statically. The live backup's `"Desktop"` profile-name bytes show that
+  profile-related data exists beyond the main image but do not identify which path produced it. The
+  retained live `CMD_GET_KEYCAL` response's final 20 bytes match ID-2 element 0 at `0x3f004`; this is
+  a possible correspondence, not proof of the command's runtime source path or that the two paths are
+  unified (`docs/STORAGE.md` and
+  `research/source-captures/flash-persistence-structure-verification-2026-12-02.md`).
 - **Last-hop flash driver.** Every static write/erase/program call path in the candidate firmware
   eventually resolves to code **outside the 153,296-byte image** — an out-of-image ROM flash API
   table at `0x13001100`, matching NXP AN12949's documented `flashDriver` layout — meaning no static
@@ -392,20 +397,26 @@ This section is deliberately compressed; see the cited documents for full detail
   alone live confirmation.
 - The RPC (`0x10` marker) layer, its 17-method registry, and the ZMK-Studio-compatible keymap
   protocol have never been exercised live at all — only the `0xF0` normal-mode path was tested.
-- The two apparently-independent settings-persistence mechanisms' relationship to each other, and
-  to the live-observed `"Desktop"` string, is unresolved.
-- **New open question, surfaced only by the live flash backup:** 106,288 bytes beyond the exact
-  byte range that hash-matches the public CDN image are **not** simple erased padding. They contain
-  the live-read active-profile name `"Desktop"` at flash offset `0x3AC17` (240,663 decimal) —
-  confirming profile data persists to flash, not just RAM — plus a run of human-readable debug/log
-  ASCII strings (`kscan_adc_init`, `KSCAN_ADC started`, `[!] CALIBRATION is ongoing, please stop it
-  first`, etc.) that corroborate this project's independently-derived static module-naming scheme,
-  plus an undeciphered ASCII-art grid resembling a keyboard layout. **Why this content exists
-  beyond the boundary that hash-matches the published release image is not established.**
-  Candidates floated but not resolved: the flashed build retains debug strings stripped from the
-  published CDN artifact; a second firmware/data region is appended after the main image; or this
-  project's working assumption that the CDN image constitutes the *entire* flashed image was only
-  partially correct (`keyboard-live-flash-backup-2026-12-01.txt`).
+- The relationship between the two statically distinct settings paths, the live-observed `"Desktop"`
+  string, and the GET_KEYCAL/ID-2 byte match remains unresolved; see the scoped comparison in
+  `docs/STORAGE.md` §5 and the evidence report cited there.
+- **Read-only flash readback partly characterizes the extra 106,288 bytes beyond the CDN image.**
+  The first 153,296 bytes are an exact hash match to the candidate; the remaining readable bytes
+  contain non-erased data, including the `profiles/0/name=Desktop` key/value string (key begins at
+  `0x3AC07`, value at `0x3AC17`), littlefs/settings-related ASCII records within the statically
+  mapped ID-1 range, and the ID-2 record beginning at `0x3F000`. The ID-2 marker and CRC were
+  independently recomputed and matched the captured bytes. A fresh Ghidra pass over the readable
+  region beyond the candidate found strings/data but no function entry points or instruction units;
+  this is not proof the bytes are all non-executable, but it provides no evidence of an additional
+  executable module. The region at `0x28000` contains kscan/calibration diagnostics whose role and
+  update history remain unresolved. Full hashes, exact offsets, and limits:
+  `research/source-captures/flash-persistence-structure-verification-2026-12-02.md` and
+  `research/source-captures/ghidra-firmware-tail-inventory-2026-12-02.md`. A retained live
+  `CMD_GET_KEYCAL` response (from the 2026-12-01 read-only session) has a 20-byte suffix matching
+  exactly the first ID-2 element at `0x3f004`. The complete request frame is not retained; the
+  leading `0x01`, index semantics, and runtime source path remain unresolved. Details and byte
+  comparison: `research/source-captures/flash-persistence-structure-verification-2026-12-02.md`
+  and `docs/STORAGE.md` §2.
 
 ---
 
