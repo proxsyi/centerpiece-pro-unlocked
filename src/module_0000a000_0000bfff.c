@@ -393,7 +393,7 @@ int FUN_0000a9cc(int param_1,uint param_2)
   iVar9 = *(int *)(DAT_0000aad8 + 0x24);
   local_20 = param_1;
   local_1c = param_2;
-  FUN_00013f28(DAT_0000aadc,param_2,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(DAT_0000aadc,param_2,0xffffffff,0xffffffff);
   uVar3 = DAT_0000aae0;
   if (*(char *)(iVar2 + 0xb8) == '\0') {
     *(int *)(iVar2 + 0x20) = param_1;
@@ -1100,7 +1100,7 @@ undefined4 storage_kv_write_dispatch(undefined4 param_1,undefined4 param_2,undef
     uVar1 = 0xfffffffe;
   }
   else {
-    FUN_00013f28(DAT_0000b470,param_2,0xffffffff,0xffffffff);
+    z_impl_k_mutex_lock(DAT_0000b470,param_2,0xffffffff,0xffffffff);
     uVar1 = (**(code **)(*(int *)(iVar2 + 4) + 8))(iVar2,param_1,param_2,param_3);
     FUN_0000b420();
   }
@@ -1339,7 +1339,7 @@ int FUN_0000b6d0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   int iVar2;
   
   pcVar1 = DAT_0000b704;
-  FUN_00013f28(DAT_0000b708,param_2,0xffffffff,0xffffffff,param_4);
+  z_impl_k_mutex_lock(DAT_0000b708,param_2,0xffffffff,0xffffffff,param_4);
   if (*pcVar1 == '\0') {
     FUN_0000b5b8();
     iVar2 = FUN_00007404();
@@ -2136,9 +2136,9 @@ int FUN_0000be8c(void)
           FUN_0001d5d4(iVar7);
           FUN_0001d878(iVar7 + 0x18);
           *(undefined4 *)(iVar7 + 0x8c) = 0;
-          FUN_00014488(iVar7);
+          ready_thread(iVar7);
         }
-        FUN_000143d8(1);
+        update_cache(1);
         iVar7 = FUN_0000c0dc(iVar6);
         if (*(int *)(_DAT_000149b0 + 8) == iVar6) {
           uVar8 = 0;
@@ -2242,9 +2242,9 @@ int FUN_0000bee0(int param_1)
         FUN_0001d5d4(iVar3);
         FUN_0001d878(iVar3 + 0x18);
         *(undefined4 *)(iVar3 + 0x8c) = 0;
-        FUN_00014488(iVar3);
+        ready_thread(iVar3);
       }
-      FUN_000143d8(1);
+      update_cache(1);
       iVar3 = FUN_0000c0dc(param_1);
       if (*(int *)(_DAT_000149b0 + 8) == param_1) {
         uVar4 = 0;

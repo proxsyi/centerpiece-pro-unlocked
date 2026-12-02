@@ -1,0 +1,28 @@
+address,proposed_name,tier,source,basis
+0x00010060,DMA_GetInstance,A,mcux-sdk/drivers/lpc_dma/fsl_dma.c,base compared to 0x40082000 then +0x25000 (DMA1_BASE_NS); fallthrough returns 2
+0x0001007c,DMA_Init,A,fsl_dma.c,SYSCON AHBCLKCTRLSET (+0x220) with table {0x14;0x201} + reset table {0x14;0x20001} + SRAMBASE(+8)=descriptor table + CTRL|=1
+0x000100c8,DMA_Deinit,A,fsl_dma.c,CTRL&=~1 then SYSCON AHBCLKCTRLCLR (+0x240) with the same clock table
+0x000100f8,DMA_CreateHandle,A,fsl_dma.c,memset 16 bytes; s_DMAHandle[inst*23+ch]; NVIC ISER 0xe000e100 with IRQ table {1;58}; INTENSET (+0x48) |= bit
+0x00010164,DMA_SubmitChannelTransferParameter,A,fsl_dma.c,descriptor=table[inst]+ch*0x10; DMA_SetupDescriptor; CHANNEL[ch].XFERCFG(+0x408)=xferCfg
+0x0001019c,DMA_SubmitChannelTransfer,A,fsl_dma.c,ACTIVE0(+0x30) test returns 5000 == kStatus_DMA_Busy (MAKE_STATUS(50;0)); SetChannelConfig; SetupChannelDescriptor; XFERCFG store
+0x00010220,DMA_IRQHandle,A,fsl_dma.c,23-channel loop; INTENSET/INTA(+0x58)/INTB(+0x60)/ERRINT(+0x40); callbacks (true;IntA=0)(true;1)(false;2)
+0x0001a96a,DMA_GetRemainingBytes,A,fsl_dma.c,ACTIVE0 test; XFERCOUNT mask 0x03ff0000 ==0x3ff -> 0 else count+1
+0x0001a9aa,DMA_SetupDescriptor,A,fsl_dma.c,width 2->4 else +1; modulo alignment test; inc 3->4; descriptor words xfercfg/srcEnd/dstEnd/next; error path zeroes first 3 words
+0x0001aa12,DMA_SetupChannelDescriptor,A,fsl_dma.c,wrap constants 0x4000/0x8000/0xC000 each reproduce ((1<<burst)-1)*width*inc end-address formulas
+0x0001aaec,DMA_AbortTransfer,A,fsl_dma.c,ENABLECLR(+0x28); poll BUSY(+0x38); ABORT(+0x78); ENABLESET(+0x20) (firmware uses |= where refs use plain store: SDK revision drift)
+0x0001ab56,DMA_SetChannelConfig,A,fsl_dma.c,CFG at 0x400+ch*0x10; PERIPHREQEN bit0 cleared/set from isPeriph; trigger NULL path clears only bit0; mask 0xffff308c
+0x0001ab86,DMA_PrepareChannelTransfer,A,fsl_dma.c,dma_channel_config_t stores [0]=src [1]=dst [2]=next [3]=xferCfg [4]=trigger [5]=isPeriph (type!=0)
+0x0001aba6,DMA_StartTransfer,A,fsl_dma.c,ENABLESET; CFG bit1 (HWTRIGEN) clear -> XFERCFG |= 4 (SWTRIG)
+0x0001ab50,DMA_SetCallback,B-positional,fsl_dma.c,6-byte two-store setter (generic shape); identity rests on exact contiguity 0x1aaec+100=0x1ab50; 0x1ab50+6=0x1ab56 in source order (Abort; SetCallback; SetChannelConfig)
+0x0000d9e8,DMA_SetChannelXferConfig,A,fsl_dma.h static inline (out-of-line .constprop clone),width==4->2<<8; srcInc==4->3<<12; dstInc==4->3<<14; (bytes/width-1)<<16 &0x03ff0000; CFGVALID|reload<<1|intA<<4; 6 of 8 params (clrTrig;intB folded to 0). NOT DMA_CreateDescriptor (tool's pick)
+0x00013c48,z_setup_new_thread,A,kernel/thread.c,callers are z_cstart main-thread creation (0x800 stack; prio 1; K_ESSENTIAL; name ptr; then z_ready_thread) and idle-thread creation (0x140*n stack; prio 0xf; clears PRESTART/SLEEPING bit 0xfb); body: join_queue init +0x58; base init (+0xc opts; +0xd state=4; +0xe prio; +0xf 0); TLS/stack_info +0x74/+0x78/+0x7c; arch_new_thread 7-arg call; init_data(+0x54)=NULL; resource_pool inherit from _current with NULL guard; returns stack_ptr
+0x00013e74,z_impl_k_msgq_get,A,kernel/msg_q.c,k_msgq offsets +8 msg_size/+0x10/+0x14/+0x18 read_ptr/+0x1c write_ptr/+0x20 used_msgs all equal probe-compiled refs; memcpy+wrap; z_unpend_first_thread then sender-copy+ready+reschedule; -ENOMSG(-35) on K_NO_WAIT; else swap_data(+0x14)=data and z_pend_curr
+0x00013f28,z_impl_k_mutex_lock,A-caveat,kernel/mutex.c (pre-PI-rework variant),+0 wait_q/+8 owner/+0xc lock_count match refs; +0x10 used as owner_orig_prio (refs: held_node); -EBUSY(-16) on K_NO_WAIT; new_prio_for_inheritance floor -0x7f; z_pend_curr; -EAGAIN(-11) timeout tail; callers pass K_FOREVER as 0xffffffff;0xffffffff. Timeout tail differs from refs 4.5.99 (held_mutexes_highest_waiter_prio) -> older Zephyr
+0x000143d8,update_cache,A,kernel/sched.c (static),next_up: runq head +0x1c else idle +0xc; should_preempt: preempt_ok || state&0x1f || timeout node(+0x18) active || preempt<0x80; time-slice reset (0x14388) if next!=current; cache(+0x18)=next|current; callers pass 1/0/(thread==_current). NOT z_sched_lock_reschedule (tool lead: that takes a key and calls reschedule)
+0x00014d70,z_impl_k_timer_start,A-caveat,kernel/timer.c,64-bit duration in r2:r3 and period on stack (EABI); K_FOREVER early return; abort timeout; period +0x28 and status +0x30=0 equal probe offsets; z_add_timeout(&timer->timeout; handler; duration) using the same 0x14a98 as thread timeouts (+0x18). refs 4.5.99 differ (timer_lock/timer_arm; no ticks adjust)
+0x00014488,ready_thread,B,kernel/sched.c (static),QUEUED bit 0x80; not-ready mask 0x1f + timeout node active -> return; sorted dlist insert by prio; update_cache(0)
+0x00014520,pend_locked,B,kernel/sched.c (static),add_to_waitq_locked then z_add_timeout(&thread->base.timeout) unless K_FOREVER; no locking (so not z_pend_thread wrapper)
+0x000145b0,z_pend_curr,A,kernel/sched.c,pending_current=_current; BASEPRI raise (k_spin_lock sched); pend_locked(_current;wait_q;timeout); z_swap(key); firmware lacks the ISR k_panic guard present in refs (older)
+0x00014678,reschedule,A,kernel/sched.c (static; older name z_reschedule),key==0 (arch_irq_unlocked) && thread mode (exception number 0) && cache(+0x18)!=_current(+8) -> swap else restore BASEPRI
+0x0001d714,z_unpend_first_thread,A,kernel/sched.c,dlist head-or-NULL; unpend_thread_no_timeout; z_abort_timeout(&thread->base.timeout (+0x18))
+0x0001d64a,z_ready_thread,B,kernel/sched.c,lock; ready_thread (0x14488); unlock; callers: main-thread init and k_msgq_get/put wakeups

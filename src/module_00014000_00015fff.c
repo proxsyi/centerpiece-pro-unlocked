@@ -60,7 +60,7 @@ undefined4 FUN_0001401c(int param_1,undefined4 param_2,undefined4 param_3,undefi
       InstructionSynchronizationBarrier(0xf);
       FUN_0001d3e4(*(undefined4 *)(param_1 + 8),*(undefined4 *)(param_1 + 0x10),
                    *(int *)(DAT_00014090 + 8),0x20,param_4);
-      iVar4 = FUN_0001d714(param_1);
+      iVar4 = z_unpend_first_thread(param_1);
       *(int *)(param_1 + 8) = iVar4;
       if (iVar4 == 0) {
         *(undefined4 *)(param_1 + 0xc) = 0;
@@ -73,8 +73,8 @@ undefined4 FUN_0001401c(int param_1,undefined4 param_2,undefined4 param_3,undefi
       else {
         *(int *)(param_1 + 0x10) = (int)*(char *)(iVar4 + 0xe);
         *(undefined4 *)(iVar4 + 0x8c) = 0;
-        FUN_0001d64a();
-        FUN_00014678(DAT_00014094,uVar3);
+        z_ready_thread();
+        reschedule(DAT_00014094,uVar3);
       }
     }
     else {
@@ -114,7 +114,7 @@ void FUN_00014098(int param_1)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  iVar3 = FUN_0001d714();
+  iVar3 = z_unpend_first_thread();
   if (iVar3 == 0) {
     iVar3 = *(int *)(param_1 + 8);
     if (*(int *)(param_1 + 0xc) != iVar3) {
@@ -125,9 +125,9 @@ void FUN_00014098(int param_1)
   }
   else {
     *(undefined4 *)(iVar3 + 0x8c) = 0;
-    FUN_0001d64a();
+    z_ready_thread();
   }
-  FUN_00014678(DAT_000140e0,uVar4);
+  reschedule(DAT_000140e0,uVar4);
   return;
 }
 
@@ -166,7 +166,7 @@ undefined4 z_impl_k_sem_take(int param_1,undefined4 param_2,int param_3,int para
       uVar3 = 0xfffffff0;
     }
     else {
-      uVar3 = FUN_000145b0(DAT_00014130,uVar3,param_1,param_4,param_3,param_4);
+      uVar3 = z_pend_curr(DAT_00014130,uVar3,param_1,param_4,param_3,param_4);
     }
   }
   else {
@@ -436,13 +436,13 @@ void FUN_00014388(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x000143d8
- * name:     FUN_000143d8
+ * name:     update_cache
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000143d8(int param_1)
+void update_cache(int param_1)
 
 {
   int iVar1;
@@ -577,7 +577,7 @@ void FUN_000147ac(void)
   *puVar6 = piVar5;
   *(int **)(extraout_r1 + 0x20) = piVar5;
 LAB_0001480c:
-  FUN_000143d8(1);
+  update_cache(1);
   FUN_0000bf0c(uVar7);
   return;
 }
@@ -688,7 +688,7 @@ void FUN_000149b4(void)
 {
   undefined4 *in_stack_00000008;
   
-  FUN_000145b0();
+  z_pend_curr();
   if (in_stack_00000008 != (undefined4 *)0x0) {
     *in_stack_00000008 = *(undefined4 *)(*(int *)(DAT_000149d4 + 8) + 0x14);
   }
@@ -1088,13 +1088,13 @@ undefined8 FUN_00014c58(void)
 
 /* ============================================================================
  * address:  0x00014d70
- * name:     FUN_00014d70
+ * name:     z_impl_k_timer_start
  * size:     88 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00014d70(int param_1,undefined4 param_2,int param_3,int param_4,undefined4 param_5,
+void z_impl_k_timer_start(int param_1,undefined4 param_2,int param_3,int param_4,undefined4 param_5,
                  undefined4 param_6)
 
 {
@@ -1173,7 +1173,7 @@ undefined4 z_impl_k_poll(undefined4 param_1,undefined4 param_2,uint param_3,uint
       uVar6 = 0xfffffff5;
     }
     else {
-      uVar6 = FUN_000145b0(DAT_00014e80,uVar6,DAT_00014e7c,param_3 | param_4,param_3,param_4);
+      uVar6 = z_pend_curr(DAT_00014e80,uVar6,DAT_00014e7c,param_3 | param_4,param_3,param_4);
       uVar4 = 0;
       bVar1 = (bool)isCurrentModePrivileged();
       if (bVar1) {

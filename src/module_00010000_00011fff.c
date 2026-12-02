@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x00010060
- * name:     FUN_00010060
+ * name:     DMA_GetInstance
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00010060(int param_1)
+undefined4 DMA_GetInstance(int param_1)
 
 {
   undefined4 uVar1;
@@ -54,19 +54,19 @@ undefined4 FUN_00010060(int param_1)
 
 /* ============================================================================
  * address:  0x0001007c
- * name:     FUN_0001007c
+ * name:     DMA_Init
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001007c(uint *param_1)
+void DMA_Init(uint *param_1)
 
 {
   ushort uVar1;
   int iVar2;
   
-  iVar2 = FUN_00010060();
+  iVar2 = DMA_GetInstance();
   uVar1 = *(ushort *)(DAT_000100bc + iVar2 * 2);
   *(int *)(((uVar1 >> 8) + 0x88) * 4 + 0x40000000) = 1 << (sbyte)uVar1;
   FUN_0001a77a(*(undefined4 *)(DAT_000100c0 + iVar2 * 4));
@@ -77,13 +77,13 @@ void FUN_0001007c(uint *param_1)
 
 /* ============================================================================
  * address:  0x000100c8
- * name:     FUN_000100c8
+ * name:     DMA_Deinit
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000100c8(uint *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void DMA_Deinit(uint *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   ushort uVar1;
@@ -92,7 +92,7 @@ void FUN_000100c8(uint *param_1,undefined4 param_2,undefined4 param_3,undefined4
   
   uVar2 = *param_1;
   *param_1 = uVar2 & 0xfffffffe;
-  uVar3 = FUN_00010060(param_1,1,uVar2 & 0xfffffffe,param_4,param_4);
+  uVar3 = DMA_GetInstance(param_1,1,uVar2 & 0xfffffffe,param_4,param_4);
   uVar1 = *(ushort *)(DAT_000100f4 + (int)uVar3 * 2);
   *(int *)(((uVar1 >> 8) + 0x90) * 4 + 0x40000000) = (int)((ulonglong)uVar3 >> 0x20) << (sbyte)uVar1
   ;
@@ -101,13 +101,13 @@ void FUN_000100c8(uint *param_1,undefined4 param_2,undefined4 param_3,undefined4
 
 /* ============================================================================
  * address:  0x000100f8
- * name:     FUN_000100f8
+ * name:     DMA_CreateHandle
  * size:     96 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000100f8(int param_1,undefined4 param_2)
+void DMA_CreateHandle(int param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -115,7 +115,7 @@ void FUN_000100f8(int param_1,undefined4 param_2)
   uint uVar2;
   undefined8 uVar3;
   
-  uVar3 = FUN_00010060(param_2);
+  uVar3 = DMA_GetInstance(param_2);
   FUN_0001ded6(param_1,0,0x10);
   *(int *)(DAT_00010158 + ((int)uVar3 * 0x17 + extraout_r2) * 4) = param_1;
   iVar1 = DAT_0001015c;
@@ -133,19 +133,19 @@ void FUN_000100f8(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x00010164
- * name:     FUN_00010164
+ * name:     DMA_SubmitChannelTransferParameter
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00010164(int param_1)
+void DMA_SubmitChannelTransferParameter(int param_1)
 
 {
   undefined8 uVar1;
   
-  uVar1 = FUN_00010060(*(undefined4 *)(param_1 + 8));
-  FUN_0001a9aa(*(int *)(DAT_00010198 + (int)uVar1 * 4) + (uint)*(byte *)(param_1 + 0xc) * 0x10);
+  uVar1 = DMA_GetInstance(*(undefined4 *)(param_1 + 8));
+  DMA_SetupDescriptor(*(int *)(DAT_00010198 + (int)uVar1 * 4) + (uint)*(byte *)(param_1 + 0xc) * 0x10);
   *(int *)(*(int *)(param_1 + 8) + (uint)*(byte *)(param_1 + 0xc) * 0x10 + 0x408) =
        (int)((ulonglong)uVar1 >> 0x20);
   return;
@@ -153,13 +153,13 @@ void FUN_00010164(int param_1)
 
 /* ============================================================================
  * address:  0x0001019c
- * name:     FUN_0001019c
+ * name:     DMA_SubmitChannelTransfer
  * size:     126 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001019c(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
+undefined4 DMA_SubmitChannelTransfer(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
 
 {
   uint uVar1;
@@ -182,10 +182,10 @@ undefined4 FUN_0001019c(int param_1,undefined4 *param_2,undefined4 param_3,undef
   else {
     iVar9 = param_1;
     puVar10 = param_2;
-    uVar8 = FUN_00010060(iVar6);
+    uVar8 = DMA_GetInstance(iVar6);
     iVar3 = (int)((ulonglong)uVar8 >> 0x20);
     iVar7 = *(int *)(DAT_0001021c + (int)uVar8 * 4);
-    FUN_0001ab56(iVar6,uVar4,*(undefined4 *)(iVar3 + 0x10),*(undefined1 *)(iVar3 + 0x14),iVar9,
+    DMA_SetChannelConfig(iVar6,uVar4,*(undefined4 *)(iVar3 + 0x10),*(undefined1 *)(iVar3 + 0x14),iVar9,
                  puVar10,param_3,param_4);
     iVar6 = param_2[4];
     if (iVar6 == 0) {
@@ -196,7 +196,7 @@ undefined4 FUN_0001019c(int param_1,undefined4 *param_2,undefined4 param_3,undef
       uVar5 = *(undefined2 *)(iVar6 + 4);
       uVar1 = (*(ushort *)(iVar6 + 2) & 0xfff) >> 8;
     }
-    FUN_0001aa12(iVar7 + uVar4 * 0x10,param_2[3],*param_2,param_2[1],param_2[2],uVar5,uVar1);
+    DMA_SetupChannelDescriptor(iVar7 + uVar4 * 0x10,param_2[3],*param_2,param_2[1],param_2[2],uVar5,uVar1);
     uVar2 = 0;
     *(undefined4 *)(*(int *)(param_1 + 8) + (uint)*(byte *)(param_1 + 0xc) * 0x10 + 0x408) =
          param_2[3];
@@ -206,13 +206,13 @@ undefined4 FUN_0001019c(int param_1,undefined4 *param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x00010220
- * name:     FUN_00010220
+ * name:     DMA_IRQHandle
  * size:     200 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00010220(void)
+void DMA_IRQHandle(void)
 
 {
   int iVar1;
@@ -223,7 +223,7 @@ void FUN_00010220(void)
   int *piVar5;
   int iVar6;
   
-  iVar1 = FUN_00010060();
+  iVar1 = DMA_GetInstance();
   iVar6 = 0;
   piVar5 = (int *)(iVar1 * 0x5c + DAT_000102e8);
   do {

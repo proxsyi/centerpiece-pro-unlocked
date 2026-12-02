@@ -272,8 +272,8 @@ void FUN_000042b0(void)
   local_54 = DAT_00004320;
   do {
     z_impl_k_poll(auStack_78,2,0xffffffff,0xffffffff);
-    while ((iVar3 = FUN_00013e74(uVar1,auStack_50,0,0), iVar3 == 0 ||
-           (iVar3 = FUN_00013e74(uVar2,auStack_50,0,0), iVar3 == 0))) {
+    while ((iVar3 = z_impl_k_msgq_get(uVar1,auStack_50,0,0), iVar3 == 0 ||
+           (iVar3 = z_impl_k_msgq_get(uVar2,auStack_50,0,0), iVar3 == 0))) {
       FUN_00007ed4(auStack_50,0x40,0);
     }
     local_6c = local_6c & 0xffe03fff;

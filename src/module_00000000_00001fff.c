@@ -2504,25 +2504,25 @@ void FUN_00001a50(uint param_1,int param_2,uint param_3,int param_4)
   iVar1 = DAT_00001b28;
   uVar6 = (param_1 & 0x1f) >> 3;
   iVar4 = (param_1 - 2) - uVar6;
-  FUN_000100c8(DAT_00001b28);
-  FUN_0001007c(iVar1);
+  DMA_Deinit(DAT_00001b28);
+  DMA_Init(iVar1);
   iVar2 = DAT_00001b3c;
   iVar7 = DAT_00001b3c + 0x10;
   uVar5 = DAT_00001b2c & iVar4 * 0x10000 - 0x10000U | 0x4203;
-  FUN_0001a9aa(DAT_00001b3c,uVar5,DAT_00001b30,param_2,iVar7);
-  FUN_0001a9aa(iVar7,param_4 << 4 | (uVar6 + 1) * 0x10000 | param_3 << 1 | (param_3 ^ 1) << 3 |
+  DMA_SetupDescriptor(DAT_00001b3c,uVar5,DAT_00001b30,param_2,iVar7);
+  DMA_SetupDescriptor(iVar7,param_4 << 4 | (uVar6 + 1) * 0x10000 | param_3 << 1 | (param_3 ^ 1) << 3 |
                      0x4201,DAT_00001b30,param_2 + iVar4 * 4,iVar2);
   uVar3 = DAT_00001b34;
   *(uint *)(iVar1 + 0x20) = *(uint *)(iVar1 + 0x20) | 0x200000;
-  FUN_000100f8(uVar3,iVar1,0x15);
+  DMA_CreateHandle(uVar3,iVar1,0x15);
   uVar3 = DAT_00001b38;
   if (param_4 == 0) {
     uVar3 = 0;
   }
   FUN_0001ab50(DAT_00001b34,uVar3,0);
-  FUN_0001ab86(auStack_40,DAT_00001b30,param_2,uVar5,1,0,iVar7);
-  FUN_0001019c(DAT_00001b34,auStack_40);
-  FUN_0001aba6(DAT_00001b34);
+  DMA_PrepareChannelTransfer(auStack_40,DAT_00001b30,param_2,uVar5,1,0,iVar7);
+  DMA_SubmitChannelTransfer(DAT_00001b34,auStack_40);
+  DMA_StartTransfer(DAT_00001b34);
   return;
 }
 

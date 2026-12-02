@@ -782,7 +782,7 @@ void FUN_0001842a(char *param_1,int param_2)
 void FUN_00018454(int param_1,undefined4 param_2)
 
 {
-  FUN_00013f28(param_1 + 0xf0,param_2,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(param_1 + 0xf0,param_2,0xffffffff,0xffffffff);
   return;
 }
 
@@ -819,7 +819,7 @@ undefined4 thunk_FUN_0001401c(int param_1,undefined4 param_2,undefined4 param_3,
       InstructionSynchronizationBarrier(0xf);
       FUN_0001d3e4(*(undefined4 *)(param_1 + 8),*(undefined4 *)(param_1 + 0x10),
                    *(int *)(DAT_00014090 + 8),0x20,param_4);
-      iVar4 = FUN_0001d714(param_1);
+      iVar4 = z_unpend_first_thread(param_1);
       *(int *)(param_1 + 8) = iVar4;
       if (iVar4 == 0) {
         *(undefined4 *)(param_1 + 0xc) = 0;
@@ -832,8 +832,8 @@ undefined4 thunk_FUN_0001401c(int param_1,undefined4 param_2,undefined4 param_3,
       else {
         *(int *)(param_1 + 0x10) = (int)*(char *)(iVar4 + 0xe);
         *(undefined4 *)(iVar4 + 0x8c) = 0;
-        FUN_0001d64a();
-        FUN_00014678(DAT_00014094,uVar3);
+        z_ready_thread();
+        reschedule(DAT_00014094,uVar3);
       }
     }
     else {
@@ -1492,7 +1492,7 @@ undefined4 FUN_00018cc4(int param_1,uint param_2,undefined1 *param_3)
     }
     else {
       *param_3 = 1;
-      uVar1 = FUN_0001a96a(**(undefined4 **)(param_1 + 4));
+      uVar1 = DMA_GetRemainingBytes(**(undefined4 **)(param_1 + 4));
     }
     *(undefined4 *)(param_3 + 4) = uVar1;
     uVar1 = 0;
@@ -1516,7 +1516,7 @@ undefined4 FUN_00018d0e(int param_1,int param_2)
   
   iVar1 = *(char *)((*(int **)(param_1 + 0x10))[2] + param_2) * 0x130 + **(int **)(param_1 + 0x10);
   if (*(char *)(iVar1 + 300) != '\0') {
-    FUN_0001aaec(iVar1 + 0x100);
+    DMA_AbortTransfer(iVar1 + 0x100);
     FUN_00018ca8(**(undefined4 **)(param_1 + 4),param_2);
     *(undefined1 *)(iVar1 + 300) = 0;
   }
@@ -1545,7 +1545,7 @@ void FUN_00018d46(int param_1,int param_2,int param_3,int param_4)
   }
   bVar1 = *(byte *)(param_1 + 0xc);
   if (param_4 == 2) {
-    FUN_0001aaec();
+    DMA_AbortTransfer();
   }
   *(byte *)(param_2 + 300) =
        (byte)(*(uint *)(*(int *)(param_2 + 0x108) + 0x38 + (uint)(bVar1 >> 5) * 4) >> (bVar1 & 0x1f)
@@ -1632,10 +1632,10 @@ undefined4 FUN_00018dd6(int param_1,int *param_2,int param_3,int param_4)
     if (local_34 > uVar10) {
       uVar8 = uVar10;
     }
-    uVar5 = FUN_0000d9e8(iVar4 != 0,local_34 <= uVar10,uVar12 & 0xff,param_3,param_4,uVar8);
+    uVar5 = DMA_SetChannelXferConfig(iVar4 != 0,local_34 <= uVar10,uVar12 & 0xff,param_3,param_4,uVar8);
     iVar2 = local_48[1];
     iVar6 = local_48[0];
-    FUN_0001a9aa(*(undefined4 *)(param_1 + 0x120),uVar5,local_48[0],local_48[1],iVar4);
+    DMA_SetupDescriptor(*(undefined4 *)(param_1 + 0x120),uVar5,local_48[0],local_48[1],iVar4);
     *(int *)(param_1 + 0x120) = iVar4;
     if (uVar3 <= uVar10) break;
     local_34 = uVar3 + uVar11 * -0x400;
@@ -1649,8 +1649,8 @@ undefined4 FUN_00018dd6(int param_1,int *param_2,int param_3,int param_4)
   local_34 = 0;
   if (bVar1) {
     *(char *)(param_1 + 0x124) = *(char *)(param_1 + 0x124) + '\x01';
-    uVar10 = FUN_0000d9e8(1,1,uVar12 & 0xff,param_3,param_4,0);
-    FUN_0001a9aa(iVar4,uVar10 & 0xfffffffe,iVar6,iVar2,param_1);
+    uVar10 = DMA_SetChannelXferConfig(1,1,uVar12 & 0xff,param_3,param_4,0);
+    DMA_SetupDescriptor(iVar4,uVar10 & 0xfffffffe,iVar6,iVar2,param_1);
   }
   return 0;
 }
@@ -2449,7 +2449,7 @@ uint FUN_0001968e(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     uVar3 = bVar1 & 1;
     if ((bVar1 & 1) == 0) {
       iVar4 = *(int *)(param_1 + 0x10);
-      FUN_00013f28(iVar4,param_2,0xffffffff,0xffffffff,param_4);
+      z_impl_k_mutex_lock(iVar4,param_2,0xffffffff,0xffffffff,param_4);
       iVar2 = *(int *)(iVar4 + 0x14) + 1;
       *(int *)(iVar4 + 0x14) = iVar2;
       if (iVar2 == 1) {

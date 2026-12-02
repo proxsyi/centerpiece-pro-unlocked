@@ -316,13 +316,13 @@ void FUN_0001a95e(int param_1)
 
 /* ============================================================================
  * address:  0x0001a96a
- * name:     FUN_0001a96a
+ * name:     DMA_GetRemainingBytes
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001a96a(int param_1,uint param_2)
+int DMA_GetRemainingBytes(int param_1,uint param_2)
 
 {
   int iVar1;
@@ -336,13 +336,13 @@ int FUN_0001a96a(int param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0001a9aa
- * name:     FUN_0001a9aa
+ * name:     DMA_SetupDescriptor
  * size:     104 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a9aa(uint *param_1,uint param_2,uint param_3,uint param_4,uint param_5)
+void DMA_SetupDescriptor(uint *param_1,uint param_2,uint param_3,uint param_4,uint param_5)
 
 {
   int iVar1;
@@ -383,13 +383,13 @@ void FUN_0001a9aa(uint *param_1,uint param_2,uint param_3,uint param_4,uint para
 
 /* ============================================================================
  * address:  0x0001aa12
- * name:     FUN_0001aa12
+ * name:     DMA_SetupChannelDescriptor
  * size:     218 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001aa12(uint *param_1,uint param_2,uint param_3,uint param_4,uint param_5,short param_6,
+void DMA_SetupChannelDescriptor(uint *param_1,uint param_2,uint param_3,uint param_4,uint param_5,short param_6,
                  uint param_7)
 
 {
@@ -450,13 +450,13 @@ LAB_0001aa82:
 
 /* ============================================================================
  * address:  0x0001aaec
- * name:     FUN_0001aaec
+ * name:     DMA_AbortTransfer
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001aaec(int param_1)
+void DMA_AbortTransfer(int param_1)
 
 {
   int iVar1;
@@ -498,13 +498,13 @@ void FUN_0001ab50(undefined4 *param_1,undefined4 param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0001ab56
- * name:     FUN_0001ab56
+ * name:     DMA_SetChannelConfig
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ab56(int param_1,int param_2,byte *param_3,uint param_4)
+void DMA_SetChannelConfig(int param_1,int param_2,byte *param_3,uint param_4)
 
 {
   uint uVar1;
@@ -524,13 +524,13 @@ void FUN_0001ab56(int param_1,int param_2,byte *param_3,uint param_4)
 
 /* ============================================================================
  * address:  0x0001ab86
- * name:     FUN_0001ab86
+ * name:     DMA_PrepareChannelTransfer
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ab86(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void DMA_PrepareChannelTransfer(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  char param_5,undefined4 param_6,undefined4 param_7)
 
 {
@@ -548,13 +548,13 @@ void FUN_0001ab86(undefined4 *param_1,undefined4 param_2,undefined4 param_3,unde
 
 /* ============================================================================
  * address:  0x0001aba6
- * name:     FUN_0001aba6
+ * name:     DMA_StartTransfer
  * size:     60 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001aba6(int param_1)
+void DMA_StartTransfer(int param_1)
 
 {
   byte bVar1;

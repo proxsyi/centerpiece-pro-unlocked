@@ -662,7 +662,7 @@ undefined4 FUN_0000c470(void)
 void FUN_0000c5b0(undefined4 param_1,undefined4 param_2)
 
 {
-  FUN_00013f28(DAT_0000c5c0,param_2,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(DAT_0000c5c0,param_2,0xffffffff,0xffffffff);
   return;
 }
 
@@ -814,7 +814,7 @@ int * FUN_0000c748(int param_1)
 void FUN_0000c790(undefined4 param_1,undefined4 param_2)
 
 {
-  FUN_00013f28(DAT_0000c79c,param_2,param_1,param_2);
+  z_impl_k_mutex_lock(DAT_0000c79c,param_2,param_1,param_2);
   return;
 }
 
@@ -1446,8 +1446,8 @@ FUN_0000da4c(int param_1,int param_2,undefined4 param_3,undefined4 param_4,undef
     uVar1 = *(undefined1 *)(DAT_0000dadc + uVar4);
     uVar2 = *(undefined1 *)(DAT_0000dae0 + uVar4);
     if (*(char *)(iVar5 + 0x125) == '\0') {
-      uVar3 = FUN_0000d9e8(0,1,*(undefined1 *)(iVar5 + 0x128),uVar1,uVar2,param_5);
-      FUN_00010164(iVar5 + 0x100,uVar3,param_3,param_4,0);
+      uVar3 = DMA_SetChannelXferConfig(0,1,*(undefined1 *)(iVar5 + 0x128),uVar1,uVar2,param_5);
+      DMA_SubmitChannelTransferParameter(iVar5 + 0x100,uVar3,param_3,param_4,0);
     }
     else {
       FUN_0001ded6(auStack_38,0,0x18);
@@ -1526,7 +1526,7 @@ undefined4 FUN_0000dae4(int param_1,uint param_2,int param_3)
         *(char *)(piVar14 + 3) = (char)piVar14[3] + '\x01';
         iVar10 = *(char *)(piVar14[2] + param_2) * 0x130 + **(int **)(param_1 + 0x10);
         local_6c = iVar10 + 0x100;
-        FUN_000100f8(local_6c,**(undefined4 **)(param_1 + 4),param_2);
+        DMA_CreateHandle(local_6c,**(undefined4 **)(param_1 + 4),param_2);
         FUN_0001ab50(local_6c,PTR_FUN_00018d46_1_0000dce0,iVar10);
       }
       else {
@@ -1535,7 +1535,7 @@ undefined4 FUN_0000dae4(int param_1,uint param_2,int param_3)
       }
       *(byte *)(iVar10 + 0x11c) = (byte)(((uint)*(byte *)(param_3 + 1) << 0x1d) >> 0x1d);
       if (*(char *)(iVar10 + 300) != '\0') {
-        FUN_0001aaec(local_6c);
+        DMA_AbortTransfer(local_6c);
       }
       uVar6 = 0;
       bVar3 = (bool)isCurrentModePrivileged();
@@ -1628,8 +1628,8 @@ LAB_0000dd0c:
         bVar3 = true;
         uVar6 = 0;
       }
-      uVar6 = FUN_0000d9e8(uVar6,bVar3,uVar4,cVar8,cVar16,uVar9);
-      FUN_00010164(local_6c,uVar6,*piVar13,piVar13[1],*(undefined4 *)(iVar10 + 0x120));
+      uVar6 = DMA_SetChannelXferConfig(uVar6,bVar3,uVar4,cVar8,cVar16,uVar9);
+      DMA_SubmitChannelTransferParameter(local_6c,uVar6,*piVar13,piVar13[1],*(undefined4 *)(iVar10 + 0x120));
       if (*(int *)(iVar10 + 0x120) != 0) {
         if ((uint)piVar13[5] <= uVar5) goto LAB_0000de30;
         FUN_0001ded6(&local_48,0,0x20);

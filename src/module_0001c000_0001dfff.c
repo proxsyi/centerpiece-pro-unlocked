@@ -2093,7 +2093,7 @@ void FUN_0001d268(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     FUN_0001d8f8(&local_30,(int)((ulonglong)uVar6 >> 0x20),iVar3,iVar4);
     param_6 = iStack_2c;
     param_5 = local_30;
-    FUN_000145b0(param_1 + 0x14,uVar5,param_1 + 0xc);
+    z_pend_curr(param_1 + 0x14,uVar5,param_1 + 0xc);
     uVar5 = 0;
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -2165,7 +2165,7 @@ void FUN_0001d302(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     InstructionSynchronizationBarrier(0xf);
     return;
   }
-  FUN_00014678(param_1 + 0x14,uVar4,extraout_r2,param_4);
+  reschedule(param_1 + 0x14,uVar4,extraout_r2,param_4);
   return;
 }
 
@@ -2196,11 +2196,11 @@ void FUN_0001d368(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  if ((*(int *)(param_1 + 0xc) == 0) && (iVar3 = FUN_0001d714(), iVar3 != 0)) {
+  if ((*(int *)(param_1 + 0xc) == 0) && (iVar3 = z_unpend_first_thread(), iVar3 != 0)) {
     *(undefined4 *)(iVar3 + 0x8c) = 0;
     *(undefined4 **)(iVar3 + 0x14) = param_2;
-    FUN_0001d64a();
-    FUN_00014678(param_1 + 8,uVar4,extraout_r2,param_4);
+    z_ready_thread();
+    reschedule(param_1 + 8,uVar4,extraout_r2,param_4);
     return;
   }
   *param_2 = *(undefined4 *)(param_1 + 0xc);
@@ -2345,7 +2345,7 @@ undefined4 FUN_0001d3e4(int *param_1,int param_2)
     *puVar5 = param_1;
     *(int **)(iVar3 + 0x20) = param_1;
 LAB_00014660:
-    FUN_000143d8(1);
+    update_cache(1);
     uVar6 = 1;
   }
   else {
@@ -2913,7 +2913,7 @@ undefined4 FUN_0001dcb0(int param_1,undefined4 param_2)
     FUN_0001d68e(iVar4,0);
     iVar4 = iVar5;
   }
-  FUN_00014678(param_1 + 0xc,uVar7);
+  reschedule(param_1 + 0xc,uVar7);
   return uVar6;
 }
 

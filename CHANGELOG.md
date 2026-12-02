@@ -8,6 +8,19 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **Round 3 of automated signature matching: the LPC DMA driver (16 functions) and 10 more Zephyr
+  kernel functions**, all spot-checked against the firmware's decompiled C before applying
+  (`docs/ROUND3-DMA-ZEPHYR-MATCH.md`). DMA presence confirmed by literal base-address/clock-table/
+  IRQ-table matches independent of any scorer; CRC/WWDT/MRT0/RTC/TRNG/CASPER/POWERQUAD confirmed
+  **absent** from this firmware (zero literal references to their peripheral bases anywhere in
+  the image) rather than merely unmatched. Resolves all 5 of round 2's deliberately-deferred weak
+  Zephyr candidates (one, `update_cache`, corrects round 2's own lead name —
+  `z_sched_lock_reschedule` was the wrong guess) plus 5 more surfaced by reading what they call.
+  Two confirmed as an **older Zephyr** than this project's reference checkout (`z_impl_k_mutex_lock`
+  predates the `held_mutexes` rework), corroborating `docs/ZEPHYR-RTOS-MATCH.md`'s version-drift
+  finding. Also fixed a `MANIFEST.csv` sync bug found in passing: `CLOCK_SetClkDiv` and
+  `USART_Enable9bitMode` were already named in `src/` from an earlier session but never mirrored
+  into the manifest.
 - **Second pass of the manual re-verification sweep: 8 more littlefs matches hand-confirmed**
   (`docs/MANUAL-CANDIDATE-VERIFICATION.md`), including two exact-match thin wrappers
   (`lfs_dir_fetch`→`lfs_dir_fetchmatch`, `lfs_dir_get`→`lfs_dir_getslice`): `lfs_deinit`,

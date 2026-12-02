@@ -242,13 +242,13 @@ void FUN_0000bffc(uint param_1,char param_2,undefined4 param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00013c48
- * name:     FUN_00013c48
+ * name:     z_setup_new_thread
  * size:     126 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00013c48(int param_1,int param_2,int param_3,undefined4 param_4,undefined4 param_5,
+int z_setup_new_thread(int param_1,int param_2,int param_3,undefined4 param_4,undefined4 param_5,
                 undefined4 param_6,undefined4 param_7,undefined1 param_8,undefined1 param_9)
 
 {
@@ -309,7 +309,7 @@ int z_impl_k_thread_create(int param_1)
   undefined4 uVar1;
   
   uVar1 = 0;
-  FUN_00013c48();
+  z_setup_new_thread();
   if (in_stack_0000001c != -1 || in_stack_00000018 != -1) {
     if (in_stack_0000001c == 0 && in_stack_00000018 == 0) {
       FUN_0001469c(param_1);
@@ -342,7 +342,7 @@ void FUN_00013d24(void)
   piVar3 = DAT_00013db4;
   piVar4 = DAT_00013db0;
   while (piVar4 < piVar3) {
-    FUN_00013c48(*piVar4,piVar4[1],piVar4[2],piVar4[3],piVar4[4],piVar4[5],piVar4[6],piVar4[7],
+    z_setup_new_thread(*piVar4,piVar4[1],piVar4[2],piVar4[3],piVar4[4],piVar4[5],piVar4[6],piVar4[7],
                  piVar4[8],piVar4[9]);
     *(int **)(*piVar4 + 0x54) = piVar4;
     piVar4 = piVar4 + 0xc;
@@ -371,7 +371,7 @@ void FUN_00013d24(void)
   InstructionSynchronizationBarrier(0xf);
   *(char *)(*(int *)(DAT_00014798 + 8) + 0xf) = *(char *)(*(int *)(DAT_00014798 + 8) + 0xf) + '\x01'
   ;
-  FUN_000143d8(0);
+  update_cache(0);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar5);
@@ -436,12 +436,12 @@ undefined4 z_impl_k_msgq_put(int param_1,undefined4 param_2,int param_3,int para
   if (*(uint *)(param_1 + 0x20) < *(uint *)(param_1 + 0xc)) {
     iVar6 = param_1;
     uVar4 = param_2;
-    iVar3 = FUN_0001d714();
+    iVar3 = z_unpend_first_thread();
     if (iVar3 != 0) {
       FUN_0001de88(*(undefined4 *)(iVar3 + 0x14),param_2,*(undefined4 *)(param_1 + 8));
       *(undefined4 *)(iVar3 + 0x8c) = 0;
-      FUN_0001d64a(iVar3);
-      FUN_00014678(param_1 + 8,uVar5);
+      z_ready_thread(iVar3);
+      reschedule(param_1 + 8,uVar5);
       return 0;
     }
     FUN_0001de88(*(undefined4 *)(param_1 + 0x1c),param_2,*(undefined4 *)(param_1 + 8));
@@ -458,7 +458,7 @@ undefined4 z_impl_k_msgq_put(int param_1,undefined4 param_2,int param_3,int para
   else {
     if (param_3 != 0 || param_4 != 0) {
       *(undefined4 *)(*(int *)(DAT_00013e70 + 8) + 0x14) = param_2;
-      uVar5 = FUN_000145b0(param_1 + 8,uVar5,param_1,param_4,param_3,param_4);
+      uVar5 = z_pend_curr(param_1 + 8,uVar5,param_1,param_4,param_3,param_4);
       return uVar5;
     }
     uVar4 = 0xffffffdd;
@@ -473,13 +473,13 @@ undefined4 z_impl_k_msgq_put(int param_1,undefined4 param_2,int param_3,int para
 
 /* ============================================================================
  * address:  0x00013e74
- * name:     FUN_00013e74
+ * name:     z_impl_k_msgq_get
  * size:     176 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00013e74(int param_1,undefined4 param_2,int param_3,int param_4)
+undefined4 z_impl_k_msgq_get(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   bool bVar1;
@@ -502,7 +502,7 @@ undefined4 FUN_00013e74(int param_1,undefined4 param_2,int param_3,int param_4)
   if (*(int *)(param_1 + 0x20) == 0) {
     if (param_3 != 0 || param_4 != 0) {
       *(undefined4 *)(*(int *)(DAT_00013f24 + 8) + 0x14) = param_2;
-      uVar6 = FUN_000145b0(param_1 + 8,uVar6,param_1,param_4,param_3,param_4,param_3);
+      uVar6 = z_pend_curr(param_1 + 8,uVar6,param_1,param_4,param_3,param_4,param_3);
       return uVar6;
     }
     uVar3 = 0xffffffdd;
@@ -516,7 +516,7 @@ undefined4 FUN_00013e74(int param_1,undefined4 param_2,int param_3,int param_4)
       *(undefined4 *)(param_1 + 0x18) = *(undefined4 *)(param_1 + 0x10);
     }
     *(int *)(param_1 + 0x20) = *(int *)(param_1 + 0x20) + -1;
-    iVar4 = FUN_0001d714(param_1);
+    iVar4 = z_unpend_first_thread(param_1);
     uVar3 = 0;
     if (iVar4 != 0) {
       FUN_0001de88(*(undefined4 *)(param_1 + 0x1c),*(undefined4 *)(iVar4 + 0x14),
@@ -528,8 +528,8 @@ undefined4 FUN_00013e74(int param_1,undefined4 param_2,int param_3,int param_4)
       }
       *(int *)(param_1 + 0x20) = *(int *)(param_1 + 0x20) + 1;
       *(undefined4 *)(iVar4 + 0x8c) = 0;
-      FUN_0001d64a(iVar4);
-      FUN_00014678(param_1 + 8,uVar6);
+      z_ready_thread(iVar4);
+      reschedule(param_1 + 8,uVar6);
       return 0;
     }
   }
@@ -588,19 +588,19 @@ void FUN_00014414(int *param_1)
   *puVar4 = param_1;
   *(int **)(iVar1 + 0x20) = param_1;
 LAB_0001446a:
-  FUN_000143d8(*(int **)(iVar1 + 8) == param_1);
+  update_cache(*(int **)(iVar1 + 8) == param_1);
   return;
 }
 
 /* ============================================================================
  * address:  0x00014488
- * name:     FUN_00014488
+ * name:     ready_thread
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00014488(int *param_1)
+void ready_thread(int *param_1)
 
 {
   int iVar1;
@@ -637,7 +637,7 @@ void FUN_00014488(int *param_1)
   *puVar4 = param_1;
   *(int **)(iVar1 + 0x20) = param_1;
 LAB_000144d8:
-  FUN_000143d8(0);
+  update_cache(0);
   return;
 }
 
@@ -663,19 +663,19 @@ void FUN_000144f0(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     param_1 = extraout_r1;
     iVar1 = extraout_r2;
   }
-  FUN_000143d8(*(int *)(DAT_0001451c + 8) == param_1,param_1,iVar1,param_4);
+  update_cache(*(int *)(DAT_0001451c + 8) == param_1,param_1,iVar1,param_4);
   return;
 }
 
 /* ============================================================================
  * address:  0x00014520
- * name:     FUN_00014520
+ * name:     pend_locked
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00014520(int param_1,undefined4 param_2,int param_3,int param_4)
+void pend_locked(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   add_to_waitq_locked();
@@ -688,13 +688,13 @@ void FUN_00014520(int param_1,undefined4 param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x000145b0
- * name:     FUN_000145b0
+ * name:     z_pend_curr
  * size:     50 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000145b0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void z_pend_curr(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  undefined4 param_5,undefined4 param_6)
 
 {
@@ -713,20 +713,20 @@ void FUN_000145b0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_00014520(*(undefined4 *)(iVar3 + 8),param_3,param_5,param_6);
+  pend_locked(*(undefined4 *)(iVar3 + 8),param_3,param_5,param_6);
   FUN_0000bf0c(param_2);
   return;
 }
 
 /* ============================================================================
  * address:  0x00014678
- * name:     FUN_00014678
+ * name:     reschedule
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00014678(undefined4 param_1,int param_2)
+void reschedule(undefined4 param_1,int param_2)
 
 {
   bool bVar1;
@@ -781,8 +781,8 @@ void FUN_0001469c(int param_1)
   InstructionSynchronizationBarrier(0xf);
   if ((int)((uint)*(byte *)(param_1 + 0xd) << 0x1d) < 0) {
     *(byte *)(param_1 + 0xd) = *(byte *)(param_1 + 0xd) & 0xfb;
-    FUN_00014488();
-    FUN_00014678(DAT_000146d4,uVar3);
+    ready_thread();
+    reschedule(DAT_000146d4,uVar3);
     return;
   }
   bVar1 = (bool)isCurrentModePrivileged();
@@ -828,7 +828,7 @@ void FUN_000146d8(int param_1)
   iVar3 = DAT_00014738;
   iVar4 = *(int *)(DAT_00014738 + 8);
   *(byte *)(param_1 + 0xd) = *(byte *)(param_1 + 0xd) | 0x10;
-  FUN_000143d8(iVar4 == param_1);
+  update_cache(iVar4 == param_1);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar5);
@@ -1262,13 +1262,13 @@ LAB_0001b942:
 
 /* ============================================================================
  * address:  0x0001d64a
- * name:     FUN_0001d64a
+ * name:     z_ready_thread
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d64a(void)
+void z_ready_thread(void)
 
 {
   bool bVar1;
@@ -1285,7 +1285,7 @@ void FUN_0001d64a(void)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_00014488();
+  ready_thread();
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar3);
@@ -1375,7 +1375,7 @@ void FUN_0001d68e(int param_1,int param_2)
       bVar4 = bVar4 & 0xeb;
     }
     *(byte *)((int)uVar6 + 0xd) = bVar4;
-    FUN_00014488();
+    ready_thread();
   }
   bVar2 = (bool)isCurrentModePrivileged();
   if (bVar2) {
@@ -1432,13 +1432,13 @@ undefined4 FUN_0001d6e6(int *param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x0001d714
- * name:     FUN_0001d714
+ * name:     z_unpend_first_thread
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001d714(int *param_1)
+int z_unpend_first_thread(int *param_1)
 
 {
   bool bVar1;
@@ -1562,7 +1562,7 @@ undefined4 FUN_0001d7a8(int *param_1)
   uVar1 = 0;
   while ((piVar2 = (int *)*param_1, param_1 != piVar2 && (piVar2 != (int *)0x0))) {
     FUN_0001d74c(piVar2);
-    FUN_0001d64a(piVar2);
+    z_ready_thread(piVar2);
     uVar1 = 1;
   }
   return uVar1;
@@ -1607,7 +1607,7 @@ undefined4 FUN_0001d7ea(int *param_1,undefined4 param_2,undefined4 param_3)
     piVar4[5] = param_3;
     FUN_0001d5d4(piVar4);
     FUN_0001d878(piVar4 + 6);
-    FUN_00014488(piVar4);
+    ready_thread(piVar4);
     uVar3 = 1;
   }
   bVar1 = (bool)isCurrentModePrivileged();
@@ -1873,7 +1873,7 @@ void FUN_0001d952(int param_1)
     }
     iVar3 = FUN_0001d6e6(param_1 + 0x18);
     if (iVar3 != 0) {
-      FUN_0001d64a();
+      z_ready_thread();
       uVar4 = 0;
       bVar1 = (bool)isCurrentModePrivileged();
       if (bVar1) {
@@ -2114,7 +2114,7 @@ void signal_poll_event(int param_1,uint param_2)
         }
         *(undefined4 *)(pcVar2 + 0x2c) = uVar1;
         if (((pcVar2[-0x53] & 0x1fU) == 0) && (*(int *)(pcVar2 + -0x48) == 0)) {
-          FUN_0001d64a(pcVar2 + -0x60);
+          z_ready_thread(pcVar2 + -0x60);
         }
       }
     }
@@ -2233,7 +2233,7 @@ LAB_0001dc54:
     else {
       *(uint *)(iVar2 + 0x68) = param_2;
       *(uint *)(iVar2 + 0x6c) = param_3;
-      iVar3 = FUN_000145b0(param_1 + 0xc,uVar4,param_1,param_5 | param_6,param_5,param_6);
+      iVar3 = z_pend_curr(param_1 + 0xc,uVar4,param_1,param_5 | param_6,param_5,param_6);
       if (iVar3 == 0) {
         uVar5 = *(uint *)(iVar2 + 0x68);
         goto LAB_0001dc46;

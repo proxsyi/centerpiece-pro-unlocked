@@ -1404,7 +1404,7 @@ void FUN_00013a54(int param_1)
   
   iVar3 = param_1 * 0xd8 + DAT_00013ab8;
   iVar2 = param_1 * 0x18 + DAT_00013abc;
-  FUN_00013c48(iVar3,param_1 * 0x140 + DAT_00013ac0,0x140,DAT_00013ac4,iVar2,0,0,0xf,1,0);
+  z_setup_new_thread(iVar3,param_1 * 0x140 + DAT_00013ac0,0x140,DAT_00013ac4,iVar2,0,0,0xf,1,0);
   bVar1 = *(byte *)(iVar3 + 0xd);
   *(char *)(iVar2 + 0x10) = (char)param_1;
   *(byte *)(iVar3 + 0xd) = bVar1 & 0xfb;
@@ -1468,9 +1468,9 @@ int FUN_00013ad0(void)
   FUN_000139a4(2);
   FUN_0001479c();
   _DAT_20007d28 = 0x20005110;
-  uVar2 = FUN_00013c48(0x20005110,0x2000e058,0x800,&LAB_00013a08_1,0,0,0,1,1,&DAT_00023ba6);
+  uVar2 = z_setup_new_thread(0x20005110,0x2000e058,0x800,&LAB_00013a08_1,0,0,0,1,1,&DAT_00023ba6);
   DAT_2000511d = DAT_2000511d & 0xfb;
-  FUN_0001d64a(0x20005110);
+  z_ready_thread(0x20005110);
   FUN_00013a54(0);
   FUN_0000c128(0x20005110,uVar2,&LAB_00013a08_1);
   software_interrupt(0x18);
@@ -1530,7 +1530,7 @@ int k_mem_slab_alloc(int param_1,undefined4 *param_2,int param_3,int param_4)
   puVar5 = *(undefined4 **)(param_1 + 0xc);
   if (puVar5 == (undefined4 *)0x0) {
     if (param_3 != 0 || param_4 != 0) {
-      iVar3 = FUN_000145b0(param_1 + 8,uVar4,param_1,param_4,param_3,param_4);
+      iVar3 = z_pend_curr(param_1 + 8,uVar4,param_1,param_4,param_3,param_4);
       if (iVar3 != 0) {
         return iVar3;
       }
@@ -1556,13 +1556,13 @@ int k_mem_slab_alloc(int param_1,undefined4 *param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00013f28
- * name:     FUN_00013f28
+ * name:     z_impl_k_mutex_lock
  * size:     236 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00013f28(int *param_1,undefined4 param_2,int param_3,int param_4)
+undefined4 z_impl_k_mutex_lock(int *param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   bool bVar1;
@@ -1625,7 +1625,7 @@ LAB_00013f6e:
   else {
     iVar3 = 0;
   }
-  iVar4 = FUN_000145b0(DAT_00014018,uVar6,param_1,iVar4,param_3,param_4);
+  iVar4 = z_pend_curr(DAT_00014018,uVar6,param_1,iVar4,param_3,param_4);
   if (iVar4 == 0) {
     return 0;
   }
@@ -1662,7 +1662,7 @@ LAB_00013f6e:
     return 0xfffffff5;
   }
 LAB_00013ff4:
-  FUN_00014678(DAT_00014018,uVar6);
+  reschedule(DAT_00014018,uVar6);
   return 0xfffffff5;
 }
 

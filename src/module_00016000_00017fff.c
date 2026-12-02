@@ -2699,7 +2699,7 @@ undefined4 thunk_FUN_000140e4(int param_1,undefined4 param_2,int param_3,int par
       uVar3 = 0xfffffff0;
     }
     else {
-      uVar3 = FUN_000145b0(DAT_00014130,uVar3,param_1,param_4,param_3,param_4);
+      uVar3 = z_pend_curr(DAT_00014130,uVar3,param_1,param_4,param_3,param_4);
     }
   }
   else {
@@ -2740,7 +2740,7 @@ void thunk_FUN_00014098(int param_1)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  iVar3 = FUN_0001d714();
+  iVar3 = z_unpend_first_thread();
   if (iVar3 == 0) {
     iVar3 = *(int *)(param_1 + 8);
     if (*(int *)(param_1 + 0xc) != iVar3) {
@@ -2751,9 +2751,9 @@ void thunk_FUN_00014098(int param_1)
   }
   else {
     *(undefined4 *)(iVar3 + 0x8c) = 0;
-    FUN_0001d64a();
+    z_ready_thread();
   }
-  FUN_00014678(DAT_000140e0,uVar4);
+  reschedule(DAT_000140e0,uVar4);
   return;
 }
 
@@ -3050,7 +3050,7 @@ int FUN_00017e24(undefined4 param_1,undefined4 param_2)
   local_18 = 0;
   uStack_14 = 0;
   local_1c = 0;
-  FUN_00013f28(DAT_0000b4e4,param_2,0xffffffff,0xffffffff,0);
+  z_impl_k_mutex_lock(DAT_0000b4e4,param_2,0xffffffff,0xffffffff,0);
   for (piVar2 = (int *)*DAT_0000b4e8; piVar2 != (int *)0x0; piVar2 = (int *)*piVar2) {
     iVar1 = (**(code **)piVar2[1])(piVar2,&local_1c);
     if (iVar1 < 0) goto LAB_0000b4d4;

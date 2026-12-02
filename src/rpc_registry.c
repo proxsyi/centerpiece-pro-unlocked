@@ -282,7 +282,7 @@ void FUN_00009838(undefined4 param_1,undefined4 param_2)
   undefined4 uStack_1c;
   
   piVar1 = DAT_000098c8;
-  FUN_00013f28(DAT_000098cc,param_2,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(DAT_000098cc,param_2,0xffffffff,0xffffffff);
   if (*piVar1 != 0) {
     pcVar4 = *(code **)(*piVar1 + 4);
     uVar2 = 0;
@@ -422,7 +422,7 @@ void FUN_0000998c(uint param_1,undefined4 param_2,undefined4 param_3)
   FUN_00015e24(&local_18);
   puVar1 = DAT_000099e4;
   uVar4 = local_18 & 0xff;
-  FUN_00013f28(DAT_000099e8,extraout_r1,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(DAT_000099e8,extraout_r1,0xffffffff,0xffffffff);
   pbVar2 = (byte *)*puVar1;
   pbVar3 = DAT_000099ec;
   if (pbVar2 != (byte *)0x0) {

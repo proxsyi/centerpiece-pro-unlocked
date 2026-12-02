@@ -286,7 +286,7 @@ undefined4 FUN_00006670(void)
   }
   else {
     FUN_0001d93a(DAT_000066f0,DAT_000066ec,0);
-    FUN_00014d70(DAT_000066f0,extraout_r1,DAT_000066f4,0,0,0);
+    z_impl_k_timer_start(DAT_000066f0,extraout_r1,DAT_000066f4,0,0,0);
   }
   return uVar1;
 }
@@ -1232,7 +1232,7 @@ void FUN_00007430(void)
   iVar4 = DAT_000074b8;
   piVar3 = DAT_000074b4;
   uVar2 = DAT_000074b0;
-  while (iVar5 = FUN_00013e74(uVar2,&local_3c,0,0), iVar5 == 0) {
+  while (iVar5 = z_impl_k_msgq_get(uVar2,&local_3c,0,0), iVar5 == 0) {
     iVar6 = local_3c * 9 + local_38;
     iVar5 = *(int *)(**(int **)(*piVar3 + 4) + iVar6 * 4) + -1;
     if (-1 < iVar5) {

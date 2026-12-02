@@ -69,7 +69,7 @@ void FUN_0000d298(void)
   uVar2 = DAT_0000d438;
 LAB_0000d2a0:
   do {
-    FUN_00013e74(uVar2,&local_24,0xffffffff,0xffffffff);
+    z_impl_k_msgq_get(uVar2,&local_24,0xffffffff,0xffffffff);
     switch(local_1c & 0xff) {
     case 0x10:
       *(undefined1 *)(iVar3 + 0xa4) = 0;
@@ -637,13 +637,13 @@ undefined4 FUN_0000d984(undefined4 param_1,undefined4 param_2,undefined4 param_3
 
 /* ============================================================================
  * address:  0x0000d9e8
- * name:     FUN_0000d9e8
+ * name:     DMA_SetChannelXferConfig
  * size:     94 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000d9e8(int param_1,int param_2,uint param_3,uint param_4,byte param_5,uint param_6)
+uint DMA_SetChannelXferConfig(int param_1,int param_2,uint param_3,uint param_4,byte param_5,uint param_6)
 
 {
   uint uVar1;
