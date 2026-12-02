@@ -347,8 +347,8 @@ address,name,size_bytes,decompile_status
 0x0000f7dc,CLOCK_GetHsLspiClkFreq,102,ok
 0x0000f840,CLOCK_GetCTimerClkFreq,52,ok
 0x0000f884,CLOCK_GetFreq,220,ok
-0x0000f8fc,FUN_0000f8fc,40,ok
-0x0000f92c,FUN_0000f92c,198,ok
+0x0000f8fc,CLOCK_GetPLL0InClockRate,40,ok
+0x0000f92c,CLOCK_SetPLL0Freq,198,ok
 0x0000fa08,CLOCK_EnableUsbhs0PhyPllClock,220,ok
 0x0000fb00,FUN_0000fb00,42,ok
 0x0000fc60,FUN_0000fc60,390,ok
@@ -396,7 +396,7 @@ address,name,size_bytes,decompile_status
 0x00011720,lfs_file_flushedread,210,ok
 0x000117f8,lfs_fs_traverse_,318,ok
 0x00011944,FUN_00011944,194,ok
-0x00011a0c,FUN_00011a0c,24,ok
+0x00011a0c,lfs_fs_size_,24,ok
 0x00011a28,lfs_file_relocate,228,ok
 0x00011b10,lfs_dir_compact,478,ok
 0x00011d00,lfs_dir_relocatingcommit,970,ok
@@ -744,12 +744,12 @@ address,name,size_bytes,decompile_status
 0x0001a6c2,findPll0PreDiv,30,ok
 0x0001a6e0,FUN_0001a6e0,52,ok
 0x0001a714,CLOCK_GetFlexCommClkFreq,44,ok
-0x0001a740,FUN_0001a740,28,ok
+0x0001a740,RESET_SetPeripheralReset,28,ok
 0x0001a77a,FUN_0001a77a,44,ok
 0x0001a788,FUN_0001a788,2,ok
 0x0001a78a,LPADC_Init,180,ok
 0x0001a83e,FUN_0001a83e,28,ok
-0x0001a85a,FUN_0001a85a,34,ok
+0x0001a85a,LPADC_GetConvResultBlocking,34,ok
 0x0001a87c,LPADC_SetConvTriggerConfig,66,ok
 0x0001a8be,FUN_0001a8be,16,ok
 0x0001a8ce,LPADC_SetConvCommandConfig,124,ok
@@ -785,8 +785,8 @@ address,name,size_bytes,decompile_status
 0x0001b522,FUN_0001b522,110,ok
 0x0001b590,FUN_0001b590,924,ok
 0x0001b956,FUN_0001b956,922,ok
-0x0001bcf0,FUN_0001bcf0,20,ok
-0x0001bd04,FUN_0001bd04,34,ok
+0x0001bcf0,lfs_pair_isnull,20,ok
+0x0001bd04,lfs_pair_cmp,34,ok
 0x0001bd26,FUN_0001bd26,20,ok
 0x0001bd3a,FUN_0001bd3a,28,ok
 0x0001bd56,FUN_0001bd56,28,ok

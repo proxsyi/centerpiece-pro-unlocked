@@ -1296,7 +1296,7 @@ void FUN_00018b1e(int param_1)
   ushort local_1c;
   
   iVar5 = *(int *)(param_1 + 0x10);
-  FUN_0001a85a(**(undefined4 **)(param_1 + 4),local_28,0);
+  LPADC_GetConvResultBlocking(**(undefined4 **)(param_1 + 4),local_28,0);
   uVar3 = (uint)local_1c;
   puVar4 = *(ushort **)(iVar5 + 0xa8);
   if (*(byte *)(iVar5 + 0x8c) < 0xf) {

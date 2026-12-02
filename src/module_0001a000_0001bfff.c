@@ -52,13 +52,13 @@ void CLOCK_GetFlexCommClkFreq(int param_1)
 
 /* ============================================================================
  * address:  0x0001a740
- * name:     FUN_0001a740
+ * name:     RESET_SetPeripheralReset
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a740(uint param_1)
+void RESET_SetPeripheralReset(uint param_1)
 
 {
   uint uVar1;
@@ -87,7 +87,7 @@ void FUN_0001a77a(void)
   uint uVar2;
   int iVar3;
   
-  uVar1 = FUN_0001a740();
+  uVar1 = RESET_SetPeripheralReset();
   uVar2 = 1 << (uVar1 & 0xff);
   iVar3 = (uVar1 >> 0x10) * 4;
   *(uint *)(iVar3 + 0x40000140) = uVar2;
@@ -173,13 +173,13 @@ void FUN_0001a83e(undefined2 *param_1)
 
 /* ============================================================================
  * address:  0x0001a85a
- * name:     FUN_0001a85a
+ * name:     LPADC_GetConvResultBlocking
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001a85a(int param_1,uint *param_2,int param_3)
+undefined4 LPADC_GetConvResultBlocking(int param_1,uint *param_2,int param_3)
 
 {
   uint uVar1;
@@ -1446,13 +1446,13 @@ LAB_0001bc30:
 
 /* ============================================================================
  * address:  0x0001bcf0
- * name:     FUN_0001bcf0
+ * name:     lfs_pair_isnull
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001bcf0(int *param_1)
+bool lfs_pair_isnull(int *param_1)
 
 {
   if (*param_1 != -1) {
@@ -1463,13 +1463,13 @@ bool FUN_0001bcf0(int *param_1)
 
 /* ============================================================================
  * address:  0x0001bd04
- * name:     FUN_0001bd04
+ * name:     lfs_pair_cmp
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001bd04(int *param_1,int *param_2)
+undefined4 lfs_pair_cmp(int *param_1,int *param_2)
 
 {
   if (*param_1 != *param_2) {
@@ -1540,7 +1540,7 @@ bool FUN_0001bd56(uint *param_1)
   
   bVar1 = false;
   if ((*param_1 >> 0x14 & 0x700) != 0) {
-    iVar2 = FUN_0001bd04(param_1 + 1);
+    iVar2 = lfs_pair_cmp(param_1 + 1);
     bVar1 = iVar2 == 0;
   }
   return bVar1;
@@ -1755,7 +1755,7 @@ int lfs_fs_parent_match(int *param_1,undefined4 param_2,undefined4 *param_3)
   iVar2 = *param_1;
   iVar2 = lfs_bd_read(iVar2,iVar2 + 0x10,iVar2,*(undefined4 *)(*(int *)(iVar2 + 0x68) + 0x1c),
                        *param_3,param_3[1],auStack_18,8);
-  if ((iVar2 == 0) && (iVar1 = FUN_0001bd04(auStack_18,param_1 + 1), iVar2 = 0, iVar1 != 0)) {
+  if ((iVar2 == 0) && (iVar1 = lfs_pair_cmp(auStack_18,param_1 + 1), iVar2 = 0, iVar1 != 0)) {
     iVar2 = 1;
   }
   return iVar2;
@@ -1796,7 +1796,7 @@ int FUN_0001bff6(int param_1,undefined4 param_2,int param_3)
   *(undefined4 *)(param_3 + 0x1c) = 1;
   iVar3 = param_3 + 0x18;
   do {
-    iVar1 = FUN_0001bcf0(iVar3);
+    iVar1 = lfs_pair_isnull(iVar3);
     if (iVar1 != 0) {
       return -2;
     }
@@ -1804,7 +1804,7 @@ int FUN_0001bff6(int param_1,undefined4 param_2,int param_3)
       return -0x54;
     }
     uVar2 = uVar2 + 1;
-    iVar1 = FUN_0001bd04(iVar3,param_2);
+    iVar1 = lfs_pair_cmp(iVar3,param_2);
     if (iVar1 == 0) {
       return 0;
     }

@@ -1459,7 +1459,7 @@ int lfs_fs_parent(int param_1,undefined4 param_2,int param_3)
   *(undefined4 *)(param_3 + 0x18) = 0;
   *(undefined4 *)(param_3 + 0x1c) = 1;
   while( true ) {
-    iVar1 = FUN_0001bcf0(param_3 + 0x18);
+    iVar1 = lfs_pair_isnull(param_3 + 0x18);
     if (iVar1 != 0) {
       return -2;
     }
@@ -1921,7 +1921,7 @@ uint lfs_fs_traverse_(int param_1,code *param_2,undefined4 param_3,int param_4)
   uVar7 = 0;
   local_2c = 1;
   do {
-    iVar2 = FUN_0001bcf0(&local_30);
+    iVar2 = lfs_pair_isnull(&local_30);
     if (iVar2 != 0) {
       piVar6 = *(int **)(param_1 + 0x28);
       do {
@@ -2055,13 +2055,13 @@ int FUN_00011944(int param_1,int *param_2,undefined4 param_3,undefined4 param_4)
 
 /* ============================================================================
  * address:  0x00011a0c
- * name:     FUN_00011a0c
+ * name:     lfs_fs_size_
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00011a0c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+int lfs_fs_size_(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   int iVar1;
@@ -2182,7 +2182,7 @@ int lfs_dir_compact(int param_1,undefined4 *param_2,undefined4 param_3,undefined
     iVar6 = 1;
     param_2[2] = uVar2;
     local_3c = 1;
-    iVar3 = FUN_0001bd04(param_2,&local_40);
+    iVar3 = lfs_pair_cmp(param_2,&local_40);
     if (iVar3 != 0) goto LAB_00011b86;
     iVar3 = 1;
   }
@@ -2206,7 +2206,7 @@ int lfs_dir_compact(int param_1,undefined4 *param_2,undefined4 param_3,undefined
          (local_54 = param_1, piStack_50 = &local_40,
          iVar3 = lfs_dir_traverse(param_1,param_5,0,0xffffffff,param_3,param_4,DAT_00011cf4,param_6,
                               param_7,(int)-param_6,DAT_00011cf0,&local_54), iVar3 == 0)) {
-        uVar8 = FUN_0001bcf0(param_2 + 6);
+        uVar8 = lfs_pair_isnull(param_2 + 6);
         if (((int)uVar8 != 0) ||
            (iVar3 = lfs_dir_commitattr(param_1,&local_40,
                                  DAT_00011cf8 | (*(byte *)((int)param_2 + 0x17) + 0x600) * 0x100000,
@@ -2254,7 +2254,7 @@ LAB_00011b86:
     *(undefined4 *)(param_1 + 0x10) = 0xffffffff;
     local_40 = 0;
     local_3c = 1;
-    iVar3 = FUN_0001bd04(param_2,&local_40);
+    iVar3 = lfs_pair_cmp(param_2,&local_40);
     if (iVar3 == 0) break;
     iVar1 = FUN_00011944(param_1,param_2 + 1);
     iVar7 = 1;
@@ -2422,9 +2422,9 @@ LAB_00011d52:
        uVar3 == 0)) {
       local_3c = 1;
       local_40 = uVar3;
-      iVar6 = FUN_0001bd04(param_2,&local_40);
+      iVar6 = lfs_pair_cmp(param_2,&local_40);
       if (iVar6 == 0) {
-        uVar3 = FUN_00011a0c(param_1);
+        uVar3 = lfs_fs_size_(param_1);
         if ((int)uVar3 < 0) {
           return uVar3;
         }
@@ -2452,7 +2452,7 @@ LAB_00011ed2:
       return uVar3;
     }
     puVar8 = (uint *)(piVar11 + 2);
-    iVar6 = FUN_0001bd04(puVar8,&local_40);
+    iVar6 = lfs_pair_cmp(puVar8,&local_40);
     if (iVar6 == 0) {
       uVar10 = param_2[1];
       uVar7 = param_2[2];

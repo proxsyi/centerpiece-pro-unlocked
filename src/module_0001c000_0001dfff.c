@@ -1022,7 +1022,7 @@ int lfs_dir_split(int param_1,int param_2,undefined4 param_3,undefined4 param_4,
       *(undefined4 *)(param_2 + 0x18) = local_40;
       *(undefined4 *)(param_2 + 0x1c) = local_3c;
       *(undefined1 *)(param_2 + 0x17) = 1;
-      iVar3 = FUN_0001bd04(param_2,param_1 + 0x20);
+      iVar3 = lfs_pair_cmp(param_2,param_1 + 0x20);
       iVar2 = iVar1;
       if ((iVar3 == 0) && (param_6 == 0)) {
         *(undefined4 *)(param_1 + 0x20) = local_40;
@@ -1150,7 +1150,7 @@ void FUN_0001cc02(int param_1)
     iStack_64 = 1;
     do {
       while( true ) {
-        iVar2 = FUN_0001bcf0(&iStack_68);
+        iVar2 = lfs_pair_isnull(&iStack_68);
         if (iVar2 != 0) {
           uVar3 = (uint)*(byte *)(param_1 + 0x30);
           if (uVar4 <= *(byte *)(param_1 + 0x30)) {
@@ -1238,7 +1238,7 @@ int lfs_file_sync_(undefined4 param_1,int param_2)
       return iVar1;
     }
     if ((int)(*(uint *)(param_2 + 0x30) << 0xf) < 0) {
-      iVar1 = FUN_0001bcf0(param_2 + 8);
+      iVar1 = lfs_pair_isnull(param_2 + 8);
       if (iVar1 == 0) {
         puVar3 = (undefined1 *)(extraout_r2 << 0xb);
         if (-1 < (int)puVar3) {
@@ -1561,7 +1561,7 @@ int thunk_FUN_0001cc1e(undefined4 param_1,int param_2)
       return iVar1;
     }
     if ((int)(*(uint *)(param_2 + 0x30) << 0xf) < 0) {
-      iVar1 = FUN_0001bcf0(param_2 + 8);
+      iVar1 = lfs_pair_isnull(param_2 + 8);
       if (iVar1 == 0) {
         puVar3 = (undefined1 *)(extraout_r2 << 0xb);
         if (-1 < (int)puVar3) {

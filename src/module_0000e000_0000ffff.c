@@ -1706,7 +1706,7 @@ LAB_0000f73e:
 
 /* ============================================================================
  * address:  0x0000f8fc
- * name:     FUN_0000f8fc
+ * name:     CLOCK_GetPLL0InClockRate
  * size:     40 bytes
  * thunk:    false
  * status:   ok
@@ -1714,7 +1714,7 @@ LAB_0000f73e:
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f8fc(void)
+undefined4 CLOCK_GetPLL0InClockRate(void)
 
 {
   undefined4 uVar1;
@@ -1738,7 +1738,7 @@ undefined4 FUN_0000f8fc(void)
 
 /* ============================================================================
  * address:  0x0000f92c
- * name:     FUN_0000f92c
+ * name:     CLOCK_SetPLL0Freq
  * size:     198 bytes
  * thunk:    false
  * status:   ok
@@ -1746,7 +1746,7 @@ undefined4 FUN_0000f8fc(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f92c(undefined4 *param_1)
+undefined4 CLOCK_SetPLL0Freq(undefined4 *param_1)
 
 {
   int iVar1;
@@ -1767,7 +1767,7 @@ undefined4 FUN_0000f92c(undefined4 *param_1)
   *(undefined4 *)(iVar1 + 200) = 0x800000;
   if ((int)(param_1[7] << 0x1e) < 0) {
     if ((int)(_DAT_40000594 << 3) < 0) {
-      uVar2 = FUN_0000f8fc();
+      uVar2 = CLOCK_GetPLL0InClockRate();
       uVar5 = findPll0PreDiv(uVar2,uVar2);
       uVar2 = DAT_0000fa00;
       uVar3 = (uint)((ulonglong)uVar5 >> 0x20) / (uint)uVar5;

@@ -175,7 +175,7 @@ void FUN_0000413c(void)
   local_2c = 0;
   uStack_28 = 0;
   local_30 = 1;
-  FUN_0000f92c(&local_38);
+  CLOCK_SetPLL0Freq(&local_38);
   CLOCK_SetClkDiv(0x20,1,0);
   CLOCK_AttachClk(DAT_000041fc);
   return;

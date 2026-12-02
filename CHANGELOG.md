@@ -8,6 +8,13 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **Manual re-verification sweep: 6 more high-confidence matches hand-confirmed from the round-1
+  candidate list** (`docs/MANUAL-CANDIDATE-VERIFICATION.md`), including one correction of the
+  automated tool's own top-1 pick (`0x1a85a` is `LPADC_GetConvResultBlocking`, not plain
+  `LPADC_GetConvResult` — the candidate's polling loop is the blocking variant's control flow,
+  missed by a token-similarity-only score): `RESET_SetPeripheralReset`,
+  `LPADC_GetConvResultBlocking`, `lfs_pair_isnull`, `CLOCK_GetPLL0InClockRate`,
+  `CLOCK_SetPLL0Freq`, `lfs_fs_size_`, `lfs_pair_cmp`.
 - Named `cancel_async_locked` (`0x1d564`) — confirmed against Zephyr's `kernel/work.c`: its
   return-value logic (`busy = flags & 0xf; if busy, set CANCELING bit, return busy | 2`) is an
   exact bit-for-bit match for `cancel_async_locked`'s `work_busy_get_locked` +
