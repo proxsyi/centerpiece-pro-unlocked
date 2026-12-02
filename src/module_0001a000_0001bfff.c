@@ -642,13 +642,13 @@ void FUN_0001ac14(void)
 
 /* ============================================================================
  * address:  0x0001ac36
- * name:     FUN_0001ac36
+ * name:     SCTIMER_GetDefaultConfig
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ac36(undefined1 *param_1)
+void SCTIMER_GetDefaultConfig(undefined1 *param_1)
 
 {
   *param_1 = 1;
@@ -665,13 +665,13 @@ void FUN_0001ac36(undefined1 *param_1)
 
 /* ============================================================================
  * address:  0x0001ac50
- * name:     FUN_0001ac50
+ * name:     SCTIMER_UpdatePwmDutycycle
  * size:     118 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ac50(int param_1,uint param_2,uint param_3,int param_4)
+void SCTIMER_UpdatePwmDutycycle(int param_1,uint param_2,uint param_3,int param_4)
 
 {
   longlong lVar1;

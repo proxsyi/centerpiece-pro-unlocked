@@ -69,6 +69,12 @@ major evidentiary milestones in the reverse-engineering effort.
   FreeRTOS version/fork is unconfirmed for one branch, so this is recorded
   as evidence in `docs/FREERTOS-QUEUE-MATCH.md` without inflating the
   named-function count on an unconfirmed symbol identity.
+- Confirmed, via the open-source NXP `mcux-sdk` (`drivers/sctimer/fsl_sctimer.c`),
+  two more candidate functions as the SCTimer/PWM driver: `SCTIMER_GetDefaultConfig`
+  (exact 9-field struct-init match) and `SCTIMER_UpdatePwmDutycycle` (exact
+  duty-cycle math including the distinctive "period + 2" 100%-edge-case
+  constant). Full evidence in `docs/NXP-SCTIMER-MATCH.md`.
+  Firmware-functions-named progress moves to 68/900 (7.56%).
 
 ### Changed
 - Updated the storage map, hardware/software map, and Notion project records

@@ -764,8 +764,8 @@ address,name,size_bytes,decompile_status
 0x0001abf8,FUN_0001abf8,14,ok
 0x0001ac06,FUN_0001ac06,14,ok
 0x0001ac14,FUN_0001ac14,14,ok
-0x0001ac36,FUN_0001ac36,26,ok
-0x0001ac50,FUN_0001ac50,118,ok
+0x0001ac36,SCTIMER_GetDefaultConfig,26,ok
+0x0001ac50,SCTIMER_UpdatePwmDutycycle,118,ok
 0x0001acc6,FUN_0001acc6,34,ok
 0x0001ace8,FUN_0001ace8,28,ok
 0x0001ad04,FUN_0001ad04,182,ok

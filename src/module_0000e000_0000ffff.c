@@ -384,7 +384,7 @@ undefined4 FUN_0000eb14(undefined4 param_1)
   iVar1 = DAT_000063a8;
   DataSynchronizationBarrier(0xf);
   InstructionSynchronizationBarrier(0xf);
-  FUN_0001ac36(auStack_34);
+  SCTIMER_GetDefaultConfig(auStack_34);
   FUN_00010408(iVar1,auStack_34);
   FUN_0001abf8(DAT_000063ac);
   FUN_0001ac06(DAT_000063ac,1,0x10);

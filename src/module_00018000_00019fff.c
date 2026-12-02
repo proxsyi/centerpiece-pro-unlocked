@@ -2326,7 +2326,7 @@ int FUN_000193c6(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 p
   if (-1 < iVar1) {
     iVar1 = FUN_00019354(*local_1c,*(undefined1 *)(local_1c + 1),0);
     if (iVar1 == 0) {
-      FUN_0001ac36(&local_1c);
+      SCTIMER_GetDefaultConfig(&local_1c);
       uStack_18._0_2_ = CONCAT11((char)puVar3[1] + -1,(undefined1)uStack_18);
       iVar1 = FUN_00010408(*puVar3,&local_1c);
       if (iVar1 == 0) {
@@ -2397,7 +2397,7 @@ undefined4 FUN_00019438(int param_1,uint param_2,uint param_3,uint param_4,byte 
       local_24 = param_4;
       if ((*(uint *)(iVar7 + param_2 * 4) == param_3) || (*(byte *)(iVar8 + 0x52) == uVar5)) {
         *(uint *)(iVar7 + param_2 * 4) = param_3;
-        FUN_0001ac50(*piVar6,param_2 & 0xff,uVar5,*(undefined4 *)(iVar7 + param_2 * 4 + 0x28),
+        SCTIMER_UpdatePwmDutycycle(*piVar6,param_2 & 0xff,uVar5,*(undefined4 *)(iVar7 + param_2 * 4 + 0x28),
                      param_1,param_2,param_3);
       }
       else {
