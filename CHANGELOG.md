@@ -8,6 +8,11 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- Named `cancel_async_locked` (`0x1d564`) — confirmed against Zephyr's `kernel/work.c`: its
+  return-value logic (`busy = flags & 0xf; if busy, set CANCELING bit, return busy | 2`) is an
+  exact bit-for-bit match for `cancel_async_locked`'s `work_busy_get_locked` +
+  `flag_set(K_WORK_CANCELING_BIT)` sequence. Called 5× by dispatcher case 1 (`CMD_ADC_STOP`,
+  documented above).
 - **Decompiled dispatcher cases 1 (`CMD_ADC_STOP`), 2 (`CMD_DISTMAPCOMP`), and 12 (unnamed) for the
   first time** (bounded Ghidra headless runs against the existing project — no new import, no
   device access). Case 12 is confirmed trivially side-effect-free (`return *DAT;` — a single

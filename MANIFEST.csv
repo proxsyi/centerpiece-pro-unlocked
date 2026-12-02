@@ -859,7 +859,7 @@ address,name,size_bytes,decompile_status
 0x0001d508,FUN_0001d508,18,ok
 0x0001d51a,FUN_0001d51a,40,ok
 0x0001d542,FUN_0001d542,34,ok
-0x0001d564,FUN_0001d564,32,ok
+0x0001d564,cancel_async_locked,32,ok
 0x0001d584,k_work_init_delayable,24,ok
 0x0001d59c,FUN_0001d59c,40,ok
 0x0001d5c4,FUN_0001d5c4,16,ok

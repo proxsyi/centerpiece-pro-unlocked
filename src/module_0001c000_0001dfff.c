@@ -2647,13 +2647,13 @@ int FUN_0001d542(void)
 
 /* ============================================================================
  * address:  0x0001d564
- * name:     FUN_0001d564
+ * name:     cancel_async_locked
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d564(void)
+void cancel_async_locked(void)
 
 {
   bool bVar1;

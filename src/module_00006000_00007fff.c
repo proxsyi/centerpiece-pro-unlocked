@@ -679,7 +679,7 @@ void FUN_00006b48(int param_1)
         z_impl_k_msgq_put(uVar1,puVar3,0,0);
       } while (iVar5 != iVar2);
     }
-    FUN_0001d564(DAT_00006bb8);
+    cancel_async_locked(DAT_00006bb8);
     FUN_000141e8(DAT_00006bb8);
   }
   return;

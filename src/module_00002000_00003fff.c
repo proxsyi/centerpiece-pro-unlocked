@@ -621,11 +621,11 @@ void FUN_00003184(void)
 {
   undefined4 uVar1;
 
-  FUN_0001d564(_DAT_000031bc);
-  FUN_0001d564(_DAT_000031c0);
-  FUN_0001d564(_DAT_000031c4);
-  FUN_0001d564(_DAT_000031c8);
-  FUN_0001d564(_DAT_000031cc);
+  cancel_async_locked(_DAT_000031bc);
+  cancel_async_locked(_DAT_000031c0);
+  cancel_async_locked(_DAT_000031c4);
+  cancel_async_locked(_DAT_000031c8);
+  cancel_async_locked(_DAT_000031cc);
   FUN_0001d59c(_DAT_000031d0);
   uVar1 = _DAT_000031d8;
   *_DAT_000031d4 = 0;
