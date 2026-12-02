@@ -133,13 +133,13 @@ void FUN_00014098(int param_1)
 
 /* ============================================================================
  * address:  0x000140e4
- * name:     FUN_000140e4
+ * name:     z_impl_k_sem_take
  * size:     74 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000140e4(int param_1,undefined4 param_2,int param_3,int param_4)
+undefined4 z_impl_k_sem_take(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   bool bVar1;
@@ -183,13 +183,13 @@ undefined4 FUN_000140e4(int param_1,undefined4 param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00014134
- * name:     FUN_00014134
+ * name:     submit_to_queue_locked
  * size:     174 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00014134(undefined4 *param_1,int *param_2)
+uint submit_to_queue_locked(undefined4 *param_1,int *param_2)
 
 {
   int iVar1;
@@ -279,13 +279,13 @@ void FUN_000141e8(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x000141f4
- * name:     FUN_000141f4
+ * name:     k_work_queue_start
  * size:     112 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000141f4(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int *param_5)
+void k_work_queue_start(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int *param_5)
 
 {
   undefined4 uVar1;
@@ -306,7 +306,7 @@ void FUN_000141f4(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     }
   }
   *(undefined4 *)(param_1 + 0xf0) = uVar1;
-  FUN_00013ccc(param_1,param_2,param_3,DAT_00014260,param_1,0,0,param_4,0);
+  z_impl_k_thread_create(param_1,param_2,param_3,DAT_00014260,param_1,0,0,param_4,0);
   if ((param_5 != (int *)0x0) && (*param_5 != 0)) {
     FUN_0001d3c2(param_1);
   }
@@ -346,7 +346,7 @@ undefined4 FUN_00014264(undefined4 param_1,int param_2,int param_3,int param_4)
     local_14 = param_1;
     iStack_10 = param_3;
     if (param_4 == 0 && param_3 == 0) {
-      uVar3 = FUN_00014134(param_2,&local_14);
+      uVar3 = submit_to_queue_locked(param_2,&local_14);
     }
     else {
       *(uint *)(param_2 + 0xc) = *(uint *)(param_2 + 0xc) | 8;
@@ -1123,13 +1123,13 @@ void FUN_00014d70(int param_1,undefined4 param_2,int param_3,int param_4,undefin
 
 /* ============================================================================
  * address:  0x00014dcc
- * name:     FUN_00014dcc
+ * name:     z_impl_k_poll
  * size:     170 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00014dcc(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4)
+undefined4 z_impl_k_poll(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4)
 
 {
   bool bVar1;
@@ -1142,7 +1142,7 @@ undefined4 FUN_00014dcc(undefined4 param_1,undefined4 param_2,uint param_3,uint 
   iVar5 = *(int *)(DAT_00014e78 + 8);
   *(undefined1 *)(iVar5 + 0x60) = 1;
   *(undefined1 *)(iVar5 + 0x61) = 1;
-  uVar3 = FUN_0001da4c(param_1,param_2,iVar5 + 0x60,param_3 == 0 && param_4 == 0,param_1,param_2);
+  uVar3 = register_events(param_1,param_2,iVar5 + 0x60,param_3 == 0 && param_4 == 0,param_1,param_2);
   uVar6 = 0;
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
@@ -1154,7 +1154,7 @@ undefined4 FUN_00014dcc(undefined4 param_1,undefined4 param_2,uint param_3,uint 
   }
   InstructionSynchronizationBarrier(0xf);
   if (*(char *)(iVar5 + 0x60) == '\0') {
-    FUN_0001d98c(param_1,uVar3,uVar6);
+    clear_event_registrations(param_1,uVar3,uVar6);
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
       setBasePriority(uVar6);
@@ -1184,7 +1184,7 @@ undefined4 FUN_00014dcc(undefined4 param_1,undefined4 param_2,uint param_3,uint 
         setBasePriority(0x20);
       }
       InstructionSynchronizationBarrier(0xf);
-      FUN_0001d98c(param_1,uVar3,uVar4);
+      clear_event_registrations(param_1,uVar3,uVar4);
       bVar1 = (bool)isCurrentModePrivileged();
       if (bVar1) {
         setBasePriority(uVar4);

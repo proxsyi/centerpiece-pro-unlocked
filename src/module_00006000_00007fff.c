@@ -616,7 +616,7 @@ void FUN_00006a1c(void)
     (*pcVar3)(DAT_00006abc,iVar1,1);
   }
   FUN_0001d508(DAT_00006acc,DAT_00006ac8);
-  FUN_0001d584(DAT_00006ad4,DAT_00006ad0);
+  k_work_init_delayable(DAT_00006ad4,DAT_00006ad0);
   return;
 }
 
@@ -676,7 +676,7 @@ void FUN_00006b48(int param_1)
       do {
         puVar3 = auStack_58 + iVar5;
         iVar5 = iVar5 + 1;
-        FUN_00013dc4(uVar1,puVar3,0,0);
+        z_impl_k_msgq_put(uVar1,puVar3,0,0);
       } while (iVar5 != iVar2);
     }
     FUN_0001d564(DAT_00006bb8);
@@ -891,7 +891,7 @@ undefined4 FUN_00006d88(void)
   
   SystemCoreClockUpdate();
   FUN_000141e8(DAT_00006f44);
-  FUN_000140e4(DAT_00006f48,extraout_r1,0xffffffff,0xffffffff,in_r3);
+  z_impl_k_sem_take(DAT_00006f48,extraout_r1,0xffffffff,0xffffffff,in_r3);
   FUN_0000413c();
   SystemCoreClockUpdate();
   FUN_000056ec();
@@ -1487,7 +1487,7 @@ int FUN_00007ed4(undefined4 param_1,undefined4 param_2,int param_3)
       return iVar2;
     }
   }
-  iVar2 = FUN_000140e4(DAT_00007f54,uVar3,300,0);
+  iVar2 = z_impl_k_sem_take(DAT_00007f54,uVar3,300,0);
   if (iVar2 != 0) {
     FUN_00014098(DAT_00007f54);
     return -0xb;

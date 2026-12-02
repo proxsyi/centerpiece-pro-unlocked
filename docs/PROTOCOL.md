@@ -262,11 +262,11 @@ enumeration... dangerous."
 
 `0x15c5c..0x15c8c`: clamp payload to 60 bytes, build `[04, payload_length+2, f1, command, payload]`,
 copy to a stack frame via `0x1de88`, then `0x4324` selects a queue object by marker and calls
-`0x13dc4` with zero wait parameters — this itself mutates queue/scheduler RAM state and can invoke
-further RTOS-like helpers (`0x1d714`, `0x1d64a`, `0x14678`, `0x1dbc6`, and deeper). `0x13dc4`'s
-ring-buffer logic, critical-section mechanism, and return-code shape are a FreeRTOS-shaped match
-(not Zephyr-shaped); see `docs/FREERTOS-QUEUE-MATCH.md` for the evidence and its limits (the exact
-FreeRTOS version/fork is not pinned, so the function is not renamed). After any dispatch
+`z_impl_k_msgq_put` (`0x13dc4`) with zero wait parameters — this itself mutates queue/scheduler RAM
+state and can invoke further Zephyr kernel helpers (`register_events`, `0x1d64a`, `0x14678`,
+`signal_poll_event`, and deeper). `0x13dc4` is confirmed Zephyr's `k_msgq_put`, not FreeRTOS as an
+earlier pass concluded; see `docs/ZEPHYR-RTOS-MATCH.md` for the corrected evidence
+(`docs/FREERTOS-QUEUE-MATCH.md` is superseded). After any dispatch
 (response or not), `0x4a90..0x4a9e` always runs and tail-calls `0xd8a4`, which performs endpoint-flag
 writes and an **unresolved indirect callback** `blx r6` at `0xd8ea`
 (`research/firmware-command9-static-20261127/README.md` §"Response and side effects",

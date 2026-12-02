@@ -1,5 +1,17 @@
 # Candidate task/queue layer: FreeRTOS-shaped, not Zephyr-shaped
 
+> **Superseded (2026-12-02): this conclusion was wrong.** `FUN_00013dc4` is actually Zephyr's
+> `z_impl_k_msgq_put` (`kernel/msg_q.c`) — this analysis correctly ruled out Zephyr's `k_queue`
+> (linked-list-based) but never checked Zephyr's **other** message-queue primitive, `k_msgq`,
+> which is a byte-ring-buffer with a field layout close enough to FreeRTOS's `Queue_t` that both
+> hypotheses fit the evidence below equally well. The actual discriminator (full-queue-no-wait
+> return code: Zephyr's `-ENOMSG`/-35 vs. FreeRTOS's `errQUEUE_FULL`/0 — this file's own evidence
+> already recorded `0xffffffdd` = -35, and mis-read it as a "FreeRTOS immediate-failure code")
+> was present in this document's own data the whole time. Full corrected analysis, hand-verified
+> against raw disassembly: `docs/ZEPHYR-RTOS-MATCH.md`. `FUN_00013dc4` is now named
+> `z_impl_k_msgq_put` in `src/`. This file is kept for an honest record of the mistake and how it
+> was found, not deleted or silently fixed.
+
 **Scope:** static analysis of the public CDN candidate firmware `0.6.2-362dfdd`,
 SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
 Reference: FreeRTOS-Kernel (github.com/FreeRTOS/FreeRTOS-Kernel), `queue.c`

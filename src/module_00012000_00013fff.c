@@ -1490,7 +1490,7 @@ int FUN_00013ad0(void)
   DAT_00000074 = 0;
   _LAB_00000078 = 0;
   iVar3 = -uRam0000007c;
-  FUN_0000c09c(0,0,iVar3);
+  arch_new_thread(0,0,iVar3);
   uRam00000054 = 0;
   uRam00000070 = 0;
   uRam00000080 = 0;
@@ -1502,13 +1502,13 @@ int FUN_00013ad0(void)
 
 /* ============================================================================
  * address:  0x00013bec
- * name:     FUN_00013bec
+ * name:     k_mem_slab_alloc
  * size:     88 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00013bec(int param_1,undefined4 *param_2,int param_3,int param_4)
+int k_mem_slab_alloc(int param_1,undefined4 *param_2,int param_3,int param_4)
 
 {
   bool bVar1;

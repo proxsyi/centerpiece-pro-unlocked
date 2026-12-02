@@ -269,8 +269,9 @@ device by this research.
   (build tag `0.5.3-5c94586`, a different and older build than the `0.6.2-362dfdd` candidate), not
   a second firmware image, encrypted data, or anything requiring device access to explain. That
   older build is confirmed, via literal `zmk_*` internal symbol names and Zephyr subsystem log
-  idioms, to have been built on real ZMK + Zephyr (unlike the current `0.6.2` candidate's
-  FreeRTOS-shaped RTOS primitives — see `docs/FREERTOS-QUEUE-MATCH.md`). Full writeup, evidence,
+  idioms, to have been built on real ZMK + Zephyr — and (2026-12-02) the current `0.6.2`
+  candidate's RTOS kernel is now independently confirmed to be Zephyr too, correcting an earlier
+  FreeRTOS-shaped mis-match; see `docs/ZEPHYR-RTOS-MATCH.md`. Full writeup, evidence,
   and new product-feature findings (a separate MCU↔SOM "commander" serial protocol, named LCD
   skin/legend/overlay/plugin behaviors, a backlight-discovery algorithm, a calibration flash
   partition) in `docs/LEGACY-BUILD-BACKUP-TAIL.md`.
@@ -279,43 +280,22 @@ device by this research.
   inaccessible via generic `ReadMemory` (a defined non-success status, not a crash) — almost
   certainly a protected factory-config region independent of the overall security state. No
   WriteMemory, FlashEraseRegion, or FlashEraseAll has been sent anywhere in this project.
-- **New, unresolved: exact RTOS kernel identity of the context-switch handler.** `FUN_0000bf44`
-  (`src/queue_scheduler.c`, 140 bytes) saves `r4–r11` and, conditionally on an FPU-active test, the
-  `s16–s31` FPU registers directly into fixed offsets of what is structurally a task-control-block
-  (`+0x30..+0x4c` for `r4-r11`, `+0x50` for the saved stack pointer, `+0x90..+0xcc` for FPU regs),
-  switches the "current task" pointer to a "next task" pointer read from the same TCB
-  (`+0x18`→`+8`), and brackets the whole thing in a `BASEPRI`-based critical section — this is
-  unmistakably a Cortex-M33 RTOS PendSV-style context-switch handler. Two candidates were compared
-  and neither is a byte-exact match: FreeRTOS's `GCC/ARM_CM33_NTZ/non_secure/portasm.c`
-  `PendSV_Handler` (both the MPU and non-MPU variants — the MPU variant's TCB-direct-field save
-  shape is the closer conceptual match, but it inlines raw `mrs`/`msr`/`stmia` assembly where the
-  candidate calls named CMSIS-Core intrinsic *functions* — `isCurrentModePrivileged`,
-  `getBasePriority`, `setBasePriority`, `getProcessStackPointer`, `setProcessStackPointer`,
-  `InstructionSynchronizationBarrier`, `isThreadModePrivileged`, `isUsingMainStack`,
-  `setThreadModePrivileged`, `setStackMode`, `isThreadMode` — rather than inlining the instructions
-  they wrap), and ARM's own CMSIS-RTX / RTX5 (CMSIS-RTOS2 reference implementation), whose cloned
-  source does not contain those same named intrinsics either. The candidate's heavy use of literal
-  CMSIS-Core function calls instead of inline assembly for a performance-critical handler is itself
-  notable and unexplained — possibly a vendor-specific FreeRTOS port variant, an older FreeRTOS
-  release not covered by the current `FreeRTOS/FreeRTOS-Kernel` mainline clone, or a third RTOS not
-  yet checked. Not renamed. See also `docs/FREERTOS-QUEUE-MATCH.md` for the separate (and more
-  confident) queue-send match, which remains the stronger evidence for the RTOS family.
-- **Update (2026-12-02): a dedicated research pass ruled out two more candidates for this specific
-  handler, without resolving it.** (1) Confirmed that NXP's MCUXpresso SDK does not maintain a
-  vendor-modified FreeRTOS port for the LPC55 family at all — `nxp-mcuxpresso/FreeRTOS-Kernel` is
-  only a CMake/Kconfig integration shim around an unmodified upstream `FreeRTOS-Kernel` submodule
-  (every GCC/IAR `ARM_CM33`-family variant checked, including third-party vendored copies, inlines
-  raw `mrs`/`msr`/`stmia`/`vstmdb` assembly, never named CMSIS-Core-style calls) — so there is no
-  missing "vendor fork" to find for FreeRTOS specifically. (2) Checked Eclipse/Azure RTOS ThreadX
-  (`eclipse-threadx/threadx`, `ports/cortex_m33/gnu/src/tx_thread_schedule.S`) as a second
-  candidate, since NXP's own community forum recommends it over FreeRTOS for LPC55S69
-  TrustZone-M scenarios and its `tx_port.h` exposes named-looking intrinsic helpers elsewhere —
-  but its actual `PendSV_Handler` is likewise raw inline assembly (`MRS r12, PSP` /
-  `STMDB r12!, {r4-r11}` / TCB field offsets `[r1,#8]`/`[r1,#24]`/`[r1,#0x90]`), not the candidate's
-  named-call shape. **Three RTOS kernels now checked (FreeRTOS, CMSIS-RTX, ThreadX); none match
-  this handler's specific "named CMSIS-Core function calls instead of inlined assembly" trait.**
-  The separate FreeRTOS queue-send match (`docs/FREERTOS-QUEUE-MATCH.md`) is a different function
-  and is unaffected by this — it remains the project's best evidence for the RTOS family overall.
-  SafeRTOS (WITTENSTEIN/HighIntegritySystems) was identified as a plausible next candidate (its
-  Cortex-M port is reported, in community discussion only, to use small discrete named asm leaf
-  functions) but is closed-source/commercial and could not be verified from public sources.
+- **Resolved (2026-12-02): the context-switch handler is Zephyr's `z_arm_pendsv`, and the RTOS
+  kernel is Zephyr.** `FUN_0000bf44` is now named `z_arm_pendsv` (`arch/arm/core/cortex_m/
+  swap_helper.S`) — the three-kernel dead end this item previously recorded (FreeRTOS, CMSIS-RTX,
+  ThreadX, none matching the handler's named-CMSIS-Core-call style) was caused by never having
+  compiled and checked **Zephyr** itself. A second automated signature-matching round got
+  Zephyr's kernel and Cortex-M33 arch code to compile standalone (hand-written Kconfig/devicetree
+  stubs, no SDK, no network) and found an instruction-level match for the PendSV handler plus the
+  SVC handler (`z_arm_svc`), interrupt-init (`z_arm_interrupt_init`), and the message-queue
+  put/get path — the same four things flagged as open or mis-attributed in this and the prior
+  item. "Named CMSIS-Core-style calls instead of inline assembly" turns out to be this firmware's
+  own compiled style (the vendor's compiler/CMSIS-wrapper choice), not a Zephyr-port-specific
+  trait being searched for in the wrong place. The previously-confident "FreeRTOS queue-send"
+  match (`docs/FREERTOS-QUEUE-MATCH.md`) is also corrected: `FUN_00013dc4` is Zephyr's
+  `z_impl_k_msgq_put`, not FreeRTOS's `xQueueGenericSend` — both have byte-ring-buffer layouts
+  close enough to fit the same surface evidence; the discriminator (return code `-ENOMSG`/-35 vs.
+  FreeRTOS's `errQUEUE_FULL`/0) was in the original evidence the whole time, just mis-read. Full
+  corrected writeup, hand-verified against raw disassembly plus 11 more cross-corroborated
+  renames: `docs/ZEPHYR-RTOS-MATCH.md`. Not resolved: the exact Zephyr version/commit (older than
+  this project's `refs/zephyr` checkout, per an `z_do_kernel_oops` argument-count difference).

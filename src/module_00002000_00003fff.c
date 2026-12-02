@@ -80,7 +80,7 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
       uVar3 = extraout_r1_00;
     } while (param_3 != iVar7);
   }
-  FUN_000140e4(DAT_0000244c,uVar3,0xffffffff,0xffffffff);
+  z_impl_k_sem_take(DAT_0000244c,uVar3,0xffffffff,0xffffffff);
   FUN_000056dc();
   if (param_2 != 0) {
     piVar1 = (int *)(param_1 + -4);
@@ -130,7 +130,7 @@ void FUN_0000245c(undefined4 param_1)
     FUN_00005674(1);
     FUN_000056bc();
   } while (iVar3 != 8);
-  FUN_000140e4(DAT_00002500,extraout_r1,0xffffffff,0xffffffff);
+  z_impl_k_sem_take(DAT_00002500,extraout_r1,0xffffffff,0xffffffff);
   FUN_000056dc();
   return;
 }
@@ -488,7 +488,7 @@ undefined4 FUN_00002ee4(undefined4 param_1,int *param_2)
   FUN_00001ed0(param_1);
   FUN_00005674(1);
   FUN_000056bc();
-  FUN_000140e4(DAT_00002fd8,extraout_r1,0xffffffff,0xffffffff);
+  z_impl_k_sem_take(DAT_00002fd8,extraout_r1,0xffffffff,0xffffffff);
   FUN_000056dc();
   *param_2 = (int)((uint)*puVar2 * 0xce4) >> 0xf;
   param_2[1] = (int)((uint)puVar2[2] * 0xce4) >> 0xf;
@@ -1086,7 +1086,7 @@ void FUN_00003884(void)
 void FUN_000038ac(void)
 
 {
-  FUN_0001d584(DAT_000038e8,DAT_000038e4);
+  k_work_init_delayable(DAT_000038e8,DAT_000038e4);
   FUN_0001d508(DAT_000038f0,DAT_000038ec);
   FUN_0001ded6(DAT_000038f4,0,0x88);
   FUN_0001ded6(DAT_000038f8,0,0x88);

@@ -71,7 +71,7 @@ void FUN_00004324(int param_1)
   if (3 < *(byte *)(param_1 + 2)) {
     uVar1 = DAT_00004340;
   }
-  FUN_00013dc4(uVar1,param_1,0,0);
+  z_impl_k_msgq_put(uVar1,param_1,0,0);
   return;
 }
 

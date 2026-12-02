@@ -8,6 +8,27 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **The firmware's RTOS kernel is confirmed Zephyr, correcting an earlier "FreeRTOS-shaped"
+  conclusion.** A second automated signature-matching round got Zephyr's kernel and Cortex-M33
+  arch code to compile standalone (hand-written Kconfig/devicetree stubs, no SDK, no network) and
+  found instruction-level matches for the context-switch (`z_arm_pendsv`), SVC (`z_arm_svc`),
+  interrupt-init (`z_arm_interrupt_init`), and message-queue-put (`z_impl_k_msgq_put`) handlers —
+  the exact functions earlier research had flagged unresolved or mis-attributed to FreeRTOS. 16
+  functions renamed (5 hand-verified against raw disassembly, 11 more cross-corroborated by
+  direct call relationships to the verified set): `z_arm_pendsv`, `z_arm_svc`,
+  `z_arm_interrupt_init`, `z_impl_k_msgq_put`, `add_to_waitq_locked`, `arch_new_thread`,
+  `k_mem_slab_alloc`, `z_impl_k_thread_create`, `z_impl_k_sem_take`, `submit_to_queue_locked`,
+  `k_work_queue_start`, `z_impl_k_poll`, `k_work_init_delayable`, `clear_event_registrations`,
+  `register_events`, `signal_poll_event`. Full evidence: `docs/ZEPHYR-RTOS-MATCH.md`;
+  `docs/FREERTOS-QUEUE-MATCH.md` marked superseded (kept for an honest record of the mistake and
+  how it was found — the discriminating evidence was in its own data the whole time: Zephyr's
+  `-ENOMSG`/-35 full-queue return code vs. FreeRTOS's `errQUEUE_FULL`/0). Progress: **149/911
+  (16.36%)**.
+- Named `lfs_storage_mount_or_format` (`0x0ccc90`) and resolved a long-open question: the
+  mount-failure `lfs_format` fallback flagged in `docs/KNOWN-UNKNOWNS.md` §7 since 2026-11-27 is a
+  deliberate, flag-gated mount-or-format bootstrap pattern one call level above `lfs_mount` (which
+  itself never auto-formats, verified directly against its decompiled body) — not a bare
+  destructive fallback. Progress: **133/911 (14.6%)**.
 - **Resolved a long-standing open question offline, with no device access:** the flash backup's
   previously-unexplained 106,288-byte tail is a legacy firmware generation's leftover `.rodata`
   string table (build `0.5.3-5c94586`), confirmed via literal `zmk_*` internal symbol names and

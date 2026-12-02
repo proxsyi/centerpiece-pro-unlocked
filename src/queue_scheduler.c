@@ -74,13 +74,13 @@ undefined4 FUN_0000bf0c(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000bf44
- * name:     FUN_0000bf44
+ * name:     z_arm_pendsv
  * size:     140 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000bf44(void)
+void z_arm_pendsv(void)
 
 {
   char cVar1;
@@ -184,13 +184,13 @@ void FUN_0000bf44(void)
 
 /* ============================================================================
  * address:  0x0000bfdc
- * name:     FUN_0000bfdc
+ * name:     z_arm_svc
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000bfdc(void)
+undefined4 z_arm_svc(void)
 
 {
   undefined4 uVar1;
@@ -275,7 +275,7 @@ int FUN_00013c48(int param_1,int param_2,int param_3,undefined4 param_4,undefine
   *(int *)(param_1 + 0x74) = param_2;
   *(uint *)(param_1 + 0x78) = uVar4;
   iVar5 = iVar5 - uVar2;
-  FUN_0000c09c(param_1,param_2,iVar5,param_4,param_5,param_6,param_7);
+  arch_new_thread(param_1,param_2,iVar5,param_4,param_5,param_6,param_7);
   iVar1 = DAT_00013cc8;
   *(undefined4 *)(param_1 + 0x54) = 0;
   iVar1 = *(int *)(iVar1 + 8);
@@ -290,13 +290,13 @@ int FUN_00013c48(int param_1,int param_2,int param_3,undefined4 param_4,undefine
 
 /* ============================================================================
  * address:  0x00013ccc
- * name:     FUN_00013ccc
+ * name:     z_impl_k_thread_create
  * size:     84 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00013ccc(int param_1)
+int z_impl_k_thread_create(int param_1)
 
 {
   undefined4 in_stack_00000000;
@@ -407,13 +407,13 @@ undefined4 FUN_00013dbc(void)
 
 /* ============================================================================
  * address:  0x00013dc4
- * name:     FUN_00013dc4
+ * name:     z_impl_k_msgq_put
  * size:     172 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00013dc4(int param_1,undefined4 param_2,int param_3,int param_4)
+undefined4 z_impl_k_msgq_put(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   bool bVar1;
@@ -678,7 +678,7 @@ void FUN_000144f0(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
 void FUN_00014520(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {
-  FUN_0001d5fa();
+  add_to_waitq_locked();
   if (param_4 != -1 || param_3 != -1) {
     FUN_00014a98(param_1 + 0x18,DAT_0001454c,param_3,param_4);
     return;
@@ -1893,13 +1893,13 @@ void FUN_0001d952(int param_1)
 
 /* ============================================================================
  * address:  0x0001d98c
- * name:     FUN_0001d98c
+ * name:     clear_event_registrations
  * size:     94 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d98c(int param_1,int param_2,undefined4 param_3)
+void clear_event_registrations(int param_1,int param_2,undefined4 param_3)
 
 {
   bool bVar1;
@@ -1992,13 +1992,13 @@ void FUN_0001d9ea(int *param_1,int *param_2,int param_3,undefined4 param_4)
 
 /* ============================================================================
  * address:  0x0001da4c
- * name:     FUN_0001da4c
+ * name:     register_events
  * size:     222 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001da4c(int param_1,int param_2,char *param_3,int param_4)
+int register_events(int param_1,int param_2,char *param_3,int param_4)
 
 {
   bool bVar1;
@@ -2088,13 +2088,13 @@ LAB_0001dafa:
 
 /* ============================================================================
  * address:  0x0001db3a
- * name:     FUN_0001db3a
+ * name:     signal_poll_event
  * size:     140 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001db3a(int param_1,uint param_2)
+void signal_poll_event(int param_1,uint param_2)
 
 {
   undefined4 uVar1;
@@ -2172,7 +2172,7 @@ void FUN_0001dbc6(int *param_1)
     *(int **)(iVar5 + 4) = piVar4;
     *piVar3 = 0;
     piVar3[1] = 0;
-    FUN_0001db3a();
+    signal_poll_event();
   }
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {

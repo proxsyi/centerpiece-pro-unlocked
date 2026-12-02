@@ -2796,7 +2796,7 @@ undefined4 FUN_00001fa4(int param_1)
     FUN_00005674(1);
     FUN_000056bc();
   } while (iVar7 != 8);
-  FUN_000140e4(DAT_00002078,extraout_r1,0xffffffff,0xffffffff);
+  z_impl_k_sem_take(DAT_00002078,extraout_r1,0xffffffff,0xffffffff);
   FUN_000056dc();
   piVar3 = (int *)(param_1 + -4);
   puVar4 = DAT_0000207c + 0x48;

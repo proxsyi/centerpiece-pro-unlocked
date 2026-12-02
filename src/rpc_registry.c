@@ -232,7 +232,7 @@ undefined4 FUN_000097ac(int param_1,int param_2,uint param_3,uint param_4)
     uVar7 = FUN_000179c8(uVar1,&local_2c,param_3,param_4,iVar8);
     iVar3 = (int)uVar7;
     if (iVar3 == 0) {
-      FUN_000140e4(DAT_0000982c,(int)((ulonglong)uVar7 >> 0x20),0xffffffff,0xffffffff);
+      z_impl_k_sem_take(DAT_0000982c,(int)((ulonglong)uVar7 >> 0x20),0xffffffff,0xffffffff);
     }
     else {
       iVar6 = 0;

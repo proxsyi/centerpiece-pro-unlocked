@@ -101,21 +101,21 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
         local_1c = 1;
         local_24 = uVar6 >> 1;
         local_20 = uVar7 + (uVar6 >> 1) * -9 & 0xff;
-        FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+        z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
         FUN_000141e8(DAT_0000e28c);
         *pcVar3 = '\0';
       }
       local_1c = 0;
       local_24 = param_1;
       local_20 = param_2;
-      FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+      z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
       FUN_000141e8(DAT_0000e28c);
       *DAT_0000e284 = '\x01';
       return;
     }
     if (*DAT_0000e284 != '\0') {
       local_1c = 1;
-      FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+      z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
       FUN_000141e8(DAT_0000e28c);
       *pcVar5 = '\0';
     }
@@ -131,7 +131,7 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
   else {
     if (uVar7 != param_4) {
       local_1c = param_3 ^ 1;
-      FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+      z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
       FUN_000141e8(DAT_0000e28c);
       return;
     }
@@ -144,21 +144,21 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
         local_1c = 1;
         local_24 = uVar7 >> 1;
         local_20 = uVar6 + (uVar7 >> 1) * -9 & 0xff;
-        FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+        z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
         FUN_000141e8(DAT_0000e28c);
         *pcVar5 = '\0';
       }
       local_1c = 0;
       local_24 = param_1;
       local_20 = param_2;
-      FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+      z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
       FUN_000141e8(DAT_0000e28c);
       *DAT_0000e290 = '\x01';
       return;
     }
     if (*DAT_0000e290 != '\0') {
       local_1c = 1;
-      FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+      z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
       FUN_000141e8(DAT_0000e28c);
       *pcVar3 = '\0';
     }
@@ -175,7 +175,7 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
   uVar6 = (uint)((ulonglong)DAT_0000e298 * (ulonglong)(uint)bVar1 >> 0x20);
   local_24 = uVar6 >> 1;
   local_20 = (uint)bVar1 + (uVar6 >> 1) * -9 & 0xff;
-  FUN_00013dc4(DAT_0000e288,&local_24,0,0);
+  z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
   FUN_000141e8(DAT_0000e28c);
   *pcVar5 = '\x01';
   return;

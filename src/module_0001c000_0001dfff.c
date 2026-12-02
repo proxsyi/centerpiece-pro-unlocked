@@ -2550,7 +2550,7 @@ void FUN_0001d4ca(int param_1,undefined4 param_2,undefined4 param_3)
   iVar3 = FUN_0001d422(param_1 + -4,3,param_3,0,param_1);
   if (iVar3 != 0) {
     local_14 = *(undefined4 *)(param_1 + 0x18);
-    FUN_00014134(param_1 + -0x10,&local_14);
+    submit_to_queue_locked(param_1 + -0x10,&local_14);
   }
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
@@ -2603,7 +2603,7 @@ void FUN_0001d51a(undefined4 param_1,undefined4 param_2,undefined4 param_3)
   }
   InstructionSynchronizationBarrier(0xf);
   local_c = param_1;
-  FUN_00014134(param_2,&local_c,param_3,0x20,param_1);
+  submit_to_queue_locked(param_2,&local_c,param_3,0x20,param_1);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar3);
@@ -2681,13 +2681,13 @@ void FUN_0001d564(void)
 
 /* ============================================================================
  * address:  0x0001d584
- * name:     FUN_0001d584
+ * name:     k_work_init_delayable
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d584(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void k_work_init_delayable(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   FUN_0001ded6(param_1,0,0x30,param_4,param_4);
@@ -2797,13 +2797,13 @@ int FUN_0001d5e8(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001d5fa
- * name:     FUN_0001d5fa
+ * name:     add_to_waitq_locked
  * size:     80 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d5fa(int *param_1,int *param_2)
+void add_to_waitq_locked(int *param_1,int *param_2)
 
 {
   int *piVar1;

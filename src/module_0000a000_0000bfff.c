@@ -803,7 +803,7 @@ FUN_0000aed8(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,und
     iVar4 = 0;
     iVar6 = DAT_0000afb0;
     do {
-      iVar5 = FUN_000140e4(iVar6,iVar6,0,0,param_2,iVar6,uVar7);
+      iVar5 = z_impl_k_sem_take(iVar6,iVar6,0,0,param_2,iVar6,uVar7);
       iVar3 = DAT_0000afb8;
       if (iVar5 == 0) {
         iVar5 = DAT_0000afb8 + iVar4 * 0x48;
@@ -2017,13 +2017,13 @@ undefined4 FUN_0000be60(void)
 
 /* ============================================================================
  * address:  0x0000be74
- * name:     FUN_0000be74
+ * name:     z_arm_interrupt_init
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000be74(void)
+void z_arm_interrupt_init(void)
 
 {
   int iVar1;

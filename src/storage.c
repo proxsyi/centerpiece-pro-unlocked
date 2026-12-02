@@ -357,7 +357,7 @@ int FUN_00017b88(int param_1,undefined4 param_2,undefined4 param_3,undefined4 pa
       if (iVar3 == 0) {
         if (*piVar4 == 0) {
           *piVar4 = extraout_r3;
-          FUN_0001d584(piVar4 + 0xc,uVar2);
+          k_work_init_delayable(piVar4 + 0xc,uVar2);
         }
         if ((char)piVar4[0x1a] != '\0') {
 LAB_0000a1b6:

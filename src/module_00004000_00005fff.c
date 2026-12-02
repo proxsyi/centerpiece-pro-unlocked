@@ -122,7 +122,7 @@ void FUN_00004114(void)
   undefined4 extraout_r1;
   
   uVar1 = DAT_00004130;
-  FUN_0001d584(DAT_00004130,DAT_00004134);
+  k_work_init_delayable(DAT_00004130,DAT_00004134);
   FUN_000142b8(uVar1,extraout_r1,DAT_00004138,0);
   return;
 }
@@ -237,7 +237,7 @@ undefined4 FUN_00004268(void)
   undefined4 uVar1;
   
   uVar1 = DAT_000042a0;
-  FUN_00013ccc(DAT_000042a0,DAT_000042a8,0x200,DAT_000042a4,0,0,0,0,0);
+  z_impl_k_thread_create(DAT_000042a0,DAT_000042a8,0x200,DAT_000042a4,0,0,0,0,0);
   FUN_0001d3c2(uVar1,DAT_000042ac);
   return 0;
 }
@@ -271,7 +271,7 @@ void FUN_000042b0(void)
   local_58._0_2_ = CONCAT11(8,(undefined1)local_58);
   local_54 = DAT_00004320;
   do {
-    FUN_00014dcc(auStack_78,2,0xffffffff,0xffffffff);
+    z_impl_k_poll(auStack_78,2,0xffffffff,0xffffffff);
     while ((iVar3 = FUN_00013e74(uVar1,auStack_50,0,0), iVar3 == 0 ||
            (iVar3 = FUN_00013e74(uVar2,auStack_50,0,0), iVar3 == 0))) {
       FUN_00007ed4(auStack_50,0x40,0);

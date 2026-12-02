@@ -79,7 +79,7 @@ void FUN_0000c040(void)
   InstructionSynchronizationBarrier(0xf);
   FUN_00013a3c();
   FUN_000149d8();
-  FUN_0000be74();
+  z_arm_interrupt_init();
   iVar2 = FUN_00013ad0();
   coprocessor_store(0,in_cr14,iVar2);
   *(undefined4 *)(extraout_r2 + -0x20) = extraout_r3;
@@ -97,13 +97,13 @@ void FUN_0000c040(void)
 
 /* ============================================================================
  * address:  0x0000c09c
- * name:     FUN_0000c09c
+ * name:     arch_new_thread
  * size:     60 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000c09c(int param_1,undefined4 param_2,int param_3,undefined4 param_4,undefined4 param_5,
+void arch_new_thread(int param_1,undefined4 param_2,int param_3,undefined4 param_4,undefined4 param_5,
                  undefined4 param_6,undefined4 param_7)
 
 {
@@ -1035,7 +1035,7 @@ void FUN_0000cb44(int *param_1,undefined4 param_2,uint param_3)
   int iVar4;
   
   iVar3 = *(int *)(param_1[1] + 0x10);
-  iVar1 = FUN_00013bec(DAT_0000cbe8,param_1,0,0,param_1,param_2,param_3);
+  iVar1 = k_mem_slab_alloc(DAT_0000cbe8,param_1,0,0,param_1,param_2,param_3);
   if (iVar1 != 0) {
     return;
   }
@@ -1078,7 +1078,7 @@ undefined4 FUN_0000cbf0(undefined4 *param_1,undefined4 param_2)
   int iVar3;
   
   iVar3 = *(int *)(param_1[1] + 0x10);
-  iVar1 = FUN_00013bec(DAT_0000cc54,param_1,0,0);
+  iVar1 = k_mem_slab_alloc(DAT_0000cc54,param_1,0,0);
   if (iVar1 == 0) {
     FUN_0001ded6(*param_1,0,0x34);
     uVar2 = FUN_0000cabc(param_2,param_1[1]);
@@ -1724,7 +1724,7 @@ undefined4 FUN_0000df08(int param_1,int param_2,undefined4 param_3)
   undefined4 uVar5;
   
   iVar4 = *(int *)(param_1 + 0x10);
-  iVar3 = FUN_000140e4(iVar4 + 0x3c,param_2,0xffffffff,0xffffffff);
+  iVar3 = z_impl_k_sem_take(iVar4 + 0x3c,param_2,0xffffffff,0xffffffff);
   if (iVar3 == 0) {
     uVar5 = 0;
     bVar1 = (bool)isCurrentModePrivileged();

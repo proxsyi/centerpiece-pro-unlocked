@@ -21,10 +21,9 @@ different, older build than the `0.6.2-362dfdd` candidate decompiled into `src/`
 write, consistent with the "retained debug strings stripped from the public release build"
 candidate explanation `docs/KNOWN-UNKNOWNS.md` already listed.
 
-## This older build (0.5.3) is confirmed ZMK + Zephyr — unambiguously
+## This older build (0.5.3) is confirmed ZMK + Zephyr — and now so is the current `0.6.2` candidate's kernel
 
-Unlike the `0.6.2` candidate (whose RTOS core shows FreeRTOS-shaped primitives — see
-`docs/FREERTOS-QUEUE-MATCH.md`), this older build's string table contains **literal ZMK framework
+This older build's string table contains **literal ZMK framework
 internal symbol names**, which do not occur by coincidence:
 
 ```
@@ -48,16 +47,13 @@ migration log (`"Found legacy monolithic 'profiles/data' key - migrating to gran
 with keys `profiles/%d/actuation`, `profiles/%d/rapid_trigger`, `profiles/%d/socd`,
 `profiles/%d/name`, `profiles/active`, `profiles/data`).
 
-**This confirms the ROADMAP.md/HARDWARE-SOFTWARE-MAP.md "Zephyr RTOS + ZMK" hypothesis was correct
-— for this older `0.5.3-5c94586` build specifically.** It does not by itself prove the current
-`0.6.2-362dfdd` candidate is also Zephyr/ZMK at the RTOS-kernel level — that candidate's own
-decompiled code shows FreeRTOS-shaped primitives instead (see `docs/FREERTOS-QUEUE-MATCH.md`,
-`docs/KNOWN-UNKNOWNS.md`). Two readings are both consistent with the evidence and not yet
-distinguished: (a) the product migrated away from Zephyr/ZMK's kernel between `0.5.3` and `0.6.2`
-while keeping ZMK-Studio-protocol compatibility, or (b) `0.6.2` is still Zephyr/ZMK-based overall
-but the specific context-switch/queue primitives this project happened to decompile and compare
-are a sub-component that looks FreeRTOS-shaped for some other reason (e.g. a compatibility shim).
-Not resolved by this finding alone.
+**This confirms the ROADMAP.md/HARDWARE-SOFTWARE-MAP.md "Zephyr RTOS + ZMK" hypothesis was
+correct — and (2026-12-02) the current `0.6.2-362dfdd` candidate's RTOS kernel is now also
+confirmed Zephyr, independently, via instruction-level compiled-reference matching on its own
+PendSV/SVC/interrupt-init/message-queue code (`docs/ZEPHYR-RTOS-MATCH.md`), correcting an earlier
+"FreeRTOS-shaped" mis-match (`docs/FREERTOS-QUEUE-MATCH.md`, now marked superseded). Both builds
+are Zephyr/ZMK at the kernel level; `0.6.2`'s exact Zephyr version is older than this project's
+reference checkout but not yet pinned exactly.
 
 ## New product/feature information (first time documented from direct evidence)
 

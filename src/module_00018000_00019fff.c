@@ -1197,7 +1197,7 @@ undefined4 FUN_00018a04(int param_1,undefined4 *param_2)
   undefined4 *puVar15;
   
   iVar13 = *(int *)(param_1 + 0x10) + 0x48;
-  FUN_000140e4(iVar13,param_2,0xffffffff,0xffffffff);
+  z_impl_k_sem_take(iVar13,param_2,0xffffffff,0xffffffff);
   bVar1 = *(byte *)(param_2 + 4);
   if (bVar1 < 0xe) {
     if (0xb < bVar1) {
@@ -1255,7 +1255,7 @@ LAB_00018a3a:
           }
         }
         FUN_00018850(iVar10 + 8);
-        iVar3 = FUN_000140e4(iVar10 + 0x60,extraout_r1,0xffffffff,0xffffffff);
+        iVar3 = z_impl_k_sem_take(iVar10 + 0x60,extraout_r1,0xffffffff,0xffffffff);
         if (iVar3 != 0) {
           *(int *)(iVar10 + 0x78) = iVar3;
         }
@@ -1764,7 +1764,7 @@ undefined4 FUN_00018fac(int param_1,int param_2,undefined4 param_3,undefined4 pa
   undefined4 uVar5;
   
   iVar4 = *(int *)(param_1 + 0x10);
-  iVar3 = FUN_000140e4(iVar4 + 0x3c,param_2,0xffffffff,0xffffffff,param_4);
+  iVar3 = z_impl_k_sem_take(iVar4 + 0x3c,param_2,0xffffffff,0xffffffff,param_4);
   if (iVar3 == 0) {
     uVar5 = 0;
     bVar1 = (bool)isCurrentModePrivileged();
