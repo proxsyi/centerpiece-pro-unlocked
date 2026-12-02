@@ -1083,13 +1083,13 @@ void FUN_0000b420(void)
 
 /* ============================================================================
  * address:  0x0000b42c
- * name:     FUN_0000b42c
+ * name:     storage_kv_write_dispatch
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000b42c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+undefined4 storage_kv_write_dispatch(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   undefined4 uVar1;
@@ -1134,13 +1134,13 @@ void FUN_0000b474(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x0000b490
- * name:     FUN_0000b490
+ * name:     storage_backend_register_global
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b490(undefined4 param_1)
+void storage_backend_register_global(undefined4 param_1)
 
 {
   *DAT_0000b498 = param_1;

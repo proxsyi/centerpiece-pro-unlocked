@@ -58,8 +58,8 @@ address,name,size_bytes,decompile_status
 0x00003884,FUN_00003884,26,ok
 0x000038ac,FUN_000038ac,56,ok
 0x00003900,FUN_00003900,112,ok
-0x000039b8,FUN_000039b8,160,ok
-0x00003bcc,FUN_00003bcc,60,ok
+0x000039b8,settings_registry_id2_read_verify,160,ok
+0x00003bcc,settings_registry_id2_clear_on_erase_fail,60,ok
 0x00003c0c,FUN_00003c0c,18,ok
 0x00003c34,FUN_00003c34,6,ok
 0x00003c40,FUN_00003c40,18,ok
@@ -133,7 +133,7 @@ address,name,size_bytes,decompile_status
 0x000070a8,FUN_000070a8,6,ok
 0x000070b4,FUN_000070b4,28,ok
 0x000073b4,FUN_000073b4,24,ok
-0x000073d0,FUN_000073d0,24,ok
+0x000073d0,storage_backend_register_vtable,24,ok
 0x000073ec,FUN_000073ec,26,ok
 0x00007404,FUN_00007404,140,ok
 0x00007430,FUN_00007430,126,ok
@@ -177,7 +177,7 @@ address,name,size_bytes,decompile_status
 0x00009134,FUN_00009134,128,ok
 0x000091fc,FUN_000091fc,74,ok
 0x00009308,FUN_00009308,70,ok
-0x0000935c,FUN_0000935c,242,ok
+0x0000935c,keymap_flush_dirty_bindings,242,ok
 0x00009564,FUN_00009564,116,ok
 0x00009610,FUN_00009610,14,ok
 0x00009624,FUN_00009624,52,ok
@@ -198,7 +198,7 @@ address,name,size_bytes,decompile_status
 0x00009f30,FUN_00009f30,108,ok
 0x00009fc8,FUN_00009fc8,142,ok
 0x0000a05c,FUN_0000a05c,234,ok
-0x0000a1f4,FUN_0000a1f4,72,ok
+0x0000a1f4,settings_registry_lookup_by_id,72,ok
 0x0000a284,FUN_0000a284,84,ok
 0x0000a2e4,FUN_0000a2e4,50,ok
 0x0000a320,FUN_0000a320,40,ok
@@ -220,9 +220,9 @@ address,name,size_bytes,decompile_status
 0x0000b2f4,FUN_0000b2f4,102,ok
 0x0000b364,FUN_0000b364,178,ok
 0x0000b420,FUN_0000b420,6,ok
-0x0000b42c,FUN_0000b42c,64,ok
+0x0000b42c,storage_kv_write_dispatch,64,ok
 0x0000b474,FUN_0000b474,22,ok
-0x0000b490,FUN_0000b490,6,ok
+0x0000b490,storage_backend_register_global,6,ok
 0x0000b528,FUN_0000b528,106,ok
 0x0000b5b8,FUN_0000b5b8,22,ok
 0x0000b5c8,FUN_0000b5c8,138,ok
@@ -276,7 +276,7 @@ address,name,size_bytes,decompile_status
 0x0000c748,FUN_0000c748,34,ok
 0x0000c790,FUN_0000c790,10,ok
 0x0000c7a0,FUN_0000c7a0,6,ok
-0x0000c7ac,FUN_0000c7ac,140,ok
+0x0000c7ac,vfs_path_mount_resolve,140,ok
 0x0000c9ac,FUN_0000c9ac,188,ok
 0x0000cabc,FUN_0000cabc,20,ok
 0x0000cae0,FUN_0000cae0,32,ok
@@ -408,7 +408,7 @@ address,name,size_bytes,decompile_status
 0x00012d6c,FUN_00012d6c,318,ok
 0x00012eb8,FUN_00012eb8,124,ok
 0x00012f3c,FUN_00012f3c,150,ok
-0x00012fdc,FUN_00012fdc,50,ok
+0x00012fdc,crc32_reflected_update,50,ok
 0x00013014,FUN_00013014,22,ok
 0x00013058,FUN_00013058,36,ok
 0x00013080,FUN_00013080,74,ok
@@ -520,7 +520,7 @@ address,name,size_bytes,decompile_status
 0x00016480,FUN_00016480,26,ok
 0x00016710,FUN_00016710,10,ok
 0x0001671a,settings_backend_field_0x8_getter,4,ok
-0x00016722,FUN_00016722,220,ok
+0x00016722,kv_record_store_open_iterate,220,ok
 0x000167fe,FUN_000167fe,36,ok
 0x00016822,FUN_00016822,66,ok
 0x000168e8,FUN_000168e8,4,ok
@@ -595,9 +595,9 @@ address,name,size_bytes,decompile_status
 0x00017b2e,FUN_00017b2e,90,ok
 0x00017b88,FUN_00017b88,160,ok
 0x00017ba8,FUN_00017ba8,2,ok
-0x00017baa,FUN_00017baa,42,ok
-0x00017bd4,FUN_00017bd4,42,ok
-0x00017bfe,FUN_00017bfe,44,ok
+0x00017baa,storage_device_read,42,ok
+0x00017bd4,storage_device_write,42,ok
+0x00017bfe,storage_device_erase,44,ok
 0x00017c2a,FUN_00017c2a,4,ok
 0x00017c2e,FUN_00017c2e,30,ok
 0x00017c4c,FUN_00017c4c,48,ok
@@ -626,8 +626,8 @@ address,name,size_bytes,decompile_status
 0x00018050,FUN_00018050,58,ok
 0x00018094,FUN_00018094,12,ok
 0x000180a0,FUN_000180a0,20,ok
-0x000180b4,FUN_000180b4,116,ok
-0x00018128,FUN_00018128,36,ok
+0x000180b4,vfs_open_by_path,116,ok
+0x00018128,vfs_close_handle,36,ok
 0x0001814c,FUN_0001814c,24,ok
 0x00018164,FUN_00018164,24,ok
 0x0001817c,FUN_0001817c,24,ok
@@ -832,7 +832,7 @@ address,name,size_bytes,decompile_status
 0x0001ce88,FUN_0001ce88,52,ok
 0x0001d1f0,FUN_0001d1f0,34,ok
 0x0001d21e,FUN_0001d21e,2,ok
-0x0001d220,FUN_0001d220,22,ok
+0x0001d220,storage_device_pointer_valid,22,ok
 0x0001d236,FUN_0001d236,18,ok
 0x0001d248,FUN_0001d248,6,ok
 0x0001d24e,thunk_FUN_0001ded6,4,ok

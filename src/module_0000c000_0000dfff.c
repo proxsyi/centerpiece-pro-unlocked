@@ -835,13 +835,13 @@ void FUN_0000c7a0(void)
 
 /* ============================================================================
  * address:  0x0000c7ac
- * name:     FUN_0000c7ac
+ * name:     vfs_path_mount_resolve
  * size:     140 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000c7ac(int *param_1,int param_2,undefined4 *param_3)
+undefined4 vfs_path_mount_resolve(int *param_1,int param_2,undefined4 *param_3)
 
 {
   uint uVar1;
@@ -1151,7 +1151,7 @@ int FUN_0000cc90(int param_1)
       iVar3 = -0x86;
     }
     else {
-      iVar3 = FUN_0000a1f4(*(uint *)(param_1 + 0x14) & 0xff,puVar6 + 0x3b);
+      iVar3 = settings_registry_lookup_by_id(*(uint *)(param_1 + 0x14) & 0xff,puVar6 + 0x3b);
       if (((iVar3 < 0) || (puVar6[0x3b] == 0)) || (iVar3 = FUN_00017c2a(), iVar3 == 0)) {
         iVar3 = -0x13;
       }

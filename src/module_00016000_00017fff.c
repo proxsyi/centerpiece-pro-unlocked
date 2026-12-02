@@ -771,13 +771,13 @@ undefined4 settings_backend_field_0x8_getter(int param_1)
 
 /* ============================================================================
  * address:  0x00016722
- * name:     FUN_00016722
+ * name:     kv_record_store_open_iterate
  * size:     220 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00016722(int param_1,code *param_2,undefined4 param_3,int param_4)
+int kv_record_store_open_iterate(int param_1,code *param_2,undefined4 param_3,int param_4)
 
 {
   undefined4 uVar1;
@@ -799,7 +799,7 @@ int FUN_00016722(int param_1,code *param_2,undefined4 param_3,int param_4)
   local_d0 = 0;
   local_d8 = auStack_e4;
   uVar1 = FUN_00016710(auStack_e4,param_2,1);
-  iVar2 = FUN_000180b4(uVar1,*(undefined4 *)(param_1 + 8));
+  iVar2 = vfs_open_by_path(uVar1,*(undefined4 *)(param_1 + 8));
   if (iVar2 == 0) {
     iVar3 = 0;
     while ((((iVar2 = FUN_00017f04(&local_d8), iVar2 == 0 && (local_d0 != 0)) &&
@@ -826,7 +826,7 @@ LAB_000167a4:
       }
       iVar3 = iVar3 + 1;
     }
-    iVar2 = FUN_00018128(auStack_e4);
+    iVar2 = vfs_close_handle(auStack_e4);
     *(int *)(param_1 + 0x14) = iVar3;
   }
   else if (iVar2 != -2) {
@@ -1018,13 +1018,13 @@ undefined4 * thunk_FUN_00007fe0(char *param_1)
   puVar1 = DAT_00008034;
   if ((param_1 != (char *)0x0) && (puVar3 = DAT_00008030, *param_1 != '\0')) {
     for (; puVar4 = DAT_00008030, puVar3 < puVar1; puVar3 = puVar3 + 2) {
-      iVar2 = FUN_0001d220(*puVar3);
+      iVar2 = storage_device_pointer_valid(*puVar3);
       if ((iVar2 != 0) && (*(char **)*puVar3 == param_1)) {
         return (undefined4 *)*puVar3;
       }
     }
     for (; puVar4 < puVar1; puVar4 = puVar4 + 2) {
-      iVar2 = FUN_0001d220(*puVar4);
+      iVar2 = storage_device_pointer_valid(*puVar4);
       if (iVar2 != 0) {
         puVar3 = (undefined4 *)*puVar4;
         iVar2 = FUN_00000da2(*puVar3,param_1);
@@ -3072,7 +3072,7 @@ LAB_0000b4d4:
 void FUN_00017e2a(undefined4 param_1)
 
 {
-  FUN_0000b42c(param_1,0);
+  storage_kv_write_dispatch(param_1,0);
   return;
 }
 

@@ -44,13 +44,13 @@
 
 /* ============================================================================
  * address:  0x000039b8
- * name:     FUN_000039b8
+ * name:     settings_registry_id2_read_verify
  * size:     160 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000039b8(void)
+undefined4 settings_registry_id2_read_verify(void)
 
 {
   int iVar1;
@@ -62,9 +62,9 @@ undefined4 FUN_000039b8(void)
   int local_21c;
   int local_218 [128];
   
-  iVar1 = FUN_0000a1f4(2,&local_220);
+  iVar1 = settings_registry_lookup_by_id(2,&local_220);
   if (-1 < iVar1) {
-    iVar1 = FUN_00017baa(local_220,0,local_218,4);
+    iVar1 = storage_device_read(local_220,0,local_218,4);
     if ((-1 < iVar1) && (local_218[0] == DAT_00003a58)) {
       iVar1 = 0;
       uVar4 = 0;
@@ -73,12 +73,12 @@ undefined4 FUN_000039b8(void)
         if (0x1ff < uVar5) {
           uVar5 = 0x200;
         }
-        iVar2 = FUN_00017baa(local_220,uVar4,local_218,uVar5);
+        iVar2 = storage_device_read(local_220,uVar4,local_218,uVar5);
         if (iVar2 < 0) goto LAB_000039de;
-        iVar1 = FUN_00012fdc(iVar1,local_218,uVar5);
+        iVar1 = crc32_reflected_update(iVar1,local_218,uVar5);
         uVar4 = uVar4 + uVar5;
       } while (uVar4 < 0x554);
-      iVar2 = FUN_00017baa(local_220,0x554,&local_21c);
+      iVar2 = storage_device_read(local_220,0x554,&local_21c);
       if ((-1 < iVar2) && (local_21c == iVar1)) {
         uVar3 = *(undefined4 *)(local_220 + 4);
         *DAT_00003a5c = uVar3;
@@ -93,23 +93,23 @@ LAB_000039de:
 
 /* ============================================================================
  * address:  0x00003bcc
- * name:     FUN_00003bcc
+ * name:     settings_registry_id2_clear_on_erase_fail
  * size:     60 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00003bcc(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
+int settings_registry_id2_clear_on_erase_fail(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
   int local_c;
   
   local_c = param_2;
-  iVar1 = FUN_0000a1f4(2,&local_c,param_3,param_4,param_1);
+  iVar1 = settings_registry_lookup_by_id(2,&local_c,param_3,param_4,param_1);
   if (-1 < iVar1) {
     FUN_00004254();
-    iVar1 = FUN_00017bfe(local_c,0,*(undefined4 *)(local_c + 8));
+    iVar1 = storage_device_erase(local_c,0,*(undefined4 *)(local_c + 8));
     if (iVar1 < 0) {
       FUN_00015c4a();
     }
@@ -180,13 +180,13 @@ bool FUN_00003c40(void)
 
 /* ============================================================================
  * address:  0x0000a1f4
- * name:     FUN_0000a1f4
+ * name:     settings_registry_lookup_by_id
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a1f4(uint param_1,undefined4 *param_2)
+undefined4 settings_registry_lookup_by_id(uint param_1,undefined4 *param_2)
 
 {
   undefined4 uVar1;
@@ -200,7 +200,7 @@ undefined4 FUN_0000a1f4(uint param_1,undefined4 *param_2)
     pbVar3 = (byte *)*DAT_0000a23c;
     for (iVar2 = 0; iVar2 < *DAT_0000a240; iVar2 = iVar2 + 1) {
       if (*pbVar3 == param_1) {
-        if ((*(int *)(pbVar3 + 0xc) != 0) && (iVar2 = FUN_0001d220(), iVar2 != 0)) {
+        if ((*(int *)(pbVar3 + 0xc) != 0) && (iVar2 = storage_device_pointer_valid(), iVar2 != 0)) {
           *param_2 = pbVar3;
           return 0;
         }
@@ -265,7 +265,7 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
 
 /* ============================================================================
  * address:  0x00012fdc
- * name:     FUN_00012fdc
+ * name:     crc32_reflected_update
  * size:     50 bytes
  * thunk:    false
  * status:   ok
@@ -276,7 +276,7 @@ int FUN_00012f3c(undefined4 param_1,int param_2,undefined1 *param_3)
  * for the instruction-level reconstruction; do not use this pseudocode to
  * characterize the helper's semantics.
  */
-void FUN_00012fdc(undefined4 param_1,int param_2,int param_3)
+void crc32_reflected_update(undefined4 param_1,int param_2,int param_3)
 
 {
   param_3 = param_3 + param_2;
@@ -401,13 +401,13 @@ void FUN_00017ba8(void)
 
 /* ============================================================================
  * address:  0x00017baa
- * name:     FUN_00017baa
+ * name:     storage_device_read
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00017baa(int param_1,int param_2,undefined4 param_3,int param_4)
+undefined4 storage_device_read(int param_1,int param_2,undefined4 param_3,int param_4)
 
 {
   undefined4 uVar1;
@@ -424,13 +424,13 @@ undefined4 FUN_00017baa(int param_1,int param_2,undefined4 param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00017bd4
- * name:     FUN_00017bd4
+ * name:     storage_device_write
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00017bd4(int param_1,int param_2,undefined4 param_3,int param_4)
+undefined4 storage_device_write(int param_1,int param_2,undefined4 param_3,int param_4)
 
 {
   undefined4 uVar1;
@@ -447,13 +447,13 @@ undefined4 FUN_00017bd4(int param_1,int param_2,undefined4 param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00017bfe
- * name:     FUN_00017bfe
+ * name:     storage_device_erase
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00017bfe(int param_1,int param_2,int param_3)
+undefined4 storage_device_erase(int param_1,int param_2,int param_3)
 
 {
   undefined4 uVar1;
@@ -484,13 +484,13 @@ void FUN_0001d21e(void)
 
 /* ============================================================================
  * address:  0x0001d220
- * name:     FUN_0001d220
+ * name:     storage_device_pointer_valid
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001d220(int param_1)
+bool storage_device_pointer_valid(int param_1)
 
 {
   byte bVar1;

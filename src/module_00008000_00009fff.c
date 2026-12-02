@@ -46,7 +46,7 @@ undefined2 FUN_00008038(int param_1)
   puVar3 = DAT_0000806c;
   if (param_1 != 0) {
     for (; puVar3 < puVar1; puVar3 = puVar3 + 2) {
-      iVar2 = FUN_0001d220(*puVar3);
+      iVar2 = storage_device_pointer_valid(*puVar3);
       if ((iVar2 != 0) && (iVar2 = FUN_00000da2(*(undefined4 *)*puVar3,param_1), iVar2 == 0)) {
         return *(undefined2 *)(puVar3 + 1);
       }
@@ -76,7 +76,7 @@ undefined4 FUN_00008074(uint param_1)
     if (puVar1 <= puVar3) {
       return 0;
     }
-    iVar2 = FUN_0001d220(*puVar3);
+    iVar2 = storage_device_pointer_valid(*puVar3);
     if ((iVar2 != 0) && (*(ushort *)(puVar3 + 1) == param_1)) break;
     puVar3 = puVar3 + 2;
   }
@@ -1062,13 +1062,13 @@ undefined4 FUN_00009308(void)
 
 /* ============================================================================
  * address:  0x0000935c
- * name:     FUN_0000935c
+ * name:     keymap_flush_dirty_bindings
  * size:     242 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000935c(void)
+void keymap_flush_dirty_bindings(void)
 
 {
   undefined4 *puVar1;
@@ -1110,7 +1110,7 @@ void FUN_0000935c(void)
           uVar9 = 10;
         }
         FUN_00014fec(auStack_3c,DAT_00009458,iVar4,uVar10);
-        iVar3 = FUN_0000b42c(auStack_3c,&local_48,uVar9);
+        iVar3 = storage_kv_write_dispatch(auStack_3c,&local_48,uVar9);
         if (iVar3 < 0) {
           return;
         }
@@ -1124,7 +1124,7 @@ void FUN_0000935c(void)
     puVar7 = puVar7 + 0xcc;
     iVar6 = iVar6 + 9;
     if (iVar4 == 4) {
-      iVar4 = FUN_0000b42c(DAT_00009460,DAT_0000945c,4);
+      iVar4 = storage_kv_write_dispatch(DAT_00009460,DAT_0000945c,4);
       puVar2 = DAT_0000946c;
       iVar6 = DAT_00009468;
       if (-1 < iVar4) {
@@ -1134,7 +1134,7 @@ void FUN_0000935c(void)
           if ((int)((*puVar2 >> (uVar10 & 0xff)) << 0x1f) < 0) {
             FUN_00014fec(auStack_3c,DAT_00009470,uVar10);
             uVar9 = FUN_00000db6(iVar6);
-            iVar4 = FUN_0000b42c(auStack_3c,iVar6,uVar9);
+            iVar4 = storage_kv_write_dispatch(auStack_3c,iVar6,uVar9);
             if (iVar4 < 0) {
               return;
             }

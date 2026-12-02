@@ -1253,7 +1253,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
       do {
         local_40[2] = *DAT_0001115c;
         local_40[3] = DAT_0001115c[1];
-        local_48 = FUN_00012fdc(0xffffffff,param_2 + 2,4);
+        local_48 = crc32_reflected_update(0xffffffff,param_2 + 2,4);
         iVar9 = 0;
         local_5c = 0;
         local_58 = 0;
@@ -1266,7 +1266,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
           uVar2 = FUN_0001be0c(param_1,0,param_1,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x1c),
                                *param_2,iVar9,&local_44,4);
           if (uVar2 != 0) break;
-          local_48 = FUN_00012fdc(local_48,&local_44,4);
+          local_48 = crc32_reflected_update(local_48,&local_44,4);
           uVar10 = (local_44 << 0x18 | (local_44 >> 8 & 0xff) << 0x10 |
                     (local_44 >> 0x10 & 0xff) << 8 | local_44 >> 0x18) ^ uVar11;
           local_44 = uVar10;
@@ -1287,7 +1287,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
             if (uVar2 != 0) break;
             if (local_30 != local_48) goto LAB_00010efe;
             uVar11 = uVar10 ^ (local_44 >> 0x14) << 0x1f;
-            uVar3 = FUN_00012fdc(*(undefined4 *)(param_1 + 0x2c),&local_48,4);
+            uVar3 = crc32_reflected_update(*(undefined4 *)(param_1 + 0x2c),&local_48,4);
             *(undefined4 *)(param_1 + 0x2c) = uVar3;
             iVar1 = FUN_0001bd26(local_44);
             *(short *)(param_2 + 5) = (short)local_5c;
@@ -1315,7 +1315,7 @@ uint FUN_00010df4(int param_1,uint *param_2,uint *param_3,uint param_4,uint para
                 *(undefined1 *)((int)param_2 + 0x16) = 0;
                 break;
               }
-              local_48 = FUN_00012fdc(local_48,&local_30,1);
+              local_48 = crc32_reflected_update(local_48,&local_30,1);
               uVar2 = uVar2 + 1;
             }
             uVar11 = local_44 >> 0x14;

@@ -40,8 +40,9 @@ flagged as unproven. No write or erase was performed.
   | 0x22234 | 1 | 0x38000 | 0x7000 | 0x1e5a8 |
   | 0x22244 | 2 | 0x3f000 | 0x1000 | 0x1e5a8 |
 
-  Lookup (`0xa1f4..0xa234`) walks this table by ID, additionally requires a nonzero `+0xc` device
-  pointer and a successful call to `0x1d220`, before returning the entry. "Both table pointer and
+  Lookup `settings_registry_lookup_by_id` (`0xa1f4..0xa234`) walks this table by ID, additionally
+  requires a nonzero `+0xc` device pointer and a successful call to `storage_device_pointer_valid`
+  (`0x1d220`), before returning the entry. "Both table pointer and
   data can differ at runtime; initialization order, all writers, successful lookup, device state, and
   installed-image identity are not proven" (`research/cpro-registry2-20261127/README.md`). The three
   entries are **adjacent device-relative regions**, consistent with a partition table, "not proof of
@@ -50,25 +51,29 @@ flagged as unproven. No write or erase was performed.
 ## 2. Registry ID 2 — the structured settings record
 
 - ID-2's entry (`base=0x3f000, length=0x1000, device=0x1e5a8`) is read/written through callback
-  dispatch at `0x17baa`/`0x17bd4`/`0x17bfe` (checked signed/unsigned bounds, then `device+8`'s
+  dispatch at `storage_device_read`/`storage_device_write`/`storage_device_erase`
+  (`0x17baa`/`0x17bd4`/`0x17bfe`) (checked signed/unsigned bounds, then `device+8`'s
   callback table slots `+0,+4,+8`).
 - **Record layout** (`research/cpro-registry2-20261127/README.md`): a `0x558`-byte record consisting
   of:
   - 4-byte marker at offset 0, required to equal `0xc411b00c` (little-endian bytes `0c b0 11 c4`).
   - **68 elements of 20 bytes each**, offsets `0x4 .. 0x553` inclusive — "consistent with a saved
     configuration-like or snapshot record containing 68 20-byte elements."
-  - **Resolved checksum trailer:** function `0x12fdc` computes the candidate's raw reflected CRC-32 state using the 16-entry nibble table at image offset `0x22678` (polynomial `0xedb88320`), with no final XOR. The registry-ID-2 reader starts from state zero, updates over record bytes `0..0x553`, and compares the result with the 4-byte value at offset `0x554`. The word at `0x13010` is the table pointer `0x00022678`, not the table itself. See [CHECKSUM.md](CHECKSUM.md) for instruction and vector verification.
+  - **Resolved checksum trailer:** function `crc32_reflected_update` (`0x12fdc`) computes the candidate's raw reflected CRC-32 state using the 16-entry nibble table at image offset `0x22678` (polynomial `0xedb88320`), with no final XOR. The registry-ID-2 reader starts from state zero, updates over record bytes `0..0x553`, and compares the result with the 4-byte value at offset `0x554`. The word at `0x13010` is the table pointer `0x00022678`, not the table itself. See [CHECKSUM.md](CHECKSUM.md) for instruction and vector verification.
   - The payload's full semantics and origin remain unresolved. A separate local-only live `ReadMemory` backup now provides a byte-level instance of this record at absolute flash offset `0x3f000`: its marker and stored CRC independently validate against this layout (`research/source-captures/flash-persistence-structure-verification-2026-12-02.md`). The meaning of the 68 elements and the record's update/durability behavior are not thereby established.
-- **Read path** (`0x39b8`): looks up registry ID 2, reads offset-0 marker via `0x17baa`, verifies it,
+- **Read path** `settings_registry_id2_read_verify` (`0x39b8`): looks up registry ID 2, reads
+  offset-0 marker via `storage_device_read` (`0x17baa`), verifies it,
   then streams offsets `0..0x553` in ≤0x200-byte chunks through the checksum accumulator, verifies the
   trailer, and only on full success stores `entry+4` (the base pointer) into global **`0x20005e88`**
   — the same global that dispatcher case 12 reads (see `docs/PROTOCOL.md` §3).
-- **Write path** (separate listing at `0x3a60`): writes marker + computed checksum into a local
-  `0x558`-byte buffer, confirms `entry+8 >= 0x558`, then (`0x3b00..0x3b64`) calls the erase-like
-  wrapper `0x17bfe` over the **entire declared partition length**, programs the buffer via `0x17bd4`
+- **Write path** (separate listing at `0x3a60`, not yet named): writes marker + computed checksum
+  into a local `0x558`-byte buffer, confirms `entry+8 >= 0x558`, then (`0x3b00..0x3b64`) calls the
+  erase-like wrapper `storage_device_erase` (`0x17bfe`) over the **entire declared partition length**,
+  programs the buffer via `storage_device_write` (`0x17bd4`)
   in `0x200`-byte chunks (zero-filling the last chunk's tail), reads it back and compares
   (`0x3b6a..0x3b90`); only on byte-exact match does it store the base into `0x20005e88`
-  (`0x3b98..0x3b9c`). A separate path (`0x3bcc..0x3c04`) can **clear** that global after a failed
+  (`0x3b98..0x3b9c`). A separate path, `settings_registry_id2_clear_on_erase_fail`
+  (`0x3bcc..0x3c04`), can **clear** that global after a failed
   erase-like call. "These are static call paths, not proof of execution, successful physical
   erase/program, persistence, or benign side effects."
 - Case 12 (0xf0 dispatcher) reads this global and, for index `i<=67`, returns 20 bytes from
@@ -83,7 +88,7 @@ flagged as unproven. No write or erase was performed.
 - Mount registration (`0xcad4 → 0xca6c`) looks up filesystem type `1` in the two-slot registry rooted at `0x200075c0`; the registration record carries operation-table pointer `0x222ec`. Its mount callback is the Thumb pointer `0x0000cc91` at table offset `+0x2c`, selecting `FUN_0000cc90` at `0xcc90`. This call/registration is static evidence, not proof the initializer or mount ran.
 - Under the startup-copy model, image object data at `0x24678` maps to RAM mount object `0x20000a3c`; its mount-type field at `+0x08` is `1`, path pointer at `+0x0c` is `0x22efe` (`/storage`), config pointer at `+0x10` is `0x20000a60`, and the mount callback's registry selector at `+0x14` is also `1`. The mount operation table's `+0x08` slot contains Thumb pointer `0x0001849b` → write-dispatch wrapper `FUN_0001849a`. The initial copied flags byte at mount-object `+0x20` is zero (image offset `0x24698` → RAM `0x20000a5c`). Bounded callback disassembly reads this field at `0xccb2` and `0xcd92` but contains no direct store to it; writes by callees, aliases, or other code before/during the callback remain unresolved, so its callback-time value is not established. See `research/source-captures/candidate-storage-mount-thumb-2026-11-28.txt`.
 - Mount-time geometry: `FUN_0000cc90` installs per-mount callbacks `0x1840e` (read), `0x183f2` (program-like), `0x183de` (erase-like), and no-op `0x183ae`. The candidate uses geometry fields including `+0x18=0x200`; when config field `+0x1c` is zero, it queries geometry through the configured callback and derives the block count. For registry ID 1 (`base=0x38000`, `length=0x7000`), the result is 56 logical 512-byte blocks over device-relative range `[0x38000,0x3f000)`—not an absolute MCU address or identified physical region.
-- VFS resolver `FUN_0000c7ac` scans the registered mount list rooted at `*DAT_0000c838`. Each mount entry supplies a prefix pointer at `+0x0c` and prefix length at `+0x18`; the resolver requires a matching prefix followed by `/` or NUL and retains the longest valid match. Thus `/storage/settings.dat` selects `/storage` and type 1 only if that mount has been registered.
+- VFS resolver `vfs_path_mount_resolve` (`FUN_0000c7ac`) scans the registered mount list rooted at `*DAT_0000c838`. Each mount entry supplies a prefix pointer at `+0x0c` and prefix length at `+0x18`; the resolver requires a matching prefix followed by `/` or NUL and retains the longest valid match. Thus `/storage/settings.dat` selects `/storage` and type 1 only if that mount has been registered.
 - During candidate mount callback `FUN_0000cc90`, raw Thumb at `0xcc90..0xcdd2` confirms the branch polarity (preserved in `research/source-captures/candidate-storage-mount-thumb-2026-11-28.txt`): after the first `FUN_000128e8`, a nonnegative result goes through `FUN_0000cb08` unchanged and then cleanup. For a negative result, `LSLS #31`/`BMI` tests flag bit 0; when set, fallback is suppressed and the error path is taken. When bit 0 is clear, `LSLS #30`/`BMI` tests bit 1; when set, the callback returns `-0x1e`. When both are clear, it calls `FUN_00012820`; only a nonnegative helper result triggers a retry of `FUN_000128e8`. A negative helper or retry result goes through `FUN_0000cb08`, which translates selected negative codes through a table and maps out-of-range codes to `-5`. The decompiler shows `FUN_00012820` calling `FUN_0001cc02` twice and `FUN_0001bfdc`; their complete effects remain unresolved, so describe this only as a conditional fallback-helper path—not as proven formatting. The caller `FUN_0000c9ac` links the mount into the registered list only after a nonnegative callback result. All of this is static candidate control flow, not proof the initializer or mount ran. **Do not infer that mount, read, or settings operations are side-effect-free.**
 - Filesystem identity remains conditional: the candidate has `:littlefs` and `%FLASH_0` strings, consistent with a littlefs-shaped, flash-labeled backend; those strings and type ID 1 alone do not identify the mounted filesystem or physical medium. In the separate live flash backup, ASCII `littlefs/` and `settings.dat` occur at `0x38008`/`0x38030` and repeat at `0x38208`/`0x38230`, within the statically mapped ID-1 range `[0x38000,0x3f000)`. This is byte-level corroboration of filesystem/settings-related data in that range, not proof that firmware successfully mounted it. See §4 for the unresolved device/driver boundary and `research/source-captures/flash-persistence-structure-verification-2026-12-02.md` for the local verification method.
 
@@ -92,7 +97,9 @@ flagged as unproven. No write or erase was performed.
 Installed candidates at mount time (`research/firmware-block-io-static-20261127/README.md`,
 `0xcd5c..0xcd88`): read `0x1840e`, program-like `0x183f2`, erase-like `0x183de`, and a no-op
 `0x183ae` (`movs r0,#0; bx lr` — "this callback itself has no explicit flush"). Each of the three real
-callbacks computes `block * config+0x1c + offset` and dispatches through `0x17baa / 0x17bd4 / 0x17bfe`
+callbacks computes `block * config+0x1c + offset` and dispatches through
+`storage_device_read` / `storage_device_write` / `storage_device_erase`
+(`0x17baa` / `0x17bd4` / `0x17bfe`)
 to the device table's callback slots `+0, +4, +8`. For the initialized ID-1 device object those slots
 are `0x18f0d`, `0x18fad`, `0xdf09`, whose implementations:
 

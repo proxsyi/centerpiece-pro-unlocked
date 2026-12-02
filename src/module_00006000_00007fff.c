@@ -280,7 +280,7 @@ undefined4 FUN_00006670(void)
     FUN_000065c0(0);
     FUN_000064e4(0);
   }
-  iVar3 = FUN_0001d220(DAT_000066e8);
+  iVar3 = storage_device_pointer_valid(DAT_000066e8);
   if (iVar3 == 0) {
     uVar1 = 0xffffffed;
   }
@@ -915,7 +915,7 @@ undefined4 FUN_00006d88(void)
     return 0;
   }
   FUN_00016242();
-  iVar4 = FUN_000039b8();
+  iVar4 = settings_registry_id2_read_verify();
   if (iVar4 == 0) {
     FUN_000017b8(DAT_00006f4c,0);
   }
@@ -1097,13 +1097,13 @@ undefined4 FUN_000073b4(int param_1)
 
 /* ============================================================================
  * address:  0x000073d0
- * name:     FUN_000073d0
+ * name:     storage_backend_register_vtable
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000073d0(int param_1)
+undefined4 storage_backend_register_vtable(int param_1)
 
 {
   undefined4 uVar1;
@@ -1113,7 +1113,7 @@ undefined4 FUN_000073d0(int param_1)
   }
   else {
     *(undefined4 *)(param_1 + 4) = DAT_000073e8;
-    FUN_0000b490();
+    storage_backend_register_global();
     uVar1 = 0;
   }
   return uVar1;
@@ -1165,7 +1165,7 @@ int FUN_00007404(void)
   
   iVar3 = DAT_0000742c;
   iVar1 = FUN_000073b4(DAT_0000742c);
-  if ((iVar1 != 0) || (iVar1 = FUN_000073d0(iVar3), iVar1 != 0)) {
+  if ((iVar1 != 0) || (iVar1 = storage_backend_register_vtable(iVar3), iVar1 != 0)) {
     return iVar1;
   }
   FUN_000073ec(iVar3);
@@ -1546,13 +1546,13 @@ undefined4 * FUN_00007fe0(char *param_1)
   puVar1 = DAT_00008034;
   if ((param_1 != (char *)0x0) && (puVar3 = DAT_00008030, *param_1 != '\0')) {
     for (; puVar4 = DAT_00008030, puVar3 < puVar1; puVar3 = puVar3 + 2) {
-      iVar2 = FUN_0001d220(*puVar3);
+      iVar2 = storage_device_pointer_valid(*puVar3);
       if ((iVar2 != 0) && (*(char **)*puVar3 == param_1)) {
         return (undefined4 *)*puVar3;
       }
     }
     for (; puVar4 < puVar1; puVar4 = puVar4 + 2) {
-      iVar2 = FUN_0001d220(*puVar4);
+      iVar2 = storage_device_pointer_valid(*puVar4);
       if (iVar2 != 0) {
         puVar3 = (undefined4 *)*puVar4;
         iVar2 = FUN_00000da2(*puVar3,param_1);

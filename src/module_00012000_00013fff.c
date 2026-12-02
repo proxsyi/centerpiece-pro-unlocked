@@ -1257,13 +1257,13 @@ undefined4 * FUN_00013920(char *param_1)
   puVar1 = DAT_00013970;
   if ((param_1 != (char *)0x0) && (puVar3 = DAT_0001396c, *param_1 != '\0')) {
     for (; puVar4 = DAT_0001396c, puVar3 < puVar1; puVar3 = puVar3 + 6) {
-      iVar2 = FUN_0001d220(puVar3);
+      iVar2 = storage_device_pointer_valid(puVar3);
       if ((iVar2 != 0) && ((char *)*puVar3 == param_1)) {
         return puVar3;
       }
     }
     for (; puVar4 < puVar1; puVar4 = puVar4 + 6) {
-      iVar2 = FUN_0001d220(puVar4);
+      iVar2 = storage_device_pointer_valid(puVar4);
       if ((iVar2 != 0) && (iVar2 = FUN_00000da2(param_1,*puVar4), iVar2 == 0)) {
         return puVar4;
       }

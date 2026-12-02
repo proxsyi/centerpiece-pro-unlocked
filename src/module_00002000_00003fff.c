@@ -1268,7 +1268,7 @@ switchD_00003c94_caseD_4:
       }
       if (*param_2 == -0x5556) {
         *DAT_00003e70 = '\0';
-        iVar2 = FUN_00003bcc();
+        iVar2 = settings_registry_id2_clear_on_erase_fail();
         if (iVar2 < 0) {
           return 0xff;
         }

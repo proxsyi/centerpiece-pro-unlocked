@@ -212,13 +212,13 @@ void FUN_000180a0(void)
 
 /* ============================================================================
  * address:  0x000180b4
- * name:     FUN_000180b4
+ * name:     vfs_open_by_path
  * size:     116 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_000180b4(int param_1,char *param_2,uint param_3)
+int vfs_open_by_path(int param_1,char *param_2,uint param_3)
 
 {
   uint uVar1;
@@ -231,7 +231,7 @@ int FUN_000180b4(int param_1,char *param_2,uint param_3)
     iVar2 = -0x16;
   }
   else if (*(int *)(param_1 + 4) == 0) {
-    iVar2 = FUN_0000c7ac(&local_14,param_2,0,0x2f,iVar2);
+    iVar2 = vfs_path_mount_resolve(&local_14,param_2,0,0x2f,iVar2);
     if (-1 < iVar2) {
       if (((int)((uint)(byte)local_14[0x20] << 0x1e) < 0) && ((param_3 & 0x12) != 0)) {
         iVar2 = -0x1e;
@@ -259,13 +259,13 @@ int FUN_000180b4(int param_1,char *param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x00018128
- * name:     FUN_00018128
+ * name:     vfs_close_handle
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00018128(int param_1)
+int vfs_close_handle(int param_1)
 
 {
   int iVar1;
@@ -427,7 +427,7 @@ int FUN_000181bc(char *param_1,int param_2)
     iVar2 = -0x16;
   }
   else {
-    iVar2 = FUN_0000c7ac(&local_c,param_1,0,0x2f,pcVar3);
+    iVar2 = vfs_path_mount_resolve(&local_c,param_1,0,0x2f,pcVar3);
     if (-1 < iVar2) {
       if ((int)((uint)*(byte *)(local_c + 0x20) << 0x1e) < 0) {
         iVar2 = -0x1e;
@@ -470,7 +470,7 @@ int FUN_0001820c(char *param_1,int param_2)
     iVar2 = -0x16;
   }
   else {
-    iVar2 = FUN_0000c7ac(&local_c,param_1,0,0x2f,pcVar3);
+    iVar2 = vfs_path_mount_resolve(&local_c,param_1,0,0x2f,pcVar3);
     if (-1 < iVar2) {
       if ((int)((uint)*(byte *)(local_c + 0x20) << 0x1e) < 0) {
         iVar2 = -0x1e;
@@ -513,7 +513,7 @@ int FUN_0001825c(char *param_1,char *param_2)
       (*param_1 == '/')) &&
      (((param_2 != (char *)0x0 && (uVar2 = FUN_00000db6(param_2), 1 < uVar2)) && (*param_2 == '/')))
      ) {
-    iVar3 = FUN_0000c7ac(&local_18,param_1,&local_14);
+    iVar3 = vfs_path_mount_resolve(&local_18,param_1,&local_14);
     pcVar1 = local_18;
     if (iVar3 < 0) {
       return iVar3;
@@ -560,7 +560,7 @@ int FUN_000182d4(char *param_1,int param_2,undefined4 param_3)
     iVar2 = -0x16;
   }
   else {
-    iVar2 = FUN_0000c7ac(&local_14,param_1,0,0x2f,pcVar3);
+    iVar2 = vfs_path_mount_resolve(&local_14,param_1,0,0x2f,pcVar3);
     if (-1 < iVar2) {
       UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(local_14 + 0x1c) + 0x40);
       if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
@@ -599,7 +599,7 @@ int FUN_0001831a(char *param_1,int param_2,undefined4 param_3)
     iVar2 = -0x16;
   }
   else {
-    iVar2 = FUN_0000c7ac(&local_14,param_1,0,0x2f,pcVar3);
+    iVar2 = vfs_path_mount_resolve(&local_14,param_1,0,0x2f,pcVar3);
     if (-1 < iVar2) {
       UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(local_14 + 0x1c) + 0x44);
       if (UNRECOVERED_JUMPTABLE != (code *)0x0) {
@@ -697,7 +697,7 @@ int FUN_000183de(undefined4 *param_1,int param_2,undefined4 param_3,undefined4 p
 {
   int iVar1;
   
-  iVar1 = FUN_00017bfe(*param_1,param_1[7] * param_2,param_1[7],param_4,param_4);
+  iVar1 = storage_device_erase(*param_1,param_1[7] * param_2,param_1[7],param_4,param_4);
   if (-1 < iVar1) {
     return 0;
   }
@@ -720,7 +720,7 @@ int FUN_000183f2(undefined4 *param_1,int param_2,int param_3,undefined4 param_4,
 {
   int iVar1;
   
-  iVar1 = FUN_00017bd4(*param_1,param_1[7] * param_2 + param_3,param_4,param_5,param_4);
+  iVar1 = storage_device_write(*param_1,param_1[7] * param_2 + param_3,param_4,param_5,param_4);
   if (-1 < iVar1) {
     return 0;
   }
@@ -743,7 +743,7 @@ int FUN_0001840e(undefined4 *param_1,int param_2,int param_3,undefined4 param_4,
 {
   int iVar1;
   
-  iVar1 = FUN_00017baa(*param_1,param_1[7] * param_2 + param_3,param_4,param_5,param_4);
+  iVar1 = storage_device_read(*param_1,param_1[7] * param_2 + param_3,param_4,param_5,param_4);
   if (-1 < iVar1) {
     return 0;
   }
@@ -2195,7 +2195,7 @@ LAB_000192fa:
   }
   else {
     for (iVar3 = 0; iVar3 < *piVar4; iVar3 = iVar3 + 1) {
-      iVar2 = FUN_0001d220(*(undefined4 *)(piVar4[1] + iVar3 * 0x10));
+      iVar2 = storage_device_pointer_valid(*(undefined4 *)(piVar4[1] + iVar3 * 0x10));
       if (iVar2 == 0) goto LAB_000192fa;
     }
     uVar1 = 0;
@@ -2765,7 +2765,7 @@ int FUN_00019916(int param_1)
   if (-1 < iVar1) {
     iVar1 = FUN_00019354(*local_2c,*(undefined1 *)(local_2c + 1),0);
     if (iVar1 == 0) {
-      iVar1 = FUN_0001d220(puVar3[1]);
+      iVar1 = storage_device_pointer_valid(puVar3[1]);
       if (iVar1 == 0) {
         iVar1 = -0x13;
       }

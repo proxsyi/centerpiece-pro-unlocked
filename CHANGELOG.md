@@ -17,6 +17,17 @@ major evidentiary milestones in the reverse-engineering effort.
 - Reproducible, parameterized Ghidra scripts for Thumb-context setup and
   bounded range inventory; exercised with Ghidra 12.1.4 on the 259,584-byte
   readable-flash backup (range counts and caveats in `tools/ghidra/README.md`).
+- Named 16 additional functions in `src/` with real identifiers in place of
+  `FUN_xxxxxxxx`, chosen only where an existing static-analysis report already
+  established the function's role: the settings-registry ID-2 read/erase-clear
+  path and lookup-by-ID walk, the three device read/write/erase callback
+  wrappers, the device-pointer validity check, the raw reflected CRC-32 core,
+  the keymap dirty-binding flush walk, the storage key/value write dispatch
+  and its two backend-registration helpers, the VFS mount-path resolver,
+  VFS open/close dispatch, and the key/value record open/iterate helper.
+  Firmware-functions-named progress moves from 34/868 (3.92%) to 50/868
+  (5.76%); see `docs/STORAGE.md` §§1–2 and `docs/KEYMAP-PERSISTENCE.md` for
+  the evidence each name is based on.
 
 ### Changed
 - Updated the storage map, hardware/software map, and Notion project records

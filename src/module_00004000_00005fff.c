@@ -295,7 +295,7 @@ void FUN_00004b10(undefined4 param_1)
   undefined1 auStack_28 [32];
   
   FUN_00014f94(auStack_28,0x20,DAT_00004b3c,param_1);
-  FUN_0000b42c(auStack_28,DAT_00004b40 + (short)param_1 * 0xfb + 0x20,0x48);
+  storage_kv_write_dispatch(auStack_28,DAT_00004b40 + (short)param_1 * 0xfb + 0x20,0x48);
   return;
 }
 
@@ -328,7 +328,7 @@ void FUN_00004b44(int param_1)
     puVar1 = puVar1 + 1;
   } while (iVar2 != 0x48);
   FUN_0001de88(auStack_58,DAT_00004b98 + param_1 * 0xfb + 0xb0);
-  FUN_0000b42c(auStack_c0,auStack_a0,0x90);
+  storage_kv_write_dispatch(auStack_c0,auStack_a0,0x90);
   return;
 }
 
@@ -350,7 +350,7 @@ void FUN_00004b9c(int param_1)
   FUN_00014f94(auStack_28,0x20,DAT_00004bd0,param_1);
   iVar2 = param_1 * 0xfb + DAT_00004bd4;
   iVar1 = FUN_00000db6(iVar2);
-  FUN_0000b42c(auStack_28,iVar2,iVar1 + 1);
+  storage_kv_write_dispatch(auStack_28,iVar2,iVar1 + 1);
   return;
 }
 
@@ -551,7 +551,7 @@ void FUN_00004f8c(int param_1)
   local_2c = *(undefined1 *)(iVar1 + 0xf8);
   local_2b = *(undefined1 *)(iVar1 + 0xf9);
   local_2a = *(undefined1 *)(iVar1 + 0xfa);
-  FUN_0000b42c(auStack_28,&local_2c,3);
+  storage_kv_write_dispatch(auStack_28,&local_2c,3);
   return;
 }
 
@@ -682,7 +682,7 @@ LAB_000050c2:
     uVar4 = DAT_0000513c;
     puVar5 = DAT_00005138;
 LAB_00005116:
-    FUN_0000b42c(uVar4,puVar5,1);
+    storage_kv_write_dispatch(uVar4,puVar5,1);
     break;
   case 8:
     FUN_0000b528();
