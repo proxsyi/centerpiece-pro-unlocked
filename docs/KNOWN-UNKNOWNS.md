@@ -266,3 +266,24 @@ device by this research.
   inaccessible via generic `ReadMemory` (a defined non-success status, not a crash) — almost
   certainly a protected factory-config region independent of the overall security state. No
   WriteMemory, FlashEraseRegion, or FlashEraseAll has been sent anywhere in this project.
+- **New, unresolved: exact RTOS kernel identity of the context-switch handler.** `FUN_0000bf44`
+  (`src/queue_scheduler.c`, 140 bytes) saves `r4–r11` and, conditionally on an FPU-active test, the
+  `s16–s31` FPU registers directly into fixed offsets of what is structurally a task-control-block
+  (`+0x30..+0x4c` for `r4-r11`, `+0x50` for the saved stack pointer, `+0x90..+0xcc` for FPU regs),
+  switches the "current task" pointer to a "next task" pointer read from the same TCB
+  (`+0x18`→`+8`), and brackets the whole thing in a `BASEPRI`-based critical section — this is
+  unmistakably a Cortex-M33 RTOS PendSV-style context-switch handler. Two candidates were compared
+  and neither is a byte-exact match: FreeRTOS's `GCC/ARM_CM33_NTZ/non_secure/portasm.c`
+  `PendSV_Handler` (both the MPU and non-MPU variants — the MPU variant's TCB-direct-field save
+  shape is the closer conceptual match, but it inlines raw `mrs`/`msr`/`stmia` assembly where the
+  candidate calls named CMSIS-Core intrinsic *functions* — `isCurrentModePrivileged`,
+  `getBasePriority`, `setBasePriority`, `getProcessStackPointer`, `setProcessStackPointer`,
+  `InstructionSynchronizationBarrier`, `isThreadModePrivileged`, `isUsingMainStack`,
+  `setThreadModePrivileged`, `setStackMode`, `isThreadMode` — rather than inlining the instructions
+  they wrap), and ARM's own CMSIS-RTX / RTX5 (CMSIS-RTOS2 reference implementation), whose cloned
+  source does not contain those same named intrinsics either. The candidate's heavy use of literal
+  CMSIS-Core function calls instead of inline assembly for a performance-critical handler is itself
+  notable and unexplained — possibly a vendor-specific FreeRTOS port variant, an older FreeRTOS
+  release not covered by the current `FreeRTOS/FreeRTOS-Kernel` mainline clone, or a third RTOS not
+  yet checked. Not renamed. See also `docs/FREERTOS-QUEUE-MATCH.md` for the separate (and more
+  confident) queue-send match, which remains the stronger evidence for the RTOS family.
