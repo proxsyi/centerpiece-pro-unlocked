@@ -1,0 +1,7444 @@
+{
+ "source_file": "backups/cpro-pro-mcu-flash-backup-2026-12-01.bin",
+ "source_sha256_note": "full backup file; candidate-image prefix [0,153296) hash-matches the public CDN image",
+ "tail_region": "[153296, 259584) -- 106288 bytes beyond the candidate image's exact length",
+ "extraction_method": "regex [\\x20-\\x7e]{4,} over the raw tail bytes; offsets are ABSOLUTE within the backup file",
+ "count": 1487,
+ "strings": [
+  {
+   "offset": 163940,
+   "offset_hex": "0x28064",
+   "text": "kscan_adc_init"
+  },
+  {
+   "offset": 163956,
+   "offset_hex": "0x28074",
+   "text": "[!] KSCAN_ADC already running"
+  },
+  {
+   "offset": 163988,
+   "offset_hex": "0x28094",
+   "text": "KSCAN_ADC started"
+  },
+  {
+   "offset": 164008,
+   "offset_hex": "0x280a8",
+   "text": "[!] KSCAN_ADC not started"
+  },
+  {
+   "offset": 164036,
+   "offset_hex": "0x280c4",
+   "text": "[!] KSCAN_ADC not paused"
+  },
+  {
+   "offset": 164064,
+   "offset_hex": "0x280e0",
+   "text": "KSCAN_ADC resumed"
+  },
+  {
+   "offset": 164084,
+   "offset_hex": "0x280f4",
+   "text": "KSCAN_ADC paused"
+  },
+  {
+   "offset": 164104,
+   "offset_hex": "0x28108",
+   "text": "[!] KSCAN_ADC not running"
+  },
+  {
+   "offset": 164132,
+   "offset_hex": "0x28124",
+   "text": "KSCAN_ADC force-stopped"
+  },
+  {
+   "offset": 164673,
+   "offset_hex": "0x28341",
+   "text": "QkkXa"
+  },
+  {
+   "offset": 165039,
+   "offset_hex": "0x284af",
+   "text": "-)3q9O@EI"
+  },
+  {
+   "offset": 165049,
+   "offset_hex": "0x284b9",
+   "text": "RU^vid"
+  },
+  {
+   "offset": 165638,
+   "offset_hex": "0x28706",
+   "text": "[!] KSCAN is running, please stop it first"
+  },
+  {
+   "offset": 165681,
+   "offset_hex": "0x28731",
+   "text": "[!] CALIBRATION is ongoing, please stop it first"
+  },
+  {
+   "offset": 165730,
+   "offset_hex": "0x28762",
+   "text": ".------.------.------.------.------.------.------.------.------.------.------.------.------.--------.          .------.------."
+  },
+  {
+   "offset": 165857,
+   "offset_hex": "0x287e1",
+   "text": "| %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d |  %4d  |          | %4d | %4d |"
+  },
+  {
+   "offset": 165969,
+   "offset_hex": "0x28851",
+   "text": "|   %4d  | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d |    %4d    |"
+  },
+  {
+   "offset": 166059,
+   "offset_hex": "0x288ab",
+   "text": ".------.------.------.------.------.------.------.------.------.------.------.------.------.--------.          .------."
+  },
+  {
+   "offset": 166179,
+   "offset_hex": "0x28923",
+   "text": "|    %4d     | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d | %4d |     %4d      |          | %4d |"
+  },
+  {
+   "offset": 166287,
+   "offset_hex": "0x2898f",
+   "text": ".------.------.------.------.------.------.------.------.------.------.------.------.------.--------.   .------.------.------."
+  },
+  {
+   "offset": 166414,
+   "offset_hex": "0x28a0e",
+   "text": "|  %4d  | %4d | %4d |                    %4d                     | %4d | %4d | %4d |             | %4d | %4d | %4d |"
+  },
+  {
+   "offset": 166532,
+   "offset_hex": "0x28a84",
+   "text": "enable hall 5V: %d"
+  },
+  {
+   "offset": 166552,
+   "offset_hex": "0x28a98",
+   "text": "key_off_mv_cml[H%02d] = %3d [by H%2d @ %2d.%1dmm - %4d mV, dist: %2dmm, factor: %d]"
+  },
+  {
+   "offset": 166637,
+   "offset_hex": "0x28aed",
+   "text": "NEIGHBORING OFFSET 50%% boost (dist > 3.0mm): %i mV"
+  },
+  {
+   "offset": 166690,
+   "offset_hex": "0x28b22",
+   "text": "NEIGHBORING OFFSET 25%% boost (dist > 2.0mm): %i mV"
+  },
+  {
+   "offset": 166743,
+   "offset_hex": "0x28b57",
+   "text": "H%2d pre-comp:   %4d mV -> %d.%d mm"
+  },
+  {
+   "offset": 166779,
+   "offset_hex": "0x28b7b",
+   "text": "+ nbkey offset: %4d mV"
+  },
+  {
+   "offset": 166803,
+   "offset_hex": "0x28b93",
+   "text": "= compensated:  %4d mV -> %d.%d mm"
+  },
+  {
+   "offset": 166840,
+   "offset_hex": "0x28bb8",
+   "text": "WARN: H%02x: d_generic: %d, d_generic_from_mv: %d"
+  },
+  {
+   "offset": 166896,
+   "offset_hex": "0x28bf0",
+   "text": "%d mV (avg: %d mV) -> %d.%d mm"
+  },
+  {
+   "offset": 166928,
+   "offset_hex": "0x28c10",
+   "text": "ADC: setting key H%d to %d, %d"
+  },
+  {
+   "offset": 166961,
+   "offset_hex": "0x28c31",
+   "text": "[%d/%d] val: %d mV, avg: %d mV"
+  },
+  {
+   "offset": 166997,
+   "offset_hex": "0x28c55",
+   "text": "Application commands"
+  },
+  {
+   "offset": 167018,
+   "offset_hex": "0x28c6a",
+   "text": "start"
+  },
+  {
+   "offset": 167024,
+   "offset_hex": "0x28c70",
+   "text": "Start HID keyboard (kscan_adc)"
+  },
+  {
+   "offset": 167055,
+   "offset_hex": "0x28c8f",
+   "text": "resume"
+  },
+  {
+   "offset": 167062,
+   "offset_hex": "0x28c96",
+   "text": "Resume HID keyboard (kscan_adc)"
+  },
+  {
+   "offset": 167094,
+   "offset_hex": "0x28cb6",
+   "text": "pause"
+  },
+  {
+   "offset": 167100,
+   "offset_hex": "0x28cbc",
+   "text": "Pause HID keyboard (kscan_adc)"
+  },
+  {
+   "offset": 167131,
+   "offset_hex": "0x28cdb",
+   "text": "force_stop"
+  },
+  {
+   "offset": 167142,
+   "offset_hex": "0x28ce6",
+   "text": "Force-stop HID keyboard (kscan_adc)"
+  },
+  {
+   "offset": 167178,
+   "offset_hex": "0x28d0a",
+   "text": "Not enough voltage difference! (unpressed: %f, pressed: %f)"
+  },
+  {
+   "offset": 167239,
+   "offset_hex": "0x28d47",
+   "text": "Unpressed voltage too low! (unpressed: %f, must be > 600mV)"
+  },
+  {
+   "offset": 167300,
+   "offset_hex": "0x28d84",
+   "text": "Pressed voltage too low! (pressed: %f, must be > 1900mV)"
+  },
+  {
+   "offset": 167358,
+   "offset_hex": "0x28dbe",
+   "text": "Failed to find best Vq for v_unpressed=%f, v_pressed=%f"
+  },
+  {
+   "offset": 167415,
+   "offset_hex": "0x28df7",
+   "text": "Voltage too low! (v_min: %d, v_max: %d)"
+  },
+  {
+   "offset": 167456,
+   "offset_hex": "0x28e20",
+   "text": "Vq or Br too low! (Vq: %f, Br: %f)"
+  },
+  {
+   "offset": 167492,
+   "offset_hex": "0x28e44",
+   "text": "> H%zu: min=%u, max=%u"
+  },
+  {
+   "offset": 167516,
+   "offset_hex": "0x28e5c",
+   "text": "H%zu: diff: %d > 100, avg: %d, keeping: calibration_min_values: %d"
+  },
+  {
+   "offset": 167583,
+   "offset_hex": "0x28e9f",
+   "text": "H%zu: %d mV avg"
+  },
+  {
+   "offset": 167599,
+   "offset_hex": "0x28eaf",
+   "text": "cal_generate_lut_data: START, recalc_br_vq: %d"
+  },
+  {
+   "offset": 167646,
+   "offset_hex": "0x28ede",
+   "text": "H%zu: vmax %u out of range [%u, %u]"
+  },
+  {
+   "offset": 167682,
+   "offset_hex": "0x28f02",
+   "text": "Failed to find best Vq for key H%d"
+  },
+  {
+   "offset": 167717,
+   "offset_hex": "0x28f25",
+   "text": "H%2zu: diff: %3d, v_min old: %4u, new: %4u"
+  },
+  {
+   "offset": 167760,
+   "offset_hex": "0x28f50",
+   "text": "cal_generate_lut_data: COMPLETE in %lld ms (avg/key: %lld ms)"
+  },
+  {
+   "offset": 167822,
+   "offset_hex": "0x28f8e",
+   "text": "Unpressed averaging complete, fully_calibrated: %d"
+  },
+  {
+   "offset": 167873,
+   "offset_hex": "0x28fc1",
+   "text": "No calibration ongoing"
+  },
+  {
+   "offset": 167896,
+   "offset_hex": "0x28fd8",
+   "text": "Cannot stop pressed cal before unpressed is done"
+  },
+  {
+   "offset": 167945,
+   "offset_hex": "0x29009",
+   "text": "Fully calibrated. LUTs generated and saved to RAM"
+  },
+  {
+   "offset": 167995,
+   "offset_hex": "0x2903b",
+   "text": "Not fully calibrated; using (some) fallback values"
+  },
+  {
+   "offset": 168046,
+   "offset_hex": "0x2906e",
+   "text": "Failed to find Vq"
+  },
+  {
+   "offset": 168064,
+   "offset_hex": "0x29080",
+   "text": "No key_cals pointer provided"
+  },
+  {
+   "offset": 168093,
+   "offset_hex": "0x2909d",
+   "text": "Failed to open calibration flash area: %d"
+  },
+  {
+   "offset": 168135,
+   "offset_hex": "0x290c7",
+   "text": "Failed to read calibration header: %d"
+  },
+  {
+   "offset": 168173,
+   "offset_hex": "0x290ed",
+   "text": "Invalid calibration header: 0x%08x"
+  },
+  {
+   "offset": 168208,
+   "offset_hex": "0x29110",
+   "text": "Failed to read calibration data at offset %d: %d"
+  },
+  {
+   "offset": 168257,
+   "offset_hex": "0x29141",
+   "text": "Failed to read checksum: %d"
+  },
+  {
+   "offset": 168285,
+   "offset_hex": "0x2915d",
+   "text": "Cannot save calibration data while calibration is ongoing"
+  },
+  {
+   "offset": 168343,
+   "offset_hex": "0x29197",
+   "text": "Cannot save if not fully calibrated"
+  },
+  {
+   "offset": 168379,
+   "offset_hex": "0x291bb",
+   "text": "Saving calibration data to flash... "
+  },
+  {
+   "offset": 168416,
+   "offset_hex": "0x291e0",
+   "text": "Calibration data is larger than the flash area"
+  },
+  {
+   "offset": 168463,
+   "offset_hex": "0x2920f",
+   "text": "Failed to erase calibration flash area: %d"
+  },
+  {
+   "offset": 168506,
+   "offset_hex": "0x2923a",
+   "text": "Failed to write calibration data: %d"
+  },
+  {
+   "offset": 168543,
+   "offset_hex": "0x2925f",
+   "text": "Failed to read calibration data: %d"
+  },
+  {
+   "offset": 168579,
+   "offset_hex": "0x29283",
+   "text": "Calibration data verification failed"
+  },
+  {
+   "offset": 168616,
+   "offset_hex": "0x292a8",
+   "text": "done!"
+  },
+  {
+   "offset": 168622,
+   "offset_hex": "0x292ae",
+   "text": "No calibration data loaded"
+  },
+  {
+   "offset": 168649,
+   "offset_hex": "0x292c9",
+   "text": "KSCAN is running, cannot start calibration"
+  },
+  {
+   "offset": 168692,
+   "offset_hex": "0x292f4",
+   "text": "Cannot start pressed cal before unpressed is done"
+  },
+  {
+   "offset": 168742,
+   "offset_hex": "0x29326",
+   "text": "Cannot erase calibration while calibration is ongoing"
+  },
+  {
+   "offset": 168796,
+   "offset_hex": "0x2935c",
+   "text": "Invalid payload for erase command"
+  },
+  {
+   "offset": 168830,
+   "offset_hex": "0x2937e",
+   "text": "Erase: First key accepted (0x%04X)"
+  },
+  {
+   "offset": 168865,
+   "offset_hex": "0x293a1",
+   "text": "Erase: Invalid first key (0x%04X, expected 0x%04X)"
+  },
+  {
+   "offset": 168916,
+   "offset_hex": "0x293d4",
+   "text": "Erase: Second key accepted (0x%04X), erasing calibration..."
+  },
+  {
+   "offset": 168976,
+   "offset_hex": "0x29410",
+   "text": "Failed to erase calibration: %d"
+  },
+  {
+   "offset": 169008,
+   "offset_hex": "0x29430",
+   "text": "Calibration partition erased successfully"
+  },
+  {
+   "offset": 169050,
+   "offset_hex": "0x2945a",
+   "text": "Erase: Invalid second key (0x%04X, expected 0x%04X)"
+  },
+  {
+   "offset": 169178,
+   "offset_hex": "0x294da",
+   "text": "&/8A"
+  },
+  {
+   "offset": 169186,
+   "offset_hex": "0x294e2",
+   "text": "$-6?"
+  },
+  {
+   "offset": 169194,
+   "offset_hex": "0x294ea",
+   "text": "'09B"
+  },
+  {
+   "offset": 169201,
+   "offset_hex": "0x294f1",
+   "text": "!*3<E"
+  },
+  {
+   "offset": 169209,
+   "offset_hex": "0x294f9",
+   "text": " )2;D"
+  },
+  {
+   "offset": 169218,
+   "offset_hex": "0x29502",
+   "text": "%.7@"
+  },
+  {
+   "offset": 169226,
+   "offset_hex": "0x2950a",
+   "text": "(1:C"
+  },
+  {
+   "offset": 169233,
+   "offset_hex": "0x29511",
+   "text": "#,5>G"
+  },
+  {
+   "offset": 169240,
+   "offset_hex": "0x29518",
+   "text": "4Fcal"
+  },
+  {
+   "offset": 169246,
+   "offset_hex": "0x2951e",
+   "text": "hid_tx"
+  },
+  {
+   "offset": 169253,
+   "offset_hex": "0x29525",
+   "text": "Failed to write HID report: %d"
+  },
+  {
+   "offset": 169284,
+   "offset_hex": "0x29544",
+   "text": "Failed to enqueue high-priority HID report: %d"
+  },
+  {
+   "offset": 169331,
+   "offset_hex": "0x29573",
+   "text": "Failed to enqueue low-priority HID report: %d"
+  },
+  {
+   "offset": 169377,
+   "offset_hex": "0x295a1",
+   "text": "Studio report length %d is too long, truncating to %d"
+  },
+  {
+   "offset": 169431,
+   "offset_hex": "0x295d7",
+   "text": "KSCAN HID keyboard started"
+  },
+  {
+   "offset": 169458,
+   "offset_hex": "0x295f2",
+   "text": "key: %zu, pressed: %u"
+  },
+  {
+   "offset": 169481,
+   "offset_hex": "0x29609",
+   "text": "0.5.3-5c94586"
+  },
+  {
+   "offset": 169495,
+   "offset_hex": "0x29617",
+   "text": "%s: Key reports enabled for 5 seconds"
+  },
+  {
+   "offset": 169533,
+   "offset_hex": "0x2963d",
+   "text": "%s: CMD_GET_POWER_SUPPLY_STATE: %d"
+  },
+  {
+   "offset": 169568,
+   "offset_hex": "0x29660",
+   "text": "%s: CMD_GET_POWER_SUPPLY_LAST_VALID_BRIGHTNESS: %d"
+  },
+  {
+   "offset": 169619,
+   "offset_hex": "0x29693",
+   "text": "CMD_LCD_ENABLE: LCD %s"
+  },
+  {
+   "offset": 169642,
+   "offset_hex": "0x296aa",
+   "text": "Unknown cmd %d"
+  },
+  {
+   "offset": 169657,
+   "offset_hex": "0x296b9",
+   "text": "Invalid report len %d"
+  },
+  {
+   "offset": 169679,
+   "offset_hex": "0x296cf",
+   "text": "Invalid report id %d"
+  },
+  {
+   "offset": 169700,
+   "offset_hex": "0x296e4",
+   "text": "Studio report received, length: %d"
+  },
+  {
+   "offset": 169735,
+   "offset_hex": "0x29707",
+   "text": "RX buffer overflow, dropped %d bytes"
+  },
+  {
+   "offset": 169772,
+   "offset_hex": "0x2972c",
+   "text": "hid cmd 0x%x %d b"
+  },
+  {
+   "offset": 169790,
+   "offset_hex": "0x2973e",
+   "text": "Invalid report type %d"
+  },
+  {
+   "offset": 169813,
+   "offset_hex": "0x29755",
+   "text": "cmd_get_power_supply_last_valid_brightness_handler"
+  },
+  {
+   "offset": 169864,
+   "offset_hex": "0x29788",
+   "text": "cmd_get_power_supply_state_handler"
+  },
+  {
+   "offset": 169899,
+   "offset_hex": "0x297ab",
+   "text": "cpp_hid_cmd_handler"
+  },
+  {
+   "offset": 169919,
+   "offset_hex": "0x297bf",
+   "text": "cpp_hid"
+  },
+  {
+   "offset": 169927,
+   "offset_hex": "0x297c7",
+   "text": "backlight/brightness"
+  },
+  {
+   "offset": 169948,
+   "offset_hex": "0x297dc",
+   "text": "profiles/%d/actuation"
+  },
+  {
+   "offset": 169970,
+   "offset_hex": "0x297f2",
+   "text": "profiles/%d/rapid_trigger"
+  },
+  {
+   "offset": 169996,
+   "offset_hex": "0x2980c",
+   "text": "profiles/%d/socd"
+  },
+  {
+   "offset": 170013,
+   "offset_hex": "0x2981d",
+   "text": "profiles/%d/name"
+  },
+  {
+   "offset": 170030,
+   "offset_hex": "0x2982e",
+   "text": "profiles/active"
+  },
+  {
+   "offset": 170046,
+   "offset_hex": "0x2983e",
+   "text": "Error opening dir %s [%d]"
+  },
+  {
+   "offset": 170074,
+   "offset_hex": "0x2985a",
+   "text": "Listing dir %s ..."
+  },
+  {
+   "offset": 170094,
+   "offset_hex": "0x2986e",
+   "text": "Error reading dir [%d]"
+  },
+  {
+   "offset": 170118,
+   "offset_hex": "0x29886",
+   "text": "[DIR ] %s"
+  },
+  {
+   "offset": 170129,
+   "offset_hex": "0x29891",
+   "text": "[FILE] %s (size = %zu)"
+  },
+  {
+   "offset": 170153,
+   "offset_hex": "0x298a9",
+   "text": "FAIL: lsdir %s: %d"
+  },
+  {
+   "offset": 170173,
+   "offset_hex": "0x298bd",
+   "text": "FAIL: unable to find flash area %u: %d"
+  },
+  {
+   "offset": 170213,
+   "offset_hex": "0x298e5",
+   "text": "Area %u at 0x%x on %s for %u bytes"
+  },
+  {
+   "offset": 170249,
+   "offset_hex": "0x29909",
+   "text": "Erasing flash area ... %d"
+  },
+  {
+   "offset": 170275,
+   "offset_hex": "0x29923",
+   "text": "Erase flash area: %d"
+  },
+  {
+   "offset": 170297,
+   "offset_hex": "0x29939",
+   "text": "Found legacy monolithic 'profiles/data' key - migrating to granular format"
+  },
+  {
+   "offset": 170372,
+   "offset_hex": "0x29984",
+   "text": "Migration: detected format with SOCD settings (%zu bytes)"
+  },
+  {
+   "offset": 170430,
+   "offset_hex": "0x299be",
+   "text": "Migration: detected format without SOCD settings (%zu bytes)"
+  },
+  {
+   "offset": 170491,
+   "offset_hex": "0x299fb",
+   "text": "Migration failed: invalid data size (expected %zu with SOCD or %zu without, got %zu)"
+  },
+  {
+   "offset": 170576,
+   "offset_hex": "0x29a50",
+   "text": "profiles/data"
+  },
+  {
+   "offset": 170590,
+   "offset_hex": "0x29a5e",
+   "text": "Migration failed: failed to read old profile data, rc=%d"
+  },
+  {
+   "offset": 170647,
+   "offset_hex": "0x29a97",
+   "text": "Migration: read old profile data successfully"
+  },
+  {
+   "offset": 170693,
+   "offset_hex": "0x29ac5",
+   "text": "  Profile 0 name: '%.20s'"
+  },
+  {
+   "offset": 170719,
+   "offset_hex": "0x29adf",
+   "text": "  Profile 1 name: '%.20s'"
+  },
+  {
+   "offset": 170745,
+   "offset_hex": "0x29af9",
+   "text": "  Profile 2 name: '%.20s'"
+  },
+  {
+   "offset": 170771,
+   "offset_hex": "0x29b13",
+   "text": "  Profile 3 name: '%.20s'"
+  },
+  {
+   "offset": 170797,
+   "offset_hex": "0x29b2d",
+   "text": "Migration: data loaded, will save after settings_load() completes"
+  },
+  {
+   "offset": 170863,
+   "offset_hex": "0x29b6f",
+   "text": "Loaded active profile: %d"
+  },
+  {
+   "offset": 170889,
+   "offset_hex": "0x29b89",
+   "text": "%hhu/%31s"
+  },
+  {
+   "offset": 170899,
+   "offset_hex": "0x29b93",
+   "text": "Loaded profile %d name: %.20s"
+  },
+  {
+   "offset": 170929,
+   "offset_hex": "0x29bb1",
+   "text": "Loaded profile %d actuation points"
+  },
+  {
+   "offset": 170964,
+   "offset_hex": "0x29bd4",
+   "text": "Loaded profile %d rapid trigger settings"
+  },
+  {
+   "offset": 171005,
+   "offset_hex": "0x29bfd",
+   "text": "Loaded profile %d SOCD settings"
+  },
+  {
+   "offset": 171037,
+   "offset_hex": "0x29c1d",
+   "text": "backlight_set: loaded brightness %d percent from storage"
+  },
+  {
+   "offset": 171094,
+   "offset_hex": "0x29c56",
+   "text": "backlight_set: failed to load brightness, rc=%d"
+  },
+  {
+   "offset": 171142,
+   "offset_hex": "0x29c86",
+   "text": "Timeout waiting for kscan to stop"
+  },
+  {
+   "offset": 171176,
+   "offset_hex": "0x29ca8",
+   "text": "FAIL: mount id %lu at %s: %d"
+  },
+  {
+   "offset": 171206,
+   "offset_hex": "0x29cc6",
+   "text": "%s mount: %d"
+  },
+  {
+   "offset": 171220,
+   "offset_hex": "0x29cd4",
+   "text": "FAIL: statvfs: %d"
+  },
+  {
+   "offset": 171239,
+   "offset_hex": "0x29ce7",
+   "text": "%s: bsize = %lu ; frsize = %lu ; blocks = %lu ; bfree = %lu"
+  },
+  {
+   "offset": 171300,
+   "offset_hex": "0x29d24",
+   "text": "Failed to stop kscan, aborting settings save"
+  },
+  {
+   "offset": 171345,
+   "offset_hex": "0x29d51",
+   "text": "file storage is not mounted"
+  },
+  {
+   "offset": 171373,
+   "offset_hex": "0x29d6d",
+   "text": "settings subsys initialization: fail (err %d)"
+  },
+  {
+   "offset": 171419,
+   "offset_hex": "0x29d9b",
+   "text": "Initialized all profiles with defaults"
+  },
+  {
+   "offset": 171458,
+   "offset_hex": "0x29dc2",
+   "text": "Migration: saving profiles in granular format after load"
+  },
+  {
+   "offset": 171515,
+   "offset_hex": "0x29dfb",
+   "text": "Migration: failed to stop kscan, proceeding anyway"
+  },
+  {
+   "offset": 171566,
+   "offset_hex": "0x29e2e",
+   "text": "Migration: failed to save profile %d in granular format, rc=%d"
+  },
+  {
+   "offset": 171629,
+   "offset_hex": "0x29e6d",
+   "text": "Migration: deleted old 'profiles/data' key"
+  },
+  {
+   "offset": 171672,
+   "offset_hex": "0x29e98",
+   "text": "Migration: failed to delete old 'profiles/data' key, rc=%d"
+  },
+  {
+   "offset": 171731,
+   "offset_hex": "0x29ed3",
+   "text": "Migration: successfully migrated all profiles to granular format"
+  },
+  {
+   "offset": 171796,
+   "offset_hex": "0x29f14",
+   "text": "Migration: completed with errors. Profiles in RAM will be saved on next change."
+  },
+  {
+   "offset": 171876,
+   "offset_hex": "0x29f64",
+   "text": "Initializing backlight brightness with default 60 percent"
+  },
+  {
+   "offset": 171935,
+   "offset_hex": "0x29f9f",
+   "text": "cpp_settings"
+  },
+  {
+   "offset": 171948,
+   "offset_hex": "0x29fac",
+   "text": "CPP settings commands"
+  },
+  {
+   "offset": 171970,
+   "offset_hex": "0x29fc2",
+   "text": "mount"
+  },
+  {
+   "offset": 171976,
+   "offset_hex": "0x29fc8",
+   "text": "mount the storage"
+  },
+  {
+   "offset": 171994,
+   "offset_hex": "0x29fda",
+   "text": "erase"
+  },
+  {
+   "offset": 172000,
+   "offset_hex": "0x29fe0",
+   "text": "profiles"
+  },
+  {
+   "offset": 172009,
+   "offset_hex": "0x29fe9",
+   "text": "/storage"
+  },
+  {
+   "offset": 172018,
+   "offset_hex": "0x29ff2",
+   "text": "Typing"
+  },
+  {
+   "offset": 172267,
+   "offset_hex": "0x2a0eb",
+   "text": "HHGaming"
+  },
+  {
+   "offset": 172518,
+   "offset_hex": "0x2a1e6",
+   "text": "HHCustom 1"
+  },
+  {
+   "offset": 172769,
+   "offset_hex": "0x2a2e1",
+   "text": "HHCustom 2"
+  },
+  {
+   "offset": 173020,
+   "offset_hex": "0x2a3dc",
+   "text": "HH%s: usage page 0x%02X"
+  },
+  {
+   "offset": 173044,
+   "offset_hex": "0x2a3f4",
+   "text": "Unsupported usage page %d"
+  },
+  {
+   "offset": 173070,
+   "offset_hex": "0x2a40e",
+   "text": "zmk_endpoints_send_report"
+  },
+  {
+   "offset": 173096,
+   "offset_hex": "0x2a428",
+   "text": "System clock: %d MHz"
+  },
+  {
+   "offset": 173118,
+   "offset_hex": "0x2a43e",
+   "text": "LPC commands"
+  },
+  {
+   "offset": 173131,
+   "offset_hex": "0x2a44b",
+   "text": "reboot"
+  },
+  {
+   "offset": 173138,
+   "offset_hex": "0x2a452",
+   "text": "Reboot LPC"
+  },
+  {
+   "offset": 173149,
+   "offset_hex": "0x2a45d",
+   "text": "Reboot LPC to bootloader"
+  },
+  {
+   "offset": 173174,
+   "offset_hex": "0x2a476",
+   "text": "vidpid"
+  },
+  {
+   "offset": 173181,
+   "offset_hex": "0x2a47d",
+   "text": "Check and set USB Bootloader VID/PID, if needed"
+  },
+  {
+   "offset": 173229,
+   "offset_hex": "0x2a4ad",
+   "text": "sysclk"
+  },
+  {
+   "offset": 173236,
+   "offset_hex": "0x2a4b4",
+   "text": "Get system clock"
+  },
+  {
+   "offset": 173253,
+   "offset_hex": "0x2a4c5",
+   "text": "Finalmouse"
+  },
+  {
+   "offset": 173264,
+   "offset_hex": "0x2a4d0",
+   "text": "Centerpiece Pro"
+  },
+  {
+   "offset": 173280,
+   "offset_hex": "0x2a4e0",
+   "text": "Holding register write, reg %u, not supported"
+  },
+  {
+   "offset": 173326,
+   "offset_hex": "0x2a50e",
+   "text": "Holding register read, reg %u, not supported"
+  },
+  {
+   "offset": 173371,
+   "offset_hex": "0x2a53b",
+   "text": "Failed to get iface index for %s"
+  },
+  {
+   "offset": 173407,
+   "offset_hex": "0x2a55f",
+   "text": "sct_usb_mux_adc_chain_setup"
+  },
+  {
+   "offset": 173445,
+   "offset_hex": "0x2a585",
+   "text": "!%(backlight_enable: %d"
+  },
+  {
+   "offset": 173469,
+   "offset_hex": "0x2a59d",
+   "text": "Restoring backlight brightness from storage: %d percent"
+  },
+  {
+   "offset": 173525,
+   "offset_hex": "0x2a5d5",
+   "text": "%s: Clipping brightness from %d%% to %d%% (boot-discovered cap)"
+  },
+  {
+   "offset": 173589,
+   "offset_hex": "0x2a615",
+   "text": "%s: Brightness discovery: applying %d%%..."
+  },
+  {
+   "offset": 173632,
+   "offset_hex": "0x2a640",
+   "text": "VBUS invalid at %d%% brightness, cap set to %d%%"
+  },
+  {
+   "offset": 173681,
+   "offset_hex": "0x2a671",
+   "text": "Brightness discovery complete: threshold found at %d%% brightness"
+  },
+  {
+   "offset": 173747,
+   "offset_hex": "0x2a6b3",
+   "text": "Power supply CRITICAL"
+  },
+  {
+   "offset": 173769,
+   "offset_hex": "0x2a6c9",
+   "text": "Power supply INADEQUATE"
+  },
+  {
+   "offset": 173793,
+   "offset_hex": "0x2a6e1",
+   "text": "Power supply MARGINAL"
+  },
+  {
+   "offset": 173815,
+   "offset_hex": "0x2a6f7",
+   "text": "Power supply GOOD"
+  },
+  {
+   "offset": 173833,
+   "offset_hex": "0x2a709",
+   "text": "Discovering maximum brightness..."
+  },
+  {
+   "offset": 173867,
+   "offset_hex": "0x2a72b",
+   "text": "Brightness discovery complete: max brightness cap = %d%%"
+  },
+  {
+   "offset": 173924,
+   "offset_hex": "0x2a764",
+   "text": "Power supply CRITICAL or INADEQUATE - disabling LCD and backlight"
+  },
+  {
+   "offset": 173990,
+   "offset_hex": "0x2a7a6",
+   "text": "backlight_set_brightness_from_settings"
+  },
+  {
+   "offset": 174029,
+   "offset_hex": "0x2a7cd",
+   "text": "backlight_discover_max_brightness"
+  },
+  {
+   "offset": 174063,
+   "offset_hex": "0x2a7ef",
+   "text": "invalid ready payload len: %d"
+  },
+  {
+   "offset": 174093,
+   "offset_hex": "0x2a80d",
+   "text": "invalid backlight payload len: %d"
+  },
+  {
+   "offset": 174127,
+   "offset_hex": "0x2a82f",
+   "text": "invalid get_keymap payload len: %d"
+  },
+  {
+   "offset": 174162,
+   "offset_hex": "0x2a852",
+   "text": "invalid layer: %d"
+  },
+  {
+   "offset": 174180,
+   "offset_hex": "0x2a864",
+   "text": "key_press"
+  },
+  {
+   "offset": 174190,
+   "offset_hex": "0x2a86e",
+   "text": "get_keymap: key_press with unhandled usage page: %d"
+  },
+  {
+   "offset": 174242,
+   "offset_hex": "0x2a8a2",
+   "text": "grave_escape"
+  },
+  {
+   "offset": 174255,
+   "offset_hex": "0x2a8af",
+   "text": "momentary_layer"
+  },
+  {
+   "offset": 174271,
+   "offset_hex": "0x2a8bf",
+   "text": "to_layer"
+  },
+  {
+   "offset": 174280,
+   "offset_hex": "0x2a8c8",
+   "text": "transparent"
+  },
+  {
+   "offset": 174292,
+   "offset_hex": "0x2a8d4",
+   "text": "skin_previous"
+  },
+  {
+   "offset": 174306,
+   "offset_hex": "0x2a8e2",
+   "text": "skin_next"
+  },
+  {
+   "offset": 174316,
+   "offset_hex": "0x2a8ec",
+   "text": "legend_toggle"
+  },
+  {
+   "offset": 174330,
+   "offset_hex": "0x2a8fa",
+   "text": "overlay_previous"
+  },
+  {
+   "offset": 174347,
+   "offset_hex": "0x2a90b",
+   "text": "overlay_next"
+  },
+  {
+   "offset": 174360,
+   "offset_hex": "0x2a918",
+   "text": "mask_toggle"
+  },
+  {
+   "offset": 174372,
+   "offset_hex": "0x2a924",
+   "text": "plugin_toggle"
+  },
+  {
+   "offset": 174386,
+   "offset_hex": "0x2a932",
+   "text": "plugin_next"
+  },
+  {
+   "offset": 174398,
+   "offset_hex": "0x2a93e",
+   "text": "plugin_previous"
+  },
+  {
+   "offset": 174414,
+   "offset_hex": "0x2a94e",
+   "text": "plugin_enter"
+  },
+  {
+   "offset": 174427,
+   "offset_hex": "0x2a95b",
+   "text": "plugin_back"
+  },
+  {
+   "offset": 174439,
+   "offset_hex": "0x2a967",
+   "text": "profile_select"
+  },
+  {
+   "offset": 174454,
+   "offset_hex": "0x2a976",
+   "text": "skin_select"
+  },
+  {
+   "offset": 174466,
+   "offset_hex": "0x2a982",
+   "text": "overlay_select"
+  },
+  {
+   "offset": 174481,
+   "offset_hex": "0x2a991",
+   "text": "get_keymap: unhandled behavior_dev: %s"
+  },
+  {
+   "offset": 174520,
+   "offset_hex": "0x2a9b8",
+   "text": "CMD_ID_GET_POWER_SUPPLY_STATE: %d"
+  },
+  {
+   "offset": 174554,
+   "offset_hex": "0x2a9da",
+   "text": "insufficient packet len: %d"
+  },
+  {
+   "offset": 174582,
+   "offset_hex": "0x2a9f6",
+   "text": "packet"
+  },
+  {
+   "offset": 174589,
+   "offset_hex": "0x2a9fd",
+   "text": "cmd: max length exceeded"
+  },
+  {
+   "offset": 174614,
+   "offset_hex": "0x2aa16",
+   "text": "CRC mismatch: received 0x%04x, computed 0x%04x"
+  },
+  {
+   "offset": 174661,
+   "offset_hex": "0x2aa45",
+   "text": "invalid cmd_id: 0x%x"
+  },
+  {
+   "offset": 174682,
+   "offset_hex": "0x2aa5a",
+   "text": "rx cmd_id: %d"
+  },
+  {
+   "offset": 174696,
+   "offset_hex": "0x2aa68",
+   "text": "%s: rx keepalive"
+  },
+  {
+   "offset": 174713,
+   "offset_hex": "0x2aa79",
+   "text": "unhandled cmd_id: %d"
+  },
+  {
+   "offset": 174734,
+   "offset_hex": "0x2aa8e",
+   "text": "commander_parse"
+  },
+  {
+   "offset": 174754,
+   "offset_hex": "0x2aaa2",
+   "text": "Processing ESD event..."
+  },
+  {
+   "offset": 174778,
+   "offset_hex": "0x2aaba",
+   "text": "enable lcd 3.3V"
+  },
+  {
+   "offset": 174794,
+   "offset_hex": "0x2aaca",
+   "text": "Backlight initialization failed"
+  },
+  {
+   "offset": 174826,
+   "offset_hex": "0x2aaea",
+   "text": "Set boot brightness to %d%% (capped)"
+  },
+  {
+   "offset": 174863,
+   "offset_hex": "0x2ab0f",
+   "text": "Power supply CRITICAL (<20%% brightness) - disabling SOM and LCD"
+  },
+  {
+   "offset": 174928,
+   "offset_hex": "0x2ab50",
+   "text": "enable som"
+  },
+  {
+   "offset": 174939,
+   "offset_hex": "0x2ab5b",
+   "text": "Failed to read UART FIFO"
+  },
+  {
+   "offset": 174964,
+   "offset_hex": "0x2ab74",
+   "text": "Serial RX message queue full, dropping byte"
+  },
+  {
+   "offset": 175008,
+   "offset_hex": "0x2aba0",
+   "text": "SOM not ready"
+  },
+  {
+   "offset": 175022,
+   "offset_hex": "0x2abae",
+   "text": "tx cmd %i"
+  },
+  {
+   "offset": 175032,
+   "offset_hex": "0x2abb8",
+   "text": "data_len too large"
+  },
+  {
+   "offset": 175051,
+   "offset_hex": "0x2abcb",
+   "text": "Failed to send SLIP msg"
+  },
+  {
+   "offset": 175075,
+   "offset_hex": "0x2abe3",
+   "text": "tx key 0x%02X: %d"
+  },
+  {
+   "offset": 175093,
+   "offset_hex": "0x2abf5",
+   "text": "tx keepalive"
+  },
+  {
+   "offset": 175106,
+   "offset_hex": "0x2ac02",
+   "text": "tx lcd test %i"
+  },
+  {
+   "offset": 175121,
+   "offset_hex": "0x2ac11",
+   "text": "SOM ready: %d"
+  },
+  {
+   "offset": 175135,
+   "offset_hex": "0x2ac1f",
+   "text": "tx skin select %d"
+  },
+  {
+   "offset": 175153,
+   "offset_hex": "0x2ac31",
+   "text": "tx legend toggle"
+  },
+  {
+   "offset": 175170,
+   "offset_hex": "0x2ac42",
+   "text": "tx overlay select %d"
+  },
+  {
+   "offset": 175191,
+   "offset_hex": "0x2ac57",
+   "text": "tx mask toggle"
+  },
+  {
+   "offset": 175206,
+   "offset_hex": "0x2ac66",
+   "text": "tx plugin next"
+  },
+  {
+   "offset": 175221,
+   "offset_hex": "0x2ac75",
+   "text": "tx plugin previous"
+  },
+  {
+   "offset": 175240,
+   "offset_hex": "0x2ac88",
+   "text": "tx plugin select"
+  },
+  {
+   "offset": 175257,
+   "offset_hex": "0x2ac99",
+   "text": "tx plugin exit"
+  },
+  {
+   "offset": 175272,
+   "offset_hex": "0x2aca8",
+   "text": "tx plugin toggle"
+  },
+  {
+   "offset": 175289,
+   "offset_hex": "0x2acb9",
+   "text": "SOM watchdog timeout: now: %lldms, last_watchdog_rx_ms: %lldms, diff: %dms"
+  },
+  {
+   "offset": 175364,
+   "offset_hex": "0x2ad04",
+   "text": "serial2som"
+  },
+  {
+   "offset": 175375,
+   "offset_hex": "0x2ad0f",
+   "text": "SLIP buffer overflow; re-init"
+  },
+  {
+   "offset": 175405,
+   "offset_hex": "0x2ad2d",
+   "text": "slip"
+  },
+  {
+   "offset": 175410,
+   "offset_hex": "0x2ad32",
+   "text": "modbus-uart"
+  },
+  {
+   "offset": 175422,
+   "offset_hex": "0x2ad3e",
+   "text": "No calibration found, using fallback values"
+  },
+  {
+   "offset": 175467,
+   "offset_hex": "0x2ad6b",
+   "text": "No calibration - starting Modbus server @ 115200 baud, 8N1, addr 1..."
+  },
+  {
+   "offset": 175538,
+   "offset_hex": "0x2adb2",
+   "text": "modbus-usb"
+  },
+  {
+   "offset": 175553,
+   "offset_hex": "0x2adc1",
+   "text": "Setting VBUS threshold to %d.%dV (index %u)"
+  },
+  {
+   "offset": 175597,
+   "offset_hex": "0x2aded",
+   "text": "VBUS: %s, threshold: %lu (%d.%dV) PSU state: %d"
+  },
+  {
+   "offset": 175645,
+   "offset_hex": "0x2ae1d",
+   "text": "VBUS invalid - power supply is insufficient"
+  },
+  {
+   "offset": 175689,
+   "offset_hex": "0x2ae49",
+   "text": "power_monitor"
+  },
+  {
+   "offset": 175703,
+   "offset_hex": "0x2ae57",
+   "text": "Invalid skin index %d, must be between 1 and 5"
+  },
+  {
+   "offset": 175750,
+   "offset_hex": "0x2ae86",
+   "text": "Skin Select"
+  },
+  {
+   "offset": 175762,
+   "offset_hex": "0x2ae92",
+   "text": "Skin 1"
+  },
+  {
+   "offset": 175769,
+   "offset_hex": "0x2ae99",
+   "text": "Skin 2"
+  },
+  {
+   "offset": 175776,
+   "offset_hex": "0x2aea0",
+   "text": "Skin 3"
+  },
+  {
+   "offset": 175783,
+   "offset_hex": "0x2aea7",
+   "text": "Skin 4"
+  },
+  {
+   "offset": 175790,
+   "offset_hex": "0x2aeae",
+   "text": "Skin 5"
+  },
+  {
+   "offset": 175797,
+   "offset_hex": "0x2aeb5",
+   "text": "Legend Toggle"
+  },
+  {
+   "offset": 175811,
+   "offset_hex": "0x2aec3",
+   "text": "LCD: %s"
+  },
+  {
+   "offset": 175819,
+   "offset_hex": "0x2aecb",
+   "text": "LCD Toggle"
+  },
+  {
+   "offset": 175830,
+   "offset_hex": "0x2aed6",
+   "text": "lcd_toggle"
+  },
+  {
+   "offset": 175841,
+   "offset_hex": "0x2aee1",
+   "text": "Invalid overlay index %d, must be between 1 and 5"
+  },
+  {
+   "offset": 175891,
+   "offset_hex": "0x2af13",
+   "text": "Overlay Select"
+  },
+  {
+   "offset": 175906,
+   "offset_hex": "0x2af22",
+   "text": "Overlay 1"
+  },
+  {
+   "offset": 175916,
+   "offset_hex": "0x2af2c",
+   "text": "Overlay 2"
+  },
+  {
+   "offset": 175926,
+   "offset_hex": "0x2af36",
+   "text": "Overlay 3"
+  },
+  {
+   "offset": 175936,
+   "offset_hex": "0x2af40",
+   "text": "Overlay 4"
+  },
+  {
+   "offset": 175946,
+   "offset_hex": "0x2af4a",
+   "text": "Overlay 5"
+  },
+  {
+   "offset": 175956,
+   "offset_hex": "0x2af54",
+   "text": "Mask Toggle"
+  },
+  {
+   "offset": 175968,
+   "offset_hex": "0x2af60",
+   "text": "Plugin Next"
+  },
+  {
+   "offset": 175980,
+   "offset_hex": "0x2af6c",
+   "text": "Plugin Previous"
+  },
+  {
+   "offset": 175996,
+   "offset_hex": "0x2af7c",
+   "text": "Plugin Enter"
+  },
+  {
+   "offset": 176009,
+   "offset_hex": "0x2af89",
+   "text": "Plugin Back"
+  },
+  {
+   "offset": 176021,
+   "offset_hex": "0x2af95",
+   "text": "Plugin Toggle"
+  },
+  {
+   "offset": 176035,
+   "offset_hex": "0x2afa3",
+   "text": "settings_file_safe_save: duplicate value for %s"
+  },
+  {
+   "offset": 176084,
+   "offset_hex": "0x2afd4",
+   "text": "settings_file_safe_save: cf_lines: %d/%d"
+  },
+  {
+   "offset": 176125,
+   "offset_hex": "0x2affd",
+   "text": "Triggering compression: line threshold exceeded (%d/%d)"
+  },
+  {
+   "offset": 176181,
+   "offset_hex": "0x2b035",
+   "text": "settings_file_safe_save: free blocks: %lu"
+  },
+  {
+   "offset": 176223,
+   "offset_hex": "0x2b05f",
+   "text": "Triggering compression: block threshold exceeded (%lu < %d)"
+  },
+  {
+   "offset": 176283,
+   "offset_hex": "0x2b09b",
+   "text": "Failed to get filesystem stats: %d"
+  },
+  {
+   "offset": 176318,
+   "offset_hex": "0x2b0be",
+   "text": "compressing..."
+  },
+  {
+   "offset": 176333,
+   "offset_hex": "0x2b0cd",
+   "text": ".cmp"
+  },
+  {
+   "offset": 176338,
+   "offset_hex": "0x2b0d2",
+   "text": "/storage/settings.dat"
+  },
+  {
+   "offset": 176360,
+   "offset_hex": "0x2b0e8",
+   "text": "settings_file_safe"
+  },
+  {
+   "offset": 176379,
+   "offset_hex": "0x2b0fb",
+   "text": "true"
+  },
+  {
+   "offset": 176384,
+   "offset_hex": "0x2b100",
+   "text": "false"
+  },
+  {
+   "offset": 176390,
+   "offset_hex": "0x2b106",
+   "text": "Not found in transform: row: %d, col: %d, pressed: %s"
+  },
+  {
+   "offset": 176444,
+   "offset_hex": "0x2b13c",
+   "text": "%s: Sending H-code: %d"
+  },
+  {
+   "offset": 176467,
+   "offset_hex": "0x2b153",
+   "text": "physical_layouts/selected"
+  },
+  {
+   "offset": 176493,
+   "offset_hex": "0x2b16d",
+   "text": "Failed to refresh the selected to stock mapping (%d)"
+  },
+  {
+   "offset": 176546,
+   "offset_hex": "0x2b1a2",
+   "text": "PM runtime get of kscan device to enable it %d"
+  },
+  {
+   "offset": 176593,
+   "offset_hex": "0x2b1d1",
+   "text": "Failed to handle selected physical dest_layout from settings (err %d)"
+  },
+  {
+   "offset": 176663,
+   "offset_hex": "0x2b217",
+   "text": "Failed to wakeup enable %s"
+  },
+  {
+   "offset": 176690,
+   "offset_hex": "0x2b232",
+   "text": "zmk_physical_layouts_kscan_process_msgq"
+  },
+  {
+   "offset": 176730,
+   "offset_hex": "0x2b25a",
+   "text": "physical_layouts"
+  },
+  {
+   "offset": 176747,
+   "offset_hex": "0x2b26b",
+   "text": "zmk_physical_layout_selection_changed"
+  },
+  {
+   "offset": 176785,
+   "offset_hex": "0x2b291",
+   "text": "Failed to set layer props: %d"
+  },
+  {
+   "offset": 176815,
+   "offset_hex": "0x2b2af",
+   "text": "Failed to restore layer: %d"
+  },
+  {
+   "offset": 176843,
+   "offset_hex": "0x2b2cb",
+   "text": "Failed to rm layer: %d"
+  },
+  {
+   "offset": 176866,
+   "offset_hex": "0x2b2e2",
+   "text": "Failed to add layer: %d"
+  },
+  {
+   "offset": 176890,
+   "offset_hex": "0x2b2fa",
+   "text": "Failed to move layer: %d"
+  },
+  {
+   "offset": 176915,
+   "offset_hex": "0x2b313",
+   "text": "Failed to encode tag"
+  },
+  {
+   "offset": 176936,
+   "offset_hex": "0x2b328",
+   "text": "Failed to encode layout submessage"
+  },
+  {
+   "offset": 176971,
+   "offset_hex": "0x2b34b",
+   "text": "Setting the binding failed with %d"
+  },
+  {
+   "offset": 177006,
+   "offset_hex": "0x2b36e",
+   "text": "Failed to encode layout key position submessage"
+  },
+  {
+   "offset": 177054,
+   "offset_hex": "0x2b39e",
+   "text": "Failed to encode layer submessage"
+  },
+  {
+   "offset": 177088,
+   "offset_hex": "0x2b3c0",
+   "text": "Failed to save selected physical layout (%d)"
+  },
+  {
+   "offset": 177133,
+   "offset_hex": "0x2b3ed",
+   "text": "Failed to save keymap changes (%d)"
+  },
+  {
+   "offset": 177168,
+   "offset_hex": "0x2b410",
+   "text": "Sending CMD_KEYMAP update for layer %d to SOM"
+  },
+  {
+   "offset": 177214,
+   "offset_hex": "0x2b43e",
+   "text": "Invalid report ID %d requested"
+  },
+  {
+   "offset": 177245,
+   "offset_hex": "0x2b45d",
+   "text": "Unsupported report type %d requested"
+  },
+  {
+   "offset": 177282,
+   "offset_hex": "0x2b482",
+   "text": "HID_0"
+  },
+  {
+   "offset": 177288,
+   "offset_hex": "0x2b488",
+   "text": "Unable to locate HID device"
+  },
+  {
+   "offset": 177316,
+   "offset_hex": "0x2b4a4",
+   "text": "USB HID initialized with state tracking"
+  },
+  {
+   "offset": 177356,
+   "offset_hex": "0x2b4cc",
+   "text": "USB wakeup or reset detected, clearing stale HID reports"
+  },
+  {
+   "offset": 177413,
+   "offset_hex": "0x2b505",
+   "text": "Timeout waiting for HID semaphore"
+  },
+  {
+   "offset": 177447,
+   "offset_hex": "0x2b527",
+   "text": "hid_int_ep_write: %d (not configured?)"
+  },
+  {
+   "offset": 177486,
+   "offset_hex": "0x2b54e",
+   "text": "usb_hid_ovr"
+  },
+  {
+   "offset": 177650,
+   "offset_hex": "0x2b5f2",
+   "text": "Multiple behaviors have the same name '%s'"
+  },
+  {
+   "offset": 177693,
+   "offset_hex": "0x2b61d",
+   "text": "No behavior assigned to %d on layer %d"
+  },
+  {
+   "offset": 177732,
+   "offset_hex": "0x2b644",
+   "text": "Failed to convert relative to absolute behavior binding (err %d)"
+  },
+  {
+   "offset": 177797,
+   "offset_hex": "0x2b685",
+   "text": "%s: Validate usage %d in page %d"
+  },
+  {
+   "offset": 177830,
+   "offset_hex": "0x2b6a6",
+   "text": "Unsupported HID usage page %d"
+  },
+  {
+   "offset": 177860,
+   "offset_hex": "0x2b6c4",
+   "text": "Unknown type %d"
+  },
+  {
+   "offset": 177876,
+   "offset_hex": "0x2b6d4",
+   "text": "No metadata to check against"
+  },
+  {
+   "offset": 177905,
+   "offset_hex": "0x2b6f1",
+   "text": "Failed getting metadata for %s: %d"
+  },
+  {
+   "offset": 177940,
+   "offset_hex": "0x2b714",
+   "text": "validate_hid_usage"
+  },
+  {
+   "offset": 177959,
+   "offset_hex": "0x2b727",
+   "text": "%s: Listener handled the event"
+  },
+  {
+   "offset": 177990,
+   "offset_hex": "0x2b746",
+   "text": "%s: Listener captured the event"
+  },
+  {
+   "offset": 178022,
+   "offset_hex": "0x2b766",
+   "text": "%s: Listener returned an error: %d"
+  },
+  {
+   "offset": 178057,
+   "offset_hex": "0x2b789",
+   "text": "Unable to find where to raise this after event"
+  },
+  {
+   "offset": 178104,
+   "offset_hex": "0x2b7b8",
+   "text": "Unable to find where to raise this event"
+  },
+  {
+   "offset": 178145,
+   "offset_hex": "0x2b7e1",
+   "text": "zmk_event_manager_handle_from"
+  },
+  {
+   "offset": 178175,
+   "offset_hex": "0x2b7ff",
+   "text": "zmk_position_state_changed"
+  },
+  {
+   "offset": 178202,
+   "offset_hex": "0x2b81a",
+   "text": "zmk_usb_conn_state_changed"
+  },
+  {
+   "offset": 178229,
+   "offset_hex": "0x2b835",
+   "text": "Bootloader"
+  },
+  {
+   "offset": 178240,
+   "offset_hex": "0x2b840",
+   "text": "bootload"
+  },
+  {
+   "offset": 178249,
+   "offset_hex": "0x2b849",
+   "text": "Reset"
+  },
+  {
+   "offset": 178255,
+   "offset_hex": "0x2b84f",
+   "text": "sysreset"
+  },
+  {
+   "offset": 178264,
+   "offset_hex": "0x2b858",
+   "text": "Unable to retrieve ext_power device: %d"
+  },
+  {
+   "offset": 178304,
+   "offset_hex": "0x2b880",
+   "text": "EXT_POWER"
+  },
+  {
+   "offset": 178314,
+   "offset_hex": "0x2b88a",
+   "text": "Unknown ext_power command: %d"
+  },
+  {
+   "offset": 178344,
+   "offset_hex": "0x2b8a8",
+   "text": "External Power"
+  },
+  {
+   "offset": 178359,
+   "offset_hex": "0x2b8b7",
+   "text": "extpower"
+  },
+  {
+   "offset": 178368,
+   "offset_hex": "0x2b8c0",
+   "text": "%s: Modifier %d count %d"
+  },
+  {
+   "offset": 178393,
+   "offset_hex": "0x2b8d9",
+   "text": "%s: Modifiers set to 0x%02X"
+  },
+  {
+   "offset": 178421,
+   "offset_hex": "0x2b8f5",
+   "text": "Tried to unregister modifier %d too often"
+  },
+  {
+   "offset": 178463,
+   "offset_hex": "0x2b91f",
+   "text": "%s: Modifier %d count: %d"
+  },
+  {
+   "offset": 178489,
+   "offset_hex": "0x2b939",
+   "text": "%s: Modifier %d released"
+  },
+  {
+   "offset": 178514,
+   "offset_hex": "0x2b952",
+   "text": "zmk_hid_masked_modifiers_clear"
+  },
+  {
+   "offset": 178545,
+   "offset_hex": "0x2b971",
+   "text": "zmk_hid_masked_modifiers_set"
+  },
+  {
+   "offset": 178574,
+   "offset_hex": "0x2b98e",
+   "text": "zmk_hid_implicit_modifiers_release"
+  },
+  {
+   "offset": 178609,
+   "offset_hex": "0x2b9b1",
+   "text": "zmk_hid_implicit_modifiers_press"
+  },
+  {
+   "offset": 178642,
+   "offset_hex": "0x2b9d2",
+   "text": "zmk_hid_unregister_mod"
+  },
+  {
+   "offset": 178665,
+   "offset_hex": "0x2b9e9",
+   "text": "zmk_hid_register_mod"
+  },
+  {
+   "offset": 178686,
+   "offset_hex": "0x2b9fe",
+   "text": "%s: position %d keycode 0x%02X"
+  },
+  {
+   "offset": 178717,
+   "offset_hex": "0x2ba1d",
+   "text": "on_keymap_binding_pressed"
+  },
+  {
+   "offset": 178743,
+   "offset_hex": "0x2ba37",
+   "text": "on_keymap_binding_released"
+  },
+  {
+   "offset": 178770,
+   "offset_hex": "0x2ba52",
+   "text": "Key Press"
+  },
+  {
+   "offset": 178780,
+   "offset_hex": "0x2ba5c",
+   "text": "on_keymap_binding_pressed"
+  },
+  {
+   "offset": 178806,
+   "offset_hex": "0x2ba76",
+   "text": "Key Toggle"
+  },
+  {
+   "offset": 178817,
+   "offset_hex": "0x2ba81",
+   "text": "key_toggle"
+  },
+  {
+   "offset": 178829,
+   "offset_hex": "0x2ba8d",
+   "text": "UNKNOWN STATUS"
+  },
+  {
+   "offset": 178844,
+   "offset_hex": "0x2ba9c",
+   "text": "UNKNOWN FLAVOR"
+  },
+  {
+   "offset": 178859,
+   "offset_hex": "0x2baab",
+   "text": "%s: ERROR found undecided tap hold that is not the active tap hold"
+  },
+  {
+   "offset": 178926,
+   "offset_hex": "0x2baee",
+   "text": "%s: %d hold behavior pressed while undecided"
+  },
+  {
+   "offset": 178971,
+   "offset_hex": "0x2bb1b",
+   "text": "%s: %d decided %s (%s decision moment %s)"
+  },
+  {
+   "offset": 179013,
+   "offset_hex": "0x2bb45",
+   "text": "%s: Releasing mods changed event 0x%02X %s"
+  },
+  {
+   "offset": 179056,
+   "offset_hex": "0x2bb70",
+   "text": "%s: Releasing key position event for position %d %s"
+  },
+  {
+   "offset": 179108,
+   "offset_hex": "0x2bba4",
+   "text": "Unhandled captured event type"
+  },
+  {
+   "offset": 179138,
+   "offset_hex": "0x2bbc2",
+   "text": "ACTIVE_HOLD_TAP_CLEANED_UP_TOO_EARLY"
+  },
+  {
+   "offset": 179175,
+   "offset_hex": "0x2bbe7",
+   "text": "%s: %d retro tap"
+  },
+  {
+   "offset": 179192,
+   "offset_hex": "0x2bbf8",
+   "text": "%s: %d hold-tap timer work in event queue"
+  },
+  {
+   "offset": 179234,
+   "offset_hex": "0x2bc22",
+   "text": "%s: %d cleaning up hold-tap"
+  },
+  {
+   "offset": 179262,
+   "offset_hex": "0x2bc3e",
+   "text": "%s: ERROR another hold-tap behavior is undecided."
+  },
+  {
+   "offset": 179312,
+   "offset_hex": "0x2bc70",
+   "text": "%s: %d new undecided hold_tap"
+  },
+  {
+   "offset": 179342,
+   "offset_hex": "0x2bc8e",
+   "text": "unable to store hold-tap info, did you press more than %d hold-taps?"
+  },
+  {
+   "offset": 179411,
+   "offset_hex": "0x2bcd3",
+   "text": "Failed to get the hold behavior parameter: %d"
+  },
+  {
+   "offset": 179457,
+   "offset_hex": "0x2bd01",
+   "text": "Failed to get the tap behavior parameter: %d"
+  },
+  {
+   "offset": 179502,
+   "offset_hex": "0x2bd2e",
+   "text": "%s: Update hold tap %d status to hold-interrupt"
+  },
+  {
+   "offset": 179550,
+   "offset_hex": "0x2bd5e",
+   "text": "%s: %d bubble (no undecided hold_tap active)"
+  },
+  {
+   "offset": 179595,
+   "offset_hex": "0x2bd8b",
+   "text": "hold-tap listener should be called before before most other listeners!"
+  },
+  {
+   "offset": 179666,
+   "offset_hex": "0x2bdd2",
+   "text": "%s: %d bubble undecided hold-tap keyrelease event"
+  },
+  {
+   "offset": 179716,
+   "offset_hex": "0x2be04",
+   "text": "%s: %d capturing %d %s event"
+  },
+  {
+   "offset": 179745,
+   "offset_hex": "0x2be21",
+   "text": "%s: %d capturing 0x%02X %s event"
+  },
+  {
+   "offset": 179778,
+   "offset_hex": "0x2be42",
+   "text": "%s: %d bubbling %d %s event"
+  },
+  {
+   "offset": 179806,
+   "offset_hex": "0x2be5e",
+   "text": "other-key-down"
+  },
+  {
+   "offset": 179821,
+   "offset_hex": "0x2be6d",
+   "text": "other-key-up"
+  },
+  {
+   "offset": 179834,
+   "offset_hex": "0x2be7a",
+   "text": "quick-tap"
+  },
+  {
+   "offset": 179844,
+   "offset_hex": "0x2be84",
+   "text": "hold-timer"
+  },
+  {
+   "offset": 179855,
+   "offset_hex": "0x2be8f",
+   "text": "hold-preferred"
+  },
+  {
+   "offset": 179870,
+   "offset_hex": "0x2be9e",
+   "text": "balanced"
+  },
+  {
+   "offset": 179879,
+   "offset_hex": "0x2bea7",
+   "text": "tap-preferred"
+  },
+  {
+   "offset": 179893,
+   "offset_hex": "0x2beb5",
+   "text": "tap-unless-interrupted"
+  },
+  {
+   "offset": 179916,
+   "offset_hex": "0x2becc",
+   "text": "Mod-Tap"
+  },
+  {
+   "offset": 179924,
+   "offset_hex": "0x2bed4",
+   "text": "mod_tap"
+  },
+  {
+   "offset": 179932,
+   "offset_hex": "0x2bedc",
+   "text": "on_hold_tap_binding_pressed"
+  },
+  {
+   "offset": 179960,
+   "offset_hex": "0x2bef8",
+   "text": "decide_retro_tap"
+  },
+  {
+   "offset": 179977,
+   "offset_hex": "0x2bf09",
+   "text": "on_hold_tap_binding_released"
+  },
+  {
+   "offset": 180006,
+   "offset_hex": "0x2bf26",
+   "text": "keycode_state_changed_listener"
+  },
+  {
+   "offset": 180037,
+   "offset_hex": "0x2bf45",
+   "text": "release_captured_events"
+  },
+  {
+   "offset": 180061,
+   "offset_hex": "0x2bf5d",
+   "text": "decide_hold_tap"
+  },
+  {
+   "offset": 180077,
+   "offset_hex": "0x2bf6d",
+   "text": "update_hold_status_for_retro_tap"
+  },
+  {
+   "offset": 180110,
+   "offset_hex": "0x2bf8e",
+   "text": "position_state_changed_listener"
+  },
+  {
+   "offset": 180142,
+   "offset_hex": "0x2bfae",
+   "text": "%s: clearing sticky key at position %d, param %d"
+  },
+  {
+   "offset": 180191,
+   "offset_hex": "0x2bfdf",
+   "text": "Failed to get the sticky key bound behavior parameter: %d"
+  },
+  {
+   "offset": 180249,
+   "offset_hex": "0x2c019",
+   "text": "%s: found same sticky key pressed at position %d, release it first"
+  },
+  {
+   "offset": 180316,
+   "offset_hex": "0x2c05c",
+   "text": "%s: %d new sticky_key"
+  },
+  {
+   "offset": 180338,
+   "offset_hex": "0x2c072",
+   "text": "unable to store sticky key, did you press more than %d sticky_key?"
+  },
+  {
+   "offset": 180405,
+   "offset_hex": "0x2c0b5",
+   "text": "ACTIVE STICKY KEY CLEARED TOO EARLY"
+  },
+  {
+   "offset": 180441,
+   "offset_hex": "0x2c0d9",
+   "text": "%s: Another key was pressed while the sticky key was pressed. Act like a normal key."
+  },
+  {
+   "offset": 180526,
+   "offset_hex": "0x2c12e",
+   "text": "on_sticky_key_binding_pressed"
+  },
+  {
+   "offset": 180556,
+   "offset_hex": "0x2c14c",
+   "text": "on_sticky_key_binding_released"
+  },
+  {
+   "offset": 180587,
+   "offset_hex": "0x2c16b",
+   "text": "clear_sticky_key"
+  },
+  {
+   "offset": 180604,
+   "offset_hex": "0x2c17c",
+   "text": "Sticky Key"
+  },
+  {
+   "offset": 180615,
+   "offset_hex": "0x2c187",
+   "text": "%s: position %d layer %d"
+  },
+  {
+   "offset": 180640,
+   "offset_hex": "0x2c1a0",
+   "text": "mo_keymap_binding_pressed"
+  },
+  {
+   "offset": 180666,
+   "offset_hex": "0x2c1ba",
+   "text": "mo_keymap_binding_released"
+  },
+  {
+   "offset": 180693,
+   "offset_hex": "0x2c1d5",
+   "text": "Momentary Layer"
+  },
+  {
+   "offset": 180709,
+   "offset_hex": "0x2c1e5",
+   "text": "Can't press the same mod-morph twice"
+  },
+  {
+   "offset": 180746,
+   "offset_hex": "0x2c20a",
+   "text": "Mod-morph already released"
+  },
+  {
+   "offset": 180773,
+   "offset_hex": "0x2c225",
+   "text": "Grave/Escape"
+  },
+  {
+   "offset": 180786,
+   "offset_hex": "0x2c232",
+   "text": "tog_keymap_binding_pressed"
+  },
+  {
+   "offset": 180813,
+   "offset_hex": "0x2c24d",
+   "text": "tog_keymap_binding_released"
+  },
+  {
+   "offset": 180841,
+   "offset_hex": "0x2c269",
+   "text": "Toggle Layer"
+  },
+  {
+   "offset": 180854,
+   "offset_hex": "0x2c276",
+   "text": "toggle_layer"
+  },
+  {
+   "offset": 180868,
+   "offset_hex": "0x2c284",
+   "text": "to_keymap_binding_pressed"
+  },
+  {
+   "offset": 180894,
+   "offset_hex": "0x2c29e",
+   "text": "to_keymap_binding_released"
+  },
+  {
+   "offset": 180921,
+   "offset_hex": "0x2c2b9",
+   "text": "To Layer"
+  },
+  {
+   "offset": 180930,
+   "offset_hex": "0x2c2c2",
+   "text": "Transparent"
+  },
+  {
+   "offset": 180942,
+   "offset_hex": "0x2c2ce",
+   "text": "Studio Unlock"
+  },
+  {
+   "offset": 180956,
+   "offset_hex": "0x2c2dc",
+   "text": "studio_unlock"
+  },
+  {
+   "offset": 180970,
+   "offset_hex": "0x2c2ea",
+   "text": "zmk_endpoint_changed"
+  },
+  {
+   "offset": 180991,
+   "offset_hex": "0x2c2ff",
+   "text": "%s: unregistering usage_page 0x%02X keycode 0x%02X since it was already pressed"
+  },
+  {
+   "offset": 181071,
+   "offset_hex": "0x2c34f",
+   "text": "%s: Unable to pre-release keycode (%d)"
+  },
+  {
+   "offset": 181110,
+   "offset_hex": "0x2c376",
+   "text": "Failed to send key report for pre-releasing keycode (%d)"
+  },
+  {
+   "offset": 181167,
+   "offset_hex": "0x2c3af",
+   "text": "%s: usage_page 0x%02X keycode 0x%02X implicit_mods 0x%02X explicit_mods 0x%02X"
+  },
+  {
+   "offset": 181246,
+   "offset_hex": "0x2c3fe",
+   "text": "%s: Unable to press keycode"
+  },
+  {
+   "offset": 181274,
+   "offset_hex": "0x2c41a",
+   "text": "Failed to send key report for changed mofifiers for consumer page event (%d)"
+  },
+  {
+   "offset": 181351,
+   "offset_hex": "0x2c467",
+   "text": "%s: Unable to release keycode"
+  },
+  {
+   "offset": 181381,
+   "offset_hex": "0x2c485",
+   "text": "hid_listener_keycode_released"
+  },
+  {
+   "offset": 181411,
+   "offset_hex": "0x2c4a3",
+   "text": "hid_listener_keycode_pressed"
+  },
+  {
+   "offset": 181440,
+   "offset_hex": "0x2c4c0",
+   "text": "Invalid layer number: %s with endptr %s"
+  },
+  {
+   "offset": 181480,
+   "offset_hex": "0x2c4e8",
+   "text": "Invalid key_position number: %s with endptr %s"
+  },
+  {
+   "offset": 181527,
+   "offset_hex": "0x2c517",
+   "text": "%s: layer_changed: layer %d state %d"
+  },
+  {
+   "offset": 181564,
+   "offset_hex": "0x2c53c",
+   "text": "Failed to raise layer state changed (%d)"
+  },
+  {
+   "offset": 181605,
+   "offset_hex": "0x2c565",
+   "text": "%s: Setting Keymap setting %s"
+  },
+  {
+   "offset": 181639,
+   "offset_hex": "0x2c587",
+   "text": "Found layer name for invalid layer ID %d"
+  },
+  {
+   "offset": 181680,
+   "offset_hex": "0x2c5b0",
+   "text": "Failed to handle keymap layer name from settings (err %d)"
+  },
+  {
+   "offset": 181738,
+   "offset_hex": "0x2c5ea",
+   "text": "Too large binding setting size (got %d expected %d)"
+  },
+  {
+   "offset": 181790,
+   "offset_hex": "0x2c61e",
+   "text": "Layer %d is larger than max of %d"
+  },
+  {
+   "offset": 181824,
+   "offset_hex": "0x2c640",
+   "text": "Key position %d is larger than max of %d"
+  },
+  {
+   "offset": 181865,
+   "offset_hex": "0x2c669",
+   "text": "Failed to handle keymap binding from settings (err %d)"
+  },
+  {
+   "offset": 181920,
+   "offset_hex": "0x2c6a0",
+   "text": "Loaded device %d from settings but no device found by that local ID"
+  },
+  {
+   "offset": 181988,
+   "offset_hex": "0x2c6e4",
+   "text": "Failed to handle keymap layer orders from settings (err %d)"
+  },
+  {
+   "offset": 182048,
+   "offset_hex": "0x2c720",
+   "text": "%s: %s"
+  },
+  {
+   "offset": 182055,
+   "offset_hex": "0x2c727",
+   "text": "Settings Layer Order"
+  },
+  {
+   "offset": 182076,
+   "offset_hex": "0x2c73c",
+   "text": "Failed to get the position map, can't find the right binding to return (%d)"
+  },
+  {
+   "offset": 182152,
+   "offset_hex": "0x2c788",
+   "text": "Can't return binding for unmapped binding index %d"
+  },
+  {
+   "offset": 182203,
+   "offset_hex": "0x2c7bb",
+   "text": "Binding index %d mapped to an invalid key position %d"
+  },
+  {
+   "offset": 182257,
+   "offset_hex": "0x2c7f1",
+   "text": "Failed to get the mapping to determine where to set the binding (%d)"
+  },
+  {
+   "offset": 182326,
+   "offset_hex": "0x2c836",
+   "text": "Unable to set binding at index %d which isn't mapped"
+  },
+  {
+   "offset": 182379,
+   "offset_hex": "0x2c86b",
+   "text": "Can't set layer binding at unmapped/invalid index %d"
+  },
+  {
+   "offset": 182432,
+   "offset_hex": "0x2c8a0",
+   "text": "%s: Not setting, no change to layer %d at index %d (%d)"
+  },
+  {
+   "offset": 182488,
+   "offset_hex": "0x2c8d8",
+   "text": "%s: Removing layer index %d which is ID %d"
+  },
+  {
+   "offset": 182531,
+   "offset_hex": "0x2c903",
+   "text": "%s: Pending save for layer %d at key position %d: %s with %d, %d"
+  },
+  {
+   "offset": 182596,
+   "offset_hex": "0x2c944",
+   "text": "keymap/l/%d/%d"
+  },
+  {
+   "offset": 182611,
+   "offset_hex": "0x2c953",
+   "text": "Failed to save keymap binding at %d on layer %d (%d)"
+  },
+  {
+   "offset": 182664,
+   "offset_hex": "0x2c988",
+   "text": "keymap/layer_order"
+  },
+  {
+   "offset": 182683,
+   "offset_hex": "0x2c99b",
+   "text": "keymap/l_n/%d"
+  },
+  {
+   "offset": 182697,
+   "offset_hex": "0x2c9a9",
+   "text": "keymap"
+  },
+  {
+   "offset": 182704,
+   "offset_hex": "0x2c9b0",
+   "text": "CLEAR %d on %d layer"
+  },
+  {
+   "offset": 182725,
+   "offset_hex": "0x2c9c5",
+   "text": "%s: layer_id: %d position: %d, binding name: %s"
+  },
+  {
+   "offset": 182773,
+   "offset_hex": "0x2c9f5",
+   "text": "%s: behavior processing to continue to next layer"
+  },
+  {
+   "offset": 182823,
+   "offset_hex": "0x2ca27",
+   "text": "%s: Behavior returned error: %d"
+  },
+  {
+   "offset": 182855,
+   "offset_hex": "0x2ca47",
+   "text": "keymap_handle_set"
+  },
+  {
+   "offset": 182873,
+   "offset_hex": "0x2ca59",
+   "text": "zmk_keymap_position_state_changed"
+  },
+  {
+   "offset": 182907,
+   "offset_hex": "0x2ca7b",
+   "text": "zmk_keymap_apply_position_state"
+  },
+  {
+   "offset": 182939,
+   "offset_hex": "0x2ca9b",
+   "text": "save_bindings"
+  },
+  {
+   "offset": 182953,
+   "offset_hex": "0x2caa9",
+   "text": "zmk_keymap_remove_layer"
+  },
+  {
+   "offset": 182977,
+   "offset_hex": "0x2cac1",
+   "text": "zmk_keymap_add_layer"
+  },
+  {
+   "offset": 182998,
+   "offset_hex": "0x2cad6",
+   "text": "zmk_keymap_set_layer_binding_at_idx"
+  },
+  {
+   "offset": 183034,
+   "offset_hex": "0x2cafa",
+   "text": "set_layer_state"
+  },
+  {
+   "offset": 183050,
+   "offset_hex": "0x2cb0a",
+   "text": "zmk_layer_state_changed"
+  },
+  {
+   "offset": 183074,
+   "offset_hex": "0x2cb22",
+   "text": "zmk_modifiers_state_changed"
+  },
+  {
+   "offset": 183102,
+   "offset_hex": "0x2cb3e",
+   "text": "zmk_keycode_state_changed"
+  },
+  {
+   "offset": 183128,
+   "offset_hex": "0x2cb58",
+   "text": "Unable to enable USB"
+  },
+  {
+   "offset": 183149,
+   "offset_hex": "0x2cb6d",
+   "text": "%s: state: %d"
+  },
+  {
+   "offset": 183163,
+   "offset_hex": "0x2cb7b",
+   "text": "zmk_usb_get_conn_state"
+  },
+  {
+   "offset": 183186,
+   "offset_hex": "0x2cb92",
+   "text": "Discarding unexpected data 0x%02x"
+  },
+  {
+   "offset": 183220,
+   "offset_hex": "0x2cbb4",
+   "text": "Expected SOF, got 0x%02x"
+  },
+  {
+   "offset": 183245,
+   "offset_hex": "0x2cbcd",
+   "text": "Unescaped SOF mid-data"
+  },
+  {
+   "offset": 183268,
+   "offset_hex": "0x2cbe4",
+   "text": "Unsupported framing state: %d"
+  },
+  {
+   "offset": 183298,
+   "offset_hex": "0x2cc02",
+   "text": "Skipping on, no room to write escape and real byte"
+  },
+  {
+   "offset": 183349,
+   "offset_hex": "0x2cc35",
+   "text": "No subsystem found for choice %d"
+  },
+  {
+   "offset": 183382,
+   "offset_hex": "0x2cc56",
+   "text": "Failed to send the RPC response %d"
+  },
+  {
+   "offset": 183417,
+   "offset_hex": "0x2cc79",
+   "text": "Failed to select a transport!"
+  },
+  {
+   "offset": 183447,
+   "offset_hex": "0x2cc97",
+   "text": "No handler func found for %d"
+  },
+  {
+   "offset": 183476,
+   "offset_hex": "0x2ccb4",
+   "text": "studio_rpc_thread"
+  },
+  {
+   "offset": 183494,
+   "offset_hex": "0x2ccc6",
+   "text": "zmk_studio_rpc_notification"
+  },
+  {
+   "offset": 183522,
+   "offset_hex": "0x2cce2",
+   "text": "zmk_studio"
+  },
+  {
+   "offset": 183533,
+   "offset_hex": "0x2cced",
+   "text": "zmk_studio_core_lock_state_changed"
+  },
+  {
+   "offset": 183568,
+   "offset_hex": "0x2cd10",
+   "text": "%s: behavior_id %d, name %s"
+  },
+  {
+   "offset": 183596,
+   "offset_hex": "0x2cd2c",
+   "text": "No behavior found for ID %d"
+  },
+  {
+   "offset": 183624,
+   "offset_hex": "0x2cd48",
+   "text": "%s: Failed to fetch the metadata for %s! %d"
+  },
+  {
+   "offset": 183668,
+   "offset_hex": "0x2cd74",
+   "text": "%s: Got metadata with %d sets"
+  },
+  {
+   "offset": 183698,
+   "offset_hex": "0x2cd92",
+   "text": "Unknown value description type %d"
+  },
+  {
+   "offset": 183732,
+   "offset_hex": "0x2cdb4",
+   "text": "Failed to encode submessage for set %d, value %d!"
+  },
+  {
+   "offset": 183782,
+   "offset_hex": "0x2cde6",
+   "text": "%s: Encoding the %d metadata sets with %p"
+  },
+  {
+   "offset": 183824,
+   "offset_hex": "0x2ce10",
+   "text": "%s: Encoding set %d"
+  },
+  {
+   "offset": 183844,
+   "offset_hex": "0x2ce24",
+   "text": "Failed to encode submessage for set %d"
+  },
+  {
+   "offset": 183883,
+   "offset_hex": "0x2ce4b",
+   "text": "Failed to encode behavior ID"
+  },
+  {
+   "offset": 183912,
+   "offset_hex": "0x2ce68",
+   "text": "%s: "
+  },
+  {
+   "offset": 183917,
+   "offset_hex": "0x2ce6d",
+   "text": "encode_metadata_sets"
+  },
+  {
+   "offset": 183938,
+   "offset_hex": "0x2ce82",
+   "text": "get_behavior_details"
+  },
+  {
+   "offset": 183959,
+   "offset_hex": "0x2ce97",
+   "text": "list_all_behaviors"
+  },
+  {
+   "offset": 183978,
+   "offset_hex": "0x2ceaa",
+   "text": "centerpiece_pro"
+  },
+  {
+   "offset": 183994,
+   "offset_hex": "0x2ceba",
+   "text": "%s: Mapped a lock state event properly"
+  },
+  {
+   "offset": 184033,
+   "offset_hex": "0x2cee1",
+   "text": "Failed to reset settings: %d"
+  },
+  {
+   "offset": 184062,
+   "offset_hex": "0x2cefe",
+   "text": "core_event_mapper"
+  },
+  {
+   "offset": 184080,
+   "offset_hex": "0x2cf10",
+   "text": "reset_settings"
+  },
+  {
+   "offset": 184095,
+   "offset_hex": "0x2cf1f",
+   "text": "get_lock_state"
+  },
+  {
+   "offset": 184110,
+   "offset_hex": "0x2cf2e",
+   "text": "get_device_info"
+  },
+  {
+   "offset": 184126,
+   "offset_hex": "0x2cf3e",
+   "text": "(unsigned) char * used for %%p argument. It's recommended to cast it to void * because it may cause misbehavior in certain configurations. String:\"%s\" argument:%d"
+  },
+  {
+   "offset": 184289,
+   "offset_hex": "0x2cfe1",
+   "text": "cbprintf_package"
+  },
+  {
+   "offset": 184306,
+   "offset_hex": "0x2cff2",
+   "text": "logging"
+  },
+  {
+   "offset": 184318,
+   "offset_hex": "0x2cffe",
+   "text": "log_mgmt"
+  },
+  {
+   "offset": 184327,
+   "offset_hex": "0x2d007",
+   "text": "Message (\"%s\") dropped because it exceeds size limitation (%u)"
+  },
+  {
+   "offset": 184399,
+   "offset_hex": "0x2d04f",
+   "text": "[%08lu] "
+  },
+  {
+   "offset": 184408,
+   "offset_hex": "0x2d058",
+   "text": "[%02u:%02u:%02u.%03u,%03u] "
+  },
+  {
+   "offset": 184436,
+   "offset_hex": "0x2d074",
+   "text": "<%s> "
+  },
+  {
+   "offset": 184446,
+   "offset_hex": "0x2d07e",
+   "text": "%02x "
+  },
+  {
+   "offset": 184461,
+   "offset_hex": "0x2d08d",
+   "text": " messages dropped ---"
+  },
+  {
+   "offset": 184490,
+   "offset_hex": "0x2d0aa",
+   "text": "[1;31m--- "
+  },
+  {
+   "offset": 184502,
+   "offset_hex": "0x2d0b6",
+   "text": "[1;31m"
+  },
+  {
+   "offset": 184510,
+   "offset_hex": "0x2d0be",
+   "text": "[1;33m"
+  },
+  {
+   "offset": 184533,
+   "offset_hex": "0x2d0d5",
+   "text": "log_backend_rtt"
+  },
+  {
+   "offset": 184549,
+   "offset_hex": "0x2d0e5",
+   "text": "memory@40100000"
+  },
+  {
+   "offset": 184569,
+   "offset_hex": "0x2d0f9",
+   "text": "pm_device"
+  },
+  {
+   "offset": 184587,
+   "offset_hex": "0x2d10b",
+   "text": "Unbalanced suspend"
+  },
+  {
+   "offset": 184606,
+   "offset_hex": "0x2d11e",
+   "text": "Failed to configure USB device stack"
+  },
+  {
+   "offset": 184643,
+   "offset_hex": "0x2d143",
+   "text": "Endpoint 0x%02x is invalid"
+  },
+  {
+   "offset": 184670,
+   "offset_hex": "0x2d15e",
+   "text": "Endpoint 0x%02x already disabled"
+  },
+  {
+   "offset": 184703,
+   "offset_hex": "0x2d17f",
+   "text": "Failed to disable endpoint 0x%02x"
+  },
+  {
+   "offset": 184737,
+   "offset_hex": "0x2d1a1",
+   "text": "Set halt ep 0x%02x"
+  },
+  {
+   "offset": 184756,
+   "offset_hex": "0x2d1b4",
+   "text": "Clear halt ep 0x%02x"
+  },
+  {
+   "offset": 184777,
+   "offset_hex": "0x2d1c9",
+   "text": "Endpoint 0x%02x already configured"
+  },
+  {
+   "offset": 184812,
+   "offset_hex": "0x2d1ec",
+   "text": "Failed to configure endpoint 0x%02x"
+  },
+  {
+   "offset": 184848,
+   "offset_hex": "0x2d210",
+   "text": "Endpoint 0x%02x already enabled"
+  },
+  {
+   "offset": 184880,
+   "offset_hex": "0x2d230",
+   "text": "Failed to enable endpoint 0x%02x"
+  },
+  {
+   "offset": 184913,
+   "offset_hex": "0x2d251",
+   "text": "Failed to write endpoint buffer 0x%02x"
+  },
+  {
+   "offset": 184952,
+   "offset_hex": "0x2d278",
+   "text": "Request buffer too small"
+  },
+  {
+   "offset": 184977,
+   "offset_hex": "0x2d291",
+   "text": "USB device support already enabled"
+  },
+  {
+   "offset": 185012,
+   "offset_hex": "0x2d2b4",
+   "text": "Erroneous device descriptor or bMaxPacketSize0"
+  },
+  {
+   "offset": 185059,
+   "offset_hex": "0x2d2e3",
+   "text": "usb_device"
+  },
+  {
+   "offset": 185070,
+   "offset_hex": "0x2d2ee",
+   "text": "0123456789ABCDEF"
+  },
+  {
+   "offset": 185087,
+   "offset_hex": "0x2d2ff",
+   "text": "There is no usb_cfg_data for %p"
+  },
+  {
+   "offset": 185119,
+   "offset_hex": "0x2d31f",
+   "text": "Uninitialized usb_cfg_data pointer, corrupted device descriptor?"
+  },
+  {
+   "offset": 185184,
+   "offset_hex": "0x2d360",
+   "text": "Failed to validate endpoints"
+  },
+  {
+   "offset": 185213,
+   "offset_hex": "0x2d37d",
+   "text": "the new SN descriptor doesn't have the same length as CONFIG_USB_DEVICE_SN"
+  },
+  {
+   "offset": 185288,
+   "offset_hex": "0x2d3c8",
+   "text": "Incomplete device descriptor"
+  },
+  {
+   "offset": 185317,
+   "offset_hex": "0x2d3e5",
+   "text": "Failed to fixup USB descriptor"
+  },
+  {
+   "offset": 185348,
+   "offset_hex": "0x2d404",
+   "text": "usb_descriptor"
+  },
+  {
+   "offset": 185363,
+   "offset_hex": "0x2d413",
+   "text": "Transfer error %d, ep 0x%02x"
+  },
+  {
+   "offset": 185392,
+   "offset_hex": "0x2d430",
+   "text": "RX data lost, no transfer"
+  },
+  {
+   "offset": 185418,
+   "offset_hex": "0x2d44a",
+   "text": "No transfer slot available"
+  },
+  {
+   "offset": 185445,
+   "offset_hex": "0x2d465",
+   "text": "A transfer is already ongoing, ep 0x%02x"
+  },
+  {
+   "offset": 185486,
+   "offset_hex": "0x2d48e",
+   "text": "usb_transfer"
+  },
+  {
+   "offset": 185499,
+   "offset_hex": "0x2d49b",
+   "text": "cdc_acm_uart0"
+  },
+  {
+   "offset": 185513,
+   "offset_hex": "0x2d4a9",
+   "text": "usbworkq"
+  },
+  {
+   "offset": 185522,
+   "offset_hex": "0x2d4b2",
+   "text": "set-value failure. key: %s error(%d)"
+  },
+  {
+   "offset": 185563,
+   "offset_hex": "0x2d4db",
+   "text": "%r0/a1:  0x%08x  r1/a2:  0x%08x  r2/a3:  0x%08x"
+  },
+  {
+   "offset": 185611,
+   "offset_hex": "0x2d50b",
+   "text": "r3/a4:  0x%08x r12/ip:  0x%08x r14/lr:  0x%08x"
+  },
+  {
+   "offset": 185658,
+   "offset_hex": "0x2d53a",
+   "text": " xpsr:  0x%08x"
+  },
+  {
+   "offset": 185673,
+   "offset_hex": "0x2d549",
+   "text": "s[%2d]:  0x%08x  s[%2d]:  0x%08x  s[%2d]:  0x%08x  s[%2d]:  0x%08x"
+  },
+  {
+   "offset": 185740,
+   "offset_hex": "0x2d58c",
+   "text": "fpscr:  0x%08x"
+  },
+  {
+   "offset": 185755,
+   "offset_hex": "0x2d59b",
+   "text": "Faulting instruction address (r15/pc): 0x%08x"
+  },
+  {
+   "offset": 185801,
+   "offset_hex": "0x2d5c9",
+   "text": "***** MPU FAULT *****"
+  },
+  {
+   "offset": 185823,
+   "offset_hex": "0x2d5df",
+   "text": "  Stacking error (context area might be not valid)"
+  },
+  {
+   "offset": 185874,
+   "offset_hex": "0x2d612",
+   "text": "  Unstacking error"
+  },
+  {
+   "offset": 185893,
+   "offset_hex": "0x2d625",
+   "text": "  Data Access Violation"
+  },
+  {
+   "offset": 185917,
+   "offset_hex": "0x2d63d",
+   "text": "  MMFAR Address: 0x%x"
+  },
+  {
+   "offset": 185939,
+   "offset_hex": "0x2d653",
+   "text": "  Instruction Access Violation"
+  },
+  {
+   "offset": 185970,
+   "offset_hex": "0x2d672",
+   "text": "  Floating-point lazy state preservation error"
+  },
+  {
+   "offset": 186017,
+   "offset_hex": "0x2d6a1",
+   "text": "***** BUS FAULT *****"
+  },
+  {
+   "offset": 186039,
+   "offset_hex": "0x2d6b7",
+   "text": "  Stacking error"
+  },
+  {
+   "offset": 186056,
+   "offset_hex": "0x2d6c8",
+   "text": "  Precise data bus error"
+  },
+  {
+   "offset": 186081,
+   "offset_hex": "0x2d6e1",
+   "text": "  BFAR Address: 0x%x"
+  },
+  {
+   "offset": 186102,
+   "offset_hex": "0x2d6f6",
+   "text": "  Imprecise data bus error"
+  },
+  {
+   "offset": 186129,
+   "offset_hex": "0x2d711",
+   "text": "  Instruction bus error"
+  },
+  {
+   "offset": 186153,
+   "offset_hex": "0x2d729",
+   "text": "***** USAGE FAULT *****"
+  },
+  {
+   "offset": 186177,
+   "offset_hex": "0x2d741",
+   "text": "  Division by zero"
+  },
+  {
+   "offset": 186196,
+   "offset_hex": "0x2d754",
+   "text": "  Unaligned memory access"
+  },
+  {
+   "offset": 186222,
+   "offset_hex": "0x2d76e",
+   "text": "  Stack overflow (context area not valid)"
+  },
+  {
+   "offset": 186264,
+   "offset_hex": "0x2d798",
+   "text": "  No coprocessor instructions"
+  },
+  {
+   "offset": 186294,
+   "offset_hex": "0x2d7b6",
+   "text": "  Illegal load of EXC_RETURN into PC"
+  },
+  {
+   "offset": 186331,
+   "offset_hex": "0x2d7db",
+   "text": "  Illegal use of the EPSR"
+  },
+  {
+   "offset": 186357,
+   "offset_hex": "0x2d7f5",
+   "text": "  Attempt to execute undefined instruction"
+  },
+  {
+   "offset": 186400,
+   "offset_hex": "0x2d820",
+   "text": "Reserved Exception ("
+  },
+  {
+   "offset": 186421,
+   "offset_hex": "0x2d835",
+   "text": "Spurious interrupt (IRQ "
+  },
+  {
+   "offset": 186446,
+   "offset_hex": "0x2d84e",
+   "text": "SPSEL in thread mode does not indicate PSP"
+  },
+  {
+   "offset": 186489,
+   "offset_hex": "0x2d879",
+   "text": "***** HARD FAULT *****"
+  },
+  {
+   "offset": 186512,
+   "offset_hex": "0x2d890",
+   "text": "  Bus fault on vector table read"
+  },
+  {
+   "offset": 186545,
+   "offset_hex": "0x2d8b1",
+   "text": "  Debug event"
+  },
+  {
+   "offset": 186559,
+   "offset_hex": "0x2d8bf",
+   "text": "  Fault escalation (see below)"
+  },
+  {
+   "offset": 186590,
+   "offset_hex": "0x2d8de",
+   "text": "ARCH_EXCEPT with reason %x"
+  },
+  {
+   "offset": 186618,
+   "offset_hex": "0x2d8fa",
+   "text": "***** Debug monitor exception *****"
+  },
+  {
+   "offset": 186654,
+   "offset_hex": "0x2d91e",
+   "text": "***** %s %d) *****"
+  },
+  {
+   "offset": 186677,
+   "offset_hex": "0x2d935",
+   "text": "Failed to allocate new MPU region %u"
+  },
+  {
+   "offset": 186715,
+   "offset_hex": "0x2d95b",
+   "text": "Partition %u: sanity check failed."
+  },
+  {
+   "offset": 186750,
+   "offset_hex": "0x2d97e",
+   "text": "Invalid underlying region index %u"
+  },
+  {
+   "offset": 186785,
+   "offset_hex": "0x2d9a1",
+   "text": "Invalid attribute for the region"
+  },
+  {
+   "offset": 186819,
+   "offset_hex": "0x2d9c3",
+   "text": "FLASH_0"
+  },
+  {
+   "offset": 186827,
+   "offset_hex": "0x2d9cb",
+   "text": "SRAM_0"
+  },
+  {
+   "offset": 186834,
+   "offset_hex": "0x2d9d2",
+   "text": "invalid file name!!"
+  },
+  {
+   "offset": 186854,
+   "offset_hex": "0x2d9e6",
+   "text": "mount point not found!!"
+  },
+  {
+   "offset": 186878,
+   "offset_hex": "0x2d9fe",
+   "text": "file open error (%d)"
+  },
+  {
+   "offset": 186899,
+   "offset_hex": "0x2da13",
+   "text": "file close error (%d)"
+  },
+  {
+   "offset": 186921,
+   "offset_hex": "0x2da29",
+   "text": "file read error (%d)"
+  },
+  {
+   "offset": 186942,
+   "offset_hex": "0x2da3e",
+   "text": "file write error (%d)"
+  },
+  {
+   "offset": 186964,
+   "offset_hex": "0x2da54",
+   "text": "file seek error (%d)"
+  },
+  {
+   "offset": 186985,
+   "offset_hex": "0x2da69",
+   "text": "invalid directory name!!"
+  },
+  {
+   "offset": 187010,
+   "offset_hex": "0x2da82",
+   "text": "directory open error (%d)"
+  },
+  {
+   "offset": 187036,
+   "offset_hex": "0x2da9c",
+   "text": "directory read error (%d)"
+  },
+  {
+   "offset": 187062,
+   "offset_hex": "0x2dab6",
+   "text": "directory close error (%d)"
+  },
+  {
+   "offset": 187089,
+   "offset_hex": "0x2dad1",
+   "text": "failed to create directory (%d)"
+  },
+  {
+   "offset": 187121,
+   "offset_hex": "0x2daf1",
+   "text": "failed to unlink path (%d)"
+  },
+  {
+   "offset": 187148,
+   "offset_hex": "0x2db0c",
+   "text": "mount point not same!!"
+  },
+  {
+   "offset": 187171,
+   "offset_hex": "0x2db23",
+   "text": "failed to rename file or dir (%d)"
+  },
+  {
+   "offset": 187205,
+   "offset_hex": "0x2db45",
+   "text": "invalid file or dir name!!"
+  },
+  {
+   "offset": 187232,
+   "offset_hex": "0x2db60",
+   "text": "failed get file or dir stat (%d)"
+  },
+  {
+   "offset": 187265,
+   "offset_hex": "0x2db81",
+   "text": "mount point not initialized!!"
+  },
+  {
+   "offset": 187295,
+   "offset_hex": "0x2db9f",
+   "text": "file system already mounted!!"
+  },
+  {
+   "offset": 187325,
+   "offset_hex": "0x2dbbd",
+   "text": "invalid mount point!!"
+  },
+  {
+   "offset": 187347,
+   "offset_hex": "0x2dbd3",
+   "text": "mount point already exists!!"
+  },
+  {
+   "offset": 187376,
+   "offset_hex": "0x2dbf0",
+   "text": "requested file system type not registered!!"
+  },
+  {
+   "offset": 187420,
+   "offset_hex": "0x2dc1c",
+   "text": "fs type %d does not support mounting"
+  },
+  {
+   "offset": 187457,
+   "offset_hex": "0x2dc41",
+   "text": "mount path %s is not unmountable"
+  },
+  {
+   "offset": 187490,
+   "offset_hex": "0x2dc62",
+   "text": "fs mount error (%d)"
+  },
+  {
+   "offset": 187510,
+   "offset_hex": "0x2dc76",
+   "text": "fs not mounted (mp == %p)"
+  },
+  {
+   "offset": 187536,
+   "offset_hex": "0x2dc90",
+   "text": "fs unmount not supported!!"
+  },
+  {
+   "offset": 187563,
+   "offset_hex": "0x2dcab",
+   "text": "fs unmount error (%d)"
+  },
+  {
+   "offset": 187585,
+   "offset_hex": "0x2dcc1",
+   "text": "%s unmounted"
+  },
+  {
+   "offset": 187598,
+   "offset_hex": "0x2dcce",
+   "text": "LittleFS version %u.%u, disk version %u.%u"
+  },
+  {
+   "offset": 187641,
+   "offset_hex": "0x2dcf9",
+   "text": "Can't init littlefs backend, review configs and flags 0x%08x"
+  },
+  {
+   "offset": 187702,
+   "offset_hex": "0x2dd36",
+   "text": "can't open flash area %d"
+  },
+  {
+   "offset": 187727,
+   "offset_hex": "0x2dd4f",
+   "text": "can't get flash device: %s"
+  },
+  {
+   "offset": 187754,
+   "offset_hex": "0x2dd6a",
+   "text": "FS at %s:0x%x is %u 0x%x-byte blocks with %u cycle"
+  },
+  {
+   "offset": 187805,
+   "offset_hex": "0x2dd9d",
+   "text": "sizes: rd %u ; pr %u ; ca %u ; la %u"
+  },
+  {
+   "offset": 187842,
+   "offset_hex": "0x2ddc2",
+   "text": "can't mount (LFS %d); formatting"
+  },
+  {
+   "offset": 187875,
+   "offset_hex": "0x2dde3",
+   "text": "can not format read-only system"
+  },
+  {
+   "offset": 187907,
+   "offset_hex": "0x2de03",
+   "text": "remount after format failed (LFS %d)"
+  },
+  {
+   "offset": 187944,
+   "offset_hex": "0x2de28",
+   "text": "%s mounted"
+  },
+  {
+   "offset": 188127,
+   "offset_hex": "0x2dedf",
+   "text": "littlefs"
+  },
+  {
+   "offset": 188136,
+   "offset_hex": "0x2dee8",
+   "text": "Device data not found for cfg %p"
+  },
+  {
+   "offset": 188169,
+   "offset_hex": "0x2df09",
+   "text": "Device data not found for interface %u"
+  },
+  {
+   "offset": 188208,
+   "offset_hex": "0x2df30",
+   "text": "Device data not found for endpoint %u"
+  },
+  {
+   "offset": 188246,
+   "offset_hex": "0x2df56",
+   "text": "Report id out of limit: %d"
+  },
+  {
+   "offset": 188273,
+   "offset_hex": "0x2df71",
+   "text": "wValue should be 0"
+  },
+  {
+   "offset": 188292,
+   "offset_hex": "0x2df84",
+   "text": "Unhandled request 0x%02x"
+  },
+  {
+   "offset": 188317,
+   "offset_hex": "0x2df9d",
+   "text": "Unsupported protocol: %u"
+  },
+  {
+   "offset": 188342,
+   "offset_hex": "0x2dfb6",
+   "text": "Device error"
+  },
+  {
+   "offset": 188355,
+   "offset_hex": "0x2dfc3",
+   "text": "Device reset detected"
+  },
+  {
+   "offset": 188377,
+   "offset_hex": "0x2dfd9",
+   "text": "Device connected"
+  },
+  {
+   "offset": 188394,
+   "offset_hex": "0x2dfea",
+   "text": "Device configured"
+  },
+  {
+   "offset": 188412,
+   "offset_hex": "0x2dffc",
+   "text": "Device disconnected"
+  },
+  {
+   "offset": 188432,
+   "offset_hex": "0x2e010",
+   "text": "Device suspended"
+  },
+  {
+   "offset": 188449,
+   "offset_hex": "0x2e021",
+   "text": "Device resumed"
+  },
+  {
+   "offset": 188464,
+   "offset_hex": "0x2e030",
+   "text": "from suspend"
+  },
+  {
+   "offset": 188477,
+   "offset_hex": "0x2e03d",
+   "text": "Unknown event"
+  },
+  {
+   "offset": 188491,
+   "offset_hex": "0x2e04b",
+   "text": "Device is not configured"
+  },
+  {
+   "offset": 188516,
+   "offset_hex": "0x2e064",
+   "text": "usb_hid"
+  },
+  {
+   "offset": 188524,
+   "offset_hex": "0x2e06c",
+   "text": "pint@4000"
+  },
+  {
+   "offset": 188534,
+   "offset_hex": "0x2e076",
+   "text": "usb_mcux"
+  },
+  {
+   "offset": 188543,
+   "offset_hex": "0x2e07f",
+   "text": "Failed to set default status"
+  },
+  {
+   "offset": 188572,
+   "offset_hex": "0x2e09c",
+   "text": "Failed to initialize control OUT endpoint"
+  },
+  {
+   "offset": 188614,
+   "offset_hex": "0x2e0c6",
+   "text": "Failed to initialize control IN endpoint"
+  },
+  {
+   "offset": 188655,
+   "offset_hex": "0x2e0ef",
+   "text": "Wrong endpoint index/address"
+  },
+  {
+   "offset": 188684,
+   "offset_hex": "0x2e10c",
+   "text": "Failed to set device address"
+  },
+  {
+   "offset": 188713,
+   "offset_hex": "0x2e129",
+   "text": "No cb pointer for endpoint 0x%02x"
+  },
+  {
+   "offset": 188747,
+   "offset_hex": "0x2e14b",
+   "text": "Already attached"
+  },
+  {
+   "offset": 188764,
+   "offset_hex": "0x2e15c",
+   "text": "invalid endpoint configuration"
+  },
+  {
+   "offset": 188795,
+   "offset_hex": "0x2e17b",
+   "text": "endpoint index/address out of range"
+  },
+  {
+   "offset": 188831,
+   "offset_hex": "0x2e19f",
+   "text": "Endpoint already configured"
+  },
+  {
+   "offset": 188859,
+   "offset_hex": "0x2e1bb",
+   "text": "Failed to un-initialize endpoint (status=%d)"
+  },
+  {
+   "offset": 188904,
+   "offset_hex": "0x2e1e8",
+   "text": "Failed to allocate memory"
+  },
+  {
+   "offset": 188930,
+   "offset_hex": "0x2e202",
+   "text": "Failed to initialize endpoint"
+  },
+  {
+   "offset": 188960,
+   "offset_hex": "0x2e220",
+   "text": "Failed to stall endpoint"
+  },
+  {
+   "offset": 188985,
+   "offset_hex": "0x2e239",
+   "text": "Failed to clear stall"
+  },
+  {
+   "offset": 189007,
+   "offset_hex": "0x2e24f",
+   "text": "Failed to enable reception on 0x%02x"
+  },
+  {
+   "offset": 189044,
+   "offset_hex": "0x2e274",
+   "text": "Failed to get endpoint status"
+  },
+  {
+   "offset": 189074,
+   "offset_hex": "0x2e292",
+   "text": "endpoint 0x%x already enabled"
+  },
+  {
+   "offset": 189104,
+   "offset_hex": "0x2e2b0",
+   "text": "Failed to disable ep 0x%02x"
+  },
+  {
+   "offset": 189132,
+   "offset_hex": "0x2e2cc",
+   "text": "Wrong endpoint direction"
+  },
+  {
+   "offset": 189157,
+   "offset_hex": "0x2e2e5",
+   "text": "Failed to fill ep 0x%02x buffer"
+  },
+  {
+   "offset": 189189,
+   "offset_hex": "0x2e305",
+   "text": "Endpoint is occupied by the controller"
+  },
+  {
+   "offset": 189228,
+   "offset_hex": "0x2e32c",
+   "text": "Wrong endpoint index/address/direction"
+  },
+  {
+   "offset": 189267,
+   "offset_hex": "0x2e353",
+   "text": "Wrong arguments"
+  },
+  {
+   "offset": 189283,
+   "offset_hex": "0x2e363",
+   "text": "Not enough room to copy all the data!"
+  },
+  {
+   "offset": 189321,
+   "offset_hex": "0x2e389",
+   "text": "endpoint 0x%x already occupied"
+  },
+  {
+   "offset": 189352,
+   "offset_hex": "0x2e3a8",
+   "text": "Failed to enable reception on ep 0x%02x"
+  },
+  {
+   "offset": 189392,
+   "offset_hex": "0x2e3d0",
+   "text": "usb_dc_mcux"
+  },
+  {
+   "offset": 189444,
+   "offset_hex": "0x2e404",
+   "text": "Channel %d is not valid"
+  },
+  {
+   "offset": 189468,
+   "offset_hex": "0x2e41c",
+   "text": "Invalid channel acquisition time"
+  },
+  {
+   "offset": 189501,
+   "offset_hex": "0x2e43d",
+   "text": "Invalid channel gain"
+  },
+  {
+   "offset": 189522,
+   "offset_hex": "0x2e452",
+   "text": "Invalid channel reference"
+  },
+  {
+   "offset": 189548,
+   "offset_hex": "0x2e46c",
+   "text": "Unsupported resolution %d"
+  },
+  {
+   "offset": 189574,
+   "offset_hex": "0x2e486",
+   "text": "Unsupported oversampling value %d"
+  },
+  {
+   "offset": 189608,
+   "offset_hex": "0x2e4a8",
+   "text": "adc@a0000"
+  },
+  {
+   "offset": 189618,
+   "offset_hex": "0x2e4b2",
+   "text": "nxp_mcux_lpadc"
+  },
+  {
+   "offset": 189633,
+   "offset_hex": "0x2e4c1",
+   "text": "syscon@0"
+  },
+  {
+   "offset": 189642,
+   "offset_hex": "0x2e4ca",
+   "text": "clock_control"
+  },
+  {
+   "offset": 189656,
+   "offset_hex": "0x2e4d8",
+   "text": "not support transfer direction"
+  },
+  {
+   "offset": 189687,
+   "offset_hex": "0x2e4f7",
+   "text": "out of DMA channel %d"
+  },
+  {
+   "offset": 189709,
+   "offset_hex": "0x2e50d",
+   "text": "invalid DMA channel number %d"
+  },
+  {
+   "offset": 189739,
+   "offset_hex": "0x2e52b",
+   "text": "Source unit size error, %d"
+  },
+  {
+   "offset": 189766,
+   "offset_hex": "0x2e546",
+   "text": "Dest unit size error, %d"
+  },
+  {
+   "offset": 189791,
+   "offset_hex": "0x2e55f",
+   "text": "Calling function tried to setup up channel chaining but the current platform is missing the correct trigger base addresses."
+  },
+  {
+   "offset": 189915,
+   "offset_hex": "0x2e5db",
+   "text": "Calling function tried to setup up multiple channels to be configured but the dma driver has run out of OTrig Muxes"
+  },
+  {
+   "offset": 190046,
+   "offset_hex": "0x2e65e",
+   "text": "dma-controller@82000"
+  },
+  {
+   "offset": 190067,
+   "offset_hex": "0x2e673",
+   "text": "dma_mcux_lpc"
+  },
+  {
+   "offset": 190080,
+   "offset_hex": "0x2e680",
+   "text": "flash-controller@34000"
+  },
+  {
+   "offset": 190103,
+   "offset_hex": "0x2e697",
+   "text": "flash_mcux"
+  },
+  {
+   "offset": 190114,
+   "offset_hex": "0x2e6a2",
+   "text": "gpio@1"
+  },
+  {
+   "offset": 190121,
+   "offset_hex": "0x2e6a9",
+   "text": "gpio@0"
+  },
+  {
+   "offset": 190128,
+   "offset_hex": "0x2e6b0",
+   "text": "kscan"
+  },
+  {
+   "offset": 190134,
+   "offset_hex": "0x2e6b6",
+   "text": "kscan_adc"
+  },
+  {
+   "offset": 190144,
+   "offset_hex": "0x2e6c0",
+   "text": "Cannot switch PWM %p power state"
+  },
+  {
+   "offset": 190177,
+   "offset_hex": "0x2e6e1",
+   "text": "%s: no LEDs found (DT child nodes missing)"
+  },
+  {
+   "offset": 190220,
+   "offset_hex": "0x2e70c",
+   "text": "%s: pwm device not ready"
+  },
+  {
+   "offset": 190245,
+   "offset_hex": "0x2e725",
+   "text": "pwmleds"
+  },
+  {
+   "offset": 190253,
+   "offset_hex": "0x2e72d",
+   "text": "led_pwm"
+  },
+  {
+   "offset": 190261,
+   "offset_hex": "0x2e735",
+   "text": "Unable to init PWM"
+  },
+  {
+   "offset": 190280,
+   "offset_hex": "0x2e748",
+   "text": "Invalid channel"
+  },
+  {
+   "offset": 190296,
+   "offset_hex": "0x2e758",
+   "text": "Channel can not be set to inactive level"
+  },
+  {
+   "offset": 190337,
+   "offset_hex": "0x2e781",
+   "text": "Could not set up pwm_freq=%d"
+  },
+  {
+   "offset": 190366,
+   "offset_hex": "0x2e79e",
+   "text": "Could not set up pwm"
+  },
+  {
+   "offset": 190387,
+   "offset_hex": "0x2e7b3",
+   "text": "pwm@85000"
+  },
+  {
+   "offset": 190397,
+   "offset_hex": "0x2e7bd",
+   "text": "pwm_mcux_sctimer"
+  },
+  {
+   "offset": 190414,
+   "offset_hex": "0x2e7ce",
+   "text": "invalid period_channel: %d. must be less than %d"
+  },
+  {
+   "offset": 190463,
+   "offset_hex": "0x2e7ff",
+   "text": "could not get clock rate"
+  },
+  {
+   "offset": 190488,
+   "offset_hex": "0x2e818",
+   "text": "Invalid channel %u. muse be less than %u"
+  },
+  {
+   "offset": 190529,
+   "offset_hex": "0x2e841",
+   "text": "Channel can not be set to zero"
+  },
+  {
+   "offset": 190560,
+   "offset_hex": "0x2e860",
+   "text": "Cannot set channel %u to %u as period channel"
+  },
+  {
+   "offset": 190606,
+   "offset_hex": "0x2e88e",
+   "text": "no available channel for period counter"
+  },
+  {
+   "offset": 190646,
+   "offset_hex": "0x2e8b6",
+   "text": "could not select valid period channel. ret=%d"
+  },
+  {
+   "offset": 190692,
+   "offset_hex": "0x2e8e4",
+   "text": "failed setup pwm period. status=%d"
+  },
+  {
+   "offset": 190727,
+   "offset_hex": "0x2e907",
+   "text": "ctimer@28000"
+  },
+  {
+   "offset": 190740,
+   "offset_hex": "0x2e914",
+   "text": "pwm_mcux_ctimer"
+  },
+  {
+   "offset": 190762,
+   "offset_hex": "0x2e92a",
+   "text": "flexcomm@98000"
+  },
+  {
+   "offset": 190777,
+   "offset_hex": "0x2e939",
+   "text": "flexcomm@89000"
+  },
+  {
+   "offset": 190792,
+   "offset_hex": "0x2e948",
+   "text": "flexcomm@86000"
+  },
+  {
+   "offset": 190808,
+   "offset_hex": "0x2e958",
+   "text": ":%s:%d: Corrupted dir pair at {0x%x, 0x%x}"
+  },
+  {
+   "offset": 190851,
+   "offset_hex": "0x2e983",
+   "text": "WEST_TOPDIR/modules/fs/littlefs/lfs.c"
+  },
+  {
+   "offset": 190889,
+   "offset_hex": "0x2e9a9",
+   "text": "%s:%d: No more free space %u"
+  },
+  {
+   "offset": 190918,
+   "offset_hex": "0x2e9c6",
+   "text": "%s:%d: Superblock 0x%x has become unwritable"
+  },
+  {
+   "offset": 190963,
+   "offset_hex": "0x2e9f3",
+   "text": "%s:%d: Unable to split {0x%x, 0x%x}"
+  },
+  {
+   "offset": 190999,
+   "offset_hex": "0x2ea17",
+   "text": "%s:%d: Unable to expand superblock"
+  },
+  {
+   "offset": 191034,
+   "offset_hex": "0x2ea3a",
+   "text": "%s:%d: Invalid version v%hu.%hu"
+  },
+  {
+   "offset": 191066,
+   "offset_hex": "0x2ea5a",
+   "text": "%s:%d: Unsupported name_max (%u > %u)"
+  },
+  {
+   "offset": 191104,
+   "offset_hex": "0x2ea80",
+   "text": "%s:%d: Unsupported file_max (%u > %u)"
+  },
+  {
+   "offset": 191142,
+   "offset_hex": "0x2eaa6",
+   "text": "%s:%d: Unsupported attr_max (%u > %u)"
+  },
+  {
+   "offset": 191180,
+   "offset_hex": "0x2eacc",
+   "text": "%s:%d: Invalid block count (%u != %u)"
+  },
+  {
+   "offset": 191218,
+   "offset_hex": "0x2eaf2",
+   "text": "%s:%d: Invalid block size (%u != %u)"
+  },
+  {
+   "offset": 191255,
+   "offset_hex": "0x2eb17",
+   "text": "Terminal"
+  },
+  {
+   "offset": 191270,
+   "offset_hex": "0x2eb26",
+   "text": "TTR REGGES"
+  },
+  {
+   "offset": 191281,
+   "offset_hex": "0x2eb31",
+   "text": "Unsupported MODBUS serial mode"
+  },
+  {
+   "offset": 191312,
+   "offset_hex": "0x2eb50",
+   "text": "Unknown MODBUS mode"
+  },
+  {
+   "offset": 191332,
+   "offset_hex": "0x2eb64",
+   "text": "Interface %u not available"
+  },
+  {
+   "offset": 191359,
+   "offset_hex": "0x2eb7f",
+   "text": "Interface not configured"
+  },
+  {
+   "offset": 191384,
+   "offset_hex": "0x2eb98",
+   "text": "User callbacks should be available"
+  },
+  {
+   "offset": 191419,
+   "offset_hex": "0x2ebbb",
+   "text": "Interface already used"
+  },
+  {
+   "offset": 191442,
+   "offset_hex": "0x2ebd2",
+   "text": "Failed to init MODBUS over serial line"
+  },
+  {
+   "offset": 191481,
+   "offset_hex": "0x2ebf9",
+   "text": "Provided function code handler was NULL"
+  },
+  {
+   "offset": 191521,
+   "offset_hex": "0x2ec21",
+   "text": "Function codes must have MSB of 0"
+  },
+  {
+   "offset": 191555,
+   "offset_hex": "0x2ec43",
+   "text": "modbus"
+  },
+  {
+   "offset": 191562,
+   "offset_hex": "0x2ec4a",
+   "text": "Failed to get Modbus context"
+  },
+  {
+   "offset": 191591,
+   "offset_hex": "0x2ec67",
+   "text": "Modbus hardware is not properly initialized"
+  },
+  {
+   "offset": 191635,
+   "offset_hex": "0x2ec93",
+   "text": "Frame length error"
+  },
+  {
+   "offset": 191654,
+   "offset_hex": "0x2eca6",
+   "text": "Calculated CRC does not match received CRC"
+  },
+  {
+   "offset": 191697,
+   "offset_hex": "0x2ecd1",
+   "text": "Unsupported MODBUS mode"
+  },
+  {
+   "offset": 191721,
+   "offset_hex": "0x2ece9",
+   "text": "Tx device %s is not ready"
+  },
+  {
+   "offset": 191747,
+   "offset_hex": "0x2ed03",
+   "text": "Rx device %s is not ready"
+  },
+  {
+   "offset": 191773,
+   "offset_hex": "0x2ed1d",
+   "text": "Failed to configure UART"
+  },
+  {
+   "offset": 191798,
+   "offset_hex": "0x2ed36",
+   "text": "RTU timeout %u us"
+  },
+  {
+   "offset": 191816,
+   "offset_hex": "0x2ed48",
+   "text": "modbus_serial"
+  },
+  {
+   "offset": 191830,
+   "offset_hex": "0x2ed56",
+   "text": "FC 0x%02x Error 0x%02x"
+  },
+  {
+   "offset": 191853,
+   "offset_hex": "0x2ed6d",
+   "text": "Wrong request length"
+  },
+  {
+   "offset": 191874,
+   "offset_hex": "0x2ed82",
+   "text": "Number of coils limit exceeded"
+  },
+  {
+   "offset": 191905,
+   "offset_hex": "0x2eda1",
+   "text": "Coil address not supported"
+  },
+  {
+   "offset": 191932,
+   "offset_hex": "0x2edbc",
+   "text": "Number of inputs limit exceeded"
+  },
+  {
+   "offset": 191964,
+   "offset_hex": "0x2eddc",
+   "text": "Discrete input address not supported"
+  },
+  {
+   "offset": 192001,
+   "offset_hex": "0x2ee01",
+   "text": "Number of registers limit exceeded"
+  },
+  {
+   "offset": 192036,
+   "offset_hex": "0x2ee24",
+   "text": "Holding register address not supported"
+  },
+  {
+   "offset": 192075,
+   "offset_hex": "0x2ee4b",
+   "text": "Input register address not supported"
+  },
+  {
+   "offset": 192112,
+   "offset_hex": "0x2ee70",
+   "text": "Wrong request length %u"
+  },
+  {
+   "offset": 192136,
+   "offset_hex": "0x2ee88",
+   "text": "Register address not supported"
+  },
+  {
+   "offset": 192167,
+   "offset_hex": "0x2eea7",
+   "text": "Sub-function not supported"
+  },
+  {
+   "offset": 192194,
+   "offset_hex": "0x2eec2",
+   "text": "Mismatch in the number of coils"
+  },
+  {
+   "offset": 192226,
+   "offset_hex": "0x2eee2",
+   "text": "Mismatch in the number of bytes"
+  },
+  {
+   "offset": 192258,
+   "offset_hex": "0x2ef02",
+   "text": "Mismatch in the number of registers"
+  },
+  {
+   "offset": 192294,
+   "offset_hex": "0x2ef26",
+   "text": "Custom handler failed with code %d"
+  },
+  {
+   "offset": 192329,
+   "offset_hex": "0x2ef49",
+   "text": "Function code 0x%02x not implemented"
+  },
+  {
+   "offset": 192366,
+   "offset_hex": "0x2ef6e",
+   "text": "modbus_s"
+  },
+  {
+   "offset": 192375,
+   "offset_hex": "0x2ef77",
+   "text": "Halting system"
+  },
+  {
+   "offset": 192390,
+   "offset_hex": "0x2ef86",
+   "text": "Unknown error"
+  },
+  {
+   "offset": 192404,
+   "offset_hex": "0x2ef94",
+   "text": "unknown"
+  },
+  {
+   "offset": 192412,
+   "offset_hex": "0x2ef9c",
+   "text": ">>> ZEPHYR FATAL ERROR %d: %s on CPU %d"
+  },
+  {
+   "offset": 192452,
+   "offset_hex": "0x2efc4",
+   "text": "Fault during interrupt handling"
+  },
+  {
+   "offset": 192485,
+   "offset_hex": "0x2efe5",
+   "text": "Current thread: %p (%s)"
+  },
+  {
+   "offset": 192509,
+   "offset_hex": "0x2effd",
+   "text": "CPU exception"
+  },
+  {
+   "offset": 192523,
+   "offset_hex": "0x2f00b",
+   "text": "Unhandled interrupt"
+  },
+  {
+   "offset": 192543,
+   "offset_hex": "0x2f01f",
+   "text": "Stack overflow"
+  },
+  {
+   "offset": 192558,
+   "offset_hex": "0x2f02e",
+   "text": "Kernel oops"
+  },
+  {
+   "offset": 192570,
+   "offset_hex": "0x2f03a",
+   "text": "Kernel panic"
+  },
+  {
+   "offset": 192583,
+   "offset_hex": "0x2f047",
+   "text": "idle"
+  },
+  {
+   "offset": 192588,
+   "offset_hex": "0x2f04c",
+   "text": "main"
+  },
+  {
+   "offset": 192596,
+   "offset_hex": "0x2f054",
+   "text": "sysworkq"
+  },
+  {
+   "offset": 192606,
+   "offset_hex": "0x2f05e",
+   "text": "         (((((                  "
+  },
+  {
+   "offset": 192671,
+   "offset_hex": "0x2f09f",
+   "text": "AAAAAA"
+  },
+  {
+   "offset": 192703,
+   "offset_hex": "0x2f0bf",
+   "text": "BBBBBB"
+  },
+  {
+   "offset": 192862,
+   "offset_hex": "0x2f15e",
+   "text": "(null)"
+  },
+  {
+   "offset": 192869,
+   "offset_hex": "0x2f165",
+   "text": "*float*"
+  },
+  {
+   "offset": 192877,
+   "offset_hex": "0x2f16d",
+   "text": "cdinopsuxX["
+  },
+  {
+   "offset": 199043,
+   "offset_hex": "0x30983",
+   "text": "Finalmouse"
+  },
+  {
+   "offset": 199065,
+   "offset_hex": "0x30999",
+   "text": "Centerpiece-Pro-MCU"
+  },
+  {
+   "offset": 199105,
+   "offset_hex": "0x309c1",
+   "text": "0123456789ABCDEF"
+  },
+  {
+   "offset": 229384,
+   "offset_hex": "0x38008",
+   "text": "littlefs/"
+  },
+  {
+   "offset": 229424,
+   "offset_hex": "0x38030",
+   "text": "settings.dat 0"
+  },
+  {
+   "offset": 229896,
+   "offset_hex": "0x38208",
+   "text": "littlefs/"
+  },
+  {
+   "offset": 229936,
+   "offset_hex": "0x38230",
+   "text": "settings.dat 0"
+  },
+  {
+   "offset": 230517,
+   "offset_hex": "0x38475",
+   "text": "profiles/2/socd="
+  },
+  {
+   "offset": 230538,
+   "offset_hex": "0x3848a",
+   "text": "profiles/3/name=Custom 2"
+  },
+  {
+   "offset": 230565,
+   "offset_hex": "0x384a5",
+   "text": "profiles/3/actuation="
+  },
+  {
+   "offset": 230660,
+   "offset_hex": "0x38504",
+   "text": "profiles/3/rapid_trigger="
+  },
+  {
+   "offset": 230831,
+   "offset_hex": "0x385af",
+   "text": "profiles/3/socd="
+  },
+  {
+   "offset": 230852,
+   "offset_hex": "0x385c4",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 230916,
+   "offset_hex": "0x38604",
+   "text": "es/active="
+  },
+  {
+   "offset": 230929,
+   "offset_hex": "0x38611",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 230948,
+   "offset_hex": "0x38624",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 230967,
+   "offset_hex": "0x38637",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 230986,
+   "offset_hex": "0x3864a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231005,
+   "offset_hex": "0x3865d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231024,
+   "offset_hex": "0x38670",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231043,
+   "offset_hex": "0x38683",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231062,
+   "offset_hex": "0x38696",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231081,
+   "offset_hex": "0x386a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231100,
+   "offset_hex": "0x386bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231119,
+   "offset_hex": "0x386cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231138,
+   "offset_hex": "0x386e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231157,
+   "offset_hex": "0x386f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231176,
+   "offset_hex": "0x38708",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231195,
+   "offset_hex": "0x3871b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231214,
+   "offset_hex": "0x3872e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231233,
+   "offset_hex": "0x38741",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231252,
+   "offset_hex": "0x38754",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 231276,
+   "offset_hex": "0x3876c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 231300,
+   "offset_hex": "0x38784",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 231324,
+   "offset_hex": "0x3879c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 231348,
+   "offset_hex": "0x387b4",
+   "text": "backlight/brightness=#"
+  },
+  {
+   "offset": 231372,
+   "offset_hex": "0x387cc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231391,
+   "offset_hex": "0x387df",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231525,
+   "offset_hex": "0x38865",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 231696,
+   "offset_hex": "0x38910",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 231867,
+   "offset_hex": "0x389bb",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 231940,
+   "offset_hex": "0x38a04",
+   "text": "es/active="
+  },
+  {
+   "offset": 231953,
+   "offset_hex": "0x38a11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231972,
+   "offset_hex": "0x38a24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 231991,
+   "offset_hex": "0x38a37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232010,
+   "offset_hex": "0x38a4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232029,
+   "offset_hex": "0x38a5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232048,
+   "offset_hex": "0x38a70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232067,
+   "offset_hex": "0x38a83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232086,
+   "offset_hex": "0x38a96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232105,
+   "offset_hex": "0x38aa9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232124,
+   "offset_hex": "0x38abc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232143,
+   "offset_hex": "0x38acf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232162,
+   "offset_hex": "0x38ae2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232181,
+   "offset_hex": "0x38af5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232200,
+   "offset_hex": "0x38b08",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232452,
+   "offset_hex": "0x38c04",
+   "text": "es/active="
+  },
+  {
+   "offset": 232465,
+   "offset_hex": "0x38c11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232484,
+   "offset_hex": "0x38c24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232503,
+   "offset_hex": "0x38c37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232522,
+   "offset_hex": "0x38c4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232541,
+   "offset_hex": "0x38c5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232560,
+   "offset_hex": "0x38c70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232579,
+   "offset_hex": "0x38c83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232598,
+   "offset_hex": "0x38c96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232617,
+   "offset_hex": "0x38ca9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232636,
+   "offset_hex": "0x38cbc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232655,
+   "offset_hex": "0x38ccf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232674,
+   "offset_hex": "0x38ce2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232693,
+   "offset_hex": "0x38cf5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232712,
+   "offset_hex": "0x38d08",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232731,
+   "offset_hex": "0x38d1b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232964,
+   "offset_hex": "0x38e04",
+   "text": "es/active="
+  },
+  {
+   "offset": 232977,
+   "offset_hex": "0x38e11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 232996,
+   "offset_hex": "0x38e24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233015,
+   "offset_hex": "0x38e37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233034,
+   "offset_hex": "0x38e4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233053,
+   "offset_hex": "0x38e5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233072,
+   "offset_hex": "0x38e70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233091,
+   "offset_hex": "0x38e83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233110,
+   "offset_hex": "0x38e96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233129,
+   "offset_hex": "0x38ea9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233148,
+   "offset_hex": "0x38ebc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233167,
+   "offset_hex": "0x38ecf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233186,
+   "offset_hex": "0x38ee2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233205,
+   "offset_hex": "0x38ef5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233224,
+   "offset_hex": "0x38f08",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233243,
+   "offset_hex": "0x38f1b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233262,
+   "offset_hex": "0x38f2e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 233511,
+   "offset_hex": "0x39027",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 233606,
+   "offset_hex": "0x39086",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 233701,
+   "offset_hex": "0x390e5",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 233796,
+   "offset_hex": "0x39144",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 233891,
+   "offset_hex": "0x391a3",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 234106,
+   "offset_hex": "0x3927a",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 234277,
+   "offset_hex": "0x39325",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 234448,
+   "offset_hex": "0x393d0",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 234500,
+   "offset_hex": "0x39404",
+   "text": "es/active="
+  },
+  {
+   "offset": 234513,
+   "offset_hex": "0x39411",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234532,
+   "offset_hex": "0x39424",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234551,
+   "offset_hex": "0x39437",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234570,
+   "offset_hex": "0x3944a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234589,
+   "offset_hex": "0x3945d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234608,
+   "offset_hex": "0x39470",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234627,
+   "offset_hex": "0x39483",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234646,
+   "offset_hex": "0x39496",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234665,
+   "offset_hex": "0x394a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234684,
+   "offset_hex": "0x394bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234703,
+   "offset_hex": "0x394cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234722,
+   "offset_hex": "0x394e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234741,
+   "offset_hex": "0x394f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234760,
+   "offset_hex": "0x39508",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234779,
+   "offset_hex": "0x3951b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234798,
+   "offset_hex": "0x3952e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 234817,
+   "offset_hex": "0x39541",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235022,
+   "offset_hex": "0x3960e",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 235193,
+   "offset_hex": "0x396b9",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 235364,
+   "offset_hex": "0x39764",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 235524,
+   "offset_hex": "0x39804",
+   "text": "es/active="
+  },
+  {
+   "offset": 235537,
+   "offset_hex": "0x39811",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235556,
+   "offset_hex": "0x39824",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235575,
+   "offset_hex": "0x39837",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235594,
+   "offset_hex": "0x3984a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235613,
+   "offset_hex": "0x3985d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235632,
+   "offset_hex": "0x39870",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235651,
+   "offset_hex": "0x39883",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235670,
+   "offset_hex": "0x39896",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235689,
+   "offset_hex": "0x398a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235708,
+   "offset_hex": "0x398bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235727,
+   "offset_hex": "0x398cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235746,
+   "offset_hex": "0x398e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235765,
+   "offset_hex": "0x398f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235784,
+   "offset_hex": "0x39908",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235803,
+   "offset_hex": "0x3991b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235822,
+   "offset_hex": "0x3992e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235841,
+   "offset_hex": "0x39941",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 235860,
+   "offset_hex": "0x39954",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 236036,
+   "offset_hex": "0x39a04",
+   "text": "es/active="
+  },
+  {
+   "offset": 236049,
+   "offset_hex": "0x39a11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236068,
+   "offset_hex": "0x39a24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236087,
+   "offset_hex": "0x39a37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236106,
+   "offset_hex": "0x39a4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236125,
+   "offset_hex": "0x39a5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236144,
+   "offset_hex": "0x39a70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236163,
+   "offset_hex": "0x39a83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236182,
+   "offset_hex": "0x39a96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236201,
+   "offset_hex": "0x39aa9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236220,
+   "offset_hex": "0x39abc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236239,
+   "offset_hex": "0x39acf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236258,
+   "offset_hex": "0x39ae2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236277,
+   "offset_hex": "0x39af5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236296,
+   "offset_hex": "0x39b08",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236315,
+   "offset_hex": "0x39b1b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236334,
+   "offset_hex": "0x39b2e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236353,
+   "offset_hex": "0x39b41",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 236372,
+   "offset_hex": "0x39b54",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 236396,
+   "offset_hex": "0x39b6c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 236671,
+   "offset_hex": "0x39c7f",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 236842,
+   "offset_hex": "0x39d2a",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 237013,
+   "offset_hex": "0x39dd5",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 237075,
+   "offset_hex": "0x39e13",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 237246,
+   "offset_hex": "0x39ebe",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 237417,
+   "offset_hex": "0x39f69",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 237572,
+   "offset_hex": "0x3a004",
+   "text": "es/active="
+  },
+  {
+   "offset": 237585,
+   "offset_hex": "0x3a011",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237604,
+   "offset_hex": "0x3a024",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237623,
+   "offset_hex": "0x3a037",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237642,
+   "offset_hex": "0x3a04a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237661,
+   "offset_hex": "0x3a05d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237680,
+   "offset_hex": "0x3a070",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237699,
+   "offset_hex": "0x3a083",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237718,
+   "offset_hex": "0x3a096",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237737,
+   "offset_hex": "0x3a0a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237756,
+   "offset_hex": "0x3a0bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237775,
+   "offset_hex": "0x3a0cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237794,
+   "offset_hex": "0x3a0e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237813,
+   "offset_hex": "0x3a0f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237832,
+   "offset_hex": "0x3a108",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237851,
+   "offset_hex": "0x3a11b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237870,
+   "offset_hex": "0x3a12e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237889,
+   "offset_hex": "0x3a141",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 237908,
+   "offset_hex": "0x3a154",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 237932,
+   "offset_hex": "0x3a16c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 237956,
+   "offset_hex": "0x3a184",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 238084,
+   "offset_hex": "0x3a204",
+   "text": "es/active="
+  },
+  {
+   "offset": 238097,
+   "offset_hex": "0x3a211",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238116,
+   "offset_hex": "0x3a224",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238135,
+   "offset_hex": "0x3a237",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238154,
+   "offset_hex": "0x3a24a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238173,
+   "offset_hex": "0x3a25d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238192,
+   "offset_hex": "0x3a270",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238211,
+   "offset_hex": "0x3a283",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238230,
+   "offset_hex": "0x3a296",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238249,
+   "offset_hex": "0x3a2a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238268,
+   "offset_hex": "0x3a2bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238287,
+   "offset_hex": "0x3a2cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238306,
+   "offset_hex": "0x3a2e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238325,
+   "offset_hex": "0x3a2f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238344,
+   "offset_hex": "0x3a308",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238363,
+   "offset_hex": "0x3a31b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238382,
+   "offset_hex": "0x3a32e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238401,
+   "offset_hex": "0x3a341",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238420,
+   "offset_hex": "0x3a354",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 238444,
+   "offset_hex": "0x3a36c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 238468,
+   "offset_hex": "0x3a384",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 238492,
+   "offset_hex": "0x3a39c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 238596,
+   "offset_hex": "0x3a404",
+   "text": "es/active="
+  },
+  {
+   "offset": 238609,
+   "offset_hex": "0x3a411",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238628,
+   "offset_hex": "0x3a424",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238647,
+   "offset_hex": "0x3a437",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238666,
+   "offset_hex": "0x3a44a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238685,
+   "offset_hex": "0x3a45d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238704,
+   "offset_hex": "0x3a470",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238723,
+   "offset_hex": "0x3a483",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238742,
+   "offset_hex": "0x3a496",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238761,
+   "offset_hex": "0x3a4a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238780,
+   "offset_hex": "0x3a4bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238799,
+   "offset_hex": "0x3a4cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238818,
+   "offset_hex": "0x3a4e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238837,
+   "offset_hex": "0x3a4f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238856,
+   "offset_hex": "0x3a508",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238875,
+   "offset_hex": "0x3a51b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238894,
+   "offset_hex": "0x3a52e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238913,
+   "offset_hex": "0x3a541",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 238932,
+   "offset_hex": "0x3a554",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 238956,
+   "offset_hex": "0x3a56c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 238980,
+   "offset_hex": "0x3a584",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 239004,
+   "offset_hex": "0x3a59c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 239028,
+   "offset_hex": "0x3a5b4",
+   "text": "backlight/brightness=#"
+  },
+  {
+   "offset": 239132,
+   "offset_hex": "0x3a61c",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 239303,
+   "offset_hex": "0x3a6c7",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 239474,
+   "offset_hex": "0x3a772",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 239752,
+   "offset_hex": "0x3a888",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 239923,
+   "offset_hex": "0x3a933",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 240094,
+   "offset_hex": "0x3a9de",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 240138,
+   "offset_hex": "0x3aa0a",
+   "text": "profiles/0/socd="
+  },
+  {
+   "offset": 240159,
+   "offset_hex": "0x3aa1f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240178,
+   "offset_hex": "0x3aa32",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240197,
+   "offset_hex": "0x3aa45",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240216,
+   "offset_hex": "0x3aa58",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240235,
+   "offset_hex": "0x3aa6b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240254,
+   "offset_hex": "0x3aa7e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240273,
+   "offset_hex": "0x3aa91",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240292,
+   "offset_hex": "0x3aaa4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240311,
+   "offset_hex": "0x3aab7",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240330,
+   "offset_hex": "0x3aaca",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240349,
+   "offset_hex": "0x3aadd",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240368,
+   "offset_hex": "0x3aaf0",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240387,
+   "offset_hex": "0x3ab03",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240406,
+   "offset_hex": "0x3ab16",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240425,
+   "offset_hex": "0x3ab29",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240444,
+   "offset_hex": "0x3ab3c",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240463,
+   "offset_hex": "0x3ab4f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240482,
+   "offset_hex": "0x3ab62",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240501,
+   "offset_hex": "0x3ab75",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240520,
+   "offset_hex": "0x3ab88",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240539,
+   "offset_hex": "0x3ab9b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 240647,
+   "offset_hex": "0x3ac07",
+   "text": "profiles/0/name=Desktop"
+  },
+  {
+   "offset": 240673,
+   "offset_hex": "0x3ac21",
+   "text": "physical_layouts/selected="
+  },
+  {
+   "offset": 240702,
+   "offset_hex": "0x3ac3e",
+   "text": "keymap/l/1/26=:"
+  },
+  {
+   "offset": 240720,
+   "offset_hex": "0x3ac50",
+   "text": "keymap/layer_order="
+  },
+  {
+   "offset": 240745,
+   "offset_hex": "0x3ac69",
+   "text": "keymap/l/1/26=9Q"
+  },
+  {
+   "offset": 240763,
+   "offset_hex": "0x3ac7b",
+   "text": "keymap/l/1/26=:"
+  },
+  {
+   "offset": 240781,
+   "offset_hex": "0x3ac8d",
+   "text": "keymap/l/1/27=:"
+  },
+  {
+   "offset": 240799,
+   "offset_hex": "0x3ac9f",
+   "text": "keymap/l/1/27=9Q"
+  },
+  {
+   "offset": 240817,
+   "offset_hex": "0x3acb1",
+   "text": "keymap/layer_order="
+  },
+  {
+   "offset": 240838,
+   "offset_hex": "0x3acc6",
+   "text": "keymap/l_n/0="
+  },
+  {
+   "offset": 240853,
+   "offset_hex": "0x3acd5",
+   "text": "keymap/l_n/1="
+  },
+  {
+   "offset": 240868,
+   "offset_hex": "0x3ace4",
+   "text": "keymap/l/1/26="
+  },
+  {
+   "offset": 240884,
+   "offset_hex": "0x3acf4",
+   "text": "keymap/l/1/27="
+  },
+  {
+   "offset": 240900,
+   "offset_hex": "0x3ad04",
+   "text": "keymap/l_n/2="
+  },
+  {
+   "offset": 240915,
+   "offset_hex": "0x3ad13",
+   "text": "keymap/l_n/3="
+  },
+  {
+   "offset": 240930,
+   "offset_hex": "0x3ad22",
+   "text": "keymap/l/1/54='"
+  },
+  {
+   "offset": 240948,
+   "offset_hex": "0x3ad34",
+   "text": "keymap/layer_order="
+  },
+  {
+   "offset": 240973,
+   "offset_hex": "0x3ad4d",
+   "text": "keymap/l/1/55='"
+  },
+  {
+   "offset": 240995,
+   "offset_hex": "0x3ad63",
+   "text": "keymap/l/1/63="
+  },
+  {
+   "offset": 241013,
+   "offset_hex": "0x3ad75",
+   "text": "keymap/l/1/54="
+  },
+  {
+   "offset": 241031,
+   "offset_hex": "0x3ad87",
+   "text": "keymap/l/1/55="
+  },
+  {
+   "offset": 241053,
+   "offset_hex": "0x3ad9d",
+   "text": "keymap/l/1/54="
+  },
+  {
+   "offset": 241071,
+   "offset_hex": "0x3adaf",
+   "text": "keymap/layer_order="
+  },
+  {
+   "offset": 241092,
+   "offset_hex": "0x3adc4",
+   "text": "keymap/l/1/55="
+  },
+  {
+   "offset": 241108,
+   "offset_hex": "0x3add4",
+   "text": "keymap/l/1/63="
+  },
+  {
+   "offset": 241124,
+   "offset_hex": "0x3ade4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241143,
+   "offset_hex": "0x3adf7",
+   "text": "profiles/"
+  },
+  {
+   "offset": 241185,
+   "offset_hex": "0x3ae21",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 241356,
+   "offset_hex": "0x3aecc",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 241527,
+   "offset_hex": "0x3af77",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 241674,
+   "offset_hex": "0x3b00a",
+   "text": "profiles/0/socd="
+  },
+  {
+   "offset": 241695,
+   "offset_hex": "0x3b01f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241714,
+   "offset_hex": "0x3b032",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241733,
+   "offset_hex": "0x3b045",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241752,
+   "offset_hex": "0x3b058",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241771,
+   "offset_hex": "0x3b06b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241790,
+   "offset_hex": "0x3b07e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241809,
+   "offset_hex": "0x3b091",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241828,
+   "offset_hex": "0x3b0a4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241847,
+   "offset_hex": "0x3b0b7",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241866,
+   "offset_hex": "0x3b0ca",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241885,
+   "offset_hex": "0x3b0dd",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241904,
+   "offset_hex": "0x3b0f0",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241923,
+   "offset_hex": "0x3b103",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241942,
+   "offset_hex": "0x3b116",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241961,
+   "offset_hex": "0x3b129",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241980,
+   "offset_hex": "0x3b13c",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 241999,
+   "offset_hex": "0x3b14f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242018,
+   "offset_hex": "0x3b162",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242037,
+   "offset_hex": "0x3b175",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242056,
+   "offset_hex": "0x3b188",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242075,
+   "offset_hex": "0x3b19b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242094,
+   "offset_hex": "0x3b1ae",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242317,
+   "offset_hex": "0x3b28d",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 242488,
+   "offset_hex": "0x3b338",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 242659,
+   "offset_hex": "0x3b3e3",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 242692,
+   "offset_hex": "0x3b404",
+   "text": "es/active="
+  },
+  {
+   "offset": 242705,
+   "offset_hex": "0x3b411",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242724,
+   "offset_hex": "0x3b424",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242743,
+   "offset_hex": "0x3b437",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242762,
+   "offset_hex": "0x3b44a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242781,
+   "offset_hex": "0x3b45d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242800,
+   "offset_hex": "0x3b470",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242819,
+   "offset_hex": "0x3b483",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242838,
+   "offset_hex": "0x3b496",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242857,
+   "offset_hex": "0x3b4a9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242876,
+   "offset_hex": "0x3b4bc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242895,
+   "offset_hex": "0x3b4cf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242914,
+   "offset_hex": "0x3b4e2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242933,
+   "offset_hex": "0x3b4f5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242952,
+   "offset_hex": "0x3b508",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242971,
+   "offset_hex": "0x3b51b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 242990,
+   "offset_hex": "0x3b52e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 243009,
+   "offset_hex": "0x3b541",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 243028,
+   "offset_hex": "0x3b554",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 243052,
+   "offset_hex": "0x3b56c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 243076,
+   "offset_hex": "0x3b584",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 243100,
+   "offset_hex": "0x3b59c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 243124,
+   "offset_hex": "0x3b5b4",
+   "text": "backlight/brightness=#"
+  },
+  {
+   "offset": 243148,
+   "offset_hex": "0x3b5cc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 243167,
+   "offset_hex": "0x3b5df",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 243186,
+   "offset_hex": "0x3b5f2",
+   "text": "profiles/activ"
+  },
+  {
+   "offset": 243250,
+   "offset_hex": "0x3b632",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 243421,
+   "offset_hex": "0x3b6dd",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 243592,
+   "offset_hex": "0x3b788",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 244241,
+   "offset_hex": "0x3ba11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 244890,
+   "offset_hex": "0x3bc9a",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 245061,
+   "offset_hex": "0x3bd45",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 245232,
+   "offset_hex": "0x3bdf0",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245303,
+   "offset_hex": "0x3be37",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 245474,
+   "offset_hex": "0x3bee2",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 245645,
+   "offset_hex": "0x3bf8d",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 245770,
+   "offset_hex": "0x3c00a",
+   "text": "profiles/0/socd="
+  },
+  {
+   "offset": 245791,
+   "offset_hex": "0x3c01f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245810,
+   "offset_hex": "0x3c032",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245829,
+   "offset_hex": "0x3c045",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245848,
+   "offset_hex": "0x3c058",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245867,
+   "offset_hex": "0x3c06b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245886,
+   "offset_hex": "0x3c07e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245905,
+   "offset_hex": "0x3c091",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245924,
+   "offset_hex": "0x3c0a4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245943,
+   "offset_hex": "0x3c0b7",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245962,
+   "offset_hex": "0x3c0ca",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 245981,
+   "offset_hex": "0x3c0dd",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246000,
+   "offset_hex": "0x3c0f0",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246019,
+   "offset_hex": "0x3c103",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246038,
+   "offset_hex": "0x3c116",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246057,
+   "offset_hex": "0x3c129",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246076,
+   "offset_hex": "0x3c13c",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246095,
+   "offset_hex": "0x3c14f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246114,
+   "offset_hex": "0x3c162",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246133,
+   "offset_hex": "0x3c175",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246152,
+   "offset_hex": "0x3c188",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246171,
+   "offset_hex": "0x3c19b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246190,
+   "offset_hex": "0x3c1ae",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246209,
+   "offset_hex": "0x3c1c1",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246228,
+   "offset_hex": "0x3c1d4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246247,
+   "offset_hex": "0x3c1e7",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246266,
+   "offset_hex": "0x3c1fa",
+   "text": "profil&"
+  },
+  {
+   "offset": 246284,
+   "offset_hex": "0x3c20c",
+   "text": "keymap/l/1/48=3"
+  },
+  {
+   "offset": 246306,
+   "offset_hex": "0x3c222",
+   "text": "keymap/l/1/49=3"
+  },
+  {
+   "offset": 246328,
+   "offset_hex": "0x3c238",
+   "text": "keymap/l/1/50="
+  },
+  {
+   "offset": 246346,
+   "offset_hex": "0x3c24a",
+   "text": "keymap/l/1/36="
+  },
+  {
+   "offset": 246364,
+   "offset_hex": "0x3c25c",
+   "text": "keymap/l/1/37="
+  },
+  {
+   "offset": 246382,
+   "offset_hex": "0x3c26e",
+   "text": "keymap/l/1/20="
+  },
+  {
+   "offset": 246400,
+   "offset_hex": "0x3c280",
+   "text": "keymap/l/1/36=YZ"
+  },
+  {
+   "offset": 246422,
+   "offset_hex": "0x3c296",
+   "text": "keymap/l/1/37=YZ"
+  },
+  {
+   "offset": 246444,
+   "offset_hex": "0x3c2ac",
+   "text": "keymap/l/1/38=YZ"
+  },
+  {
+   "offset": 246466,
+   "offset_hex": "0x3c2c2",
+   "text": "keymap/l/1/39=YZ"
+  },
+  {
+   "offset": 246488,
+   "offset_hex": "0x3c2d8",
+   "text": "keymap/l/1/40=YZ"
+  },
+  {
+   "offset": 246510,
+   "offset_hex": "0x3c2ee",
+   "text": "keymap/l/1/20=3"
+  },
+  {
+   "offset": 246532,
+   "offset_hex": "0x3c304",
+   "text": "keymap/l/1/21=3"
+  },
+  {
+   "offset": 246554,
+   "offset_hex": "0x3c31a",
+   "text": "keymap/l/1/22=3"
+  },
+  {
+   "offset": 246576,
+   "offset_hex": "0x3c330",
+   "text": "keymap/l/1/23=3"
+  },
+  {
+   "offset": 246598,
+   "offset_hex": "0x3c346",
+   "text": "keymap/l/1/24=3"
+  },
+  {
+   "offset": 246620,
+   "offset_hex": "0x3c35c",
+   "text": "profiles/0/socd="
+  },
+  {
+   "offset": 246641,
+   "offset_hex": "0x3c371",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 246665,
+   "offset_hex": "0x3c389",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 246689,
+   "offset_hex": "0x3c3a1",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246708,
+   "offset_hex": "0x3c3b4",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246727,
+   "offset_hex": "0x3c3c7",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246746,
+   "offset_hex": "0x3c3da",
+   "text": "profiles/1/socd="
+  },
+  {
+   "offset": 246767,
+   "offset_hex": "0x3c3ef",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246801,
+   "offset_hex": "0x3c411",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 246820,
+   "offset_hex": "0x3c424",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 247360,
+   "offset_hex": "0x3c640",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 247531,
+   "offset_hex": "0x3c6eb",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 247702,
+   "offset_hex": "0x3c796",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 247825,
+   "offset_hex": "0x3c811",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 247844,
+   "offset_hex": "0x3c824",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 247868,
+   "offset_hex": "0x3c83c",
+   "text": "backlight/brightness=-"
+  },
+  {
+   "offset": 248337,
+   "offset_hex": "0x3ca11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 248356,
+   "offset_hex": "0x3ca24",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 248380,
+   "offset_hex": "0x3ca3c",
+   "text": "backlight/brightness=-"
+  },
+  {
+   "offset": 248404,
+   "offset_hex": "0x3ca54",
+   "text": "backlight/brightness=3"
+  },
+  {
+   "offset": 248848,
+   "offset_hex": "0x3cc10",
+   "text": "6=YZ"
+  },
+  {
+   "offset": 248858,
+   "offset_hex": "0x3cc1a",
+   "text": "keymap/l/1/46=3"
+  },
+  {
+   "offset": 248880,
+   "offset_hex": "0x3cc30",
+   "text": "keymap/l/1/47=3"
+  },
+  {
+   "offset": 248902,
+   "offset_hex": "0x3cc46",
+   "text": "keymap/l/1/48=3"
+  },
+  {
+   "offset": 248924,
+   "offset_hex": "0x3cc5c",
+   "text": "keymap/l/1/49=3"
+  },
+  {
+   "offset": 248946,
+   "offset_hex": "0x3cc72",
+   "text": "keymap/l/1/50=3"
+  },
+  {
+   "offset": 248968,
+   "offset_hex": "0x3cc88",
+   "text": "keymap/l/1/37=YZ"
+  },
+  {
+   "offset": 248990,
+   "offset_hex": "0x3cc9e",
+   "text": "keymap/l/1/34="
+  },
+  {
+   "offset": 249012,
+   "offset_hex": "0x3ccb4",
+   "text": "keymap/l/1/35="
+  },
+  {
+   "offset": 249034,
+   "offset_hex": "0x3ccca",
+   "text": "keymap/l/1/33="
+  },
+  {
+   "offset": 249056,
+   "offset_hex": "0x3cce0",
+   "text": "keymap/l/1/27="
+  },
+  {
+   "offset": 249078,
+   "offset_hex": "0x3ccf6",
+   "text": "keymap/l/1/28="
+  },
+  {
+   "offset": 249100,
+   "offset_hex": "0x3cd0c",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 249122,
+   "offset_hex": "0x3cd22",
+   "text": "keymap/l/1/42="
+  },
+  {
+   "offset": 249144,
+   "offset_hex": "0x3cd38",
+   "text": "keymap/l/1/43="
+  },
+  {
+   "offset": 249166,
+   "offset_hex": "0x3cd4e",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 249188,
+   "offset_hex": "0x3cd64",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 249206,
+   "offset_hex": "0x3cd76",
+   "text": "keymap/l/1/42="
+  },
+  {
+   "offset": 249224,
+   "offset_hex": "0x3cd88",
+   "text": "keymap/l/1/43="
+  },
+  {
+   "offset": 249242,
+   "offset_hex": "0x3cd9a",
+   "text": "keymap/l/1/17="
+  },
+  {
+   "offset": 249264,
+   "offset_hex": "0x3cdb0",
+   "text": "keymap/l/1/18="
+  },
+  {
+   "offset": 249286,
+   "offset_hex": "0x3cdc6",
+   "text": "keymap/l/1/19="
+  },
+  {
+   "offset": 249308,
+   "offset_hex": "0x3cddc",
+   "text": "keymap/l/1/46=3"
+  },
+  {
+   "offset": 249330,
+   "offset_hex": "0x3cdf2",
+   "text": "keymap/l/1/47=#"
+  },
+  {
+   "offset": 249413,
+   "offset_hex": "0x3ce45",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 249584,
+   "offset_hex": "0x3cef0",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 249755,
+   "offset_hex": "0x3cf9b",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 249873,
+   "offset_hex": "0x3d011",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 249892,
+   "offset_hex": "0x3d024",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 249916,
+   "offset_hex": "0x3d03c",
+   "text": "backlight/brightness=-"
+  },
+  {
+   "offset": 249940,
+   "offset_hex": "0x3d054",
+   "text": "backlight/brightness=3"
+  },
+  {
+   "offset": 249964,
+   "offset_hex": "0x3d06c",
+   "text": "backlight/brightness=2"
+  },
+  {
+   "offset": 250370,
+   "offset_hex": "0x3d202",
+   "text": "backlight/brightness=d"
+  },
+  {
+   "offset": 250394,
+   "offset_hex": "0x3d21a",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 250418,
+   "offset_hex": "0x3d232",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 250442,
+   "offset_hex": "0x3d24a",
+   "text": "backlight/brightness=d"
+  },
+  {
+   "offset": 250466,
+   "offset_hex": "0x3d262",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 250485,
+   "offset_hex": "0x3d275",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 250580,
+   "offset_hex": "0x3d2d4",
+   "text": "profiles/1/actuation="
+  },
+  {
+   "offset": 250675,
+   "offset_hex": "0x3d333",
+   "text": "profiles/0/name=Typing"
+  },
+  {
+   "offset": 250700,
+   "offset_hex": "0x3d34c",
+   "text": "profiles/0/actuation="
+  },
+  {
+   "offset": 250795,
+   "offset_hex": "0x3d3ab",
+   "text": "profiles/0/rapid_trigger="
+  },
+  {
+   "offset": 250884,
+   "offset_hex": "0x3d404",
+   "text": "es/active="
+  },
+  {
+   "offset": 250897,
+   "offset_hex": "0x3d411",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 250916,
+   "offset_hex": "0x3d424",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 250935,
+   "offset_hex": "0x3d437",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 250954,
+   "offset_hex": "0x3d44a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251396,
+   "offset_hex": "0x3d604",
+   "text": "es/active="
+  },
+  {
+   "offset": 251409,
+   "offset_hex": "0x3d611",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251428,
+   "offset_hex": "0x3d624",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251447,
+   "offset_hex": "0x3d637",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251466,
+   "offset_hex": "0x3d64a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251485,
+   "offset_hex": "0x3d65d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 251986,
+   "offset_hex": "0x3d852",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 252157,
+   "offset_hex": "0x3d8fd",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 252328,
+   "offset_hex": "0x3d9a8",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 252420,
+   "offset_hex": "0x3da04",
+   "text": "es/active="
+  },
+  {
+   "offset": 252433,
+   "offset_hex": "0x3da11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252452,
+   "offset_hex": "0x3da24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252471,
+   "offset_hex": "0x3da37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252490,
+   "offset_hex": "0x3da4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252509,
+   "offset_hex": "0x3da5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252528,
+   "offset_hex": "0x3da70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252932,
+   "offset_hex": "0x3dc04",
+   "text": "es/active="
+  },
+  {
+   "offset": 252945,
+   "offset_hex": "0x3dc11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252964,
+   "offset_hex": "0x3dc24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 252983,
+   "offset_hex": "0x3dc37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253002,
+   "offset_hex": "0x3dc4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253021,
+   "offset_hex": "0x3dc5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253040,
+   "offset_hex": "0x3dc70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253059,
+   "offset_hex": "0x3dc83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253444,
+   "offset_hex": "0x3de04",
+   "text": "ctive="
+  },
+  {
+   "offset": 253453,
+   "offset_hex": "0x3de0d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253472,
+   "offset_hex": "0x3de20",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253491,
+   "offset_hex": "0x3de33",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253510,
+   "offset_hex": "0x3de46",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 253529,
+   "offset_hex": "0x3de59",
+   "text": "keymap/layer_order="
+  },
+  {
+   "offset": 253554,
+   "offset_hex": "0x3de72",
+   "text": "keymap/l/1/53=9Q"
+  },
+  {
+   "offset": 253572,
+   "offset_hex": "0x3de84",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 253590,
+   "offset_hex": "0x3de96",
+   "text": "keymap/l/1/41=R"
+  },
+  {
+   "offset": 253608,
+   "offset_hex": "0x3dea8",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 253626,
+   "offset_hex": "0x3deba",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 253644,
+   "offset_hex": "0x3decc",
+   "text": "keymap/l/1/41=\"n"
+  },
+  {
+   "offset": 253662,
+   "offset_hex": "0x3dede",
+   "text": "keymap/l/1/41="
+  },
+  {
+   "offset": 253680,
+   "offset_hex": "0x3def0",
+   "text": "keymap/l/1/46=3"
+  },
+  {
+   "offset": 253702,
+   "offset_hex": "0x3df06",
+   "text": "keymap/l/1/47=3"
+  },
+  {
+   "offset": 253724,
+   "offset_hex": "0x3df1c",
+   "text": "keymap/l/1/48=3"
+  },
+  {
+   "offset": 253746,
+   "offset_hex": "0x3df32",
+   "text": "keymap/l/1/49=3"
+  },
+  {
+   "offset": 253768,
+   "offset_hex": "0x3df48",
+   "text": "keymap/l/1/17=3"
+  },
+  {
+   "offset": 253790,
+   "offset_hex": "0x3df5e",
+   "text": "keymap/l/1/18=3"
+  },
+  {
+   "offset": 253812,
+   "offset_hex": "0x3df74",
+   "text": "keymap/l/1/19=3"
+  },
+  {
+   "offset": 253834,
+   "offset_hex": "0x3df8a",
+   "text": "keymap/l/1/20=3"
+  },
+  {
+   "offset": 253856,
+   "offset_hex": "0x3dfa0",
+   "text": "keymap/l/1/21="
+  },
+  {
+   "offset": 253874,
+   "offset_hex": "0x3dfb2",
+   "text": "keymap/l/1/33=YZ"
+  },
+  {
+   "offset": 253896,
+   "offset_hex": "0x3dfc8",
+   "text": "keymap/l/1/34=YZ"
+  },
+  {
+   "offset": 253918,
+   "offset_hex": "0x3dfde",
+   "text": "keymap/l/1/35=YZ"
+  },
+  {
+   "offset": 253940,
+   "offset_hex": "0x3dff4",
+   "text": "keymap/l/1/3,"
+  },
+  {
+   "offset": 254039,
+   "offset_hex": "0x3e057",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 254210,
+   "offset_hex": "0x3e102",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 254381,
+   "offset_hex": "0x3e1ad",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 254554,
+   "offset_hex": "0x3e25a",
+   "text": "profiles/0/socd="
+  },
+  {
+   "offset": 254575,
+   "offset_hex": "0x3e26f",
+   "text": "profiles/1/name=Gaming"
+  },
+  {
+   "offset": 254600,
+   "offset_hex": "0x3e288",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 254771,
+   "offset_hex": "0x3e333",
+   "text": "profiles/1/socd="
+  },
+  {
+   "offset": 254792,
+   "offset_hex": "0x3e348",
+   "text": "profiles/2/name=Custom 1"
+  },
+  {
+   "offset": 254819,
+   "offset_hex": "0x3e363",
+   "text": "profiles/2/actuation="
+  },
+  {
+   "offset": 254914,
+   "offset_hex": "0x3e3c2",
+   "text": "profiles/2/rapid_trigger="
+  },
+  {
+   "offset": 254984,
+   "offset_hex": "0x3e408",
+   "text": "active="
+  },
+  {
+   "offset": 254994,
+   "offset_hex": "0x3e412",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255013,
+   "offset_hex": "0x3e425",
+   "text": "profiles/1/name=Fortnite"
+  },
+  {
+   "offset": 255040,
+   "offset_hex": "0x3e440",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255059,
+   "offset_hex": "0x3e453",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255078,
+   "offset_hex": "0x3e466",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255097,
+   "offset_hex": "0x3e479",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255116,
+   "offset_hex": "0x3e48c",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255135,
+   "offset_hex": "0x3e49f",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255154,
+   "offset_hex": "0x3e4b2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255173,
+   "offset_hex": "0x3e4c5",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 255197,
+   "offset_hex": "0x3e4dd",
+   "text": "backlight/brightness="
+  },
+  {
+   "offset": 255221,
+   "offset_hex": "0x3e4f5",
+   "text": "backlight/brightness=+"
+  },
+  {
+   "offset": 255245,
+   "offset_hex": "0x3e50d",
+   "text": "backlight/brightness=#"
+  },
+  {
+   "offset": 255269,
+   "offset_hex": "0x3e525",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255288,
+   "offset_hex": "0x3e538",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255307,
+   "offset_hex": "0x3e54b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255326,
+   "offset_hex": "0x3e55e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255345,
+   "offset_hex": "0x3e571",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255364,
+   "offset_hex": "0x3e584",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255383,
+   "offset_hex": "0x3e597",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255402,
+   "offset_hex": "0x3e5aa",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255421,
+   "offset_hex": "0x3e5bd",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255440,
+   "offset_hex": "0x3e5d0",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255459,
+   "offset_hex": "0x3e5e3",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255478,
+   "offset_hex": "0x3e5f6",
+   "text": "profiles/a"
+  },
+  {
+   "offset": 255505,
+   "offset_hex": "0x3e611",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 255524,
+   "offset_hex": "0x3e624",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 255548,
+   "offset_hex": "0x3e63c",
+   "text": "backlight/brightness=-"
+  },
+  {
+   "offset": 255572,
+   "offset_hex": "0x3e654",
+   "text": "backlight/brightness=3"
+  },
+  {
+   "offset": 255596,
+   "offset_hex": "0x3e66c",
+   "text": "backlight/brightness=2]"
+  },
+  {
+   "offset": 255620,
+   "offset_hex": "0x3e684",
+   "text": "profiles/0/actuation="
+  },
+  {
+   "offset": 256017,
+   "offset_hex": "0x3e811",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 256036,
+   "offset_hex": "0x3e824",
+   "text": "backlight/brightness=*"
+  },
+  {
+   "offset": 256060,
+   "offset_hex": "0x3e83c",
+   "text": "backlight/brightness=-"
+  },
+  {
+   "offset": 256084,
+   "offset_hex": "0x3e854",
+   "text": "backlight/brightness=3"
+  },
+  {
+   "offset": 256108,
+   "offset_hex": "0x3e86c",
+   "text": "backlight/brightness=2]"
+  },
+  {
+   "offset": 256132,
+   "offset_hex": "0x3e884",
+   "text": "profiles/0/actuation="
+  },
+  {
+   "offset": 256227,
+   "offset_hex": "0x3e8e3",
+   "text": "profiles/0/actuation="
+  },
+  {
+   "offset": 256608,
+   "offset_hex": "0x3ea60",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 256779,
+   "offset_hex": "0x3eb0b",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 256950,
+   "offset_hex": "0x3ebb6",
+   "text": "profiles/1/rapid_trigger="
+  },
+  {
+   "offset": 257028,
+   "offset_hex": "0x3ec04",
+   "text": "es/active="
+  },
+  {
+   "offset": 257041,
+   "offset_hex": "0x3ec11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257060,
+   "offset_hex": "0x3ec24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257079,
+   "offset_hex": "0x3ec37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257098,
+   "offset_hex": "0x3ec4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257117,
+   "offset_hex": "0x3ec5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257136,
+   "offset_hex": "0x3ec70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257155,
+   "offset_hex": "0x3ec83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257174,
+   "offset_hex": "0x3ec96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257193,
+   "offset_hex": "0x3eca9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257212,
+   "offset_hex": "0x3ecbc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257231,
+   "offset_hex": "0x3eccf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257250,
+   "offset_hex": "0x3ece2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257540,
+   "offset_hex": "0x3ee04",
+   "text": "es/active="
+  },
+  {
+   "offset": 257553,
+   "offset_hex": "0x3ee11",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257572,
+   "offset_hex": "0x3ee24",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257591,
+   "offset_hex": "0x3ee37",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257610,
+   "offset_hex": "0x3ee4a",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257629,
+   "offset_hex": "0x3ee5d",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257648,
+   "offset_hex": "0x3ee70",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257667,
+   "offset_hex": "0x3ee83",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257686,
+   "offset_hex": "0x3ee96",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257705,
+   "offset_hex": "0x3eea9",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257724,
+   "offset_hex": "0x3eebc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257743,
+   "offset_hex": "0x3eecf",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257762,
+   "offset_hex": "0x3eee2",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257781,
+   "offset_hex": "0x3eef5",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257800,
+   "offset_hex": "0x3ef08",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257819,
+   "offset_hex": "0x3ef1b",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257838,
+   "offset_hex": "0x3ef2e",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257857,
+   "offset_hex": "0x3ef41",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 257876,
+   "offset_hex": "0x3ef54",
+   "text": "backlight/brightness=$"
+  },
+  {
+   "offset": 257900,
+   "offset_hex": "0x3ef6c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 257924,
+   "offset_hex": "0x3ef84",
+   "text": "backlight/brightness=!"
+  },
+  {
+   "offset": 257948,
+   "offset_hex": "0x3ef9c",
+   "text": "backlight/brightness=\""
+  },
+  {
+   "offset": 257972,
+   "offset_hex": "0x3efb4",
+   "text": "backlight/brightness=#"
+  },
+  {
+   "offset": 257996,
+   "offset_hex": "0x3efcc",
+   "text": "profiles/active="
+  },
+  {
+   "offset": 258203,
+   "offset_hex": "0x3f09b",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258223,
+   "offset_hex": "0x3f0af",
+   "text": "@33333"
+  },
+  {
+   "offset": 258243,
+   "offset_hex": "0x3f0c3",
+   "text": "@fffffn"
+  },
+  {
+   "offset": 258323,
+   "offset_hex": "0x3f113",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258363,
+   "offset_hex": "0x3f13b",
+   "text": "@fffffF"
+  },
+  {
+   "offset": 258383,
+   "offset_hex": "0x3f14f",
+   "text": "@33333g"
+  },
+  {
+   "offset": 258463,
+   "offset_hex": "0x3f19f",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258483,
+   "offset_hex": "0x3f1b3",
+   "text": "@33333"
+  },
+  {
+   "offset": 258503,
+   "offset_hex": "0x3f1c7",
+   "text": "@33333"
+  },
+  {
+   "offset": 258523,
+   "offset_hex": "0x3f1db",
+   "text": "@fffffz"
+  },
+  {
+   "offset": 258543,
+   "offset_hex": "0x3f1ef",
+   "text": "@33333"
+  },
+  {
+   "offset": 258616,
+   "offset_hex": "0x3f238",
+   "text": "HcVf"
+  },
+  {
+   "offset": 258683,
+   "offset_hex": "0x3f27b",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258783,
+   "offset_hex": "0x3f2df",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258803,
+   "offset_hex": "0x3f2f3",
+   "text": "@33333"
+  },
+  {
+   "offset": 258843,
+   "offset_hex": "0x3f31b",
+   "text": "@33333"
+  },
+  {
+   "offset": 258923,
+   "offset_hex": "0x3f36b",
+   "text": "@33333"
+  },
+  {
+   "offset": 258943,
+   "offset_hex": "0x3f37f",
+   "text": "@fffff"
+  },
+  {
+   "offset": 258983,
+   "offset_hex": "0x3f3a7",
+   "text": "@fffff"
+  },
+  {
+   "offset": 259138,
+   "offset_hex": "0x3f442",
+   "text": "2wsQ"
+  },
+  {
+   "offset": 259143,
+   "offset_hex": "0x3f447",
+   "text": "@33333g"
+  },
+  {
+   "offset": 259223,
+   "offset_hex": "0x3f497",
+   "text": "@33333"
+  },
+  {
+   "offset": 259263,
+   "offset_hex": "0x3f4bf",
+   "text": "@33333"
+  },
+  {
+   "offset": 259278,
+   "offset_hex": "0x3f4ce",
+   "text": "k!N^"
+  },
+  {
+   "offset": 259283,
+   "offset_hex": "0x3f4d3",
+   "text": "@fffff~"
+  },
+  {
+   "offset": 259323,
+   "offset_hex": "0x3f4fb",
+   "text": "@fffffB"
+  },
+  {
+   "offset": 259343,
+   "offset_hex": "0x3f50f",
+   "text": "@fffffV"
+  }
+ ]
+}

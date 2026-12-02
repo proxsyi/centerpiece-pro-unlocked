@@ -252,15 +252,16 @@ device by this research.
   hash-match the candidate CDN image exactly. The "installed-firmware identity" question in item 1
   above is now closed for this unit, on this date, for that address range: this is cryptographic
   confirmation, not a version string or descriptor inference.
-- **New, unresolved:** the backup's remaining 106,288 bytes are not simple erased padding. They
-  contain the live-read "Desktop" active-profile name at a specific flash address (0x3AC17) and a
-  run of debug/log ASCII strings (`kscan_adc_init`, `KSCAN_ADC started`, `[!] CALIBRATION is
-  ongoing, please stop it first`, etc.) matching this project's independently-derived static
-  module-naming scheme, plus an undeciphered ASCII-art grid resembling a keyboard layout. Why this
-  content exists beyond the exact byte range that hash-matches the published CDN image is not
-  established: candidates include retained debug strings stripped from the public release build, a
-  second appended firmware/data region, or an incomplete prior assumption that the CDN image is the
-  entire flashed image. Not decoded further; flagged here as a concrete, addressable open item.
+- **Resolved (2026-12-02):** the backup's remaining 106,288 bytes are not simple erased padding.
+  They are 73%-accounted-for by a legacy firmware generation's leftover `.rodata` string table
+  (build tag `0.5.3-5c94586`, a different and older build than the `0.6.2-362dfdd` candidate), not
+  a second firmware image, encrypted data, or anything requiring device access to explain. That
+  older build is confirmed, via literal `zmk_*` internal symbol names and Zephyr subsystem log
+  idioms, to have been built on real ZMK + Zephyr (unlike the current `0.6.2` candidate's
+  FreeRTOS-shaped RTOS primitives — see `docs/FREERTOS-QUEUE-MATCH.md`). Full writeup, evidence,
+  and new product-feature findings (a separate MCU↔SOM "commander" serial protocol, named LCD
+  skin/legend/overlay/plugin behaviors, a backlight-discovery algorithm, a calibration flash
+  partition) in `docs/LEGACY-BUILD-BACKUP-TAIL.md`.
 - **Also newly confirmed:** `FlashSecurityState` property returns NXP's "unsecure" magic
   (`0x5AA55AA5`) and a small, deliberate boundary probe found `[0x3f600, 0x40000)` consistently
   inaccessible via generic `ReadMemory` (a defined non-success status, not a crash) — almost

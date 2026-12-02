@@ -8,6 +8,15 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **Resolved a long-standing open question offline, with no device access:** the flash backup's
+  previously-unexplained 106,288-byte tail is a legacy firmware generation's leftover `.rodata`
+  string table (build `0.5.3-5c94586`), confirmed via literal `zmk_*` internal symbol names and
+  Zephyr subsystem log idioms to have been built on real ZMK + Zephyr. Also reveals, for the first
+  time: a separate MCU↔SOM serial "commander" protocol (likely driving the per-key LCD displays),
+  named ZMK behaviors for the LCD skin/legend/overlay/plugin feature set, a backlight-brightness
+  auto-discovery algorithm keyed to four power-supply states, and a separate calibration flash
+  partition. Full evidence in `docs/LEGACY-BUILD-BACKUP-TAIL.md` and
+  `research/legacy-build-backup-tail-strings-20261202.json` (1,487 extracted strings with offsets).
 - Byte-level verification of the readable flash backup's ID-2 marker/CRC,
   filesystem/profile-related records, and an exact 20-byte correspondence
   between the retained `CMD_GET_KEYCAL` response suffix and the first stored

@@ -367,6 +367,21 @@ This section is deliberately compressed; see the cited documents for full detail
   eventually resolves to code **outside the 153,296-byte image** — an out-of-image ROM flash API
   table at `0x13001100`, matching NXP AN12949's documented `flashDriver` layout — meaning no static
   analysis of this image can ever fully characterize flash-write behavior (`docs/STORAGE.md` §4).
+- **Legacy ZMK/Zephyr build confirmed; MCU↔SOM "commander" protocol and LCD feature set revealed.**
+  The flash backup's previously-unexplained 106,288-byte tail is a leftover `.rodata` string table
+  from an **older firmware generation, build `0.5.3-5c94586`**, confirmed via literal `zmk_*`
+  internal symbol names (`zmk_studio_rpc_notification`, `zmk_keymap_apply_position_state`,
+  `zmk_hid_register_mod`, etc.) and Zephyr subsystem log idioms to have been built on real ZMK +
+  Zephyr — settling that specific historical question, though it does not establish the same for
+  the current `0.6.2` candidate (whose decompiled RTOS primitives are FreeRTOS-shaped instead).
+  This also reveals, for the first time with direct evidence: a **separate MCU↔SOM serial
+  "commander" protocol** (`commander_parse`, CRC16-checked, distinct from the vendor HID dispatcher
+  in `docs/PROTOCOL.md`) to a second controller likely driving the per-key LCD displays; named
+  ZMK behaviors for that LCD feature (`skin_previous/next/select`, `legend_toggle`,
+  `overlay_previous/next/select`, `plugin_*`); a four-state (`CRITICAL/INADEQUATE/MARGINAL/GOOD`)
+  backlight-brightness-discovery algorithm tied to measured power supply; and a separate
+  calibration flash partition with its own checksum and two-key-confirmation erase sequence. Full
+  evidence in `docs/LEGACY-BUILD-BACKUP-TAIL.md`.
 
 ---
 
