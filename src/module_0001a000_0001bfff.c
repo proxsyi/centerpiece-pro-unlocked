@@ -1485,13 +1485,13 @@ undefined4 lfs_pair_cmp(int *param_1,int *param_2)
 
 /* ============================================================================
  * address:  0x0001bd26
- * name:     FUN_0001bd26
+ * name:     lfs_tag_dsize
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001bd26(uint param_1)
+int lfs_tag_dsize(uint param_1)
 
 {
   if ((int)(param_1 << 0x16) >> 0x16 == -1) {
@@ -1526,13 +1526,13 @@ void FUN_0001bd3a(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001bd56
- * name:     FUN_0001bd56
+ * name:     lfs_gstate_hasmovehere
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001bd56(uint *param_1)
+bool lfs_gstate_hasmovehere(uint *param_1)
 
 {
   bool bVar1;
@@ -1590,23 +1590,23 @@ undefined4 lfs_fs_preporphans(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001bde0
- * name:     FUN_0001bde0
+ * name:     lfs_deinit
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001bde0(int param_1)
+undefined4 lfs_deinit(int param_1)
 
 {
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x30) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 0xc));
+    lfs_free(*(undefined4 *)(param_1 + 0xc));
   }
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x34) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 0x1c));
+    lfs_free(*(undefined4 *)(param_1 + 0x1c));
   }
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x38) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 100));
+    lfs_free(*(undefined4 *)(param_1 + 100));
   }
   return 0;
 }
@@ -1724,13 +1724,13 @@ LAB_0001be3c:
 
 /* ============================================================================
  * address:  0x0001bf88
- * name:     FUN_0001bf88
+ * name:     lfs_dir_get
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001bf88(void)
+void lfs_dir_get(void)
 
 {
   lfs_dir_getslice();
@@ -1763,13 +1763,13 @@ int lfs_fs_parent_match(int *param_1,undefined4 param_2,undefined4 *param_3)
 
 /* ============================================================================
  * address:  0x0001bfdc
- * name:     FUN_0001bfdc
+ * name:     lfs_dir_fetch
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001bfdc(void)
+void lfs_dir_fetch(void)
 
 {
   lfs_dir_fetchmatch();
@@ -1778,13 +1778,13 @@ void FUN_0001bfdc(void)
 
 /* ============================================================================
  * address:  0x0001bff6
- * name:     FUN_0001bff6
+ * name:     lfs_fs_pred
  * size:     82 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001bff6(int param_1,undefined4 param_2,int param_3)
+int lfs_fs_pred(int param_1,undefined4 param_2,int param_3)
 
 {
   int iVar1;
@@ -1808,7 +1808,7 @@ int FUN_0001bff6(int param_1,undefined4 param_2,int param_3)
     if (iVar1 == 0) {
       return 0;
     }
-    iVar1 = FUN_0001bfdc(param_1,param_3,iVar3);
+    iVar1 = lfs_dir_fetch(param_1,param_3,iVar3);
   } while (iVar1 == 0);
   return iVar1;
 }

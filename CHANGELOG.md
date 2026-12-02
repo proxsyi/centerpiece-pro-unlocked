@@ -8,6 +8,11 @@ major evidentiary milestones in the reverse-engineering effort.
 ## [Unreleased]
 
 ### Added
+- **Second pass of the manual re-verification sweep: 8 more littlefs matches hand-confirmed**
+  (`docs/MANUAL-CANDIDATE-VERIFICATION.md`), including two exact-match thin wrappers
+  (`lfs_dir_fetch`→`lfs_dir_fetchmatch`, `lfs_dir_get`→`lfs_dir_getslice`): `lfs_deinit`,
+  `lfs_free`, `lfs_ctz_traverse`, `lfs_dir_fetch`, `lfs_dir_get`, `lfs_gstate_hasmovehere`,
+  `lfs_fs_pred`, `lfs_tag_dsize` (lower confidence, partial trace only).
 - **Manual re-verification sweep: 6 more high-confidence matches hand-confirmed from the round-1
   candidate list** (`docs/MANUAL-CANDIDATE-VERIFICATION.md`), including one correction of the
   automated tool's own top-1 pick (`0x1a85a` is `LPADC_GetConvResultBlocking`, not plain

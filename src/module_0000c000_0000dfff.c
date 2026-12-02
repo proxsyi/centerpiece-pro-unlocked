@@ -707,13 +707,13 @@ int FUN_0000c5d0(int param_1)
 
 /* ============================================================================
  * address:  0x0000c604
- * name:     FUN_0000c604
+ * name:     lfs_free
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000c604(undefined4 param_1)
+void lfs_free(undefined4 param_1)
 
 {
   FUN_0000c5b0();

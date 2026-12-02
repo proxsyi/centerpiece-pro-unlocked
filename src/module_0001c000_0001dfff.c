@@ -201,13 +201,13 @@ int lfs_ctz_find(int param_1,undefined4 param_2,undefined4 param_3,int param_4,u
 
 /* ============================================================================
  * address:  0x0001c1b2
- * name:     FUN_0001c1b2
+ * name:     lfs_ctz_traverse
  * size:     114 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001c1b2(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int param_5,
+void lfs_ctz_traverse(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int param_5,
                  code *param_6,undefined4 param_7)
 
 {
@@ -332,7 +332,7 @@ undefined4 lfs_init(int param_1,int param_2)
     *(int *)(param_1 + 0xc) = iVar3;
     if (iVar3 != 0) goto LAB_0001c2ca;
 LAB_0001c340:
-    FUN_0001bde0(param_1);
+    lfs_deinit(param_1);
     uVar1 = 0xfffffff4;
   }
   else {
@@ -708,7 +708,7 @@ int lfs_dir_commitattr(undefined4 param_1,undefined4 param_2,undefined4 param_3,
   undefined1 uStack_2d;
   uint local_2c [2];
   
-  uVar7 = FUN_0001bd26(param_3);
+  uVar7 = lfs_tag_dsize(param_3);
   iVar4 = (int)((ulonglong)uVar7 >> 0x20);
   iVar1 = (int)uVar7;
   if (*(uint *)(iVar4 + 0x14) < (uint)(*(int *)(iVar4 + 4) + iVar1)) {
@@ -1159,7 +1159,7 @@ void FUN_0001cc02(int param_1)
           lfs_fs_preporphans(param_1,(int)(char)-(char)uVar3);
           return;
         }
-        iVar2 = FUN_0001bfdc(param_1,auStack_60,&iStack_68);
+        iVar2 = lfs_dir_fetch(param_1,auStack_60,&iStack_68);
         if (iVar2 != 0) {
           return;
         }
@@ -1176,13 +1176,13 @@ LAB_00012512:
         }
         goto LAB_00012512;
       }
-      iVar2 = FUN_0001bf88(param_1,auStack_40,uVar1,iVar2,&iStack_98);
+      iVar2 = lfs_dir_get(param_1,auStack_40,uVar1,iVar2,&iStack_98);
       if (iVar2 < 0) {
         return;
       }
       if (((iStack_98 == iStack_68) && (iStack_94 == iStack_64)) ||
          ((iStack_98 == iStack_64 && (iStack_68 == iStack_94)))) goto LAB_00012512;
-      iVar2 = FUN_0001bd56(param_1 + 0x30,auStack_80);
+      iVar2 = lfs_gstate_hasmovehere(param_1 + 0x30,auStack_80);
       if (iVar2 == 0) {
 LAB_000124e0:
         auStack_90[0] = 0;
@@ -1305,7 +1305,7 @@ undefined4 lfs_file_close_(int param_1,undefined4 *param_2)
   *puVar4 = puVar3;
 LAB_0001ccce:
   if (*(int *)param_2[0x14] == 0) {
-    FUN_0000c604(param_2[0x13]);
+    lfs_free(param_2[0x13]);
   }
   return uVar2;
 }
@@ -1322,13 +1322,13 @@ undefined4 thunk_FUN_0001bde0(int param_1)
 
 {
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x30) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 0xc));
+    lfs_free(*(undefined4 *)(param_1 + 0xc));
   }
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x34) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 0x1c));
+    lfs_free(*(undefined4 *)(param_1 + 0x1c));
   }
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x38) == 0) {
-    FUN_0000c604(*(undefined4 *)(param_1 + 100));
+    lfs_free(*(undefined4 *)(param_1 + 100));
   }
   return 0;
 }
@@ -1433,7 +1433,7 @@ LAB_00012654:
     goto LAB_00012654;
   }
   if ((param_4 & 0x400) == 0) {
-    uVar2 = FUN_0001bf88(param_1,puVar7,DAT_00012814,
+    uVar2 = lfs_dir_get(param_1,puVar7,DAT_00012814,
                          (uint)*(ushort *)(param_2 + 1) << 10 | 0x20000008,param_2 + 10);
     uVar6 = uVar2;
     if ((int)uVar2 < 0) goto LAB_00012654;
@@ -1447,7 +1447,7 @@ LAB_000126cc:
   for (uVar4 = 0; piVar5 = (int *)param_2[0x14], uVar4 < (uint)piVar5[2]; uVar4 = uVar4 + 1) {
     if ((((int)(param_2[0xc] << 0x1f) < 0) &&
         (iVar3 = piVar5[1] + uVar4 * 0xc,
-        uVar2 = FUN_0001bf88(param_1,puVar7,uVar1,
+        uVar2 = lfs_dir_get(param_1,puVar7,uVar1,
                              *(uint *)(iVar3 + 8) | (uint)*(ushort *)(param_2 + 1) << 10 |
                              (*(byte *)(piVar5[1] + uVar4 * 0xc) + 0x300) * 0x100000,
                              *(undefined4 *)(iVar3 + 4)), (int)uVar2 < 0)) && (uVar2 != 0xfffffffe))
@@ -1485,7 +1485,7 @@ LAB_000126cc:
       if (uVar2 < 0x3ff) {
         uVar6 = uVar2;
       }
-      uVar2 = FUN_0001bf88(param_1,puVar7,DAT_00012814,
+      uVar2 = lfs_dir_get(param_1,puVar7,DAT_00012814,
                            uVar6 | (uint)*(ushort *)(param_2 + 1) << 10 | 0x20000000,param_2[0x13]);
       if ((int)uVar2 < 0) goto LAB_00012654;
     }
@@ -1525,7 +1525,7 @@ undefined4 thunk_FUN_0001ccb2(int param_1,undefined4 *param_2)
   *puVar4 = puVar3;
 LAB_0001ccce:
   if (*(int *)param_2[0x14] == 0) {
-    FUN_0000c604(param_2[0x13]);
+    lfs_free(param_2[0x13]);
   }
   return uVar2;
 }

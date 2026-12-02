@@ -172,7 +172,7 @@ LAB_000121a4:
       if (uVar6 != 0) {
         return uVar6;
       }
-      iVar5 = FUN_0001bd56(param_1 + 0x30,&local_48);
+      iVar5 = lfs_gstate_hasmovehere(param_1 + 0x30,&local_48);
       uVar3 = local_44;
       uVar2 = local_48;
       if (iVar5 == 0) {
@@ -222,7 +222,7 @@ LAB_0001231a:
 LAB_00012334:
   iVar5 = 1;
 LAB_00012306:
-  uVar4 = FUN_0001bff6(param_1,&local_88,&local_48);
+  uVar4 = lfs_fs_pred(param_1,&local_88,&local_48);
   if (uVar4 != 0) {
     if (uVar4 != 0xfffffffe) {
       return uVar4;
@@ -233,7 +233,7 @@ LAB_00012306:
      (uVar4 = lfs_fs_preporphans(param_1,-iVar5), uVar4 != 0)) {
     return uVar4;
   }
-  iVar5 = FUN_0001bd56(param_1 + 0x30,&local_48);
+  iVar5 = lfs_gstate_hasmovehere(param_1 + 0x30,&local_48);
   if (iVar5 != 0) {
     uVar4 = (*(uint *)(param_1 + 0x30) & 0xfffff) >> 10;
     *(uint *)(param_1 + 0x30) = *(uint *)(param_1 + 0x30) & 0x800003ff;
@@ -303,7 +303,7 @@ void FUN_00012544(int param_1)
   undefined1 auStack_28 [16];
   
   if ((*(uint *)(param_1 + 0x3c) >> 0x14 & 0x700) != 0) {
-    iStack_2c = FUN_0001bfdc(param_1,auStack_28,param_1 + 0x40);
+    iStack_2c = lfs_dir_fetch(param_1,auStack_28,param_1 + 0x40);
     uVar5 = DAT_000125a0;
     if (iStack_2c == 0) {
       *(undefined4 *)(param_1 + 0x38) = 0;
@@ -337,7 +337,7 @@ LAB_000123e8:
           lfs_fs_preporphans(param_1,(int)(char)-(char)uVar3);
           return;
         }
-        iVar2 = FUN_0001bfdc(param_1,local_60,&local_68);
+        iVar2 = lfs_dir_fetch(param_1,local_60,&local_68);
         if (iVar2 != 0) {
           return;
         }
@@ -361,13 +361,13 @@ LAB_00012512:
         uVar4 = 1;
       }
       else {
-        iVar2 = FUN_0001bf88(param_1,auStack_40,uVar1,iVar2,&local_98);
+        iVar2 = lfs_dir_get(param_1,auStack_40,uVar1,iVar2,&local_98);
         if (iVar2 < 0) {
           return;
         }
         if (((local_98 == local_68) && (local_94 == local_64)) ||
            ((local_98 == local_64 && (local_68 == local_94)))) goto LAB_00012512;
-        iVar2 = FUN_0001bd56(param_1 + 0x30,local_80);
+        iVar2 = lfs_gstate_hasmovehere(param_1 + 0x30,local_80);
         if (iVar2 == 0) {
 LAB_000124e0:
           local_90 = 0;
@@ -497,7 +497,7 @@ LAB_00012654:
     goto LAB_00012654;
   }
   if ((param_4 & 0x400) == 0) {
-    uVar2 = FUN_0001bf88(param_1,puVar7,DAT_00012814,
+    uVar2 = lfs_dir_get(param_1,puVar7,DAT_00012814,
                          (uint)*(ushort *)(param_2 + 1) << 10 | 0x20000008,param_2 + 10);
     uVar6 = uVar2;
     if ((int)uVar2 < 0) goto LAB_00012654;
@@ -511,7 +511,7 @@ LAB_000126cc:
   for (uVar4 = 0; piVar5 = (int *)param_2[0x14], uVar4 < (uint)piVar5[2]; uVar4 = uVar4 + 1) {
     if ((((int)(param_2[0xc] << 0x1f) < 0) &&
         (iVar3 = piVar5[1] + uVar4 * 0xc,
-        uVar2 = FUN_0001bf88(param_1,puVar7,uVar1,
+        uVar2 = lfs_dir_get(param_1,puVar7,uVar1,
                              *(uint *)(iVar3 + 8) | (uint)*(ushort *)(param_2 + 1) << 10 |
                              (*(byte *)(piVar5[1] + uVar4 * 0xc) + 0x300) * 0x100000,
                              *(undefined4 *)(iVar3 + 4)), (int)uVar2 < 0)) && (uVar2 != 0xfffffffe))
@@ -549,7 +549,7 @@ LAB_000126cc:
       if (uVar2 < 0x3ff) {
         uVar6 = uVar2;
       }
-      uVar2 = FUN_0001bf88(param_1,puVar7,DAT_00012814,
+      uVar2 = lfs_dir_get(param_1,puVar7,DAT_00012814,
                            uVar6 | (uint)*(ushort *)(param_2 + 1) << 10 | 0x20000000,param_2[0x13]);
       if ((int)uVar2 < 0) goto LAB_00012654;
     }
@@ -621,11 +621,11 @@ int lfs_format(int param_1)
         if (iVar1 == 0) {
           local_68[1] = 1;
           local_68[0] = iVar1;
-          iVar1 = FUN_0001bfdc(param_1,auStack_30,local_68);
+          iVar1 = lfs_dir_fetch(param_1,auStack_30,local_68);
         }
       }
     }
-    FUN_0001bde0(param_1);
+    lfs_deinit(param_1);
   }
   return iVar1;
 }
@@ -685,7 +685,7 @@ int lfs_mount(int param_1)
         *(undefined4 *)(param_1 + 0x20) = local_40;
         uVar2 = DAT_00012a30;
         *(undefined4 *)(param_1 + 0x24) = local_3c;
-        iVar5 = FUN_0001bf88(param_1,&local_40,uVar2,uVar4,&local_58);
+        iVar5 = lfs_dir_get(param_1,&local_40,uVar2,uVar4,&local_58);
         if (-1 < iVar5) {
           if ((local_58 >> 0x10 == 2) && ((local_58 & 0xffff) == 0)) {
             if (local_4c != 0) {
@@ -768,11 +768,11 @@ uint lfs_remove(int param_1,undefined4 param_2)
       uVar3 = uVar1 >> 0x14;
       uVar2 = uVar2 << 10;
       if (uVar3 == 2) {
-        uVar1 = FUN_0001bf88(param_1,auStack_60,DAT_00012b14,uVar2 | 0x20000008,local_68);
+        uVar1 = lfs_dir_get(param_1,auStack_60,DAT_00012b14,uVar2 | 0x20000008,local_68);
         if ((int)uVar1 < 0) {
           return uVar1;
         }
-        uVar1 = FUN_0001bfdc(param_1,auStack_38,local_68);
+        uVar1 = lfs_dir_fetch(param_1,auStack_38,local_68);
         if (uVar1 != 0) {
           return uVar1;
         }
@@ -792,7 +792,7 @@ uint lfs_remove(int param_1,undefined4 param_2)
       uVar1 = FUN_0001cc02(param_1,auStack_60,local_68,1);
       *(undefined4 *)(param_1 + 0x28) = local_40;
       if ((((uVar1 == 0) && (uVar3 == 2)) && (uVar1 = lfs_fs_preporphans(param_1,0xffffffff), uVar1 == 0))
-         && (uVar1 = FUN_0001bff6(param_1,auStack_38,auStack_60), uVar1 == 0)) {
+         && (uVar1 = lfs_fs_pred(param_1,auStack_38,auStack_60), uVar1 == 0)) {
         uVar1 = lfs_dir_drop(param_1,auStack_60,auStack_38);
       }
     }
@@ -912,12 +912,12 @@ LAB_00012bc4:
       uVar3 = local_72;
       if (uVar5 >> 0x14 != 2) goto LAB_00012bc4;
 LAB_00012bfe:
-      uVar7 = FUN_0001bf88(param_1,auStack_98,DAT_00012d60,DAT_00012d5c | (uint)local_ca << 10,
+      uVar7 = lfs_dir_get(param_1,auStack_98,DAT_00012d60,DAT_00012d5c | (uint)local_ca << 10,
                            local_50);
       if ((int)uVar7 < 0) {
         return uVar7;
       }
-      uVar7 = FUN_0001bfdc(param_1,auStack_70,local_50);
+      uVar7 = lfs_dir_fetch(param_1,auStack_70,local_50);
       if (uVar7 != 0) {
         return uVar7;
       }
@@ -979,7 +979,7 @@ LAB_00012cce:
   if (uVar4 != 0) {
     return uVar4;
   }
-  uVar4 = FUN_0001bff6(param_1,auStack_70,auStack_98);
+  uVar4 = lfs_fs_pred(param_1,auStack_70,auStack_98);
   if (uVar4 == 0) {
     uVar4 = lfs_dir_drop(param_1,auStack_98,auStack_70);
     return uVar4;
@@ -1104,7 +1104,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
                 iVar3 = FUN_0001cc02(param_1,&local_40,&local_68,4);
                 return iVar3;
               }
-              iVar3 = FUN_0001bfdc(param_1,&local_88,&uStack_70);
+              iVar3 = lfs_dir_fetch(param_1,&local_88,&uStack_70);
             } while (iVar3 == 0);
           }
         }
@@ -1145,12 +1145,12 @@ uint lfs_dir_open(int param_1,undefined4 *param_2,undefined4 param_3)
         local_1c = *(undefined4 *)(param_1 + 0x24);
       }
       else {
-        uVar1 = FUN_0001bf88(param_1,puVar2,DAT_00012f38,DAT_00012f34 | uVar1 << 10,&local_20);
+        uVar1 = lfs_dir_get(param_1,puVar2,DAT_00012f38,DAT_00012f34 | uVar1 << 10,&local_20);
         if ((int)uVar1 < 0) {
           return uVar1;
         }
       }
-      uVar1 = FUN_0001bfdc(param_1,puVar2,&local_20);
+      uVar1 = lfs_dir_fetch(param_1,puVar2,&local_20);
       if (uVar1 == 0) {
         *(undefined2 *)(param_2 + 1) = 0;
         param_2[0xb] = param_2[2];

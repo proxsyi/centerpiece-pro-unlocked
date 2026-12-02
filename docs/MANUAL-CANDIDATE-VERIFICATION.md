@@ -8,10 +8,18 @@ specifically ones with high Dice score and/or high evidence that the automated b
 "twin family" penalties had excluded — against the actual upstream source, by hand, to render a
 human verdict either way.
 
-## Confirmed and applied (7)
+## Confirmed and applied (15)
 
 | Address | Name applied | Verification |
 |---|---|---|
+| `0x1bde0` | `lfs_deinit` | Exact match against `lfs.c`: three `if (!cfg-><buffer>) lfs_free(<cache>.buffer)` conditional frees (rcache/pcache/lookahead), field-for-field — cfg pointer at `+0x68`, buffer-presence checks at cfg `+0x30/+0x34/+0x38`. |
+| `0xc604` | `lfs_free` | The helper called 3× by `lfs_deinit` exactly where `lfs_free` appears in the real source (`lfs_util.h`'s `lfs_free`); not independently verified byte-for-byte but the call-site match is unambiguous. |
+| `0x1c1b2` | `lfs_ctz_traverse` | Structural match: loop over a block-traversal index calling a caller-supplied callback until it signals done or the index reaches 0 — matches `lfs_ctz_traverse`'s `while(true) { cb(data, head); if (index==0) return 0; ... }` exactly. |
+| `0x1bfdc` | `lfs_dir_fetch` | Exact match: a thin 1-call wrapper around `lfs_dir_fetchmatch` with no extra logic, matching the real source's `return lfs_dir_fetchmatch(lfs, dir, pair, -1, -1, NULL, NULL, NULL);` one-liner. |
+| `0x1bf88` | `lfs_dir_get` | Same pattern: a thin 1-call wrapper around `lfs_dir_getslice`, matching the real source's one-line body exactly. |
+| `0x1bd56` | `lfs_gstate_hasmovehere` | Exact match: `tag_type1(tag) && lfs_pair_cmp(pair,...)==0`, matching the real source's `lfs_tag_type1(a->tag) && lfs_pair_cmp(a->pair, pair) == 0` bit-shift-for-bit-shift. |
+| `0x1bff6` | `lfs_fs_pred` | Exact loop-structure match: initializes `tail = {0,1}`, loops `while (!lfs_pair_isnull(tail))` comparing against the target pair via `lfs_pair_cmp`, returning 0 on match — matches the real source's directory-predecessor search exactly. |
+| `0x1bd26` | `lfs_tag_dsize` | Sign-extend/mask-and-adjust formula consistent with the real `sizeof(tag) + lfs_tag_size(tag + lfs_tag_isdelete(tag))` (the `+4` is `sizeof(tag)`; the conditional `+1` before masking handles the delete-marker adjustment). Lower confidence than the others above — the full `lfs_tag_size`/`lfs_tag_isdelete` inline expansion was not independently re-derived bit-for-bit — but Dice 1.0 plus a consistent partial trace. |
 | `0x1a740` | `RESET_SetPeripheralReset` | Exact register-math match against `fsl_reset.c`: `regIndex = param>>16`, `bitMask = 1<<(param&0xffff)`, write `PRESETCTRLSET[regIndex]`, poll `PRESETCTRLX[regIndex]` until the bit reads back set — field-for-field identical to the real source. |
 | `0x1a85a` | `LPADC_GetConvResultBlocking` | **Corrected the automated tool's own top-1 pick** (`LPADC_GetConvResult`, Dice 0.947): the candidate *loops* re-reading `RESFIFO[index]` until a valid-bit test passes before unpacking fields — that's the *blocking* variant's control flow, not the non-blocking one-shot read, even though the non-blocking variant scored higher on raw token similarity. Field-unpack shifts (cmdSrc/loopCnt/trigSrc/convValue) match either way. |
 | `0x1bcf0` | `lfs_pair_isnull` | Logical equivalence to `pair[0] == LFS_BLOCK_NULL \|\| pair[1] == LFS_BLOCK_NULL` confirmed by De Morgan rearrangement of the candidate's nested-if form. |

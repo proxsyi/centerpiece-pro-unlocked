@@ -244,7 +244,7 @@ int lfs_dir_read(undefined4 param_1,int param_2,undefined1 *param_3)
         if (*(char *)(param_2 + 0x1f) == '\0') {
           return 0;
         }
-        iVar2 = FUN_0001bfdc(param_1,param_2 + 8,param_2 + 0x20);
+        iVar2 = lfs_dir_fetch(param_1,param_2 + 8,param_2 + 0x20);
         if (iVar2 != 0) {
           return iVar2;
         }
