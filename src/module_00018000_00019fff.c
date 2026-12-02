@@ -1407,7 +1407,7 @@ undefined4 FUN_00018c06(undefined4 param_1,undefined4 param_2,undefined4 *param_
     uVar1 = 0xd;
     break;
   case 0xe:
-    uVar1 = FUN_0000f7dc();
+    uVar1 = CLOCK_GetHsLspiClkFreq();
     goto LAB_00018c7a;
   case 0xf:
     uVar1 = 0xf;
@@ -1432,11 +1432,11 @@ undefined4 FUN_00018c06(undefined4 param_1,undefined4 param_2,undefined4 *param_
   case 0x1a:
     uVar1 = 4;
 LAB_00018c86:
-    uVar1 = FUN_0000f840(uVar1);
+    uVar1 = CLOCK_GetCTimerClkFreq(uVar1);
     goto LAB_00018c7a;
   case 0x1c:
   case 0x22:
-    uVar1 = FUN_0000f884(1);
+    uVar1 = CLOCK_GetFreq(1);
     goto LAB_00018c7a;
   }
   uVar1 = FUN_0001a714(uVar1);

@@ -375,7 +375,7 @@ undefined4 FUN_0000eb14(undefined4 param_1)
   *(undefined2 *)(DAT_0000eb34 + 8) = 1;
   FUN_000031e0(0x48);
   FUN_000032a8();
-  uVar5 = FUN_0000f884(1);
+  uVar5 = CLOCK_GetFreq(1);
   FUN_00001ed0(0);
   FUN_00006098(DAT_000063a4);
   FUN_00014f54();
@@ -1364,13 +1364,13 @@ undefined4 CLOCK_GetFro1MFreq(void)
 
 /* ============================================================================
  * address:  0x0000f61c
- * name:     FUN_0000f61c
+ * name:     CLOCK_GetExtClkFreq
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000f61c(void)
+undefined4 CLOCK_GetExtClkFreq(void)
 
 {
   undefined4 uVar1;
@@ -1405,13 +1405,13 @@ undefined4 CLOCK_GetFroHfFreq(void)
 
 /* ============================================================================
  * address:  0x0000f680
- * name:     FUN_0000f680
+ * name:     CLOCK_GetOsc32KFreq
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000f680(void)
+int CLOCK_GetOsc32KFreq(void)
 
 {
   if ((-1 < *(int *)(DAT_0000f6b0 + 0xb8) << 0x19) && (-1 < *(int *)(DAT_0000f6b0 + 0x98) << 0x1f))
@@ -1426,7 +1426,7 @@ int FUN_0000f680(void)
 
 /* ============================================================================
  * address:  0x0000f6b4
- * name:     FUN_0000f6b4
+ * name:     CLOCK_GetCoreSysClkFreq
  * size:     80 bytes
  * thunk:    false
  * status:   ok
@@ -1434,7 +1434,7 @@ int FUN_0000f680(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000f6b4(void)
+undefined4 CLOCK_GetCoreSysClkFreq(void)
 
 {
   undefined4 uVar1;
@@ -1450,7 +1450,7 @@ undefined4 FUN_0000f6b4(void)
       return uVar1;
     }
     if (_DAT_40000280 == 1) {
-      uVar1 = FUN_0000f61c();
+      uVar1 = CLOCK_GetExtClkFreq();
       return uVar1;
     }
     if (_DAT_40000280 == 2) {
@@ -1471,7 +1471,7 @@ undefined4 FUN_0000f6b4(void)
 LAB_0000f6f8:
     return *puVar2;
   case 3:
-    uVar1 = FUN_0000f680();
+    uVar1 = CLOCK_GetOsc32KFreq();
     return uVar1;
   default:
     uVar1 = 0;
@@ -1481,7 +1481,7 @@ LAB_0000f6f8:
 
 /* ============================================================================
  * address:  0x0000f76c
- * name:     FUN_0000f76c
+ * name:     CLOCK_GetFlexCommInputClock
  * size:     94 bytes
  * thunk:    false
  * status:   ok
@@ -1489,7 +1489,7 @@ LAB_0000f6f8:
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-uint FUN_0000f76c(int param_1)
+uint CLOCK_GetFlexCommInputClock(int param_1)
 
 {
   uint uVar1;
@@ -1498,7 +1498,7 @@ uint FUN_0000f76c(int param_1)
   
   switch(*(undefined4 *)((param_1 + 0xac) * 4 + 0x40000000)) {
   case 0:
-    uVar2 = FUN_0000f6b4();
+    uVar2 = CLOCK_GetCoreSysClkFreq();
     return uVar2;
   case 1:
     uVar1 = *DAT_0000f7d4;
@@ -1520,7 +1520,7 @@ uint FUN_0000f76c(int param_1)
   case 5:
     return *DAT_0000f7d8;
   case 6:
-    uVar2 = FUN_0000f680();
+    uVar2 = CLOCK_GetOsc32KFreq();
     return uVar2;
   default:
     return 0;
@@ -1530,7 +1530,7 @@ uint FUN_0000f76c(int param_1)
 
 /* ============================================================================
  * address:  0x0000f7dc
- * name:     FUN_0000f7dc
+ * name:     CLOCK_GetHsLspiClkFreq
  * size:     102 bytes
  * thunk:    false
  * status:   ok
@@ -1538,7 +1538,7 @@ uint FUN_0000f76c(int param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-uint FUN_0000f7dc(void)
+uint CLOCK_GetHsLspiClkFreq(void)
 
 {
   uint uVar1;
@@ -1547,7 +1547,7 @@ uint FUN_0000f7dc(void)
   
   switch(_DAT_400002d0) {
   case 0:
-    uVar2 = FUN_0000f6b4();
+    uVar2 = CLOCK_GetCoreSysClkFreq();
     return uVar2;
   case 1:
     uVar1 = *DAT_0000f83c;
@@ -1569,7 +1569,7 @@ uint FUN_0000f7dc(void)
   default:
     return 0;
   case 6:
-    uVar2 = FUN_0000f680();
+    uVar2 = CLOCK_GetOsc32KFreq();
     return uVar2;
   }
   return uVar1 / ((uVar2 & 0xff) + 1);
@@ -1577,13 +1577,13 @@ uint FUN_0000f7dc(void)
 
 /* ============================================================================
  * address:  0x0000f840
- * name:     FUN_0000f840
+ * name:     CLOCK_GetCTimerClkFreq
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000f840(int param_1)
+undefined4 CLOCK_GetCTimerClkFreq(int param_1)
 
 {
   undefined4 uVar1;
@@ -1591,7 +1591,7 @@ undefined4 FUN_0000f840(int param_1)
   
   switch(*(undefined4 *)(param_1 * 4 + 0x4000026c)) {
   case 0:
-    uVar1 = FUN_0000f6b4();
+    uVar1 = CLOCK_GetCoreSysClkFreq();
     return uVar1;
   case 1:
     puVar2 = DAT_0000f87c;
@@ -1608,7 +1608,7 @@ undefined4 FUN_0000f840(int param_1)
     puVar2 = DAT_0000f880;
     break;
   case 6:
-    uVar1 = FUN_0000f680(param_1 * 4 + 0x40000268);
+    uVar1 = CLOCK_GetOsc32KFreq(param_1 * 4 + 0x40000268);
     return uVar1;
   }
   return *puVar2;
@@ -1616,7 +1616,7 @@ undefined4 FUN_0000f840(int param_1)
 
 /* ============================================================================
  * address:  0x0000f884
- * name:     FUN_0000f884
+ * name:     CLOCK_GetFreq
  * size:     220 bytes
  * thunk:    false
  * status:   ok
@@ -1624,7 +1624,7 @@ undefined4 FUN_0000f840(int param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-uint FUN_0000f884(undefined4 param_1)
+uint CLOCK_GetFreq(undefined4 param_1)
 
 {
   uint uVar1;
@@ -1632,21 +1632,21 @@ uint FUN_0000f884(undefined4 param_1)
   
   switch(param_1) {
   case 0:
-    uVar1 = FUN_0000f6b4();
+    uVar1 = CLOCK_GetCoreSysClkFreq();
     return uVar1;
   case 1:
-    uVar1 = FUN_0000f6b4();
+    uVar1 = CLOCK_GetCoreSysClkFreq();
     return uVar1 / ((_DAT_40000380 & 0xff) + 1);
   case 2:
     switch(_DAT_40000288) {
     case 0:
-      uVar1 = FUN_0000f6b4();
+      uVar1 = CLOCK_GetCoreSysClkFreq();
       break;
     case 1:
       puVar2 = DAT_0000f764;
       goto LAB_0000f73e;
     case 2:
-      uVar1 = FUN_0000f61c();
+      uVar1 = CLOCK_GetExtClkFreq();
       break;
     case 3:
       uVar1 = CLOCK_GetFroHfFreq();
@@ -1660,7 +1660,7 @@ LAB_0000f73e:
       uVar1 = *puVar2;
       break;
     case 6:
-      uVar1 = FUN_0000f680();
+      uVar1 = CLOCK_GetOsc32KFreq();
       break;
     default:
       uVar1 = 0;
@@ -1690,7 +1690,7 @@ LAB_0000f73e:
     }
     return uVar1;
   case 7:
-    uVar1 = FUN_0000f61c();
+    uVar1 = CLOCK_GetExtClkFreq();
     return uVar1;
   case 8:
     puVar2 = DAT_0000f8f4;
@@ -1723,13 +1723,13 @@ undefined4 FUN_0000f8fc(void)
   case 0:
     return DAT_0000f928;
   case 1:
-    uVar1 = FUN_0000f61c();
+    uVar1 = CLOCK_GetExtClkFreq();
     return uVar1;
   case 2:
     uVar1 = CLOCK_GetFro1MFreq();
     return uVar1;
   case 3:
-    uVar1 = FUN_0000f680();
+    uVar1 = CLOCK_GetOsc32KFreq();
     return uVar1;
   default:
     return 0;

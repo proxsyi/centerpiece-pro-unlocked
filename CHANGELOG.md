@@ -53,6 +53,15 @@ major evidentiary milestones in the reverse-engineering effort.
   baseline is 51/900 (5.67%), not 50/868.
   Combined with the littlefs matches above, current progress is
   **59/900 (6.56%)** functions named.
+- Confirmed, via the open-source NXP `mcux-sdk` (`devices/LPC55S69/drivers/fsl_clock.c`),
+  seven more candidate functions as the SYSCON/ANACTRL clock-frequency driver:
+  `CLOCK_GetExtClkFreq`, `CLOCK_GetOsc32KFreq`, `CLOCK_GetCoreSysClkFreq`,
+  `CLOCK_GetFlexCommInputClock`, `CLOCK_GetHsLspiClkFreq`,
+  `CLOCK_GetCTimerClkFreq`, and `CLOCK_GetFreq` — matched by exact register
+  offset/bitmask, exact literal constants (e.g. `0x8000` = `CLK_RTC_32K_CLK`),
+  and exact clock-selector case-table shape (including which case numbers
+  upstream omits). Full evidence in `docs/NXP-CLOCK-MATCH.md`.
+  Firmware-functions-named progress moves to 66/900 (7.33%).
 
 ### Changed
 - Updated the storage map, hardware/software map, and Notion project records

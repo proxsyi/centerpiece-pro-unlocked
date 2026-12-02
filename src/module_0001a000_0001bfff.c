@@ -42,7 +42,7 @@ void FUN_0001a714(int param_1)
   uint uVar2;
   uint uVar3;
   
-  uVar2 = FUN_0000f76c();
+  uVar2 = CLOCK_GetFlexCommInputClock();
   uVar3 = (*(uint *)(param_1 * 4 + 0x40000320) & 0xff) + 1;
   lVar1 = (ulonglong)uVar2 * (ulonglong)uVar3;
   FUN_00000a6c((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),
