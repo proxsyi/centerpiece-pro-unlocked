@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-01T22:25:30+00:00",
-  "git_commit": "861556a",
+  "generated_at": "2026-12-02T00:21:48+00:00",
+  "git_commit": "ea252b5",
   "firmware_reconstruction": {
     "description": "Decompiled functions in src/ with a real (non-FUN_) name",
     "total_functions": 868,
@@ -10,7 +10,7 @@
   },
   "live_protocol_verification": {
     "description": "Normal-mode dispatcher commands (0xF0, 38 cases) confirmed live against the physical device",
-    "tested": 7,
+    "tested": 15,
     "total": 38,
     "tested_commands": [
       "CMD_PING",
@@ -19,9 +19,17 @@
       "CMD_GET_KEYLUT",
       "CMD_VERSION",
       "CMD_GET_PROFILE_COUNT",
-      "CMD_GET_ACTIVE_PROFILE"
+      "CMD_GET_ACTIVE_PROFILE",
+      "CMD_GET_ACT_POINT",
+      "CMD_GET_RT_ENABLE",
+      "CMD_GET_RT_SENSITIVITY",
+      "CMD_GET_PROFILE_NAME",
+      "CMD_GET_SOCD_ENABLED",
+      "CMD_GET_SOCD_PAIR",
+      "CMD_GET_POWER_SUPPLY_STATE",
+      "CMD_GET_POWER_SUPPLY"
     ],
-    "pct": 18.42
+    "pct": 39.47
   },
   "flash_backup_coverage": {
     "description": "Bytes of declared flash successfully read back and hash-verified",

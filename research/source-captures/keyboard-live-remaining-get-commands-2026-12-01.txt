@@ -1,0 +1,49 @@
+Live protocol probe -- remaining read-only GET-class commands
+================================================================
+Date: 2026-12-01
+Authorization basis: "You may send commands to read directly from the cpro.
+You may send commands, change it's mode, sift through it and really get to
+know it." Scope: GET-class (read-only by name) dispatcher commands only.
+No SET/WRITE/ERASE/REBOOT/CAL command was sent in this session.
+
+Method: same as prior live sessions -- vendor HID channel, report ID 3 out /
+4 in, normal-mode marker 0xF0, via Rita (Windows PC) over the `hid` Python
+package, since macOS blocks privileged HID access to keyboard-class devices
+at the kernel level (see keyboard-live-cmd-ping-version-probe-2026-12-01.txt
+for that root-cause).
+
+Commands sent and raw responses (header stripped: report id 04, length byte,
+marker 0xF1, echoed command byte, then payload; remaining bytes are the
+known shared-scratch-buffer leftover, consistent across all responses):
+
+| Command (dispatcher case) | Payload sent | Response payload | Decoded |
+|---|---|---|---|
+| CMD_GET_ACT_POINT (9) | none (no index) | `00` | 1 byte, value 0 -- likely needs a key-index argument; returned default |
+| CMD_GET_RT_ENABLE (16) | none | `00` | Rapid trigger: disabled |
+| CMD_GET_RT_SENSITIVITY (17) | none | `00` | Sensitivity: 0 (consistent with RT disabled) |
+| CMD_GET_PROFILE_NAME (24) | index `00` | `00 44 65 73 6b 74 6f 70` | index 0, ASCII "Desktop" -- matches CMD_GET_ACTIVE_PROFILE's prior result exactly |
+| CMD_GET_SOCD_ENABLED (30) | none | `00` | SOCD: disabled |
+| CMD_GET_SOCD_PAIR (32) | none | `ff ff` | 0xFFFF -- no SOCD pair configured (sentinel) |
+| CMD_GET_POWER_SUPPLY_STATE (34) | none | `03` | Raw enum value 3; exact meaning (e.g. USB-powered/connected) not yet decoded from source |
+| CMD_GET_POWER_SUPPLY (36) | none | `64` | 0x64 = 100 decimal -- consistent with a wired keyboard reporting 100% / fully powered, no battery |
+
+`CMD_GET_PROFILE_NAME` initially returned a zero-length response with an
+empty payload (no index byte supplied); retried with a 1-byte index `0x00`
+payload and got a clean response. This confirms the command requires an
+explicit profile-index argument, unlike the no-argument GETs.
+
+Device confirmed back to normal, responsive app-mode state after every send
+(`CMD_PING` reply with marker 0xF1, cmd echo 0x00, both before and after the
+sweep). No bootloader entry, no write, no erase in this session.
+
+Running total: normal-mode dispatcher commands live-tested now stands at
+15 of 38 (39.47%), up from 7/38 (18.42%):
+CMD_PING, CMD_BOOTLOADER, CMD_GET_KEYCAL, CMD_GET_KEYLUT, CMD_VERSION,
+CMD_GET_PROFILE_COUNT, CMD_GET_ACTIVE_PROFILE, CMD_GET_ACT_POINT,
+CMD_GET_RT_ENABLE, CMD_GET_RT_SENSITIVITY, CMD_GET_PROFILE_NAME,
+CMD_GET_SOCD_ENABLED, CMD_GET_SOCD_PAIR, CMD_GET_POWER_SUPPLY_STATE,
+CMD_GET_POWER_SUPPLY.
+
+Temporary scripts (`cpro_more_gets.py`, `cpro_profile_name.py`) deleted from
+Rita after use, consistent with established practice of not leaving
+device-interaction scripts on the remote machine.

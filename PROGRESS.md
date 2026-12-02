@@ -17,12 +17,12 @@ Two caveats, stated the same way the numbers are measured:
   here is the leading indicator for phases 4 and 5.
 
 <!-- PROGRESS:AUTO:START -->
-_Snapshot generated 2026-12-01T22:25:30+00:00 at commit `861556a` by `tools/progress.py`. Re-run the script to refresh; don't hand-edit this block._
+_Snapshot generated 2026-12-02T00:21:48+00:00 at commit `ea252b5` by `tools/progress.py`. Re-run the script to refresh; don't hand-edit this block._
 
 | Metric | Progress | % |
 |---|---|---:|
 | Firmware functions reconstructed with real names | 18 / 868 | 2.07% |
-| Normal-mode commands confirmed live on hardware | 7 / 38 | 18.42% |
+| Normal-mode commands confirmed live on hardware | 15 / 38 | 39.47% |
 | Flash contents backed up & hash-verified | 259,584 / 262,144 bytes | 99.02% |
 | Write-class operations tested on hardware | 0 / 10 | 0.0% |
 

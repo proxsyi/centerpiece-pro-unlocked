@@ -185,34 +185,34 @@ six commands were actually sent live on 2026-12-01.
 | 6 | `CMD_BOOTLOADER` | **IRQ/register changes; loop** (writes PMC `AOREG1`, requests system reset — the NXP LPC55 auto-ISP workaround) | **Yes** — genuinely reset the device into bootloader mode (see §5) |
 | 7 | `CMD_GET_KEYCAL` | opaque response; reads a conditional runtime-base + index | **Yes** — returned a 21-byte per-key calibration blob |
 | 8 | `CMD_GET_KEYLUT` | opaque calls (`0x1ded6`, `0x1de88`); fixed tables + index | **Yes** — returned a monotonically increasing 16-bit lookup table (sensor-distance curve) |
-| 9 | `CMD_GET_ACT_POINT` | opaque response; fixed map + indexed RAM (GET actuation) | No |
+| 9 | `CMD_GET_ACT_POINT` | opaque response; fixed map + indexed RAM (GET actuation) | **Yes** — returned 1 byte `0x00` (no key-index arg supplied; default) |
 | 10 | `CMD_SET_ACT_POINT` | setter calls (`0x508c`, `0x14f24`, `0x3510`); replies by **echoing** case-9's format, not a status | No |
 | 11 | `CMD_CAL` | opaque calls (`0x3c88`) | No |
 | 12 | *(unnamed in captured enum)* | opaque calls (`0x3c28`); reads settings-registry base + index, 20 bytes/element | No |
 | 13 | `CMD_SET_RT_ENABLE` | setter calls (`0x5154`, `0x508c`) | No |
 | 14 | `CMD_SET_RT_SENSITIVITY` | setter calls (`0x5194`, `0x508c`) | No |
 | 15 | `CMD_WATCHDOG` | optional setter/input-buffer write (`0x6d38`, `0x6d54`) | No |
-| 16 | `CMD_GET_RT_ENABLE` | opaque calls (`0x5140`) | No |
-| 17 | `CMD_GET_RT_SENSITIVITY` | opaque calls (`0x5184`) | No |
+| 16 | `CMD_GET_RT_ENABLE` | opaque calls (`0x5140`) | **Yes** — returned `0x00`: rapid trigger disabled |
+| 17 | `CMD_GET_RT_SENSITIVITY` | opaque calls (`0x5184`) | **Yes** — returned `0x00` |
 | 18 | `CMD_SAVE_ALL_SETTINGS` | opaque calls (`0x15dc4`) | No |
 | 19 | `CMD_SOM_RECOVERY` | conditional control calls (`0x69b4`, `0x15c58`, `0x698c`, repeated) | No |
 | 20 | `CMD_VERSION` | opaque response; fixed pointer; no direct non-response calls | **Yes** — returned ASCII `"0.6.2-362dfdd"`, exact match to candidate build tag |
 | 21 | `CMD_GET_PROFILE_COUNT` | opaque response; constant | **Yes** — returned `4` (4 onboard profiles) |
 | 22 | `CMD_GET_ACTIVE_PROFILE` | opaque calls (`0x5360`, `0x5518`, `0xdb6`) | **Yes** — returned index `0`, name `"Desktop"` |
 | 23 | `CMD_SET_ACTIVE_PROFILE` | opaque calls (`0x536c`) | No |
-| 24 | `CMD_GET_PROFILE_NAME` | opaque calls (`0x5518`, `0xdb6`) | No |
+| 24 | `CMD_GET_PROFILE_NAME` | opaque calls (`0x5518`, `0xdb6`) | **Yes** — index `0` returned ASCII `"Desktop"`, matching `CMD_GET_ACTIVE_PROFILE` exactly; requires an explicit index-byte argument |
 | 25 | `CMD_SET_PROFILE_NAME` | setter-like call (`0x1de88`, `0x5544`) | No |
 | 26 | `CMD_COPY_PROFILE` | state-changing potential (`0x538c`) | No |
 | 27 | `CMD_RESET_PROFILE` | state-changing potential (`0x5454`) | No |
 | 28 | `CMD_BACKLIGHT` | optional setter (`0x6590`, `0x6560`) | No |
 | 29 | `CMD_KEY_REPORTS` | **global 64-bit store** (`0x1d8ac`, `0xa6c`) | No |
-| 30 | `CMD_GET_SOCD_ENABLED` | opaque calls (`0x55d4`) | No |
+| 30 | `CMD_GET_SOCD_ENABLED` | opaque calls (`0x55d4`) | **Yes** — returned `0x00`: SOCD disabled |
 | 31 | `CMD_SET_SOCD_ENABLED` | setter-like call (`0x55e0`) | No |
-| 32 | `CMD_GET_SOCD_PAIR` | opaque calls (`0x5608`) | No |
+| 32 | `CMD_GET_SOCD_PAIR` | opaque calls (`0x5608`) | **Yes** — returned `0xFFFF`: no pair configured (sentinel) |
 | 33 | `CMD_SET_SOCD_PAIR` | state-changing potential (`0x5624`) | No |
-| 34 | `CMD_GET_POWER_SUPPLY_STATE` | opaque calls (`0x70a8`) | No |
+| 34 | `CMD_GET_POWER_SUPPLY_STATE` | opaque calls (`0x70a8`) | **Yes** — returned raw enum `0x03`; exact meaning not yet decoded from source |
 | 35 | `CMD_LCD_ENABLE` | optional setter (`0x65dc`, `0x65c0`) | No |
-| 36 | `CMD_GET_POWER_SUPPLY` (per task description; unconfirmed in static docs beyond case index) | opaque calls (`0x64d8`) | No |
+| 36 | `CMD_GET_POWER_SUPPLY` (per task description; unconfirmed in static docs beyond case index) | opaque calls (`0x64d8`) | **Yes** — returned `0x64` (100 decimal); consistent with a wired keyboard reporting full/100% power, no battery |
 | 37 | *(highest case, unnamed in captured enum beyond "more")* | opaque calls (`0x40cc`); callee-produced stack data | No |
 
 All 38 cases' static trace detail — including the per-key actuation matrix (an inferred
