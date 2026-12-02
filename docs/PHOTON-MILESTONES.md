@@ -14,7 +14,7 @@ that threshold `sent` with the date and the commit hash it was verified at.
 | Threshold | Status | Date | Commit |
 |---|---|---|---|
 | 10% | sent | 2026-12-02 | 5e34107 |
-| 20% | not sent | | |
+| 20% | sent | 2026-12-02 | b36cdf6 |
 | 30% | not sent | | |
 | 40% | not sent | | |
 | 50% | not sent | | |
@@ -24,4 +24,4 @@ that threshold `sent` with the date and the commit hash it was verified at.
 | 90% | not sent | | |
 | 100% | not sent | | |
 
-Current verified progress as of 2026-12-02: 132/911 (14.49%) — 10% threshold sent.
+Current verified progress as of 2026-12-02: 191/914 (20.9%) — 10% and 20% thresholds sent. The 20% Photon send returned message ID `spc-msg-c4511031-da01-40fa-806c-2e4001c11fe3` on 2026-12-02; device delivery was not independently confirmed.
