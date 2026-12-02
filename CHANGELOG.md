@@ -62,6 +62,13 @@ major evidentiary milestones in the reverse-engineering effort.
   and exact clock-selector case-table shape (including which case numbers
   upstream omits). Full evidence in `docs/NXP-CLOCK-MATCH.md`.
   Firmware-functions-named progress moves to 66/900 (7.33%).
+- Identified the task/queue layer's generic queue-send primitive (`0x13dc4`)
+  as FreeRTOS-shaped (ring-buffer struct offsets, `BASEPRI` critical section,
+  `xQueueGenericSend`-style return codes) rather than Zephyr-shaped, via
+  comparison with FreeRTOS-Kernel's `queue.c`. Not renamed: the exact
+  FreeRTOS version/fork is unconfirmed for one branch, so this is recorded
+  as evidence in `docs/FREERTOS-QUEUE-MATCH.md` without inflating the
+  named-function count on an unconfirmed symbol identity.
 
 ### Changed
 - Updated the storage map, hardware/software map, and Notion project records

@@ -263,7 +263,10 @@ enumeration... dangerous."
 `0x15c5c..0x15c8c`: clamp payload to 60 bytes, build `[04, payload_length+2, f1, command, payload]`,
 copy to a stack frame via `0x1de88`, then `0x4324` selects a queue object by marker and calls
 `0x13dc4` with zero wait parameters — this itself mutates queue/scheduler RAM state and can invoke
-further RTOS-like helpers (`0x1d714`, `0x1d64a`, `0x14678`, `0x1dbc6`, and deeper). After any dispatch
+further RTOS-like helpers (`0x1d714`, `0x1d64a`, `0x14678`, `0x1dbc6`, and deeper). `0x13dc4`'s
+ring-buffer logic, critical-section mechanism, and return-code shape are a FreeRTOS-shaped match
+(not Zephyr-shaped); see `docs/FREERTOS-QUEUE-MATCH.md` for the evidence and its limits (the exact
+FreeRTOS version/fork is not pinned, so the function is not renamed). After any dispatch
 (response or not), `0x4a90..0x4a9e` always runs and tail-calls `0xd8a4`, which performs endpoint-flag
 writes and an **unresolved indirect callback** `blx r6` at `0xd8ea`
 (`research/firmware-command9-static-20261127/README.md` §"Response and side effects",

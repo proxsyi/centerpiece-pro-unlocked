@@ -335,10 +335,12 @@ This section is deliberately compressed; see the cited documents for full detail
   adjacent 72-entry × 16-byte kscan scanner-state regions, zero-filled during phase-3
   initialization (`docs/KNOWN-UNKNOWNS.md` §1). These remain static-only beyond the one
   corroborated address.
-- **Task/queue architecture.** An RTOS-like cooperative/preemptive scheduler with multiple task
+- **Task/queue architecture.** A cooperative/preemptive scheduler with multiple task
   objects (`0x20005208`, `0x200039c0`, `0x20004e78`, others), queue insertion/wakeup helpers
   (`0x14134`, `0x1d456`, `0x1d7ea`), and at least one still-unidentified consumer task for queue
-  object `0x200048c0` (`docs/KNOWN-UNKNOWNS.md` §3). None of this task-level machinery has been
+  object `0x200048c0` (`docs/KNOWN-UNKNOWNS.md` §3). The generic queue-send primitive at `0x13dc4`
+  is a FreeRTOS-shaped match (ring-buffer offsets, BASEPRI critical section, return-code shape),
+  not Zephyr-shaped; see `docs/FREERTOS-QUEUE-MATCH.md`. None of this task-level machinery has been
   exercised or observed live; it is Ghidra-decompiled control flow only.
 - **ADC-based kscan rapid-trigger pipeline.** A DMA chain (fixed source `0x400a0300` = ADC0 base +
   offset, incrementing RAM destination) feeds a 40-entry signed-halfword threshold table at
