@@ -658,13 +658,13 @@ void cancel_all_pending_work_items_and_clear_flags(void)
 
 /* ============================================================================
  * address:  0x000031e0
- * name:     FUN_000031e0
+ * name:     configure_and_start_dma_channel_transfer
  * size:     128 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000031e0(undefined4 param_1)
+void configure_and_start_dma_channel_transfer(undefined4 param_1)
 
 {
   int iVar1;

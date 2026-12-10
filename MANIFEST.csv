@@ -47,7 +47,7 @@ address,name,size_bytes,decompile_status
 0x00003064,FUN_00003064,186,ok
 0x0000314c,read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle,56,ok
 0x00003184,cancel_all_pending_work_items_and_clear_flags,36,ok
-0x000031e0,FUN_000031e0,128,ok
+0x000031e0,configure_and_start_dma_channel_transfer,128,ok
 0x000032a8,configure_lpadc_commands_and_enable_trigger,112,ok
 0x00003324,FUN_00003324,294,ok
 0x00003458,clear_bit0_field_and_store_0x80000,28,ok
@@ -144,7 +144,7 @@ address,name,size_bytes,decompile_status
 0x000073d0,storage_backend_register_vtable,24,ok
 0x000073ec,initialize_0x20007578_from_literals_return_r0,12,ok
 0x00007404,register_storage_backend_and_ensure_path_directories,38,ok
-0x00007430,FUN_00007430,126,ok
+0x00007430,poll_event_queue_and_dispatch_timestamped_record,126,ok
 0x00007520,store_u32_0x20006428_to_output_return_0x44,8,ok
 0x0000752c,check_global_value_matches_0x20878,18,ok
 0x00007548,check_byte_sign_then_compare_against_global_value,30,ok
@@ -248,7 +248,7 @@ address,name,size_bytes,decompile_status
 0x0000a978,write_5_words_at_0x20007370_from_r0_and_literals_return_zero,24,ok
 0x0000a9a4,FUN_0000a9a4,36,ok
 0x0000a9cc,usb_enable,266,ok
-0x0000aaf0,FUN_0000aaf0,126,ok
+0x0000aaf0,generate_permuted_key_from_swapped_table,126,ok
 0x0000ab78,FUN_0000ab78,444,ok
 0x0000ad4c,find_transfer_slot_by_endpoint_nonzero_status,40,ok
 0x0000ad78,usb_transfer_work,256,ok
@@ -750,7 +750,7 @@ address,name,size_bytes,decompile_status
 0x0001880c,usb_dc_ep_check_cap,38,ok
 0x00018832,usb_dc_ep_read,30,ok
 0x00018850,configure_lpadc_trigger_for_lowest_active_channel,78,ok
-0x0001889e,FUN_0001889e,122,ok
+0x0001889e,parse_and_initialize_endpoint_descriptor,122,ok
 0x00018a04,FUN_00018a04,234,ok
 0x00018b1e,FUN_00018b1e,210,ok
 0x00018c06,mcux_lpc_syscon_clock_control_get_subsys_rate,122,ok

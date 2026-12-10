@@ -508,13 +508,13 @@ LAB_0000aa92:
 
 /* ============================================================================
  * address:  0x0000aaf0
- * name:     FUN_0000aaf0
+ * name:     generate_permuted_key_from_swapped_table
  * size:     126 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined1 * FUN_0000aaf0(void)
+undefined1 * generate_permuted_key_from_swapped_table(void)
 
 {
   undefined1 uVar1;
@@ -605,7 +605,7 @@ byte * FUN_0000ab78(void)
       case 0:
       case 3:
         if (cVar11 == '\x03') {
-          puVar2 = (undefined4 *)FUN_0000aaf0();
+          puVar2 = (undefined4 *)generate_permuted_key_from_swapped_table();
           if ((puVar2 != (undefined4 *)0x0) && (iVar5 = string_length(), iVar5 == 0x10)) {
             puVar3 = puVar2;
             pbVar7 = pbVar9 + 2;

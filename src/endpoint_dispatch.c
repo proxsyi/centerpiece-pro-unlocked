@@ -778,13 +778,13 @@ void configure_lpadc_trigger_for_lowest_active_channel(int param_1)
 
 /* ============================================================================
  * address:  0x0001889e
- * name:     FUN_0001889e
+ * name:     parse_and_initialize_endpoint_descriptor
  * size:     122 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001889e(int param_1,char *param_2)
+undefined4 parse_and_initialize_endpoint_descriptor(int param_1,char *param_2)
 
 {
   byte bVar1;

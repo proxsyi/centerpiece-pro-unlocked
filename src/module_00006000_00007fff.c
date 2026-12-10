@@ -1289,13 +1289,13 @@ int register_storage_backend_and_ensure_path_directories(void)
 
 /* ============================================================================
  * address:  0x00007430
- * name:     FUN_00007430
+ * name:     poll_event_queue_and_dispatch_timestamped_record
  * size:     126 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00007430(void)
+void poll_event_queue_and_dispatch_timestamped_record(void)
 
 {
   bool bVar1;

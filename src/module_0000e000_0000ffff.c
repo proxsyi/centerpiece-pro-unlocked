@@ -416,7 +416,7 @@ undefined4 kscan_adc_init(undefined4 param_1)
     return param_1;
   }
   *(undefined2 *)(DAT_0000eb34 + 8) = 1;
-  FUN_000031e0(0x48);
+  configure_and_start_dma_channel_transfer(0x48);
   configure_lpadc_commands_and_enable_trigger();
   return configure_sctimer_channels_for_kscan_adc();
 }
