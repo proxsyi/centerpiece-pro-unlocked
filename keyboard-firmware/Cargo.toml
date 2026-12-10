@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kb-core",
+    "crates/kb-mcu",
+]
+
+# kb-mcu is the only member that needs the thumbv8m target; the host tools
+# (default `cargo test`/`cargo build` without --target) build kb-core only.
+default-members = ["crates/kb-core"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+authors = ["Centerpiece Pro Unlocked contributors"]
+
+[profile.release]
+# Embedded release defaults for kb-mcu (the only release-relevant member;
+# kb-core's host `cargo test` always uses the dev/test profile): optimize
+# for size, keep debug info for a future on-target debugger session, no
+# panic-unwind machinery (panic-halt handles aborts, consistent with
+# "device bring-up is deferred" -- there is no recovery path to unwind
+# into yet). Cargo requires profile overrides to live at the workspace
+# root, not in a member's own Cargo.toml.
+opt-level = "s"
+lto = true
+debug = true
+panic = "abort"

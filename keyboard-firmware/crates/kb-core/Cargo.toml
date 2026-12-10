@@ -1,0 +1,15 @@
+[package]
+name = "kb-core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Key-actuation-to-HID-report pipeline for the CPro replacement keyboard firmware. no_std, no-alloc, hardware-independent; unit- and simulation-tested on the host, then linked into the Cortex-M33 target by kb-mcu."
+
+[lib]
+path = "src/lib.rs"
+
+[dev-dependencies]
+# Host-only: used by tests/ simulation harness for pseudo-random sample
+# generation. Never linked into the embedded target (kb-mcu does not depend
+# on kb-core's dev-dependencies).

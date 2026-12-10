@@ -1,0 +1,19 @@
+[package]
+name = "kb-mcu"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Cortex-M33 (NXP LPC55-family) target binary for the CPro replacement keyboard firmware. Links kb-core's key-actuation-to-report logic against board-supported bring-up. Device flashing/bring-up deferred until hardware is available (see BUILD-LOG.md)."
+
+[[bin]]
+name = "kb-mcu"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+kb-core = { path = "../kb-core" }
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+panic-halt = "0.2"
