@@ -393,20 +393,20 @@ undefined4 write_5_words_at_0x20007370_from_r0_and_literals_return_zero(undefine
 
 /* ============================================================================
  * address:  0x0000a9a4
- * name:     FUN_0000a9a4
+ * name:     rebuild_usb_descriptor_endpoint_table
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a9a4(void)
+undefined4 rebuild_usb_descriptor_endpoint_table(void)
 
 {
   int iVar1;
   undefined4 uVar2;
   
   if (*(char *)(DAT_0000a9c8 + 0xb8) == '\0') {
-    iVar1 = FUN_0000ab78();
+    iVar1 = walk_usb_descriptors_and_assign_endpoint_addresses();
     if (iVar1 == 0) {
       uVar2 = 0xffffffff;
     }
@@ -565,13 +565,13 @@ undefined1 * generate_permuted_key_from_swapped_table(void)
 
 /* ============================================================================
  * address:  0x0000ab78
- * name:     FUN_0000ab78
+ * name:     walk_usb_descriptors_and_assign_endpoint_addresses
  * size:     444 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-byte * FUN_0000ab78(void)
+byte * walk_usb_descriptors_and_assign_endpoint_addresses(void)
 
 {
   int iVar1;
@@ -2433,7 +2433,7 @@ switchD_0000bd76_caseD_6:
     else if ((local_5c & 0x1ff) == 0) {
       local_5c = ~(~(local_5c >> 9) << 9);
     }
-    thunk_FUN_00013974(uVar5,auStack_78);
+    thunk_handle_fatal_error_halt_and_abort_thread(uVar5,auStack_78);
   }
   return;
 }

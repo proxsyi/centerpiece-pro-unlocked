@@ -2448,7 +2448,7 @@ LAB_000016b6:
 
 /* ============================================================================
  * address:  0x000017b8
- * name:     FUN_000017b8
+ * name:     initialize_key_context_slots_or_log_error
  * size:     118 bytes
  * thunk:    false
  * status:   ok
@@ -2457,7 +2457,7 @@ LAB_000016b6:
 /* WARNING: Heritage AFTER dead removal. Example location: s1 : 0x000017e2 */
 /* WARNING: Restarted to delay deadcode elimination for space: register */
 
-void FUN_000017b8(undefined4 param_1,undefined4 param_2,int param_3)
+void initialize_key_context_slots_or_log_error(undefined4 param_1,undefined4 param_2,int param_3)
 
 {
   int iVar1;

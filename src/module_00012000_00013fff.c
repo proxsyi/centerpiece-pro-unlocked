@@ -1342,13 +1342,13 @@ undefined4 * device_get_binding(char *param_1)
 
 /* ============================================================================
  * address:  0x00013974
- * name:     FUN_00013974
+ * name:     handle_fatal_error_halt_and_abort_thread
  * size:     238 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00013974(void)
+void handle_fatal_error_halt_and_abort_thread(void)
 
 {
   bool bVar1;

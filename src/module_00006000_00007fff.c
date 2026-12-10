@@ -1047,7 +1047,7 @@ undefined4 FUN_00006d88(void)
   run_gpio_ramp_sequence_and_clamp_result();
   iVar4 = settings_registry_id2_read_verify();
   if (iVar4 == 0) {
-    FUN_000017b8(DAT_00006f4c,0);
+    initialize_key_context_slots_or_log_error(DAT_00006f4c,0);
   }
   else {
     copy_bytes(DAT_00006f4c,iVar4,0x558);

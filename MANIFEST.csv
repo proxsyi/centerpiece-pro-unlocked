@@ -31,7 +31,7 @@ address,name,size_bytes,decompile_status
 0x00001290,FUN_00001290,252,ok
 0x000013b8,check_calibration_samples_within_tolerance,262,ok
 0x000014f0,FUN_000014f0,668,ok
-0x000017b8,FUN_000017b8,118,ok
+0x000017b8,initialize_key_context_slots_or_log_error,118,ok
 0x00001858,convert_period_pulse_to_cycles_and_program_timer,144,ok
 0x00001a50,configure_dma_ping_pong_transfer_with_callback,214,ok
 0x00001b40,FUN_00001b40,444,ok
@@ -246,10 +246,10 @@ address,name,size_bytes,decompile_status
 0x0000a394,dispatch_vtable_slot_by_byte_bits5_6,38,ok
 0x0000a824,usb_data_to_host,90,ok
 0x0000a978,write_5_words_at_0x20007370_from_r0_and_literals_return_zero,24,ok
-0x0000a9a4,FUN_0000a9a4,36,ok
+0x0000a9a4,rebuild_usb_descriptor_endpoint_table,36,ok
 0x0000a9cc,usb_enable,266,ok
 0x0000aaf0,generate_permuted_key_from_swapped_table,126,ok
-0x0000ab78,FUN_0000ab78,444,ok
+0x0000ab78,walk_usb_descriptors_and_assign_endpoint_addresses,444,ok
 0x0000ad4c,find_transfer_slot_by_endpoint_nonzero_status,40,ok
 0x0000ad78,usb_transfer_work,256,ok
 0x0000ae7c,route_endpoint_transfer_or_drain_unmatched_reads,88,ok
@@ -477,7 +477,7 @@ address,name,size_bytes,decompile_status
 0x00013058,match_name_against_primary_or_alias_return_status,36,ok
 0x00013080,configure_indexed_context_slot,236,ok
 0x00013920,device_get_binding,76,ok
-0x00013974,FUN_00013974,238,ok
+0x00013974,handle_fatal_error_halt_and_abort_thread,238,ok
 0x000139a4,invoke_callback_range_and_clamp_status_byte,96,ok
 0x00013a3c,zero_ram_region,16,ok
 0x00013a54,setup_indexed_worker_thread,82,ok
@@ -751,7 +751,7 @@ address,name,size_bytes,decompile_status
 0x00018832,usb_dc_ep_read,30,ok
 0x00018850,configure_lpadc_trigger_for_lowest_active_channel,78,ok
 0x0001889e,parse_and_initialize_endpoint_descriptor,122,ok
-0x00018a04,FUN_00018a04,234,ok
+0x00018a04,apply_lpadc_command_config_under_semaphore_guard,234,ok
 0x00018b1e,process_lpadc_conversion_result_and_signal_completion,210,ok
 0x00018c06,mcux_lpc_syscon_clock_control_get_subsys_rate,122,ok
 0x00018ca8,set_bit_in_context_bitmap,28,ok

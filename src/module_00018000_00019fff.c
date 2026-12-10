@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x00018008
- * name:     thunk_FUN_00013974
+ * name:     thunk_handle_fatal_error_halt_and_abort_thread
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-void thunk_FUN_00013974(void)
+void thunk_handle_fatal_error_halt_and_abort_thread(void)
 
 {
   bool bVar1;
@@ -78,7 +78,7 @@ void thunk_FUN_00013974(void)
 void tailcall_helper_with_stack_word0_and_stack_pointer(undefined4 *param_1)
 
 {
-  FUN_00013974(*param_1,param_1);
+  handle_fatal_error_halt_and_abort_thread(*param_1,param_1);
   return;
 }
 
@@ -108,7 +108,7 @@ void write_irq_priority_from_value_plus_one_by_signed_index(char param_1,int par
 void tailcall_13974_with_r0_1_r1_0(void)
 
 {
-  FUN_00013974(1,0);
+  handle_fatal_error_halt_and_abort_thread(1,0);
   return;
 }
 
@@ -1232,7 +1232,7 @@ undefined4 call_0x17c4c_with_byte_if_flags_allow(int param_1)
 
 /* ============================================================================
  * address:  0x00018a04
- * name:     FUN_00018a04
+ * name:     apply_lpadc_command_config_under_semaphore_guard
  * size:     234 bytes
  * thunk:    false
  * status:   ok
@@ -1240,7 +1240,7 @@ undefined4 call_0x17c4c_with_byte_if_flags_allow(int param_1)
 
 /* WARNING: Control flow encountered bad instruction data */
 
-undefined4 FUN_00018a04(int param_1,undefined4 *param_2)
+undefined4 apply_lpadc_command_config_under_semaphore_guard(int param_1,undefined4 *param_2)
 
 {
   byte bVar1;
