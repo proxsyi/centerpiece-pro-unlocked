@@ -1108,7 +1108,7 @@ undefined4 FUN_00006d88(void)
   do {
     iVar4 = is_pending_slot_transition_armed();
     if (((iVar4 != 0) && (*piVar2 == 0)) && (iVar4 = readiness_bit_if_scaled_counter_below_limit(), iVar4 != 0)) {
-      FUN_0000e9dc();
+      binary_search_bucket_and_forward_scaled_event();
     }
     *piVar2 = (*piVar2 + 1) % 10;
     if (*piVar1 == 0) {
@@ -1992,13 +1992,13 @@ void store_byte_to_0x20001219(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x00007ed4
- * name:     FUN_00007ed4
+ * name:     handle_mode_transition_with_semaphore_guard
  * size:     170 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00007ed4(undefined4 param_1,undefined4 param_2,int param_3)
+int handle_mode_transition_with_semaphore_guard(undefined4 param_1,undefined4 param_2,int param_3)
 
 {
   byte *pbVar1;

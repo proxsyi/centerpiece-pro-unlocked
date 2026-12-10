@@ -238,13 +238,13 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
 
 /* ============================================================================
  * address:  0x0000e9dc
- * name:     FUN_0000e9dc
+ * name:     binary_search_bucket_and_forward_scaled_event
  * size:     178 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000e9dc(void)
+void binary_search_bucket_and_forward_scaled_event(void)
 
 {
   short sVar1;

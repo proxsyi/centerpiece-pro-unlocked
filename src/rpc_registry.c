@@ -135,13 +135,13 @@ undefined2 * submit_work_then_initialize_fixed_record_fields(undefined2 *param_1
 
 /* ============================================================================
  * address:  0x00007994
- * name:     FUN_00007994
+ * name:     allocate_slot_and_build_result_record
  * size:     164 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 * FUN_00007994(undefined2 *param_1)
+undefined2 * allocate_slot_and_build_result_record(undefined2 *param_1)
 
 {
   uint uVar1;

@@ -158,7 +158,7 @@ address,name,size_bytes,decompile_status
 0x0000779c,write_table_entry_name_field_via_12b_stride_lookup,98,ok
 0x00007804,FUN_00007804,202,ok
 0x000078d4,submit_work_then_initialize_fixed_record_fields,40,ok
-0x00007994,FUN_00007994,164,ok
+0x00007994,allocate_slot_and_build_result_record,164,ok
 0x00007ca0,build_selected_setting_status_record_and_emit_telemetry,132,ok
 0x00007d2c,build_keymap_metadata_status_record,58,ok
 0x00007d6c,wait_for_kscan_stop_then_flush_keymap_bindings_and_emit_action_table,164,ok
@@ -166,7 +166,7 @@ address,name,size_bytes,decompile_status
 0x00007e28,resolve_keymap_table_address_and_stride_by_selector,78,ok
 0x00007e7c,bind_device_and_initialize_nested_fields,48,ok
 0x00007ec8,store_byte_to_0x20001219,6,ok
-0x00007ed4,FUN_00007ed4,170,ok
+0x00007ed4,handle_mode_transition_with_semaphore_guard,170,ok
 0x00007fa8,compute_crc16_for_each_table_entry,48,ok
 0x00007fe0,find_storage_device_by_pointer_or_name,78,ok
 0x00008038,lookup_valid_entry_word_by_name,52,ok
@@ -372,7 +372,7 @@ address,name,size_bytes,decompile_status
 0x0000e07c,return_zero_or_minus134_if_unsigned_r1_gt_1,12,ok
 0x0000e088,zero_two_fixed_ranges_0x480_bytes_each,40,ok
 0x0000e0b0,FUN_0000e0b0,460,ok
-0x0000e9dc,FUN_0000e9dc,178,ok
+0x0000e9dc,binary_search_bucket_and_forward_scaled_event,178,ok
 0x0000eaa8,atomic_store_u32_1_to_0x20007820_retry_until_success,24,ok
 0x0000eac0,atomic_store_u32_0_to_0x20007820_retry_until_success,24,ok
 0x0000ead8,test_u32_0x20007820_nonzero,14,ok
@@ -554,7 +554,7 @@ address,name,size_bytes,decompile_status
 0x00015e0e,dispatch_selector_7_or_12,22,ok
 0x00015e24,zero_two_u32s_at_param,8,ok
 0x00015e2c,configure_indexed_trigger_from_mask,88,ok
-0x00015ea8,FUN_00015ea8,170,ok
+0x00015ea8,dispatch_gpio_config_command_by_id,170,ok
 0x00015f52,tailcall_z_impl_k_sleep_preserving_r0_r1,4,ok
 0x00015f56,schedule_two_events_and_link_masks,170,ok
 0x00016004,gpio_pin_set,32,ok

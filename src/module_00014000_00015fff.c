@@ -2755,13 +2755,13 @@ void configure_indexed_trigger_from_mask(int param_1,int param_2,uint param_3,in
 
 /* ============================================================================
  * address:  0x00015ea8
- * name:     FUN_00015ea8
+ * name:     dispatch_gpio_config_command_by_id
  * size:     170 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00015ea8(uint param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+undefined4 dispatch_gpio_config_command_by_id(uint param_1,uint param_2,undefined4 param_3,undefined4 param_4)
 
 {
   if (param_1 < 0x15) {

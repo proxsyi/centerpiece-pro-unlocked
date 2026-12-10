@@ -274,7 +274,7 @@ void poll_and_dispatch_from_dual_message_queues(void)
     z_impl_k_poll(auStack_78,2,0xffffffff,0xffffffff);
     while ((iVar3 = z_impl_k_msgq_get(uVar1,auStack_50,0,0), iVar3 == 0 ||
            (iVar3 = z_impl_k_msgq_get(uVar2,auStack_50,0,0), iVar3 == 0))) {
-      FUN_00007ed4(auStack_50,0x40,0);
+      handle_mode_transition_with_semaphore_guard(auStack_50,0x40,0);
     }
     local_6c = local_6c & 0xffe03fff;
     local_58 = local_58 & 0xffe03fff;
