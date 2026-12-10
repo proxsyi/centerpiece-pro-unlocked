@@ -958,7 +958,7 @@ LAB_0000f11a:
     puVar8 = (ushort *)param_3[8];
     param_3[7] = (uint)*puVar8 * (uint)*(ushort *)((int)param_3 + 0x12) + param_3[6];
     if ((param_2 == 2) && ((bVar1 & 0xf) < 6)) {
-      iVar6 = FUN_0001a214(param_1,&local_40);
+      iVar6 = read_length_delimited_subbuffer(param_1,&local_40);
       if (iVar6 != 0) {
         while( true ) {
           if ((local_38 == 0) || (*(ushort *)(param_3 + 5) <= *puVar8)) goto LAB_0000f1a4;
@@ -969,7 +969,7 @@ LAB_0000f11a:
         }
         iVar6 = 0;
 LAB_0000f1a4:
-        if ((local_38 == 0) && (iVar5 = FUN_0001a244(param_1,&local_40), iVar5 != 0)) {
+        if ((local_38 == 0) && (iVar5 = copy_tagged_field_after_consuming_payload(param_1,&local_40), iVar5 != 0)) {
           return iVar6;
         }
       }
@@ -985,11 +985,11 @@ LAB_0000f1a4:
       return 0;
     }
     if (*(int *)(*param_3 + 0xc) == 0) {
-      iVar6 = FUN_0001a1c4();
+      iVar6 = skip_encoded_field_by_wire_type();
       return iVar6;
     }
     if (param_2 == 2) {
-      iVar6 = FUN_0001a214(param_1,&local_40);
+      iVar6 = read_length_delimited_subbuffer(param_1,&local_40);
       if (iVar6 == 0) {
         return 0;
       }
@@ -1000,7 +1000,7 @@ LAB_0000f1a4:
           return 0;
         }
       } while ((local_38 != 0) && (local_38 < uVar4));
-      iVar6 = FUN_0001a244(param_1,&local_40);
+      iVar6 = copy_tagged_field_after_consuming_payload(param_1,&local_40);
       return iVar6;
     }
     if (param_2 == 1) {
@@ -1073,7 +1073,7 @@ undefined4 FUN_0000f29c(int *param_1)
     local_44 = DAT_0000f3b4;
     local_3c = 0xffffffff;
     iStack_40 = *(int *)(*param_1 + 8);
-    iVar3 = FUN_0001a19c(&local_44,&local_4a,&local_48,&uStack_49);
+    iVar3 = read_tag_and_shifted_value_fields(&local_44,&local_4a,&local_48,&uStack_49);
     if (iVar3 == 0) {
       return 0;
     }
@@ -1121,7 +1121,7 @@ LAB_0000f390:
       if (iVar3 == 0) {
         return 0;
       }
-      iVar3 = FUN_0001a19c(&local_44,&local_4a,&local_48,&uStack_49);
+      iVar3 = read_tag_and_shifted_value_fields(&local_44,&local_4a,&local_48,&uStack_49);
       if (iVar3 == 0) {
         return 0;
       }

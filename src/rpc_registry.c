@@ -1325,13 +1325,13 @@ undefined4 ring_buf_get_finish(int param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0001a02e
- * name:     FUN_0001a02e
+ * name:     invoke_handler_list_entries_or_fallback
  * size:     58 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001a02e(undefined4 param_1,undefined4 *param_2)
+undefined4 invoke_handler_list_entries_or_fallback(undefined4 param_1,undefined4 *param_2)
 
 {
   int iVar1;
@@ -1381,7 +1381,7 @@ undefined4 FUN_0001a068(undefined4 param_1)
       return 1;
     }
     if ((local_1a & 0xf) == 10) {
-      iVar1 = FUN_0001a02e(param_1,local_14);
+      iVar1 = invoke_handler_list_entries_or_fallback(param_1,local_14);
     }
     else {
       iVar1 = FUN_00019e6e(param_1,auStack_30);
@@ -1394,13 +1394,13 @@ undefined4 FUN_0001a068(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0001a0a8
- * name:     FUN_0001a0a8
+ * name:     decrement_counter_if_callback_permits
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001a0a8(undefined4 *param_1,undefined4 param_2)
+int decrement_counter_if_callback_permits(undefined4 *param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -1433,7 +1433,7 @@ int FUN_0001a0c6(int param_1,uint *param_2,undefined1 *param_3)
   undefined4 uStack_1c;
   
   uStack_1c = param_2;
-  iVar2 = FUN_0001a0a8(param_1,(int)&uStack_1c + 3);
+  iVar2 = decrement_counter_if_callback_permits(param_1,(int)&uStack_1c + 3);
   if (iVar2 == 0) {
     if ((*(int *)(param_1 + 8) == 0) && (param_3 != (undefined1 *)0x0)) {
       *param_3 = 1;
@@ -1448,7 +1448,7 @@ LAB_0001a0e6:
       uVar4 = uVar4 & 0x7f;
 LAB_0001a104:
       do {
-        iVar3 = FUN_0001a0a8(param_1,(int)&uStack_1c + 3);
+        iVar3 = decrement_counter_if_callback_permits(param_1,(int)&uStack_1c + 3);
         if (iVar3 == 0) goto LAB_0001a0e6;
         uVar1 = (uint)uStack_1c >> 0x18;
         if (uVar5 < 0x20) {
@@ -1499,13 +1499,13 @@ int tailcall_0x1a0c6_with_r2_zero(int param_1,uint *param_2)
 
 /* ============================================================================
  * address:  0x0001a19c
- * name:     FUN_0001a19c
+ * name:     read_tag_and_shifted_value_fields
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a19c(undefined4 param_1,byte *param_2,uint *param_3,undefined1 *param_4)
+void read_tag_and_shifted_value_fields(undefined4 param_1,byte *param_2,uint *param_3,undefined1 *param_4)
 
 {
   int iVar1;
@@ -1527,13 +1527,13 @@ void FUN_0001a19c(undefined4 param_1,byte *param_2,uint *param_3,undefined1 *par
 
 /* ============================================================================
  * address:  0x0001a1c4
- * name:     FUN_0001a1c4
+ * name:     skip_encoded_field_by_wire_type
  * size:     74 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001a1c4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+int skip_encoded_field_by_wire_type(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1574,13 +1574,13 @@ LAB_0001a1f0:
 
 /* ============================================================================
  * address:  0x0001a214
- * name:     FUN_0001a214
+ * name:     read_length_delimited_subbuffer
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001a214(undefined4 *param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
+int read_length_delimited_subbuffer(undefined4 *param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1609,13 +1609,13 @@ int FUN_0001a214(undefined4 *param_1,undefined4 *param_2,undefined4 param_3,unde
 
 /* ============================================================================
  * address:  0x0001a244
- * name:     FUN_0001a244
+ * name:     copy_tagged_field_after_consuming_payload
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001a244(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
+undefined4 copy_tagged_field_after_consuming_payload(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uVar1;
@@ -1634,13 +1634,13 @@ undefined4 FUN_0001a244(int param_1,int param_2,undefined4 param_3,undefined4 pa
 
 /* ============================================================================
  * address:  0x0001a264
- * name:     FUN_0001a264
+ * name:     read_bool_field
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a264(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
+void read_bool_field(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1656,13 +1656,13 @@ void FUN_0001a264(undefined4 param_1,int param_2,undefined4 param_3,undefined4 p
 
 /* ============================================================================
  * address:  0x0001a27e
- * name:     FUN_0001a27e
+ * name:     read_zigzag_signed_field
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a27e(undefined4 param_1,uint *param_2,undefined4 param_3,undefined4 param_4)
+void read_zigzag_signed_field(undefined4 param_1,uint *param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1706,7 +1706,7 @@ uint FUN_0001a2b2(undefined4 param_1,int param_2,int param_3)
   switch(bVar6) {
   case 0:
     if (0xfd < (param_2 - 1U & 0xff)) {
-      uVar3 = FUN_0001a264(param_1,*(undefined4 *)(param_3 + 0x1c));
+      uVar3 = read_bool_field(param_1,*(undefined4 *)(param_3 + 0x1c));
       return uVar3;
     }
     break;
@@ -1739,7 +1739,7 @@ uint FUN_0001a2b2(undefined4 param_1,int param_2,int param_3)
     }
     else {
       if (bVar6 == 3) {
-        iVar2 = FUN_0001a27e(param_1,local_24);
+        iVar2 = read_zigzag_signed_field(param_1,local_24);
         if (iVar2 == 0) {
           return 0;
         }
@@ -1813,7 +1813,7 @@ LAB_0001a3c6:
     break;
   case 8:
   case 9:
-    if (((param_2 == 2) && (iVar2 = FUN_0001a214(param_1,local_24), iVar2 != 0)) &&
+    if (((param_2 == 2) && (iVar2 = read_length_delimited_subbuffer(param_1,local_24), iVar2 != 0)) &&
        (*(int *)(param_3 + 0x24) != 0)) {
       if ((((*(byte *)(param_3 + 0x16) & 0xf) != 9) ||
           (iVar2 = *(int *)(param_3 + 0x20), iVar2 == 0)) ||
@@ -1825,7 +1825,7 @@ LAB_0001a3c6:
                              *(byte *)(param_3 + 0x16) < 0x40 &&
                              (*(byte *)(param_3 + 0x16) & 0x30) != 0x20);
       }
-      iVar2 = FUN_0001a244(param_1,local_24);
+      iVar2 = copy_tagged_field_after_consuming_payload(param_1,local_24);
       if (iVar2 != 0) {
         return uVar3;
       }
@@ -1930,7 +1930,7 @@ LAB_0001a572:
         } while (uVar10 == 0xffffffff);
         return false;
       }
-      iVar4 = FUN_0001a19c(param_1,&local_88,&local_84,&local_87);
+      iVar4 = read_tag_and_shifted_value_fields(param_1,&local_88,&local_84,&local_87);
       puVar3 = local_84;
       if (iVar4 == 0) {
         if (local_87 == '\0') {
@@ -1990,7 +1990,7 @@ LAB_0001a5dc:
 LAB_0001a538:
           if (puVar9 <= puVar3) goto LAB_0001a53c;
         }
-        iVar4 = FUN_0001a1c4(param_1,local_88);
+        iVar4 = skip_encoded_field_by_wire_type(param_1,local_88);
       }
       else {
         if ((local_62 & 0x30) == 0x20) {
