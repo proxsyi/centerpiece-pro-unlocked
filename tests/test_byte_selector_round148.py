@@ -77,7 +77,7 @@ class ByteSelectorRound148Tests(unittest.TestCase):
         with (ROOT / "MANIFEST.csv").open(newline="") as handle:
             rows = list(csv.DictReader(handle))
         for site, expected in zip(DIRECT_CALLS[:5], (
-            "FUN_0001084c", "FUN_00010880", "FUN_000108c4", "FUN_000108e8", "FUN_0001090c"
+            "FUN_0001084c", "FUN_00010880", "dispatch_vtable_slot_0x24_or_0x30_by_flag3", "dispatch_vtable_slot_0x28_or_0x34_by_flag3", "FUN_0001090c"
         )):
             owners = [row for row in rows if int(row["address"], 16) <= site < int(row["address"], 16) + int(row["size_bytes"])]
             self.assertEqual([row["name"] for row in owners], [expected])

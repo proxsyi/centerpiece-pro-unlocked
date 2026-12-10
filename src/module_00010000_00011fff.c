@@ -824,13 +824,13 @@ uint tailcall_pointer_from_0x13001100_base_offset_0x18(uint param_1,uint param_2
 
 /* ============================================================================
  * address:  0x000108c4
- * name:     FUN_000108c4
+ * name:     dispatch_vtable_slot_0x24_or_0x30_by_flag3
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000108c4(undefined4 param_1)
+void dispatch_vtable_slot_0x24_or_0x30_by_flag3(undefined4 param_1)
 
 {
   int iVar1;
@@ -851,13 +851,13 @@ void FUN_000108c4(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x000108e8
- * name:     FUN_000108e8
+ * name:     dispatch_vtable_slot_0x28_or_0x34_by_flag3
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000108e8(undefined4 param_1,undefined4 param_2)
+void dispatch_vtable_slot_0x28_or_0x34_by_flag3(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;

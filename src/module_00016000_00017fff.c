@@ -2289,13 +2289,13 @@ undefined4 select_binding_from_matched_record(undefined4 param_1,undefined4 para
 
 /* ============================================================================
  * address:  0x00017516
- * name:     FUN_00017516
+ * name:     read_single_byte_attribute_0x2220c_into_response
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00017516(undefined4 param_1,undefined2 *param_2)
+undefined4 read_single_byte_attribute_0x2220c_into_response(undefined4 param_1,undefined2 *param_2)
 
 {
   undefined1 uVar1;

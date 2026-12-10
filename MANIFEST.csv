@@ -437,8 +437,8 @@ address,name,size_bytes,decompile_status
 0x0001084c,FUN_0001084c,42,ok
 0x00010880,FUN_00010880,42,ok
 0x000108b4,tailcall_pointer_from_0x13001100_base_offset_0x18,10,ok
-0x000108c4,FUN_000108c4,30,ok
-0x000108e8,FUN_000108e8,30,ok
+0x000108c4,dispatch_vtable_slot_0x24_or_0x30_by_flag3,30,ok
+0x000108e8,dispatch_vtable_slot_0x28_or_0x34_by_flag3,30,ok
 0x0001090c,FUN_0001090c,36,ok
 0x00010988,select_0x40038000_for_u32_low_byte_2_6_or_10_else_zero,42,ok
 0x000109b8,claim_first_fit_run_of_64_byte_units_for_size,120,ok
@@ -649,7 +649,7 @@ address,name,size_bytes,decompile_status
 0x000174be,FUN_000174be,36,ok
 0x000174e2,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x174e2,14,ok
 0x000174f0,FUN_000174f0,38,ok
-0x00017516,FUN_00017516,32,ok
+0x00017516,read_single_byte_attribute_0x2220c_into_response,32,ok
 0x00017536,FUN_00017536,48,ok
 0x00017566,crc16_reflect,42,ok
 0x00017590,chunk_size,10,ok

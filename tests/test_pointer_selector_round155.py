@@ -91,7 +91,7 @@ class PointerSelectorRound155Tests(unittest.TestCase):
             if int(row["address"], 16) <= site < int(row["address"], 16) + int(row["size_bytes"])
         ]
         self.assertEqual(len(owners), 1)
-        self.assertEqual((int(owners[0]["address"], 16), owners[0]["name"]), (CALLER, "FUN_00017516"))
+        self.assertEqual((int(owners[0]["address"], 16), owners[0]["name"]), (CALLER, "read_single_byte_attribute_0x2220c_into_response"))
 
         image = FIRMWARE.read_bytes()
         self.assertEqual(image[CALLER:CALLER + 4], bytes.fromhex("10b50c46"))
@@ -104,7 +104,7 @@ class PointerSelectorRound155Tests(unittest.TestCase):
         caller_path = ROOT / "src/module_00016000_00017fff.c"
         caller_source = caller_path.read_text()
         caller_entry = bounded_entry(caller_source, CALLER)
-        self.assertRegex(caller_entry, r"FUN_00017516\([^)]*param_1[^)]*param_2[^)]*\)")
+        self.assertRegex(caller_entry, r"read_single_byte_attribute_0x2220c_into_response\([^)]*param_1[^)]*param_2[^)]*\)")
         self.assertIn(f"{NAME}(param_1)", caller_entry)
         self.assertNotIn(OLD_NAME, caller_source)
 
