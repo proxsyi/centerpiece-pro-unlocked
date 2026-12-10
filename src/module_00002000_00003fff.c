@@ -1201,7 +1201,7 @@ void run_periodic_calibration_update_tick(void)
     *DAT_0000394c = 0;
     iVar4 = check_calibration_samples_within_tolerance();
     if (iVar4 == 0) {
-      FUN_000014f0(DAT_00003958,DAT_00003954,DAT_00003950,1);
+      build_calibration_curves_for_all_keys(DAT_00003958,DAT_00003954,DAT_00003950,1);
       distribute_correction_delta_across_calibration_curve_segment();
       process_68_indices_via_03738();
       *DAT_0000395c = 1;

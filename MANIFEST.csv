@@ -30,11 +30,11 @@ address,name,size_bytes,decompile_status
 0x00001110,generate_calibration_distance_table_unsigned,324,ok
 0x00001290,generate_calibration_distance_table,252,ok
 0x000013b8,check_calibration_samples_within_tolerance,262,ok
-0x000014f0,FUN_000014f0,668,ok
+0x000014f0,build_calibration_curves_for_all_keys,668,ok
 0x000017b8,initialize_key_context_slots_or_log_error,118,ok
 0x00001858,convert_period_pulse_to_cycles_and_program_timer,144,ok
 0x00001a50,configure_dma_ping_pong_transfer_with_callback,214,ok
-0x00001b40,FUN_00001b40,444,ok
+0x00001b40,print_diagnostic_record_dump,444,ok
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
 0x00001d70,set_gpio_output_bit_by_index_and_cache_state,196,ok
 0x00001ed0,shift_out_configuration_bit_via_gpio_toggle,198,ok
@@ -135,7 +135,7 @@ address,name,size_bytes,decompile_status
 0x00006cd4,store_two_return_words_from_0x1629e,14,ok
 0x00006ce8,toggle_gpio13_if_elapsed_time_exceeds_threshold,72,ok
 0x00006d38,record_scaled_sys_clock_ticks_and_flag,20,ok
-0x00006d88,FUN_00006d88,442,ok
+0x00006d88,main,442,ok
 0x00007068,store_value_low3_and_marker7,20,ok
 0x00007084,bucket_value_by_20_50_75_thresholds,30,ok
 0x000070a8,read_u8_at_0x20001217,6,ok
@@ -193,7 +193,7 @@ address,name,size_bytes,decompile_status
 0x000085d0,return_address_0x20001228,4,ok
 0x000085d8,return_address_0x2000121b,4,ok
 0x00008620,write_field_by_type_via_device_dispatch,184,ok
-0x00008b40,FUN_00008b40,350,ok
+0x00008b40,scan_and_cancel_matching_callback_entries,350,ok
 0x00008e28,pointer_plus_8_if_word0_eq_0x20c68,14,ok
 0x00008e3c,initialize_keymap_state_bytes,24,ok
 0x00008e5c,copy_keymap_template_3264_bytes,16,ok

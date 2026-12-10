@@ -720,13 +720,13 @@ void write_field_by_type_via_device_dispatch(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x00008b40
- * name:     FUN_00008b40
+ * name:     scan_and_cancel_matching_callback_entries
  * size:     350 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00008b40(void)
+int scan_and_cancel_matching_callback_entries(void)
 
 {
   ushort uVar1;

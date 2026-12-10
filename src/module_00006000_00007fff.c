@@ -999,13 +999,13 @@ void record_scaled_sys_clock_ticks_and_flag(undefined1 param_1)
 
 /* ============================================================================
  * address:  0x00006d88
- * name:     FUN_00006d88
+ * name:     main
  * size:     442 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00006d88(void)
+undefined4 main(void)
 
 {
   int *piVar1;
@@ -1075,7 +1075,7 @@ undefined4 FUN_00006d88(void)
     puVar5 = puVar5 + 1;
     puVar8 = puVar8 + 1;
   } while (iVar7 != 0x44);
-  FUN_000014f0(DAT_00006f54,DAT_00006f58,*piVar1,0);
+  build_calibration_curves_for_all_keys(DAT_00006f54,DAT_00006f58,*piVar1,0);
   distribute_correction_delta_across_calibration_curve_segment();
   iVar4 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
   if (iVar4 != 0) {

@@ -2276,7 +2276,7 @@ LAB_00001474:
 
 /* ============================================================================
  * address:  0x000014f0
- * name:     FUN_000014f0
+ * name:     build_calibration_curves_for_all_keys
  * size:     668 bytes
  * thunk:    false
  * status:   ok
@@ -2286,7 +2286,7 @@ LAB_00001474:
 /* WARNING: Restarted to delay deadcode elimination for space: register */
 
 undefined4
-FUN_000014f0(undefined4 param_1,undefined4 param_2,undefined2 *param_3,int param_4,int param_5,
+build_calibration_curves_for_all_keys(undefined4 param_1,undefined4 param_2,undefined2 *param_3,int param_4,int param_5,
             uint param_6)
 
 {
@@ -2580,13 +2580,13 @@ void configure_dma_ping_pong_transfer_with_callback(uint param_1,int param_2,uin
 
 /* ============================================================================
  * address:  0x00001b40
- * name:     FUN_00001b40
+ * name:     print_diagnostic_record_dump
  * size:     444 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00001b40(undefined4 *param_1)
+undefined4 print_diagnostic_record_dump(undefined4 *param_1)
 
 {
   undefined4 uVar1;
