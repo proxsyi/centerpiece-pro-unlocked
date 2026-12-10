@@ -1779,13 +1779,13 @@ undefined4 FUN_00018f0c(int param_1,int param_2,undefined4 param_3,undefined4 pa
 
 /* ============================================================================
  * address:  0x00018f78
- * name:     FUN_00018f78
+ * name:     init_semaphore_and_configure_record_via_vtable
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00018f78(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 init_semaphore_and_configure_record_via_vtable(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;

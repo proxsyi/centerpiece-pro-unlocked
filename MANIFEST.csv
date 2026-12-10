@@ -78,7 +78,7 @@ address,name,size_bytes,decompile_status
 0x0000413c,BOARD_BootClockPLL150M,164,ok
 0x00004200,configure_clock_tree_and_store_frequency,64,ok
 0x00004254,BOARD_BootClockFROHF96M,16,ok
-0x00004268,FUN_00004268,54,ok
+0x00004268,create_worker_thread_with_fixed_stack,54,ok
 0x000042b0,FUN_000042b0,106,ok
 0x00004324,report_queue_submit,24,ok
 0x00004344,readiness_bit_if_scaled_counter_below_limit,40,ok
@@ -164,12 +164,12 @@ address,name,size_bytes,decompile_status
 0x00007d6c,wait_for_kscan_stop_then_flush_keymap_bindings_and_emit_action_table,164,ok
 0x00007e1c,store_r1_byte_to_0x20001219,6,ok
 0x00007e28,resolve_keymap_table_address_and_stride_by_selector,78,ok
-0x00007e7c,FUN_00007e7c,48,ok
+0x00007e7c,bind_device_and_initialize_nested_fields,48,ok
 0x00007ec8,store_byte_to_0x20001219,6,ok
 0x00007ed4,FUN_00007ed4,170,ok
 0x00007fa8,compute_crc16_for_each_table_entry,48,ok
 0x00007fe0,FUN_00007fe0,78,ok
-0x00008038,FUN_00008038,52,ok
+0x00008038,lookup_valid_entry_word_by_name,52,ok
 0x00008074,lookup_valid_entry_word_by_u16_key,40,ok
 0x000080a4,scan_keyed_callback_entries_from_index,62,ok
 0x000080ec,find_key_pair_then_scan_callback_entries_from_one_based_index,54,ok
@@ -593,7 +593,7 @@ address,name,size_bytes,decompile_status
 0x000168ca,write_zero_based_index_sequence_at_r3_for_r2_words_if_r0_and_r1_zero_else_minus22,26,ok
 0x000168e8,return_zero_0x168e8,4,ok
 0x000168ec,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x168ec,14,ok
-0x000168fa,FUN_000168fa,52,ok
+0x000168fa,write_table_entry_name_as_length_prefixed_field,52,ok
 0x0001692e,FUN_0001692e,38,ok
 0x00016954,FUN_00016954,58,ok
 0x00016992,initialize_keymap_root_callback_metadata,38,ok
@@ -760,7 +760,7 @@ address,name,size_bytes,decompile_status
 0x00018d46,FUN_00018d46,72,ok
 0x00018dd6,FUN_00018dd6,310,ok
 0x00018f0c,FUN_00018f0c,108,ok
-0x00018f78,FUN_00018f78,52,ok
+0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
 0x00018fac,FUN_00018fac,98,ok
 0x0001900e,FUN_0001900e,88,ok
 0x00019066,FUN_00019066,192,ok
@@ -994,7 +994,7 @@ address,name,size_bytes,decompile_status
 0x0001db3a,signal_poll_event,140,ok
 0x0001dbc6,FUN_0001dbc6,54,ok
 0x0001dbfc,k_event_wait_internal,132,ok
-0x0001dc80,FUN_0001dc80,48,ok
+0x0001dc80,register_matching_event_and_abort_timeout,48,ok
 0x0001dcb0,FUN_0001dcb0,98,ok
 0x0001dcb8,shift_r2_left_once_then_tailcall_k_event_wait_internal,6,ok
 0x0001dcbe,return_r0_unchanged,2,ok

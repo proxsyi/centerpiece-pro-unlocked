@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x00008038
- * name:     FUN_00008038
+ * name:     lookup_valid_entry_word_by_name
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 FUN_00008038(int param_1)
+undefined2 lookup_valid_entry_word_by_name(int param_1)
 
 {
   undefined4 *puVar1;
@@ -1398,7 +1398,7 @@ void keymap_flush_dirty_bindings(void)
     do {
       pbVar8 = (byte *)(iVar6 + ((int)uVar10 >> 3));
       if ((int)((uint)(*(byte *)(iVar6 + ((int)uVar10 >> 3)) >> (uVar10 & 7)) << 0x1f) < 0) {
-        local_48 = FUN_00008038(*puVar5);
+        local_48 = lookup_valid_entry_word_by_name(*puVar5);
         local_46 = puVar5[1];
         local_42 = puVar5[2];
         if (local_42 == 0) {

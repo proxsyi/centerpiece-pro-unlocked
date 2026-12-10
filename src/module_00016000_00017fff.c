@@ -997,13 +997,13 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x168ec(undefined2 *par
 
 /* ============================================================================
  * address:  0x000168fa
- * name:     FUN_000168fa
+ * name:     write_table_entry_name_as_length_prefixed_field
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000168fa(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
+undefined4 write_table_entry_name_as_length_prefixed_field(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
 
 {
   int iVar1;

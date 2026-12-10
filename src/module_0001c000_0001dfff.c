@@ -3343,13 +3343,13 @@ void add_to_waitq_locked(int *param_1,int *param_2)
 
 /* ============================================================================
  * address:  0x0001dc80
- * name:     FUN_0001dc80
+ * name:     register_matching_event_and_abort_timeout
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001dc80(int param_1,int *param_2)
+undefined4 register_matching_event_and_abort_timeout(int param_1,int *param_2)
 
 {
   uint uVar1;

@@ -1681,7 +1681,7 @@ int FUN_0000779c(undefined4 param_1,undefined4 param_2,undefined4 *param_3,int p
     local_28 = (undefined4 *)0x0;
     local_24 = 0;
     if ((piVar3 != (int *)0x0) && (*piVar3 != 0)) {
-      local_2c = FUN_00008038();
+      local_2c = lookup_valid_entry_word_by_name();
       local_28 = (undefined4 *)piVar3[1];
       local_24 = piVar3[2];
     }
@@ -1947,13 +1947,13 @@ int resolve_keymap_table_address_and_stride_by_selector
 
 /* ============================================================================
  * address:  0x00007e7c
- * name:     FUN_00007e7c
+ * name:     bind_device_and_initialize_nested_fields
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00007e7c(void)
+undefined4 bind_device_and_initialize_nested_fields(void)
 
 {
   int *piVar1;

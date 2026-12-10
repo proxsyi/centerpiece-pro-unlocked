@@ -225,13 +225,13 @@ void BOARD_BootClockFROHF96M(void)
 
 /* ============================================================================
  * address:  0x00004268
- * name:     FUN_00004268
+ * name:     create_worker_thread_with_fixed_stack
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00004268(void)
+undefined4 create_worker_thread_with_fixed_stack(void)
 
 {
   undefined4 uVar1;
