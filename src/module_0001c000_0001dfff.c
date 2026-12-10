@@ -3738,7 +3738,7 @@ int call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status(void *para
 {
   int iVar1;
   
-  iVar1 = FUN_0001defe((ushort *)param_1);
+  iVar1 = atomic_decrement_resource_count_or_initialize((ushort *)param_1);
   if (iVar1 >= 0) *param_2 = *param_2 + 1;
   return iVar1;
 }

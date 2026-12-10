@@ -32,7 +32,7 @@ address,name,size_bytes,decompile_status
 0x000013b8,FUN_000013b8,262,ok
 0x000014f0,FUN_000014f0,668,ok
 0x000017b8,FUN_000017b8,118,ok
-0x00001858,FUN_00001858,144,ok
+0x00001858,convert_period_pulse_to_cycles_and_program_timer,144,ok
 0x00001a50,FUN_00001a50,214,ok
 0x00001b40,FUN_00001b40,444,ok
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
@@ -749,7 +749,7 @@ address,name,size_bytes,decompile_status
 0x000187ec,call_0x17c4c_with_byte_if_flags_allow,32,ok
 0x0001880c,usb_dc_ep_check_cap,38,ok
 0x00018832,usb_dc_ep_read,30,ok
-0x00018850,FUN_00018850,78,ok
+0x00018850,configure_lpadc_trigger_for_lowest_active_channel,78,ok
 0x0001889e,FUN_0001889e,122,ok
 0x00018a04,FUN_00018a04,234,ok
 0x00018b1e,FUN_00018b1e,210,ok
@@ -773,8 +773,8 @@ address,name,size_bytes,decompile_status
 0x000191e2,reset_peripheral_from_device_config_then_return_success,16,ok
 0x000191f2,invoke_masked_linked_list_callbacks,54,ok
 0x00019228,reset_peripheral_from_device_config_then_return_success_at_0x19228,16,ok
-0x00019238,FUN_00019238,68,ok
-0x0001927c,FUN_0001927c,72,ok
+0x00019238,set_pwm_period_pulse_ns_with_overflow_check,68,ok
+0x0001927c,set_pwm_duty_cycle_percent,72,ok
 0x000192d0,storage_dispatch_to_all_devices,34,ok
 0x000192f2,validate_nonempty_list_of_storage_entries,44,ok
 0x0001931e,find_config_entry_by_tag,38,ok
@@ -1016,7 +1016,7 @@ address,name,size_bytes,decompile_status
 0x0001dea2,move_bytes_with_overlap_safety_return_destination,52,ok
 0x0001ded6,fill_bytes_with_value,16,ok
 0x0001dee6,bounded_strlen,24,ok
-0x0001defe,FUN_0001defe,64,ok
+0x0001defe,atomic_decrement_resource_count_or_initialize,64,ok
 0x0001df80,atomic_claim_counter_slot_if_flag_bit0_set,50,ok
 0x0001dfb2,get_fpscr_rounding_mode_bits,10,ok
 0x0001dfbc,read_u32_at_0x20007588,6,ok

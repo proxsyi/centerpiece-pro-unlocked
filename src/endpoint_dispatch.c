@@ -727,13 +727,13 @@ void usb_dc_ep_read(undefined4 param_1,int param_2,int param_3,uint *param_4)
 
 /* ============================================================================
  * address:  0x00018850
- * name:     FUN_00018850
+ * name:     configure_lpadc_trigger_for_lowest_active_channel
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00018850(int param_1)
+void configure_lpadc_trigger_for_lowest_active_channel(int param_1)
 
 {
   byte bVar1;

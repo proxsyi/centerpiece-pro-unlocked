@@ -384,13 +384,13 @@ int bounded_strlen(char *param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001defe
- * name:     FUN_0001defe
+ * name:     atomic_decrement_resource_count_or_initialize
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001defe(ushort *param_1)
+int atomic_decrement_resource_count_or_initialize(ushort *param_1)
 
 {
   ushort uVar1;

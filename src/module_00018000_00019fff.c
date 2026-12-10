@@ -1318,7 +1318,7 @@ LAB_00018a3a:
             halt_baddata();
           }
         }
-        FUN_00018850(iVar10 + 8);
+        configure_lpadc_trigger_for_lowest_active_channel(iVar10 + 8);
         iVar3 = z_impl_k_sem_take(iVar10 + 0x60,extraout_r1,0xffffffff,0xffffffff);
         if (iVar3 != 0) {
           *(int *)(iVar10 + 0x78) = iVar3;
@@ -1409,7 +1409,7 @@ LAB_00018bea:
                     /* WARNING: Bad instruction - Truncating control flow here */
       halt_baddata();
     }
-    FUN_00018850(iVar5 + 8);
+    configure_lpadc_trigger_for_lowest_active_channel(iVar5 + 8);
   }
   return;
 }
@@ -2212,13 +2212,13 @@ undefined4 reset_peripheral_from_device_config_then_return_success_at_0x19228(in
 
 /* ============================================================================
  * address:  0x00019238
- * name:     FUN_00019238
+ * name:     set_pwm_period_pulse_ns_with_overflow_check
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019238(int param_1,uint param_2,uint param_3,uint param_4)
+undefined4 set_pwm_period_pulse_ns_with_overflow_check(int param_1,uint param_2,uint param_3,uint param_4)
 
 {
   longlong lVar1;
@@ -2234,7 +2234,7 @@ undefined4 FUN_00019238(int param_1,uint param_2,uint param_3,uint param_4)
   else {
     uVar4 = (*(uint **)(param_1 + 4))[1];
     iVar3 = uVar4 + param_2 * 0x10;
-    uVar2 = FUN_00001858(*(undefined4 *)(uVar4 + param_2 * 0x10),*(undefined4 *)(iVar3 + 4),
+    uVar2 = convert_period_pulse_to_cycles_and_program_timer(*(undefined4 *)(uVar4 + param_2 * 0x10),*(undefined4 *)(iVar3 + 4),
                          (int)lVar1 * 1000,(int)((ulonglong)param_3 * 1000) * 1000,
                          *(undefined2 *)(iVar3 + 0xc),param_2);
   }
@@ -2243,13 +2243,13 @@ undefined4 FUN_00019238(int param_1,uint param_2,uint param_3,uint param_4)
 
 /* ============================================================================
  * address:  0x0001927c
- * name:     FUN_0001927c
+ * name:     set_pwm_duty_cycle_percent
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001927c(int param_1,uint param_2,uint param_3)
+undefined4 set_pwm_duty_cycle_percent(int param_1,uint param_2,uint param_3)
 
 {
   longlong lVar1;
@@ -2264,7 +2264,7 @@ undefined4 FUN_0001927c(int param_1,uint param_2,uint param_3)
     uVar4 = *(uint *)(iVar3 + 8);
     lVar1 = (ulonglong)param_3 * (ulonglong)uVar4;
     uVar2 = __aeabi_uldivmod((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0,param_1,param_2);
-    uVar2 = FUN_00001858(*(undefined4 *)(uVar5 + param_2 * 0x10),*(undefined4 *)(iVar3 + 4),uVar4,
+    uVar2 = convert_period_pulse_to_cycles_and_program_timer(*(undefined4 *)(uVar5 + param_2 * 0x10),*(undefined4 *)(iVar3 + 4),uVar4,
                          uVar2,*(undefined2 *)(iVar3 + 0xc));
   }
   else {

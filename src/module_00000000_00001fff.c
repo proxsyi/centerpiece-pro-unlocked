@@ -2494,13 +2494,13 @@ void FUN_000017b8(undefined4 param_1,undefined4 param_2,int param_3)
 
 /* ============================================================================
  * address:  0x00001858
- * name:     FUN_00001858
+ * name:     convert_period_pulse_to_cycles_and_program_timer
  * size:     144 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00001858(int param_1,undefined4 param_2,uint param_3,uint param_4,undefined2 param_5)
+int convert_period_pulse_to_cycles_and_program_timer(int param_1,undefined4 param_2,uint param_3,uint param_4,undefined2 param_5)
 
 {
   uint uVar1;

@@ -100,12 +100,12 @@ class CallbackStatusCounterRound140Tests(unittest.TestCase):
         entry = source[start:end]
         self.assertIn(f"* name:     {NAME}", entry)
         self.assertRegex(entry, rf"int\s+{NAME}\(void \*param_1,\s*int \*param_2\)")
-        self.assertIn("iVar1 = FUN_0001defe((ushort *)param_1);", entry)
+        self.assertIn("iVar1 = atomic_decrement_resource_count_or_initialize((ushort *)param_1);", entry)
         self.assertIn("if (iVar1 >= 0) *param_2 = *param_2 + 1;", entry)
         self.assertIn("return iVar1;", entry)
 
         target = (ROOT / "src/response_builder.c").read_text()
-        self.assertRegex(target, r"int\s+FUN_0001defe\(ushort \*param_1\)")
+        self.assertRegex(target, r"int\s+atomic_decrement_resource_count_or_initialize\(ushort \*param_1\)")
         self.assertIn("return (int)uVar3;", target)
 
     def test_scanner_extent_includes_two_reachable_tail_branches(self):
