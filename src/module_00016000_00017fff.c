@@ -2861,16 +2861,19 @@ int ring_buf_get(undefined4 param_1,int param_2,int param_3)
 /* Raw prologue is byte-identical to the project's arch_system_halt prefix
  * (mov r2,#32; mrs r3,BASEPRI; msr BASEPRI_MAX,r2; isb sy — see
  * module_0001c000_0001dfff.c's arch_system_halt note), but this function's
- * body diverges after the barrier: it calls the still-uncatalogued 0x199c2
- * (param_1 unused by that call), then re-passes its own incoming argument
- * to the still-uncatalogued 0xbebc, and finally loops calling the
- * already-cataloged arch_cpu_idle forever rather than looping empty. No
- * caller has been found yet; the roles of 0x199c2/0xbebc and the identity
- * of this function's argument are not inferred beyond this raw data flow.
- * The trailing `bx lr` at 0x17a8e is dead/unreachable code after the
- * infinite self-branch loop, kept here only because it falls inside this
- * function's raw byte extent and the next catalogued entry starts at
- * 0x17a90. */
+ * body diverges after the barrier: it disables the SysTick timer, calls
+ * NVIC_SystemReset()'s raw address with its own incoming argument (that
+ * call site passes an argument NVIC_SystemReset's own body never reads,
+ * matching other ABI-mismatched tail-call sites already documented
+ * elsewhere in this project), and finally loops calling the
+ * already-cataloged arch_cpu_idle forever rather than looping empty. In
+ * practice NVIC_SystemReset never returns, so that idle loop is dead code
+ * reached only if the reset request is somehow not honored. No caller has
+ * been found yet; the identity of this function's argument is not
+ * inferred beyond this raw data flow. The trailing `bx lr` at 0x17a8e is
+ * dead/unreachable code after the infinite self-branch loop, kept here
+ * only because it falls inside this function's raw byte extent and the
+ * next catalogued entry starts at 0x17a90. */
 
 void lock_interrupts_then_report_fault_and_idle_forever(undefined4 param_1)
 
@@ -2887,8 +2890,8 @@ void lock_interrupts_then_report_fault_and_idle_forever(undefined4 param_1)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_000199c2();
-  FUN_0000bebc(param_1);
+  disable_systick_timer();
+  NVIC_SystemReset();
   do {
     arch_cpu_idle();
   } while (true);

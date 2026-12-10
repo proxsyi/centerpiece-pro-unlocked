@@ -2637,124 +2637,50 @@ void write_irq_priority_byte_by_signed_index(int param_1,byte param_2)
 
 /* ============================================================================
  * address:  0x0000be8c
- * name:     FUN_0000be8c
- * size:     74 bytes
+ * name:     z_arm_reset
+ * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+/* Cortex-M reset entry point: masks interrupts, sets up the initial Process
+ * Stack Pointer, switches the active stack pointer from MSP to PSP, and
+ * hands off to the next-stage init at 0xc040 (never returns). The initial
+ * PSP value (0x2000d718 + 0x800 = 0x2000df18) and the handoff target are
+ * literal-pool constants baked into this function's own byte range. */
 
-int FUN_0000be8c(void)
+void z_arm_reset(void)
 
 {
-  byte bVar1;
-  char cVar2;
-  char cVar3;
-  bool bVar4;
-  char cVar5;
-  int iVar6;
-  int iVar7;
-  int extraout_r3;
-  uint uVar8;
-  undefined4 uVar9;
-  char cVar10;
-  
+  undefined4 uVar1;
+
   FUN_000180a0();
-  bVar4 = (bool)isCurrentModePrivileged();
-  if (bVar4) {
-    setBasePriority(0x20);
-  }
-  cVar10 = '\0';
-  bVar4 = (bool)isCurrentModePrivileged();
-  if (bVar4) {
-    setProcessStackPointer(0x2000df18);
-  }
-  cVar2 = isThreadModePrivileged();
-  cVar3 = isUsingMainStack();
-  bVar4 = (bool)isCurrentModePrivileged();
-  if (bVar4) {
-    setThreadModePrivileged(cVar2 == '\x01');
-    bVar4 = (bool)isThreadMode();
-    if (bVar4) {
-      cVar5 = isUsingMainStack();
-      setStackMode(cVar5 == '\x01');
-    }
-  }
+  setBasePriority(0x20);
+  setProcessStackPointer(0x2000df18);
+  /* mrs r0, CONTROL; orrs r0, #2; msr CONTROL, r0 -- select PSP as the
+   * active stack pointer (no named CONTROL-register helper in this
+   * codebase; see the same pattern documented as a comment in
+   * z_arm_pendsv). */
   InstructionSynchronizationBarrier(0xf);
-  iVar6 = FUN_0000c040((cVar3 != '\x01') << 1 | cVar2 != '\x01' | 2);
-  iVar7 = DAT_0000bf08;
-  if (cVar10 == '\0') {
-    if (extraout_r3 != 0) {
-      *(uint *)(DAT_0000bf08 + 4) = *(uint *)(DAT_0000bf08 + 4) | 0x10000000;
-      *(uint *)(iVar7 + 0x24) = *(uint *)(iVar7 + 0x24) & 0xffff7fff;
-    }
-    uVar9 = 0;
-    bVar4 = (bool)isCurrentModePrivileged();
-    if (bVar4) {
-      uVar9 = getBasePriority();
-    }
-    bVar4 = (bool)isCurrentModePrivileged();
-    if ((bVar4) && (uVar8 = getBasePriority(), uVar8 == 0 || 0x20 < uVar8)) {
-      setBasePriority(0x20);
-    }
-    InstructionSynchronizationBarrier(0xf);
-    if ((int)((uint)*(byte *)(iVar6 + 0xc) << 0x1f) < 0) {
-      bVar4 = (bool)isCurrentModePrivileged();
-      if (bVar4) {
-        setBasePriority(uVar9);
-      }
-      InstructionSynchronizationBarrier(0xf);
-      bVar4 = (bool)isCurrentModePrivileged();
-      if (bVar4) {
-        setBasePriority(0);
-      }
-      iVar7 = 4;
-      software_interrupt(2);
-    }
-    else {
-      bVar1 = *(byte *)(iVar6 + 0xd);
-      iVar7 = iVar6;
-      if (-1 < (int)((uint)bVar1 << 0x1c)) {
-        if ((char)bVar1 < '\0') {
-          *(byte *)(iVar6 + 0xd) = bVar1 & 0x5f | 8;
-          FUN_0001d5c4();
-        }
-        else {
-          *(byte *)(iVar6 + 0xd) = bVar1 & 0xdf | 8;
-        }
-        if (*(int *)(iVar6 + 8) != 0) {
-          FUN_0001d5d4(iVar6);
-        }
-        FUN_0001d878(iVar6 + 0x18);
-        while ((iVar7 = *(int *)(iVar6 + 0x58), iVar7 != iVar6 + 0x58 && (iVar7 != 0))) {
-          FUN_0001d5d4(iVar7);
-          FUN_0001d878(iVar7 + 0x18);
-          *(undefined4 *)(iVar7 + 0x8c) = 0;
-          ready_thread(iVar7);
-        }
-        update_cache(1);
-        iVar7 = FUN_0000c0dc(iVar6);
-        if (*(int *)(_DAT_000149b0 + 8) == iVar6) {
-          uVar8 = 0;
-          bVar4 = (bool)isCurrentModePrivileged();
-          if (bVar4) {
-            uVar8 = getCurrentExceptionNumber();
-            uVar8 = uVar8 & 0x1ff;
-          }
-          if (uVar8 == 0) {
-            iVar7 = FUN_0000bf0c(uVar9);
-          }
-        }
-      }
-      bVar4 = (bool)isCurrentModePrivileged();
-      if (bVar4) {
-        setBasePriority(uVar9);
-      }
-      InstructionSynchronizationBarrier(0xf);
-    }
-    return iVar7;
-  }
+  uVar1 = FUN_0000c040();
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000bebc
+ * name:     NVIC_SystemReset
+ * size:     26 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* Standard CMSIS NVIC_SystemReset(): preserves the current SCB->AIRCR
+ * PRIGROUP field, writes the VECTKEY + SYSRESETREQ bits to request a
+ * system reset, then spins forever waiting for the reset to take effect. */
+
+void NVIC_SystemReset(void)
+
+{
   DataSynchronizationBarrier(0xf);
   *(uint *)(DAT_0000bed8 + 0xc) = DAT_0000bedc | *(uint *)(DAT_0000bed8 + 0xc) & 0x700;
   DataSynchronizationBarrier(0xf);
@@ -2849,7 +2775,7 @@ int z_impl_k_thread_abort(int param_1)
           uVar4 = uVar4 & 0x1ff;
         }
         if (uVar4 == 0) {
-          iVar3 = FUN_0000bf0c(uVar5);
+          iVar3 = arch_swap(uVar5);
         }
       }
     }

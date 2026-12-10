@@ -299,7 +299,8 @@ address,name,size_bytes,decompile_status
 0x0000be50,z_arm_fault_init,12,ok
 0x0000be60,z_arm_hard_fault,18,ok
 0x0000be74,z_arm_interrupt_init,20,ok
-0x0000be8c,FUN_0000be8c,74,ok
+0x0000be8c,z_arm_reset,48,ok
+0x0000bebc,NVIC_SystemReset,26,ok
 0x0000bee0,z_impl_k_thread_abort,36,ok
 0x0000bf0c,arch_swap,44,ok
 0x0000bf44,z_arm_pendsv,140,ok
