@@ -102,7 +102,7 @@ address,name,size_bytes,decompile_status
 0x00005674,attach_clock_then_configure_peripheral_descriptor,68,ok
 0x000056bc,set_then_clear_bit1_and_set_bit0_at_offset4,28,ok
 0x000056dc,clear_bit0_in_u32_at_0x40009004,12,ok
-0x000056ec,FUN_000056ec,68,ok
+0x000056ec,update_and_dispatch_indexed_flags_for_three_regions,68,ok
 0x00005744,invoke_callback_and_test_bit18_mismatch,36,ok
 0x00005ef4,resolve_index_then_configure_and_enqueue_context,54,ok
 0x00005f70,FUN_00005f70,292,ok
@@ -147,7 +147,7 @@ address,name,size_bytes,decompile_status
 0x00007430,FUN_00007430,126,ok
 0x00007520,store_u32_0x20006428_to_output_return_0x44,8,ok
 0x0000752c,check_global_value_matches_0x20878,18,ok
-0x00007548,FUN_00007548,30,ok
+0x00007548,check_byte_sign_then_compare_against_global_value,30,ok
 0x0000756c,write_global_status_byte_to_kv_0x236aa,26,ok
 0x0000758c,replace_global_pointer_0x20006548_with_0x20878,110,ok
 0x0000760c,initialize_global_state_if_argument_is_zero,32,ok

@@ -973,7 +973,7 @@ undefined2 * build_status_record_from_two_predicate_checks(undefined2 *param_1)
   int iVar2;
   undefined1 uVar3;
   
-  iVar1 = FUN_00007548();
+  iVar1 = check_byte_sign_then_compare_against_global_value();
   iVar2 = validate_binding_flags_and_slot_pairs();
   if (iVar1 < 1) {
     if (iVar2 < 1) {

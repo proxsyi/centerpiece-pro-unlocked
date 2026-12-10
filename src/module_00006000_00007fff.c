@@ -1024,7 +1024,7 @@ undefined4 FUN_00006d88(void)
   z_impl_k_sem_take(DAT_00006f48,extraout_r1,0xffffffff,0xffffffff,in_r3);
   BOARD_BootClockPLL150M();
   SystemCoreClockUpdate();
-  FUN_000056ec();
+  update_and_dispatch_indexed_flags_for_three_regions();
   return_constant_0x03050000();
   return_constant_0x03050000();
   return_constant_0x03050000();
@@ -1374,13 +1374,13 @@ undefined4 check_global_value_matches_0x20878(void)
 
 /* ============================================================================
  * address:  0x00007548
- * name:     FUN_00007548
+ * name:     check_byte_sign_then_compare_against_global_value
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00007548(void)
+undefined4 check_byte_sign_then_compare_against_global_value(void)
 
 {
   byte bVar1;

@@ -920,13 +920,13 @@ void clear_bit0_in_u32_at_0x40009004(void)
 
 /* ============================================================================
  * address:  0x000056ec
- * name:     FUN_000056ec
+ * name:     update_and_dispatch_indexed_flags_for_three_regions
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000056ec(void)
+void update_and_dispatch_indexed_flags_for_three_regions(void)
 
 {
   undefined4 uVar1;
