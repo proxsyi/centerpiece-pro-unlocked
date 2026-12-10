@@ -2784,13 +2784,13 @@ void idle(void)
 
 /* ============================================================================
  * address:  0x0001d3e4
- * name:     FUN_0001d3e4
+ * name:     set_thread_priority_and_requeue_in_ready_list
  * size:     150 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001d3e4(int *param_1,int param_2)
+undefined4 set_thread_priority_and_requeue_in_ready_list(int *param_1,int param_2)
 
 {
   bool bVar1;

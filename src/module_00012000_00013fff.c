@@ -1691,7 +1691,7 @@ LAB_00013f6e:
     iVar3 = -0x7f;
   }
   if (iVar3 < iVar4) {
-    iVar3 = FUN_0001d3e4();
+    iVar3 = set_thread_priority_and_requeue_in_ready_list();
     iVar4 = extraout_r3;
   }
   else {
@@ -1722,7 +1722,7 @@ LAB_00013f6e:
         iVar4 = -0x7f;
       }
     }
-    iVar4 = FUN_0001d3e4(param_1[2],iVar4);
+    iVar4 = set_thread_priority_and_requeue_in_ready_list(param_1[2],iVar4);
     if (iVar4 != 0) goto LAB_00013ff4;
   }
   if (iVar3 == 0) {

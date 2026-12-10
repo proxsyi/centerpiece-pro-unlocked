@@ -97,13 +97,13 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0000245c
- * name:     FUN_0000245c
+ * name:     initialize_lpadc_with_dma_and_wait_ready
  * size:     148 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000245c(undefined4 param_1)
+void initialize_lpadc_with_dma_and_wait_ready(undefined4 param_1)
 
 {
   int iVar1;
@@ -186,7 +186,7 @@ void FUN_00002504(int param_1)
     write_c_string_and_lf_via_callback(uVar6);
     return;
   }
-  FUN_0000245c(local_148);
+  initialize_lpadc_with_dma_and_wait_ready(local_148);
   fill_bytes_with_value(DAT_000027d8,0,0x120);
   iVar3 = iVar2;
   do {
@@ -1068,13 +1068,13 @@ void process_68_indices_via_03738(void)
 
 /* ============================================================================
  * address:  0x00003798
- * name:     FUN_00003798
+ * name:     scan_calibration_table_and_log_new_maxima
  * size:     152 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00003798(void)
+undefined4 scan_calibration_table_and_log_new_maxima(void)
 
 {
   short sVar1;
@@ -1186,7 +1186,7 @@ void FUN_00003900(void)
   cVar1 = *DAT_00003948;
   if (cVar1 != '\0') {
     if ((cVar1 != '\x01') && (cVar1 != '\b')) {
-      FUN_00003798();
+      scan_calibration_table_and_log_new_maxima();
       puVar2 = DAT_00003878;
       uVar5 = *DAT_00003878;
       build_0604_record_and_submit(uVar5 + 1 & 0xff,*(undefined2 *)(DAT_00003880 + uVar5 * 2),

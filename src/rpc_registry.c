@@ -368,13 +368,13 @@ void FUN_00009838(undefined4 param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x000098dc
- * name:     FUN_000098dc
+ * name:     rpc_command_processing_loop
  * size:     156 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000098dc(void)
+void rpc_command_processing_loop(void)
 
 {
   undefined4 *puVar1;

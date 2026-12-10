@@ -58,7 +58,7 @@ undefined4 z_impl_k_mutex_unlock(int param_1,undefined4 param_2,undefined4 param
         setBasePriority(0x20);
       }
       InstructionSynchronizationBarrier(0xf);
-      FUN_0001d3e4(*(undefined4 *)(param_1 + 8),*(undefined4 *)(param_1 + 0x10),
+      set_thread_priority_and_requeue_in_ready_list(*(undefined4 *)(param_1 + 8),*(undefined4 *)(param_1 + 0x10),
                    *(int *)(DAT_00014090 + 8),0x20,param_4);
       iVar4 = z_unpend_first_thread(param_1);
       *(int *)(param_1 + 8) = iVar4;
