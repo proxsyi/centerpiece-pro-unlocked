@@ -789,7 +789,7 @@ undefined4 configure_clocks_usbhs0_and_sctimer(void)
   _DAT_40000248 = 0x10;
   CLOCK_EnableUsbhs0PhyPllClock(0,DAT_0000c740);
   CLOCK_EnableUsbhs0DeviceClock(0xffffffff,0);
-  FUN_0001af54(6,uVar4,0);
+  configure_peripheral_control_bits_and_pack_nibbles(6,uVar4,0);
   fill_bytes_with_value(DAT_0000c744,0,0x4000);
   CLOCK_AttachClk(0x405);
   CLOCK_SetClkDiv(0x25,6,1);

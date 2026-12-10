@@ -243,7 +243,7 @@ address,name,size_bytes,decompile_status
 0x0000a320,disable_endpoint_then_clear_pending_bit_if_ok,40,ok
 0x0000a34c,clear_two_u32_words_at_0x2000742b,10,ok
 0x0000a35c,scan_node_list_for_byte_value,46,ok
-0x0000a394,FUN_0000a394,38,ok
+0x0000a394,dispatch_vtable_slot_by_byte_bits5_6,38,ok
 0x0000a824,usb_data_to_host,90,ok
 0x0000a978,write_5_words_at_0x20007370_from_r0_and_literals_return_zero,24,ok
 0x0000a9a4,FUN_0000a9a4,36,ok
@@ -759,7 +759,7 @@ address,name,size_bytes,decompile_status
 0x00018d0e,abort_and_clear_active_transfer_for_index,56,ok
 0x00018d46,FUN_00018d46,72,ok
 0x00018dd6,FUN_00018dd6,310,ok
-0x00018f0c,FUN_00018f0c,108,ok
+0x00018f0c,read_memory_via_mpu_region_swap_with_priority_guard,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
 0x00018fac,take_semaphore_then_dispatch_vtable_slot_0x0c,98,ok
 0x0001900e,iterate_table_entries_and_invoke_callback_with_offset,88,ok
@@ -862,7 +862,7 @@ address,name,size_bytes,decompile_status
 0x0001ad04,USART_SetBaudRate,182,ok
 0x0001adba,USART_Init,312,ok
 0x0001aef2,USART_Enable9bitMode,30,ok
-0x0001af54,FUN_0001af54,108,ok
+0x0001af54,configure_peripheral_control_bits_and_pack_nibbles,108,ok
 0x0001afc0,USB_DeviceLpc3511IpEndpointPrime,192,ok
 0x0001b080,FUN_0001b080,90,ok
 0x0001b0da,USB_DeviceLpc3511IpSetDefaultState,130,ok

@@ -1721,13 +1721,13 @@ undefined4 FUN_00018dd6(int param_1,int *param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00018f0c
- * name:     FUN_00018f0c
+ * name:     read_memory_via_mpu_region_swap_with_priority_guard
  * size:     108 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00018f0c(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
+undefined4 read_memory_via_mpu_region_swap_with_priority_guard(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   bool bVar1;

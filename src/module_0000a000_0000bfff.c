@@ -308,13 +308,13 @@ undefined4 scan_node_list_for_byte_value(uint param_1)
 
 /* ============================================================================
  * address:  0x0000a394
- * name:     FUN_0000a394
+ * name:     dispatch_vtable_slot_by_byte_bits5_6
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000a394(void)
+uint dispatch_vtable_slot_by_byte_bits5_6(void)
 
 {
   uint uVar1;

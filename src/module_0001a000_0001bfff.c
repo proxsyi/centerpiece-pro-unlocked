@@ -921,13 +921,13 @@ void USART_Enable9bitMode(uint *param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0001af54
- * name:     FUN_0001af54
+ * name:     configure_peripheral_control_bits_and_pack_nibbles
  * size:     108 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001af54(undefined4 param_1,undefined4 param_2,byte *param_3)
+undefined4 configure_peripheral_control_bits_and_pack_nibbles(undefined4 param_1,undefined4 param_2,byte *param_3)
 
 {
   undefined4 *puVar1;
