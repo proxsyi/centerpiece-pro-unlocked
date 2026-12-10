@@ -541,13 +541,13 @@ void read_lpadc_sample_format_and_log_or_resubmit_work(void)
 
 /* ============================================================================
  * address:  0x00003064
- * name:     FUN_00003064
+ * name:     read_lpadc_sample_find_nearest_bucket_and_log
  * size:     186 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003064(void)
+void read_lpadc_sample_find_nearest_bucket_and_log(void)
 
 {
   uint *puVar1;

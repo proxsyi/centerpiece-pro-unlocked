@@ -2785,7 +2785,7 @@ undefined4 dispatch_gpio_config_command_by_id(uint param_1,uint param_2,undefine
     case 6:
     case 7:
     case 8:
-      FUN_00001d70(param_1 - 5,param_2 != 0);
+      set_gpio_output_bit_by_index_and_cache_state(param_1 - 5,param_2 != 0);
       break;
     case 9:
       set_gpio_dt_spec_0x20508_and_cache_state(param_2 != 0);

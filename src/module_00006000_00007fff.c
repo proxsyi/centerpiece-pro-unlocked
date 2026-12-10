@@ -1059,10 +1059,10 @@ undefined4 FUN_00006d88(void)
   clear_bit0_field_and_store_0x80000();
   log_and_configure_gpio_direction_via_vtable(1);
   z_impl_k_sleep(0x32,0);
-  FUN_00001d70(0,1);
-  FUN_00001d70(1);
-  FUN_00001d70(2,1);
-  FUN_00001d70(3,1);
+  set_gpio_output_bit_by_index_and_cache_state(0,1);
+  set_gpio_output_bit_by_index_and_cache_state(1);
+  set_gpio_output_bit_by_index_and_cache_state(2,1);
+  set_gpio_output_bit_by_index_and_cache_state(3,1);
   z_impl_k_sleep(200,0);
   iVar7 = 0;
   puVar5 = DAT_00006f58;

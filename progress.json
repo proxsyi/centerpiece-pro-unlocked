@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-10T20:20:30+00:00",
-  "git_commit": "4710839",
+  "generated_at": "2026-12-10T20:22:44+00:00",
+  "git_commit": "ee73716",
   "firmware_reconstruction": {
     "description": "Decompiled functions in src/ with a real (non-FUN_) name",
     "total_functions": 1026,
-    "unnamed_fun_": 61,
-    "named": 965,
-    "pct_named": 94.05
+    "unnamed_fun_": 57,
+    "named": 969,
+    "pct_named": 94.44
   },
   "live_protocol_verification": {
     "description": "Normal-mode dispatcher commands (0xF0, 38 cases) confirmed live against the physical device",

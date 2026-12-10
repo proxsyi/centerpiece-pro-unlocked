@@ -661,13 +661,13 @@ undefined4 return_address_0x2000121b(void)
 
 /* ============================================================================
  * address:  0x00008620
- * name:     FUN_00008620
+ * name:     write_field_by_type_via_device_dispatch
  * size:     184 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00008620(undefined4 *param_1)
+void write_field_by_type_via_device_dispatch(undefined4 *param_1)
 
 {
   undefined4 *puVar1;

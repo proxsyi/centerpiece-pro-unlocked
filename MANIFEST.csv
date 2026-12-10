@@ -36,15 +36,15 @@ address,name,size_bytes,decompile_status
 0x00001a50,configure_dma_ping_pong_transfer_with_callback,214,ok
 0x00001b40,FUN_00001b40,444,ok
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
-0x00001d70,FUN_00001d70,196,ok
+0x00001d70,set_gpio_output_bit_by_index_and_cache_state,196,ok
 0x00001ed0,shift_out_configuration_bit_via_gpio_toggle,198,ok
-0x00001fa4,FUN_00001fa4,190,ok
+0x00001fa4,initialize_lpadc_with_dma_fixed_channels_and_scale,190,ok
 0x00002368,initialize_lpadc_with_dma_and_scale_samples,216,ok
 0x0000245c,initialize_lpadc_with_dma_and_wait_ready,148,ok
 0x00002504,FUN_00002504,1472,ok
 0x00002ee4,read_nine_scaled_lpadc_samples,232,ok
 0x00002fdc,read_lpadc_sample_format_and_log_or_resubmit_work,106,ok
-0x00003064,FUN_00003064,186,ok
+0x00003064,read_lpadc_sample_find_nearest_bucket_and_log,186,ok
 0x0000314c,read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle,56,ok
 0x00003184,cancel_all_pending_work_items_and_clear_flags,36,ok
 0x000031e0,configure_and_start_dma_channel_transfer,128,ok
@@ -192,7 +192,7 @@ address,name,size_bytes,decompile_status
 0x000085ac,test_6slot_table_for_matching_value_0x85cc,30,ok
 0x000085d0,return_address_0x20001228,4,ok
 0x000085d8,return_address_0x2000121b,4,ok
-0x00008620,FUN_00008620,184,ok
+0x00008620,write_field_by_type_via_device_dispatch,184,ok
 0x00008b40,FUN_00008b40,350,ok
 0x00008e28,pointer_plus_8_if_word0_eq_0x20c68,14,ok
 0x00008e3c,initialize_keymap_state_bytes,24,ok

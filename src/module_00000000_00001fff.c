@@ -2662,13 +2662,13 @@ void log_and_configure_gpio_direction_via_vtable(uint param_1,undefined4 param_2
 
 /* ============================================================================
  * address:  0x00001d70
- * name:     FUN_00001d70
+ * name:     set_gpio_output_bit_by_index_and_cache_state
  * size:     196 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00001d70(undefined4 param_1,uint param_2)
+void set_gpio_output_bit_by_index_and_cache_state(undefined4 param_1,uint param_2)
 
 {
   undefined1 uVar1;
@@ -2809,13 +2809,13 @@ undefined4 shift_out_configuration_bit_via_gpio_toggle(uint param_1,undefined4 p
 
 /* ============================================================================
  * address:  0x00001fa4
- * name:     FUN_00001fa4
+ * name:     initialize_lpadc_with_dma_fixed_channels_and_scale
  * size:     190 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00001fa4(int param_1)
+undefined4 initialize_lpadc_with_dma_fixed_channels_and_scale(int param_1)
 
 {
   int iVar1;
