@@ -228,8 +228,8 @@ address,name,size_bytes,decompile_status
 0x0000998c,lock_and_evict_mismatched_cached_object,86,ok
 0x000099f4,scan_8byte_key_table_and_update_12byte_rows,140,ok
 0x00009a80,dispatch_tagged_event_0x22208,40,ok
-0x00009aac,FUN_00009aac,118,ok
-0x00009b30,FUN_00009b30,116,ok
+0x00009aac,route_event_by_cached_object_type,118,ok
+0x00009b30,dispatch_command_by_opcode_table_scan,116,ok
 0x00009be0,select_r0_plus_8_if_first_word_is_0x2220c_else_zero,14,ok
 0x00009bf4,read_u8_at_0x2000123b,6,ok
 0x00009ef0,z_thread_entry,52,ok
@@ -294,7 +294,7 @@ address,name,size_bytes,decompile_status
 0x0000bb80,copy_header_into_aligned_buffer_offset_and_zero_remainder,74,ok
 0x0000bbfc,decode_priority_group_bit_position,88,ok
 0x0000bc58,decode_priority_group_bit_position_variant_b,100,ok
-0x0000bcc0,FUN_0000bcc0,114,ok
+0x0000bcc0,decode_connection_status_flags_to_event_code,114,ok
 0x0000bd38,FUN_0000bd38,272,ok
 0x0000be50,z_arm_fault_init,12,ok
 0x0000be60,z_arm_hard_fault,18,ok

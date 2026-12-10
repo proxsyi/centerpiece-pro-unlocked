@@ -2304,13 +2304,13 @@ undefined4 decode_priority_group_bit_position_variant_b(int param_1,undefined1 *
 
 /* ============================================================================
  * address:  0x0000bcc0
- * name:     FUN_0000bcc0
+ * name:     decode_connection_status_flags_to_event_code
  * size:     114 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000bcc0(int param_1,undefined1 *param_2)
+undefined4 decode_connection_status_flags_to_event_code(int param_1,undefined1 *param_2)
 
 {
   int iVar1;
@@ -2414,7 +2414,7 @@ void FUN_0000bd38(undefined4 *param_1,undefined4 *param_2,uint param_3)
   case 4:
     uVar5 = 0;
 LAB_0000be04:
-    uVar5 = FUN_0000bcc0(uVar5,&local_79);
+    uVar5 = decode_connection_status_flags_to_event_code(uVar5,&local_79);
     break;
   case 5:
     uVar5 = 0;

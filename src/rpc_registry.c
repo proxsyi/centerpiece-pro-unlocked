@@ -618,13 +618,13 @@ int dispatch_tagged_event_0x22208(int param_1,ushort param_2)
 
 /* ============================================================================
  * address:  0x00009aac
- * name:     FUN_00009aac
+ * name:     route_event_by_cached_object_type
  * size:     118 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00009aac(undefined4 *param_1)
+undefined4 route_event_by_cached_object_type(undefined4 *param_1)
 
 {
   undefined *puVar1;
@@ -671,13 +671,13 @@ undefined4 FUN_00009aac(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x00009b30
- * name:     FUN_00009b30
+ * name:     dispatch_command_by_opcode_table_scan
  * size:     116 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 * FUN_00009b30(undefined2 *param_1,int param_2,undefined4 param_3,uint param_4)
+undefined2 * dispatch_command_by_opcode_table_scan(undefined2 *param_1,int param_2,undefined4 param_3,uint param_4)
 
 {
   int iVar1;
@@ -1129,7 +1129,7 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x17486(undefined2 *par
                  undefined4 param_3)
 
 {
-  FUN_00009b30(param_1,param_2,param_3,*(byte *)(param_3 + 8));
+  dispatch_command_by_opcode_table_scan(param_1,param_2,param_3,*(byte *)(param_3 + 8));
   return param_1;
 }
 
@@ -1204,7 +1204,7 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x174e2(undefined2 *par
                  undefined4 param_3)
 
 {
-  FUN_00009b30(param_1,param_2,param_3,*(byte *)(param_3 + 8));
+  dispatch_command_by_opcode_table_scan(param_1,param_2,param_3,*(byte *)(param_3 + 8));
   return param_1;
 }
 

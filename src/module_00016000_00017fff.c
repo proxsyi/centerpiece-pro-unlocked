@@ -991,7 +991,7 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x168ec(undefined2 *par
                  undefined4 param_3)
 
 {
-  FUN_00009b30(param_1,param_2,param_3,*(byte *)(param_3 + 8));
+  dispatch_command_by_opcode_table_scan(param_1,param_2,param_3,*(byte *)(param_3 + 8));
   return param_1;
 }
 

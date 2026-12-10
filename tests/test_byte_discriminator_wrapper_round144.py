@@ -55,7 +55,7 @@ class ByteDiscriminatorCallbackWrapperTests(unittest.TestCase):
                 )
                 self.assertRegex(
                     entry,
-                    r"FUN_00009b30\(param_1,\s*param_2,\s*param_3,\s*"
+                    r"dispatch_command_by_opcode_table_scan\(param_1,\s*param_2,\s*param_3,\s*"
                     r"\*\(byte \*\)\(param_3 \+ 8\)\);",
                 )
                 self.assertRegex(entry, r"return\s+param_1;")
