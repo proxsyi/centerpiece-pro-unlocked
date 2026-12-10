@@ -98,7 +98,7 @@ class TickCountWrapperRound159Tests(unittest.TestCase):
         self.assertRegex(wrapper, rf"undefined8\s+{NAME}\(void\)")
         self.assertIn("uVar1 = thunk_sys_clock_tick_get();", wrapper)
         self.assertIn(
-            "return FUN_00000a6c((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);",
+            "return __aeabi_uldivmod((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);",
             wrapper,
         )
         self.assertNotIn("in_r3", wrapper)
@@ -108,7 +108,7 @@ class TickCountWrapperRound159Tests(unittest.TestCase):
         calculator, _ = bounded_entry(ROOT / "src/module_00000000_00001fff.c", CALCULATOR)
         self.assertRegex(
             calculator,
-            r"undefined8\s+FUN_00000a6c\(int param_1,int param_2,int param_3,int param_4\)",
+            r"undefined8\s+__aeabi_uldivmod\(int param_1,int param_2,int param_3,int param_4\)",
         )
 
     def test_tail_thunk_source_matches_raw_branch_and_u64_return(self):
@@ -120,7 +120,7 @@ class TickCountWrapperRound159Tests(unittest.TestCase):
     def test_calculator_extent_is_bounded_by_next_entry(self):
         rows = sorted(manifest_rows(), key=lambda row: int(row["address"], 16))
         index = next(i for i, row in enumerate(rows) if int(row["address"], 16) == CALCULATOR)
-        self.assertEqual((rows[index]["name"], int(rows[index]["size_bytes"])), ("FUN_00000a6c", 48))
+        self.assertEqual((rows[index]["name"], int(rows[index]["size_bytes"])), ("__aeabi_uldivmod", 48))
         self.assertEqual(int(rows[index + 1]["address"], 16), CALCULATOR_END)
         helper, _ = bounded_entry(ROOT / "src/module_00000000_00001fff.c", CALCULATOR)
         self.assertIn("* size:     48 bytes", helper)

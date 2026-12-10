@@ -1518,13 +1518,13 @@ uint double_to_u32_trunc_saturating(uint param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x00000a6c
- * name:     FUN_00000a6c
+ * name:     __aeabi_uldivmod
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined8 FUN_00000a6c(int param_1,int param_2,int param_3,int param_4)
+undefined8 __aeabi_uldivmod(int param_1,int param_2,int param_3,int param_4)
 
 {
   undefined8 uVar1;
@@ -1536,7 +1536,7 @@ undefined8 FUN_00000a6c(int param_1,int param_2,int param_3,int param_4)
     }
     return CONCAT44(param_2,param_1);
   }
-  uVar1 = FUN_00000b06();
+  uVar1 = divide_64_by_32_with_remainder_core();
   return uVar1;
 }
 
@@ -1598,7 +1598,7 @@ uint lfs_popc(uint param_1)
 
 /* ============================================================================
  * address:  0x00000b06
- * name:     FUN_00000b06
+ * name:     divide_64_by_32_with_remainder_core
  * size:     668 bytes
  * thunk:    false
  * status:   ok
@@ -1606,7 +1606,7 @@ uint lfs_popc(uint param_1)
 
 /* WARNING: Removing unreachable block (ram,0x00000d6c) */
 
-undefined8 FUN_00000b06(uint param_1,uint param_2,uint param_3,uint param_4,uint *param_5)
+undefined8 divide_64_by_32_with_remainder_core(uint param_1,uint param_2,uint param_3,uint param_4,uint *param_5)
 
 {
   ulonglong uVar1;
@@ -2514,12 +2514,12 @@ int FUN_00001858(int param_1,undefined4 param_2,uint param_3,uint param_4,undefi
   iVar2 = (**(code **)(*(int *)(param_1 + 8) + 4))(param_1,param_2,&local_30);
   if (-1 < iVar2) {
     uVar5 = param_3 * iStack_2c + (int)((ulonglong)param_3 * (ulonglong)local_30 >> 0x20);
-    uVar3 = FUN_00000a6c((int)((ulonglong)param_3 * (ulonglong)local_30),uVar5,DAT_000018e8,
+    uVar3 = __aeabi_uldivmod((int)((ulonglong)param_3 * (ulonglong)local_30),uVar5,DAT_000018e8,
                          DAT_000018ec);
     uVar1 = DAT_000018f0;
     if ((DAT_000018f0 < uVar5) ||
        (uVar4 = param_4 * iStack_2c + (int)((ulonglong)param_4 * (ulonglong)local_30 >> 0x20),
-       uVar5 = FUN_00000a6c((int)((ulonglong)param_4 * (ulonglong)local_30),uVar4,DAT_000018e8,
+       uVar5 = __aeabi_uldivmod((int)((ulonglong)param_4 * (ulonglong)local_30),uVar4,DAT_000018e8,
                             DAT_000018ec), uVar1 < uVar4)) {
       iVar2 = -0x86;
     }

@@ -60,7 +60,7 @@
  * case 6's full IRQ-disable/busy-loop body decompiles cleanly with no
  * "unreachable block" warning. The decompiler still displays the shared
  * response-envelope logic at label LAB_000043d2 as textually inlined
- * (a tail-call-folding display choice) even though FUN_00015c5c remains a
+ * (a tail-call-folding display choice) even though build_command9_response_envelope remains a
  * separate, independently decompiled Function in the Ghidra project (see
  * response_builder.c) -- both renderings are consistent with each other.
  *
@@ -180,7 +180,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     param_2 = (undefined **)0x0;
     goto LAB_000043d2;
   case 5:
-    FUN_00015c5c(5,0);
+    build_command9_response_envelope(5,0);
     tailcall_z_impl_k_sleep(1000,0);
     DataSynchronizationBarrier(0xf);
     *(dword *)(DWORD_000046f4 + 0xc) = DWORD_000046f8 | *(uint *)(DWORD_000046f4 + 0xc) & 0x700;
@@ -189,7 +189,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   case 6:
-    FUN_00015c5c(6,0);
+    build_command9_response_envelope(6,0);
     tailcall_z_impl_k_sleep(1000,0);
     uVar9 = 0;
     bVar2 = (bool)isCurrentModePrivileged();
@@ -567,7 +567,7 @@ LAB_00004892:
     break;
   case 0x1d:
     uVar21 = thunk_sys_clock_tick_get();
-    lVar22 = FUN_00000a6c((int)uVar21,(int)((ulonglong)uVar21 >> 0x20),10,0);
+    lVar22 = __aeabi_uldivmod((int)uVar21,(int)((ulonglong)uVar21 >> 0x20),10,0);
     uStack_45 = 0x1d;
     *(longlong *)DWORD_00004a60 = lVar22 + 5000;
     param_3 = (undefined **)0x0;
@@ -709,7 +709,7 @@ LAB_00004954:
   default:
     goto LAB_000044ac;
   }
-  FUN_00015c5c(uVar9,pbVar12,iVar8);
+  build_command9_response_envelope(uVar9,pbVar12,iVar8);
 LAB_000044ac:
   return;
 }

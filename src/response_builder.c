@@ -27,7 +27,7 @@
  *   - f1 marker / queue routing (0x4324 region)
  *   - response payload copy into stack frame 0x1de88
  *
- * Update (2026-11-27, this pass): FUN_00015c5c below was carved out as its
+ * Update (2026-11-27, this pass): build_command9_response_envelope below was carved out as its
  * own function during dispatcher-seeding work on usb_hid_dispatch.c. It
  * had not previously been recognized as a function at all (it is reached
  * from dispatch_command9 at 0x4370 via an unconditional tail branch, not a
@@ -95,7 +95,7 @@ unsigned int readiness_bit_if_scaled_counter_below_limit(void)
   uVar5 = thunk_sys_clock_tick_get();
   uVar2 = *DAT_0000436c;
   uVar3 = DAT_0000436c[1];
-  uVar5 = FUN_00000a6c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
+  uVar5 = __aeabi_uldivmod((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
   iVar1 = (int)((ulonglong)uVar5 >> 0x20);
   bVar4 = (uint)uVar5 < uVar2;
   if ((int)((iVar1 - uVar3) - (uint)bVar4) < 0 ==
@@ -187,7 +187,7 @@ undefined4 tailcall_z_impl_k_sleep(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x00015c5c
- * name:     FUN_00015c5c
+ * name:     build_command9_response_envelope
  * size:     52 bytes
  * thunk:    false
  * status:   ok
@@ -198,7 +198,7 @@ undefined4 tailcall_z_impl_k_sleep(int param_1,int param_2)
  *           ("pop {...,lr}; b.w 0x15c5c"), not a normal call.
  * ======================================================================== */
 
-void FUN_00015c5c(undefined1 param_1,int param_2,uint param_3)
+void build_command9_response_envelope(undefined1 param_1,int param_2,uint param_3)
 
 {
   undefined1 uStack_48;

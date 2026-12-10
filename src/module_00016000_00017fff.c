@@ -479,7 +479,7 @@ undefined8 get_sys_clock_ticks_divided_by_10(void)
   undefined8 uVar1;
   
   uVar1 = thunk_sys_clock_tick_get();
-  return FUN_00000a6c((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
+  return __aeabi_uldivmod((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
 }
 
 /* ============================================================================

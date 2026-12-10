@@ -2106,7 +2106,7 @@ void SDK_DelayAtLeastUs(uint param_1,uint param_2,undefined4 param_3,undefined4 
   int iVar1;
   
   if (param_1 != 0) {
-    iVar1 = FUN_00000a6c((int)((ulonglong)param_1 * (ulonglong)param_2),
+    iVar1 = __aeabi_uldivmod((int)((ulonglong)param_1 * (ulonglong)param_2),
                          (int)((ulonglong)param_1 * (ulonglong)param_2 >> 0x20),DAT_0000fcec,0,
                          param_4);
     do {
@@ -2257,7 +2257,7 @@ LAB_0000fdc4:
       lVar8 = CONCAT44((uVar1 / uVar3) * (int)(uVar9 >> 0x20) + (int)((ulonglong)lVar8 >> 0x20),
                        (int)lVar8);
 LAB_0000fe66:
-      uVar1 = FUN_00000a6c((int)lVar8,(int)((ulonglong)lVar8 >> 0x20),uVar2,0);
+      uVar1 = __aeabi_uldivmod((int)lVar8,(int)((ulonglong)lVar8 >> 0x20),uVar2,0);
     }
     break;
   case 2:

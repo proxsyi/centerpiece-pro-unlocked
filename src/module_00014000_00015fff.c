@@ -655,7 +655,7 @@ undefined4 z_impl_k_sleep(int param_1,int param_2)
   }
   else {
     iVar2 = z_tick_sleep();
-    uVar1 = FUN_00000a6c(iVar2,iVar2 >> 0x1f,10,0);
+    uVar1 = __aeabi_uldivmod(iVar2,iVar2 >> 0x1f,10,0);
   }
   return uVar1;
 }
@@ -2479,7 +2479,7 @@ undefined8 call_0xa6c_with_0x14c58_result_and_10_return_u64(void)
   undefined8 uVar1;
   
   uVar1 = thunk_sys_clock_tick_get();
-  return FUN_00000a6c((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
+  return __aeabi_uldivmod((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
 }
 
 /* ============================================================================

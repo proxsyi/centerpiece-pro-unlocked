@@ -656,7 +656,7 @@ void set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(int
   *DAT_000069e0 = (char)param_1;
   if (param_1 != 0) {
     uVar1 = thunk_sys_clock_tick_get();
-    uVar1 = FUN_00000a6c((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
+    uVar1 = __aeabi_uldivmod((int)uVar1,(int)((ulonglong)uVar1 >> 0x20),10,0);
     *DAT_000069e4 = uVar1;
   }
   return;
@@ -1326,7 +1326,7 @@ void FUN_00007430(void)
       local_28 = CONCAT31(local_28._1_3_,bVar1);
       local_2c = iVar5;
       uVar7 = thunk_sys_clock_tick_get();
-      uVar7 = FUN_00000a6c((int)uVar7,(int)((ulonglong)uVar7 >> 0x20),10,0);
+      uVar7 = __aeabi_uldivmod((int)uVar7,(int)((ulonglong)uVar7 >> 0x20),10,0);
       local_20 = uVar7;
       build_tagged_record_and_dispatch_to_0x16c38_variant_b(local_30,local_2c,local_28,uStack_24,uVar7);
       dispatch_code_4_minus_param_with_packed_args(*(char *)(iVar4 + iVar6) + '\x01',bVar1);
@@ -1812,9 +1812,9 @@ int build_keymap_metadata_status_record(int *param_1)
 
 /* Raw code: if is_pending_slot_transition_armed() is false, proceeds
  * directly; otherwise it calls process_pending_slot_transition_and_sleep,
- * records a start tick via thunk_sys_clock_tick_get/FUN_00000a6c(.,.,10,0),
+ * records a start tick via thunk_sys_clock_tick_get/__aeabi_uldivmod(.,.,10,0),
  * and loops calling is_pending_slot_transition_armed again. Each loop
- * iteration re-checks elapsed time (same tick/FUN_00000a6c conversion) and
+ * iteration re-checks elapsed time (same tick/__aeabi_uldivmod conversion) and
  * aborts with the "Timeout waiting for kscan to stop" / "Failed to stop
  * kscan, aborting settings" messages (string literals confirmed at
  * 0x22e58/0x22e7a) once elapsed exceeds 100 time units; otherwise it calls
@@ -1844,12 +1844,12 @@ void wait_for_kscan_stop_then_flush_keymap_bindings_and_emit_action_table(void)
   if (local_10 != 0) {
     process_pending_slot_transition_and_sleep();
     uVar5 = thunk_sys_clock_tick_get();
-    uVar5 = FUN_00000a6c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
+    uVar5 = __aeabi_uldivmod((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
     iVar3 = (int)uVar5;
     iVar4 = (int)((ulonglong)uVar5 >> 0x20);
     while (is_pending_slot_transition_armed() != 0) {
       uVar5 = thunk_sys_clock_tick_get();
-      uVar5 = FUN_00000a6c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
+      uVar5 = __aeabi_uldivmod((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
       uVar2 = (uint)uVar5 - iVar3;
       if (100 < (int)uVar2) {
         write_c_string_and_lf_via_callback(0x22e58);

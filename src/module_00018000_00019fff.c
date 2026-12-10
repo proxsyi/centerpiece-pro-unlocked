@@ -2263,7 +2263,7 @@ undefined4 FUN_0001927c(int param_1,uint param_2,uint param_3)
     iVar3 = uVar5 + param_2 * 0x10;
     uVar4 = *(uint *)(iVar3 + 8);
     lVar1 = (ulonglong)param_3 * (ulonglong)uVar4;
-    uVar2 = FUN_00000a6c((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0,param_1,param_2);
+    uVar2 = __aeabi_uldivmod((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0,param_1,param_2);
     uVar2 = FUN_00001858(*(undefined4 *)(uVar5 + param_2 * 0x10),*(undefined4 *)(iVar3 + 4),uVar4,
                          uVar2,*(undefined2 *)(iVar3 + 0xc));
   }
@@ -3262,13 +3262,13 @@ undefined4 thunk_initialize_40_byte_record_from_flag_selected_pointers(undefined
 
 /* ============================================================================
  * address:  0x00019c1c
- * name:     FUN_00019c1c
+ * name:     dispatch_via_resolved_jumptable_pointer
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019c1c(int param_1,int param_2,int param_3)
+undefined4 dispatch_via_resolved_jumptable_pointer(int param_1,int param_2,int param_3)
 
 {
   undefined4 uVar1;

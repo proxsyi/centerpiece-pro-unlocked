@@ -565,7 +565,7 @@ SCTIMER_SetupPwm(int param_1,byte *param_2,int param_3,uint param_4,uint param_5
 LAB_00010620:
   if (param_2[2] < 100) {
     lVar1 = (ulonglong)(uint)param_2[2] * (ulonglong)param_5;
-    iVar5 = FUN_00000a6c((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0);
+    iVar5 = __aeabi_uldivmod((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0);
   }
   else {
     iVar5 = param_5 + 2;

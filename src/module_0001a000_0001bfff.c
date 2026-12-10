@@ -45,7 +45,7 @@ void CLOCK_GetFlexCommClkFreq(int param_1)
   uVar2 = CLOCK_GetFlexCommInputClock();
   uVar3 = (*(uint *)(param_1 * 4 + 0x40000320) & 0xff) + 1;
   lVar1 = (ulonglong)uVar2 * (ulonglong)uVar3;
-  FUN_00000a6c((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),
+  __aeabi_uldivmod((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),
                ((*(uint *)(param_1 * 4 + 0x40000320) & 0xffff) >> 8) + uVar3,0);
   return;
 }
@@ -694,7 +694,7 @@ void SCTIMER_UpdatePwmDutycycle(int param_1,uint param_2,uint param_3,int param_
   *(uint *)(param_1 + 4) = *(uint *)(param_1 + 4) | 4;
   if (param_3 < 100) {
     lVar1 = (ulonglong)param_3 * (ulonglong)uVar3;
-    iVar2 = FUN_00000a6c((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0,param_4);
+    iVar2 = __aeabi_uldivmod((int)lVar1,(int)((ulonglong)lVar1 >> 0x20),100,0,param_4);
   }
   else {
     uVar4 = 1 << (param_2 & 0xff);

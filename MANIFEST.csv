@@ -18,10 +18,10 @@ address,name,size_bytes,decompile_status
 0x000009c8,__aeabi_dcmpgt,18,ok
 0x000009dc,double_to_i32_trunc_saturating,78,ok
 0x00000a2c,double_to_u32_trunc_saturating,64,ok
-0x00000a6c,FUN_00000a6c,48,ok
+0x00000a6c,__aeabi_uldivmod,48,ok
 0x00000a9c,float_bits_to_u64_trunc_saturating,56,ok
 0x00000ae0,lfs_popc,38,ok
-0x00000b06,FUN_00000b06,668,ok
+0x00000b06,divide_64_by_32_with_remainder_core,668,ok
 0x00000da2,compare_strings,20,ok
 0x00000db6,string_length,16,ok
 0x00000dc8,FUN_00000dc8,196,ok
@@ -88,7 +88,7 @@ address,name,size_bytes,decompile_status
 0x00004b10,format_key_and_write_72_byte_record_slice,42,ok
 0x00004b44,write_two_72_byte_record_fields,78,ok
 0x00004b9c,write_record_variable_length_field,50,ok
-0x00004bd8,FUN_00004bd8,56,ok
+0x00004bd8,compare_name_and_set_flag_if_callback_succeeds,56,ok
 0x00004d9c,FUN_00004d9c,446,ok
 0x00004f8c,write_record_metadata_bytes,64,ok
 0x0000500c,wait_for_pending_slot_transition_or_log_timeout,74,ok
@@ -542,7 +542,7 @@ address,name,size_bytes,decompile_status
 0x00015c32,FUN_00015c32,24,ok
 0x00015c4a,boot_clock_pll150m_then_update_core_clock,14,ok
 0x00015c58,tailcall_z_impl_k_sleep,4,ok
-0x00015c5c,FUN_00015c5c,52,ok
+0x00015c5c,build_command9_response_envelope,52,ok
 0x00015c90,build_tagged_report_record_and_submit,98,ok
 0x00015cf2,submit_report_record_type2_with_args,26,ok
 0x00015d0c,forward_arguments_with_selector_3,32,ok
@@ -805,7 +805,7 @@ address,name,size_bytes,decompile_status
 0x00019bd2,seek_cursor_to_entry_kind_10,66,ok
 0x00019c14,thunk_zero_32_bytes_store_two_words_tailcall_0x199d0,4,ok
 0x00019c18,thunk_initialize_40_byte_record_from_flag_selected_pointers,4,ok
-0x00019c1c,FUN_00019c1c,52,ok
+0x00019c1c,dispatch_via_resolved_jumptable_pointer,52,ok
 0x00019c50,advance_offset_after_optional_callback,48,ok
 0x00019c80,write_u32_varint_to_output_context,80,ok
 0x00019cda,write_width_selected_integer_as_varint,190,ok

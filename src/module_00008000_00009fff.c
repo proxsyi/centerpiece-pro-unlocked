@@ -943,7 +943,7 @@ undefined4 update_indexed_flag_and_dispatch_if_changed(uint param_1,uint param_2
     return 0;
   }
   uVar4 = thunk_sys_clock_tick_get();
-  uVar4 = FUN_00000a6c((int)uVar4,(int)((ulonglong)uVar4 >> 32),10,0);
+  uVar4 = __aeabi_uldivmod((int)uVar4,(int)((ulonglong)uVar4 >> 32),10,0);
   return prepare_keyed_callback_context_and_scan_zero_index(
       param_1,param_2,(undefined4)uVar4,(undefined4)((ulonglong)uVar4 >> 32));
 }

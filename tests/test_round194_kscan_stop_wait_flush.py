@@ -69,7 +69,7 @@ class KscanStopWaitFlushTests(unittest.TestCase):
         self.assertIn("dispatch_tagged_event_0x22208(0x10005", body)
         self.assertIn("process_pending_slot_transition_and_sleep()", body)
         self.assertIn("thunk_sys_clock_tick_get()", body)
-        self.assertIn("FUN_00000a6c(", body)
+        self.assertIn("__aeabi_uldivmod(", body)
         self.assertIn("if (100 < ", body)
         self.assertIn("write_c_string_and_lf_via_callback(0x22e58)", body)
         self.assertIn("return write_c_string_and_lf_via_callback(0x22e7a)", body)

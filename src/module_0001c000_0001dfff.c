@@ -2010,7 +2010,7 @@ undefined4 start_timer_then_update_fields_from_table18_result(int param_1)
 
   uVar1 = *(uint *)(param_1 + 8);
   uVar2 = uVar1 + 0x63;
-  uVar3 = FUN_00000a6c(uVar2,(uint)(uVar2 < uVar1),0x64,0);
+  uVar3 = __aeabi_uldivmod(uVar2,(uint)(uVar2 < uVar1),0x64,0);
   z_impl_k_timer_start(param_1 + 0x18,0,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20),0,0);
   iVar4 = *(int *)(param_1 + 4);
   uVar9 = *(ushort *)(param_1 + 0x50);

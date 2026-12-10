@@ -66,7 +66,7 @@ void FUN_0000404c(void)
           if ((int)uVar4 == 0) {
             uVar4 = thunk_sys_clock_tick_get();
             iVar1 = read_u32_at_0x2000781c();
-            uVar4 = FUN_00000a6c((int)uVar4,(int)((ulonglong)uVar4 >> 0x20),10,0);
+            uVar4 = __aeabi_uldivmod((int)uVar4,(int)((ulonglong)uVar4 >> 0x20),10,0);
             uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
             uVar3 = DAT_000040c8;
             if (29999 < (uint)((int)uVar4 - iVar1)) {
@@ -356,13 +356,13 @@ void write_record_variable_length_field(int param_1)
 
 /* ============================================================================
  * address:  0x00004bd8
- * name:     FUN_00004bd8
+ * name:     compare_name_and_set_flag_if_callback_succeeds
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00004bd8(undefined4 param_1,int param_2,code *param_3,undefined4 param_4)
+uint compare_name_and_set_flag_if_callback_succeeds(undefined4 param_1,int param_2,code *param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -573,14 +573,14 @@ undefined4 wait_for_pending_slot_transition_or_log_timeout(void)
   longlong lVar4;
   
   uVar2 = thunk_sys_clock_tick_get();
-  lVar3 = FUN_00000a6c((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0,in_r3);
+  lVar3 = __aeabi_uldivmod((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0,in_r3);
   while( true ) {
     iVar1 = is_pending_slot_transition_armed();
     if (iVar1 == 0) {
       return 1;
     }
     uVar2 = thunk_sys_clock_tick_get();
-    lVar4 = FUN_00000a6c((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0);
+    lVar4 = __aeabi_uldivmod((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0);
     if ((int)(uint)((uint)(lVar4 - lVar3) < 0x65) <= (int)((ulonglong)(lVar4 - lVar3) >> 0x20))
     break;
     z_impl_k_sleep(10,0);
