@@ -128,7 +128,7 @@ address,name,size_bytes,decompile_status
 0x00006a1c,initialize_gpio_pins_and_configure_devices,140,ok
 0x00006ae4,store_input_if_less_than_7_then_call_0x162d4,24,ok
 0x00006b48,poll_uart_driver_and_forward_bytes_to_msgq,106,ok
-0x00006bbc,FUN_00006bbc,66,ok
+0x00006bbc,initialize_driver_record_and_notify_callbacks,66,ok
 0x00006c18,invoke_callback_with_each_buffer_byte,30,ok
 0x00006c3c,build_and_emit_escaped_crc16_framed_packet,130,ok
 0x00006cc8,write_u8_to_0x20001216,6,ok
@@ -642,7 +642,7 @@ address,name,size_bytes,decompile_status
 0x000173ee,select_binding_from_matched_record,38,ok
 0x00017414,copy_32_bytes_from_r1_minus_8_to_r0_return_r0,26,ok
 0x0001742e,build_record_from_classified_byte_and_dispatch,42,ok
-0x0001743c,FUN_0001743c,66,ok
+0x0001743c,advance_handshake_state_by_code,66,ok
 0x00017484,no_op_return_0x17484,2,ok
 0x00017486,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x17486,14,ok
 0x00017494,write_dereferenced_name_as_length_prefixed_field,42,ok
@@ -757,7 +757,7 @@ address,name,size_bytes,decompile_status
 0x00018ca8,set_bit_in_context_bitmap,28,ok
 0x00018cc4,query_dma_transfer_status_for_endpoint,74,ok
 0x00018d0e,abort_and_clear_active_transfer_for_index,56,ok
-0x00018d46,FUN_00018d46,72,ok
+0x00018d46,handle_dma_event_extract_bit_and_notify,72,ok
 0x00018dd6,FUN_00018dd6,310,ok
 0x00018f0c,read_memory_via_mpu_region_swap_with_priority_guard,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok

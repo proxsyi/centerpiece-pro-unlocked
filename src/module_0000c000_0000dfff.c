@@ -1568,7 +1568,7 @@ undefined4 FUN_0000dae4(int param_1,uint param_2,int param_3)
         iVar10 = *(char *)(piVar14[2] + param_2) * 0x130 + **(int **)(param_1 + 0x10);
         local_6c = iVar10 + 0x100;
         DMA_CreateHandle(local_6c,**(undefined4 **)(param_1 + 4),param_2);
-        DMA_SetCallback(local_6c,PTR_FUN_00018d46_1_0000dce0,iVar10);
+        DMA_SetCallback(local_6c,PTR_handle_dma_event_extract_bit_and_notify_1_0000dce0,iVar10);
       }
       else {
         iVar10 = iVar10 * 0x130 + *piVar14;

@@ -295,7 +295,7 @@ undefined4 copy_accepted_ring_buffer_bytes_waiting_for_input(int param_1,int par
     else {
       iVar6 = 0;
       do {
-        iVar4 = FUN_0001743c(pbVar2,*(undefined1 *)(local_2c + iVar6));
+        iVar4 = advance_handshake_state_by_code(pbVar2,*(undefined1 *)(local_2c + iVar6));
         if (iVar4 != 0) {
           *(undefined1 *)(param_2 + uVar5) = *(undefined1 *)(local_2c + iVar6);
           uVar5 = uVar5 + 1;
@@ -1051,13 +1051,13 @@ void build_record_from_classified_byte_and_dispatch(void)
 
 /* ============================================================================
  * address:  0x0001743c
- * name:     FUN_0001743c
+ * name:     advance_handshake_state_by_code
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001743c(undefined1 *param_1,int param_2)
+undefined4 advance_handshake_state_by_code(undefined1 *param_1,int param_2)
 
 {
   undefined1 uVar1;

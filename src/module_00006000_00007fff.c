@@ -817,13 +817,13 @@ void poll_uart_driver_and_forward_bytes_to_msgq(int param_1)
 
 /* ============================================================================
  * address:  0x00006bbc
- * name:     FUN_00006bbc
+ * name:     initialize_driver_record_and_notify_callbacks
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00006bbc(void)
+undefined4 initialize_driver_record_and_notify_callbacks(void)
 
 {
   int iVar1;
@@ -1033,7 +1033,7 @@ undefined4 FUN_00006d88(void)
   if (iVar4 == 0) {
     initialize_settings_and_restore_record_state();
   }
-  FUN_00006bbc();
+  initialize_driver_record_and_notify_callbacks();
   clear_indexed_state_bits_13_and_23_then_dispatch();
   initialize_gpio_pins_and_configure_devices();
   initialize_work_items_and_zero_three_regions();

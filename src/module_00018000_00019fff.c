@@ -1589,13 +1589,13 @@ undefined4 abort_and_clear_active_transfer_for_index(int param_1,int param_2)
 
 /* ============================================================================
  * address:  0x00018d46
- * name:     FUN_00018d46
+ * name:     handle_dma_event_extract_bit_and_notify
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00018d46(int param_1,int param_2,int param_3,int param_4)
+void handle_dma_event_extract_bit_and_notify(int param_1,int param_2,int param_3,int param_4)
 
 {
   byte bVar1;
