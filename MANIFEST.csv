@@ -37,9 +37,9 @@ address,name,size_bytes,decompile_status
 0x00001b40,FUN_00001b40,444,ok
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
 0x00001d70,FUN_00001d70,196,ok
-0x00001ed0,FUN_00001ed0,198,ok
+0x00001ed0,shift_out_configuration_bit_via_gpio_toggle,198,ok
 0x00001fa4,FUN_00001fa4,190,ok
-0x00002368,FUN_00002368,216,ok
+0x00002368,initialize_lpadc_with_dma_and_scale_samples,216,ok
 0x0000245c,initialize_lpadc_with_dma_and_wait_ready,148,ok
 0x00002504,FUN_00002504,1472,ok
 0x00002ee4,read_nine_scaled_lpadc_samples,232,ok
@@ -565,7 +565,7 @@ address,name,size_bytes,decompile_status
 0x000160a6,tailcall_0x6c3c_with_opcode_0x10_one_byte,22,ok
 0x000160bc,notify_highest_eligible_slot_if_record_tag_matches,20,ok
 0x000160d0,read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args,28,ok
-0x000160ec,FUN_000160ec,162,ok
+0x000160ec,validate_crc16_and_dispatch_command_byte,162,ok
 0x00016196,update_crc16_state_with_byte,28,ok
 0x000161b2,fold_u16_state_over_buffer,34,ok
 0x000161d4,gpio_pin_set_dt,40,ok

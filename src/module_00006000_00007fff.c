@@ -87,7 +87,7 @@ undefined4 configure_sctimer_channels_for_kscan_adc(void)
   undefined1 auStack_34 [16];
 
   uVar5 = CLOCK_GetFreq(1);
-  FUN_00001ed0(0);
+  shift_out_configuration_bit_via_gpio_toggle(0);
   configure_pin_muxes_for_analog_function(DAT_000063a4);
   write_c_string_and_lf_via_callback();
   puVar2 = DAT_000063c0;

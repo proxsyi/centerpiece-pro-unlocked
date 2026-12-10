@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x00002368
- * name:     FUN_00002368
+ * name:     initialize_lpadc_with_dma_and_scale_samples
  * size:     216 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00002368(int param_1,int param_2,int param_3)
+undefined4 initialize_lpadc_with_dma_and_scale_samples(int param_1,int param_2,int param_3)
 
 {
   int *piVar1;
@@ -73,7 +73,7 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
   if (param_3 != 0) {
     iVar7 = 0;
     do {
-      FUN_00001ed0(iVar7);
+      shift_out_configuration_bit_via_gpio_toggle(iVar7);
       iVar7 = iVar7 + 1;
       attach_clock_then_configure_peripheral_descriptor(1);
       set_then_clear_bit1_and_set_bit0_at_offset4();
@@ -125,7 +125,7 @@ void initialize_lpadc_with_dma_and_wait_ready(undefined4 param_1)
   configure_dma_ping_pong_transfer_with_callback(0x48,param_1);
   configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
-    FUN_00001ed0(iVar3);
+    shift_out_configuration_bit_via_gpio_toggle(iVar3);
     iVar3 = iVar3 + 1;
     attach_clock_then_configure_peripheral_descriptor(1);
     set_then_clear_bit1_and_set_bit0_at_offset4();
@@ -485,7 +485,7 @@ undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
   configure_dma_ping_pong_transfer_with_callback(10,puVar2,0);
   configure_indexed_trigger_from_mask(iVar1,1,0);
-  FUN_00001ed0(param_1);
+  shift_out_configuration_bit_via_gpio_toggle(param_1);
   attach_clock_then_configure_peripheral_descriptor(1);
   set_then_clear_bit1_and_set_bit0_at_offset4();
   z_impl_k_sem_take(DAT_00002fd8,extraout_r1,0xffffffff,0xffffffff);
@@ -1090,7 +1090,7 @@ undefined4 scan_calibration_table_and_log_new_maxima(void)
   int local_2c;
   
   pcVar2 = DAT_00003840;
-  if ((*DAT_00003840 == '\0') && (iVar6 = FUN_00002368(auStack_150,9,8), iVar6 != 0)) {
+  if ((*DAT_00003840 == '\0') && (iVar6 = initialize_lpadc_with_dma_and_scale_samples(auStack_150,9,8), iVar6 != 0)) {
     uVar5 = 0xffffffff;
   }
   else {

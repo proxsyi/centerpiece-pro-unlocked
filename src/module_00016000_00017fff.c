@@ -212,13 +212,13 @@ void read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args(undefined4 par
 
 /* ============================================================================
  * address:  0x000160ec
- * name:     FUN_000160ec
+ * name:     validate_crc16_and_dispatch_command_byte
  * size:     162 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000160ec(byte *param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+undefined4 validate_crc16_and_dispatch_command_byte(byte *param_1,uint param_2,undefined4 param_3,undefined4 param_4)
 
 {
   byte bVar1;

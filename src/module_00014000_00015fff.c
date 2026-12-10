@@ -2791,7 +2791,7 @@ undefined4 FUN_00015ea8(uint param_1,uint param_2,undefined4 param_3,undefined4 
       set_gpio_dt_spec_0x20508_and_cache_state(param_2 != 0);
       break;
     case 10:
-      FUN_00001ed0();
+      shift_out_configuration_bit_via_gpio_toggle();
       break;
     default:
       return 0xffffff7a;

@@ -2734,13 +2734,13 @@ void FUN_00001d70(undefined4 param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x00001ed0
- * name:     FUN_00001ed0
+ * name:     shift_out_configuration_bit_via_gpio_toggle
  * size:     198 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00001ed0(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 shift_out_configuration_bit_via_gpio_toggle(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -2843,7 +2843,7 @@ undefined4 FUN_00001fa4(int param_1)
   configure_dma_ping_pong_transfer_with_callback(0x48,uVar2);
   configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
-    FUN_00001ed0(iVar7);
+    shift_out_configuration_bit_via_gpio_toggle(iVar7);
     iVar7 = iVar7 + 1;
     attach_clock_then_configure_peripheral_descriptor(1);
     set_then_clear_bit1_and_set_bit0_at_offset4();
