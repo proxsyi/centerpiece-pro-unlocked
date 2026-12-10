@@ -945,7 +945,7 @@ int FUN_0000f0e0(undefined4 param_1,int param_2,int *param_3)
           if ((((*(int *)(iVar6 + 8) != 0) ||
                ((*(int *)(iVar6 + 0xc) != 0 || (**(int **)(iVar6 + 4) != 0)))) &&
               (iVar6 = zero_32_bytes_store_two_words_tailcall_0x199d0(&local_40,iVar6,param_3[7]), iVar6 != 0)) &&
-             (iVar6 = FUN_0000f29c(&local_40), iVar6 == 0)) {
+             (iVar6 = clear_all_fields_including_repeated_and_nested(&local_40), iVar6 == 0)) {
             return 0;
           }
         }
@@ -1044,13 +1044,13 @@ LAB_0000f262:
 
 /* ============================================================================
  * address:  0x0000f29c
- * name:     FUN_0000f29c
+ * name:     clear_all_fields_including_repeated_and_nested
  * size:     280 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000f29c(int *param_1)
+undefined4 clear_all_fields_including_repeated_and_nested(int *param_1)
 
 {
   int iVar1;
@@ -1085,7 +1085,7 @@ undefined4 FUN_0000f29c(int *param_1)
         iVar1 = initialize_40_byte_record_from_flag_selected_pointers(auStack_38,iVar3);
         if (iVar1 != 0) {
           *(undefined1 *)(iVar3 + 0xc) = 0;
-          iVar1 = FUN_0000f29c(auStack_38);
+          iVar1 = clear_all_fields_including_repeated_and_nested(auStack_38);
           if (iVar1 == 0) {
             return 0;
           }
@@ -1103,7 +1103,7 @@ undefined4 FUN_0000f29c(int *param_1)
          (((iVar3 = param_1[9], *(int *)(iVar3 + 8) != 0 || (*(int *)(iVar3 + 0xc) != 0)) ||
           (**(int **)(iVar3 + 4) != 0)))) {
         iVar3 = zero_32_bytes_store_two_words_tailcall_0x199d0(auStack_38,iVar3,param_1[7]);
-        if ((iVar3 != 0) && (iVar3 = FUN_0000f29c(auStack_38), iVar3 == 0)) {
+        if ((iVar3 != 0) && (iVar3 = clear_all_fields_including_repeated_and_nested(auStack_38), iVar3 == 0)) {
           return 0;
         }
       }

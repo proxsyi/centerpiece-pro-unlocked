@@ -1896,7 +1896,7 @@ bool FUN_0001a4ac(int param_1,undefined4 param_2,undefined4 param_3,uint param_4
   local_80[1] = 0;
   local_86 = 0;
   iVar4 = zero_32_bytes_store_two_words_tailcall_0x199d0(local_80 + 2);
-  if (((iVar4 == 0) || ((param_4 & 1) != 0)) || (iVar4 = FUN_0000f29c(local_80 + 2), iVar4 != 0)) {
+  if (((iVar4 == 0) || ((param_4 & 1) != 0)) || (iVar4 = clear_all_fields_including_repeated_and_nested(local_80 + 2), iVar4 != 0)) {
     puVar9 = (undefined4 *)0x0;
     sVar12 = -1;
     sVar1 = 0;

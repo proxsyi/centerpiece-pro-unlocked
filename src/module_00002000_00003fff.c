@@ -730,13 +730,13 @@ void configure_lpadc_commands_and_enable_trigger(void)
 
 /* ============================================================================
  * address:  0x00003324
- * name:     FUN_00003324
+ * name:     configure_clock_and_pinmux_for_two_peripherals
  * size:     294 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003324(void)
+void configure_clock_and_pinmux_for_two_peripherals(void)
 
 {
   int iVar1;
@@ -822,7 +822,7 @@ void clear_bit0_field_and_store_0x80000(void)
 {
   int iVar1;
   
-  FUN_00003324();
+  configure_clock_and_pinmux_for_two_peripherals();
   iVar1 = DAT_00003478;
   *(uint *)(DAT_00003474 + 0x18) = *(uint *)(DAT_00003474 + 0x18) & 0xfffffffe;
   *(undefined4 *)(iVar1 + 200) = 0x80000;

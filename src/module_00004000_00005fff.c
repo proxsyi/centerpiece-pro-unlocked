@@ -1004,13 +1004,13 @@ int resolve_index_then_configure_and_enqueue_context(undefined4 param_1,undefine
 
 /* ============================================================================
  * address:  0x00005f70
- * name:     FUN_00005f70
+ * name:     configure_sctimer_pwm_edge_event_and_outputs
  * size:     292 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00005f70(int param_1,uint param_2,uint *param_3,int param_4,char param_5,char param_6)
+void configure_sctimer_pwm_edge_event_and_outputs(int param_1,uint param_2,uint *param_3,int param_4,char param_5,char param_6)
 
 {
   int iVar1;
