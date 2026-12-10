@@ -525,7 +525,7 @@ LAB_000126cc:
     }
   }
   if (*piVar5 == 0) {
-    iVar3 = FUN_0000c5d0(*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x28));
+    iVar3 = allocate_aligned_8_under_lock(*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x28));
     param_2[0x13] = iVar3;
     if (iVar3 == 0) {
       uVar2 = 0xfffffff4;
@@ -1279,9 +1279,9 @@ int configure_indexed_context_slot(byte param_1,undefined4 param_2,
   if ((uVar2 & 1) != 0) {
     return -22;
   }
-  FUN_0001d3f4(pbVar1 + 0x1c);
-  FUN_0001d402(pbVar1 + 0x30,0,1);
-  FUN_0001d508(pbVar1 + 0x48,0x0001ce2d);
+  z_impl_k_mutex_init(pbVar1 + 0x1c);
+  z_impl_k_sem_init(pbVar1 + 0x30,0,1);
+  k_work_init(pbVar1 + 0x48,0x0001ce2d);
   *(uint *)(pbVar1 + 0x274) = 0;
   *(uint *)(pbVar1 + 0x278) = 0;
   pbVar1[0x0d] = 0;

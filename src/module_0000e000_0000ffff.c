@@ -291,7 +291,7 @@ LAB_0000ea3c:
   iVar7 = DAT_0000eaa4 + uVar6 * 0x10;
   cVar2 = *(char *)(DAT_0000ea9c + uVar6) + '\x01';
   if (*(char *)(iVar7 + 0xf) != '\0') {
-    FUN_00015d0c(cVar2,*DAT_0000eaa0,uVar5,uVar4,*(undefined1 *)(iVar7 + 0xc),
+    forward_arguments_with_selector_3(cVar2,*DAT_0000eaa0,uVar5,uVar4,*(undefined1 *)(iVar7 + 0xc),
                  *(undefined1 *)(iVar7 + 0xd));
     return;
   }
@@ -299,7 +299,7 @@ LAB_0000ea3c:
   if ((int)uVar6 < 1) {
     uVar6 = 1;
   }
-  FUN_00015d0c(cVar2,*DAT_0000eaa0,uVar5,uVar4,(uint)*(byte *)(iVar7 + 0xe),uVar6 & 0xff);
+  forward_arguments_with_selector_3(cVar2,*DAT_0000eaa0,uVar5,uVar4,(uint)*(byte *)(iVar7 + 0xe),uVar6 & 0xff);
   return;
 }
 

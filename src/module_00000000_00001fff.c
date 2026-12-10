@@ -2488,7 +2488,7 @@ void FUN_000017b8(undefined4 param_1,undefined4 param_2,int param_3)
     } while (iVar1 != 0x44);
     return;
   }
-  FUN_00014f54(uVar2);
+  write_c_string_and_lf_via_callback(uVar2);
   return;
 }
 
@@ -2595,28 +2595,28 @@ undefined4 FUN_00001b40(undefined4 *param_1)
   int iVar4;
   
   uVar1 = DAT_00001cd8;
-  FUN_00014f54(DAT_00001cd8);
+  write_c_string_and_lf_via_callback(DAT_00001cd8);
   uVar3 = DAT_00001ce0;
   uVar2 = DAT_00001cdc;
   FUN_00014f24(DAT_00001cdc,param_1[0x46],param_1[0x34],param_1[2],param_1[0x42],param_1[0x39],
                param_1[0x30],param_1[4],param_1[0xd],param_1[0x16],param_1[0x1f],param_1[0x43],
                param_1[0x3a],param_1[0x31],param_1[0x28],param_1[0xe],param_1[0x17]);
-  FUN_00014f54(uVar1);
+  write_c_string_and_lf_via_callback(uVar1);
   FUN_00014f24(uVar2,param_1[0x3f],param_1[0x36],param_1[0x2d],param_1[0xb],param_1[0x14],
                param_1[0x41],param_1[0x38],param_1[0x2f],param_1[0x26],param_1[3],param_1[0xc],
                param_1[0x15],param_1[0x1e],param_1[0x27],param_1[5],param_1[0x20]);
-  FUN_00014f54(uVar1);
+  write_c_string_and_lf_via_callback(uVar1);
   FUN_00014f24(DAT_00001ce4,param_1[0x18],param_1[0x21],param_1[0x45],param_1[0x3c],param_1[0x33],
                param_1[0x2a],param_1[9],param_1[0x12],param_1[0x1b],param_1[0x24],param_1[7],
                param_1[0x19],param_1[0x1d]);
-  FUN_00014f54(DAT_00001ce8);
+  write_c_string_and_lf_via_callback(DAT_00001ce8);
   FUN_00014f24(DAT_00001cec,param_1[0x2c],param_1[1],param_1[10],param_1[0x13],param_1[0x1c],
                param_1[0xf],param_1[6],param_1[0x40],param_1[0x37],param_1[0x2e],param_1[0x25],
                *param_1,param_1[0x29]);
-  FUN_00014f54(uVar3);
+  write_c_string_and_lf_via_callback(uVar3);
   FUN_00014f24(DAT_00001cf0,param_1[0x35],param_1[0x3e],param_1[0x47],param_1[8],param_1[0x11],
                param_1[0x1a],param_1[0x23],param_1[0x44],param_1[0x3b],param_1[0x32]);
-  FUN_00014f54(uVar3);
+  write_c_string_and_lf_via_callback(uVar3);
   if (((int)((uint)*(byte *)(*DAT_00014f50 + 2) << 0x1e) < 0) &&
      (iVar4 = (**(code **)(*DAT_00014f50 + 4))(10), -1 < iVar4)) {
     return 10;
@@ -2841,7 +2841,7 @@ undefined4 FUN_00001fa4(int param_1)
   uVar2 = DAT_00002074;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
   FUN_00001a50(0x48,uVar2);
-  FUN_00015e2c(iVar1,1,0,0);
+  configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
     FUN_00001ed0(iVar7);
     iVar7 = iVar7 + 1;
@@ -2849,7 +2849,7 @@ undefined4 FUN_00001fa4(int param_1)
     set_then_clear_bit1_and_set_bit0_at_offset4();
   } while (iVar7 != 8);
   z_impl_k_sem_take(DAT_00002078,extraout_r1,0xffffffff,0xffffffff);
-  FUN_000056dc();
+  clear_bit0_in_u32_at_0x40009004();
   piVar3 = (int *)(param_1 + -4);
   puVar4 = DAT_0000207c + 0x48;
   puVar6 = DAT_0000207c;

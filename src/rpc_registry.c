@@ -75,9 +75,9 @@ undefined2 * FUN_00007804(undefined2 *param_1,int param_2)
   else {
     local_20 = *(undefined4 *)(param_2 + 0x1c);
     local_1c = *(undefined4 *)(param_2 + 0x20);
-    iVar1 = FUN_00016bf8(&local_24,local_24);
+    iVar1 = lookup_record_then_match_value_pair(&local_24,local_24);
     if (-1 < iVar1) {
-      iVar1 = FUN_00009134(*(undefined1 *)(param_2 + 0xc),*(undefined1 *)(param_2 + 0x10),local_24,
+      iVar1 = update_binding_record_and_mark_dirty(*(undefined1 *)(param_2 + 0xc),*(undefined1 *)(param_2 + 0x10),local_24,
                            local_20,local_1c);
       if (iVar1 < 0) {
         if (iVar1 == -0x16) {
@@ -157,7 +157,7 @@ undefined2 * FUN_00007994(undefined2 *param_1)
   undefined4 local_38;
   
   fill_bytes_with_value(&local_40,0,0x20);
-  uVar1 = FUN_000091fc();
+  uVar1 = assign_first_unused_index_to_free_slot();
   if ((int)uVar1 < 0) {
     uVar6 = 0;
     puVar7 = (undefined1 *)0x0;
@@ -974,7 +974,7 @@ undefined2 * build_status_record_from_two_predicate_checks(undefined2 *param_1)
   undefined1 uVar3;
   
   iVar1 = FUN_00007548();
-  iVar2 = FUN_00009308();
+  iVar2 = validate_binding_flags_and_slot_pairs();
   if (iVar1 < 1) {
     if (iVar2 < 1) {
       uVar3 = 0;
@@ -1045,7 +1045,7 @@ void build_record_from_classified_byte_and_dispatch(void)
   local_10 = 0;
   local_c = local_c & 0xff;
   local_14 = DAT_000081d4;
-  FUN_00016c38(&local_14);
+  scan_keyed_callback_entries_from_zero_index(&local_14);
   return;
 }
 

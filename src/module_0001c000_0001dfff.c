@@ -56,7 +56,7 @@ int lfs_bd_cmp(undefined4 param_1,undefined4 param_2,int param_3,undefined4 para
     iVar1 = lfs_bd_read(param_1,0,param_2,param_3 - uVar2,param_4,uVar2 + param_5,auStack_30,uVar3)
     ;
     if (iVar1 != 0) break;
-    iVar1 = FUN_0001dce6(auStack_30,param_6 + uVar2,uVar3);
+    iVar1 = compare_byte_ranges(auStack_30,param_6 + uVar2,uVar3);
     if (iVar1 != 0) {
       if (iVar1 < 0) {
         return 1;
@@ -334,7 +334,7 @@ undefined4 lfs_init(int param_1,int param_2)
   
   *(int *)(param_1 + 0x68) = param_2;
   if (*(int *)(param_2 + 0x30) == 0) {
-    iVar3 = FUN_0000c5d0(*(undefined4 *)(param_2 + 0x28));
+    iVar3 = allocate_aligned_8_under_lock(*(undefined4 *)(param_2 + 0x28));
     *(int *)(param_1 + 0xc) = iVar3;
     if (iVar3 != 0) goto LAB_0001c2ca;
 LAB_0001c340:
@@ -345,7 +345,7 @@ LAB_0001c340:
     *(int *)(param_1 + 0xc) = *(int *)(param_2 + 0x30);
 LAB_0001c2ca:
     if (*(int *)(param_2 + 0x34) == 0) {
-      iVar3 = FUN_0000c5d0(*(undefined4 *)(param_2 + 0x28));
+      iVar3 = allocate_aligned_8_under_lock(*(undefined4 *)(param_2 + 0x28));
       *(int *)(param_1 + 0x1c) = iVar3;
       if (iVar3 == 0) goto LAB_0001c340;
     }
@@ -356,7 +356,7 @@ LAB_0001c2ca:
     lfs_cache_zero(*(undefined4 *)(param_1 + 0x68),param_1 + 0x10);
     iVar3 = *(int *)(param_1 + 0x68);
     if (*(int *)(iVar3 + 0x38) == 0) {
-      iVar2 = FUN_0000c5d0(*(undefined4 *)(iVar3 + 0x2c));
+      iVar2 = allocate_aligned_8_under_lock(*(undefined4 *)(iVar3 + 0x2c));
       *(int *)(param_1 + 100) = iVar2;
       if (iVar2 == 0) goto LAB_0001c340;
     }
@@ -1467,7 +1467,7 @@ LAB_000126cc:
     }
   }
   if (*piVar5 == 0) {
-    iVar3 = FUN_0000c5d0(*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x28));
+    iVar3 = allocate_aligned_8_under_lock(*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x28));
     param_2[0x13] = iVar3;
     if (iVar3 == 0) {
       uVar2 = 0xfffffff4;
@@ -1866,7 +1866,7 @@ undefined4 tailcall_1d164_when_byte12_at_most_1(int param_1)
 
 {
   if (*(byte *)(param_1 + 12) <= 1) {
-    return FUN_0001d164(param_1);
+    return copy_payload_append_crc16_and_notify(param_1);
   }
   return (undefined4)param_1;
 }
@@ -1903,7 +1903,7 @@ undefined4 route_context_state_callback(int param_1)
   }
   bVar2 = *(byte *)(param_1 - 0x3b);
   if (bVar2 != 0) {
-    return FUN_00014098(param_1 - 0x18);
+    return z_impl_k_sem_give(param_1 - 0x18);
   }
   iVar3 = FUN_000132cc(iVar4);
   if (iVar3 != 0) {

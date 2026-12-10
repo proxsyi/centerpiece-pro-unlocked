@@ -889,7 +889,7 @@ undefined4 vfs_path_mount_resolve(int *param_1,int param_2,undefined4 *param_3)
     uVar6 = piVar5[6];
     if ((((uVar8 <= uVar6) && (uVar6 <= uVar1)) &&
         ((uVar6 < 2 || ((*(char *)(param_2 + uVar6) == '/' || (*(char *)(param_2 + uVar6) == '\0')))
-         ))) && (iVar3 = FUN_0001dd42(param_2,piVar5[3],uVar6,iVar4,piVar9,iVar4,puVar10),
+         ))) && (iVar3 = compare_strings_with_limit(param_2,piVar5[3],uVar6,iVar4,piVar9,iVar4,puVar10),
                 iVar3 == 0)) {
       piVar7 = piVar5;
       uVar8 = uVar6;
@@ -945,7 +945,7 @@ int fs_mount(int *param_1)
       for (; piVar4 != (int *)0x0; piVar4 = (int *)*piVar4) {
         if ((piVar4[6] == uVar2) &&
            ((param_1[4] == piVar4[4] ||
-            (iVar7 = FUN_0001dd42(param_1[3],piVar4[3],uVar2), iVar7 == 0)))) {
+            (iVar7 = compare_strings_with_limit(param_1[3],piVar4[3],uVar2), iVar7 == 0)))) {
           iVar6 = -0x10;
           goto LAB_0000ca1e;
         }
@@ -1847,7 +1847,7 @@ LAB_0000dfc6:
       if (param_3 != 0x200000) {
         return -0x86;
       }
-      FUN_0000d1c8(param_2 + iVar1 * 0x20 & 0xff);
+      disable_sctimer_output_channel(param_2 + iVar1 * 0x20 & 0xff);
       return 0;
     }
   }
@@ -1862,7 +1862,7 @@ LAB_0000dfc6:
   }
 LAB_0000dfe6:
   uVar4 = param_2 + iVar1 * 0x20 & 0xff;
-  iVar1 = FUN_0000d140(uVar4,uVar3,param_3,param_4,param_4);
+  iVar1 = configure_sctimer_output_channel(uVar4,uVar3,param_3,param_4,param_4);
   if (-1 < iVar1) {
     if ((uVar4 < 0x41) && (*(byte *)(DAT_0000d220 + uVar4) != 0xff)) {
       iVar1 = (uint)*(byte *)(DAT_0000d220 + uVar4) * 0xc;

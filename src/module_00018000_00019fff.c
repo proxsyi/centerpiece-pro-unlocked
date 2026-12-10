@@ -194,7 +194,7 @@ undefined4 mpu_configure_region(uint param_1,uint *param_2,undefined4 param_3)
 
 /* Raw-instruction correction: the prior decompiled body for this 12-byte
  * extent (`eors r0,r0; msr BASEPRI,r0; mov.w r0,#2; svc 2`) had been
- * decompiler-merged with the tail of the next function, FUN_000180a0
+ * decompiler-merged with the tail of the next function, call_system_init_then_set_dat_40000308_to_0x4000000
  * (`isCurrentModePrivileged()`/`SystemInit(2)`/`_DAT_40000308 = 0x4000000`
  * do not correspond to any instruction in this extent and have been
  * removed; see docs/ROUND169-SVC2-BODY-SPLIT.md). Note: at least one
@@ -540,7 +540,7 @@ int fs_rename(char *param_1,char *param_2)
     if ((int)((uint)(byte)local_18[0x20] << 0x1e) < 0) {
       return -0x1e;
     }
-    iVar3 = FUN_0001dd42(param_1,param_2,local_14);
+    iVar3 = compare_strings_with_limit(param_1,param_2,local_14);
     if (iVar3 == 0) {
       UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(pcVar1 + 0x1c) + 0x38);
       if (UNRECOVERED_JUMPTABLE == (code *)0x0) {
@@ -763,7 +763,7 @@ void info_to_dirent(char *param_1,int param_2)
 {
   *(bool *)param_2 = *param_1 == '\x02';
   *(undefined4 *)(param_2 + 0x104) = *(undefined4 *)(param_1 + 4);
-  FUN_0001dd66(param_2 + 1,param_1 + 8,0x101);
+  copy_string_and_zero_fill_remaining(param_2 + 1,param_1 + 8,0x101);
   *(undefined1 *)(param_2 + 0x101) = 0;
   return;
 }
@@ -922,7 +922,7 @@ undefined4 littlefs_tell(undefined4 *param_1)
   
   iVar2 = *(int *)(param_1[1] + 0x10);
   tailcall_z_impl_k_mutex_lock_r0_plus_0xf0_timeout_minus1_return_status(iVar2);
-  uVar1 = FUN_0001cdfe(iVar2 + 0x74,*param_1);
+  uVar1 = lfs_file_tell_(iVar2 + 0x74,*param_1);
   thunk_z_impl_k_mutex_unlock(iVar2 + 0xf0);
   return uVar1;
 }

@@ -68,7 +68,7 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
   param_2 = param_3 * param_2;
   *(uint *)(iVar7 + 0x1c) = *(uint *)(iVar7 + 0x1c) | 1;
   FUN_00001a50(param_2,puVar5,0);
-  FUN_00015e2c(iVar7,1,0);
+  configure_indexed_trigger_from_mask(iVar7,1,0);
   uVar3 = extraout_r1;
   if (param_3 != 0) {
     iVar7 = 0;
@@ -123,7 +123,7 @@ void FUN_0000245c(undefined4 param_1)
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
   FUN_00001a50(0x48,param_1);
-  FUN_00015e2c(iVar1,1,0,0);
+  configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
     FUN_00001ed0(iVar3);
     iVar3 = iVar3 + 1;
@@ -183,7 +183,7 @@ void FUN_00002504(int param_1)
   uVar6 = DAT_00002b1c;
   if ((iVar2 != 0) ||
      (iVar3 = is_global_state_byte_nonzero(), iVar2 = DAT_000027d4, uVar6 = DAT_00002b18, iVar3 != 0)) {
-    FUN_00014f54(uVar6);
+    write_c_string_and_lf_via_callback(uVar6);
     return;
   }
   FUN_0000245c(local_148);
@@ -484,7 +484,7 @@ undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
   puVar2 = DAT_00002fd4;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
   FUN_00001a50(10,puVar2,0);
-  FUN_00015e2c(iVar1,1,0);
+  configure_indexed_trigger_from_mask(iVar1,1,0);
   FUN_00001ed0(param_1);
   attach_clock_then_configure_peripheral_descriptor(1);
   set_then_clear_bit1_and_set_bit0_at_offset4();
@@ -526,13 +526,13 @@ void FUN_00002fdc(void)
   uVar2 = DAT_0000305c;
   if ((iVar1 == 0) && (iVar1 = is_global_state_byte_nonzero(), uVar2 = DAT_00003060, iVar1 == 0)) {
     iVar1 = read_nine_scaled_lpadc_samples(uVar3,auStack_2c);
-    if ((iVar1 == 0) && (iVar1 = FUN_00014fec(auStack_40,DAT_00003054,auStack_2c[iVar4]), 0 < iVar1)
+    if ((iVar1 == 0) && (iVar1 = format_into_buffer_and_terminate_at_count(auStack_40,DAT_00003054,auStack_2c[iVar4]), 0 < iVar1)
        ) {
       FUN_00014f24(DAT_00003058,auStack_40);
     }
   }
   else {
-    FUN_00014f54(uVar2);
+    write_c_string_and_lf_via_callback(uVar2);
   }
   z_impl_k_sleep(1000,0);
   k_work_submit(DAT_00003050);
@@ -601,7 +601,7 @@ LAB_000030de:
     }
   }
   else {
-    FUN_00014f54(uVar3);
+    write_c_string_and_lf_via_callback(uVar3);
   }
   z_impl_k_sleep(1000,0);
   k_work_submit(DAT_00003140);
@@ -724,7 +724,7 @@ void FUN_000032a8(void)
   InstructionSynchronizationBarrier(0xf);
   *(undefined4 *)(iVar1 + 0x14) = 0x200;
   *(uint *)(iVar1 + 0x18) = *(uint *)(iVar1 + 0x18) | 0x100000;
-  FUN_00015e2c(iVar1,1,0);
+  configure_indexed_trigger_from_mask(iVar1,1,0);
   return;
 }
 
@@ -1189,7 +1189,7 @@ void FUN_00003900(void)
       FUN_00003798();
       puVar2 = DAT_00003878;
       uVar5 = *DAT_00003878;
-      FUN_00015d2c(uVar5 + 1 & 0xff,*(undefined2 *)(DAT_00003880 + uVar5 * 2),
+      build_0604_record_and_submit(uVar5 + 1 & 0xff,*(undefined2 *)(DAT_00003880 + uVar5 * 2),
                    *(undefined2 *)(DAT_0000387c + uVar5 * 2),uVar5,unaff_r4,unaff_lr);
       uVar5 = *puVar2 + 1;
       if (0x43 < uVar5) {
@@ -1267,7 +1267,7 @@ uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
     uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
     if ((int)uVar7 != 0) {
       process_pending_slot_transition_and_sleep();
-      uVar7 = FUN_00015bde();
+      uVar7 = poll_until_helper_clears_or_101_ticks();
       uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
       if ((int)uVar7 == 0) {
         clear_second_pending_flag_and_release_paired_slots();

@@ -203,7 +203,7 @@ void build_tagged_record_and_dispatch_to_0x16c38_variant_b(undefined4 param_1,un
   uStack_34 = param_2;
   uStack_30 = param_3;
   uStack_2c = param_4;
-  FUN_00016c38(&local_40);
+  scan_keyed_callback_entries_from_zero_index(&local_40);
   return;
 }
 
@@ -1025,11 +1025,11 @@ int FUN_00008f3c(undefined4 param_1,uint param_2,code *param_3,undefined4 param_
       }
     }
     else {
-      uVar4 = FUN_0001507c(local_2c,&local_28,10);
+      uVar4 = parse_radix_integer_with_end_pointer(local_2c,&local_28,10);
       if (*local_28 != '/') {
         return -0x16;
       }
-      bVar1 = FUN_0001507c(local_28 + 1,&local_28,10);
+      bVar1 = parse_radix_integer_with_end_pointer(local_28 + 1,&local_28,10);
       if (*local_28 != '\0') {
         return -0x16;
       }
@@ -1061,7 +1061,7 @@ int FUN_00008f3c(undefined4 param_1,uint param_2,code *param_3,undefined4 param_
     }
   }
   else {
-    bVar1 = FUN_0001507c(local_2c,&local_24,10);
+    bVar1 = parse_radix_integer_with_end_pointer(local_2c,&local_24,10);
     if (*(char *)CONCAT22(uStack_22,local_24) != '\0') {
       return -0x16;
     }
@@ -1252,7 +1252,7 @@ int update_binding_record_and_mark_dirty(uint param_1,uint param_2,undefined4 pa
     }
     if (((int)param_2 < iVar1) && (uVar3 = *(uint *)(local_1c + param_2 * 4), uVar3 < 0x44)) {
       puVar2 = (undefined4 *)(param_1 * 0x330 + uVar3 * 0xc + DAT_000091b4);
-      iVar1 = FUN_0001dce6(puVar2,&local_8,0xc,DAT_000091b4,uVar4);
+      iVar1 = compare_byte_ranges(puVar2,&local_8,0xc,DAT_000091b4,uVar4);
       if (iVar1 != 0) {
         iVar1 = (short)param_1 * 9 + (uVar3 >> 3);
         *(byte *)(DAT_000091b8 + iVar1) = (byte)(1 << (uVar3 & 7)) | *(byte *)(DAT_000091b8 + iVar1)
@@ -1412,7 +1412,7 @@ void keymap_flush_dirty_bindings(void)
         else {
           uVar9 = 10;
         }
-        FUN_00014fec(auStack_3c,DAT_00009458,iVar4,uVar10);
+        format_into_buffer_and_terminate_at_count(auStack_3c,DAT_00009458,iVar4,uVar10);
         iVar3 = storage_kv_write_dispatch(auStack_3c,&local_48,uVar9);
         if (iVar3 < 0) {
           return;
@@ -1435,7 +1435,7 @@ void keymap_flush_dirty_bindings(void)
         *DAT_00009464 = *puVar1;
         do {
           if ((int)((*puVar2 >> (uVar10 & 0xff)) << 0x1f) < 0) {
-            FUN_00014fec(auStack_3c,DAT_00009470,uVar10);
+            format_into_buffer_and_terminate_at_count(auStack_3c,DAT_00009470,uVar10);
             uVar9 = string_length(iVar6);
             iVar4 = storage_kv_write_dispatch(auStack_3c,iVar6,uVar9);
             if (iVar4 < 0) {
@@ -1554,7 +1554,7 @@ int select_and_apply_key_binding(undefined4 param_1,int param_2,int param_3,unde
     cVar1 = *(char *)(iVar3 + iVar5);
     if (((cVar1 != -1) &&
         (iVar4 = test_mask_bit_or_zero_index(cVar1,*(undefined4 *)(iVar2 + param_2 * 4)), iVar4 != 0)) &&
-       (iVar4 = FUN_000173b4(param_1,cVar1,param_2,param_3,param_5), iVar4 < 1)) break;
+       (iVar4 = lookup_by_word_and_byte_then_dispatch(param_1,cVar1,param_2,param_3,param_5), iVar4 < 1)) break;
     iVar5 = iVar5 + -1;
   }
   return iVar4;
@@ -1631,7 +1631,7 @@ void build_tagged_record_and_dispatch_to_0x16c38_variant_a(undefined4 param_1,un
   uStack_34 = param_2;
   uStack_30 = param_3;
   uStack_2c = param_4;
-  FUN_00016c38(&local_40);
+  scan_keyed_callback_entries_from_zero_index(&local_40);
   return;
 }
 

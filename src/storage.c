@@ -140,7 +140,7 @@ int return_global_word_after_call_0x14f54_if_zero(void)
   
   iVar1 = *DAT_00003c20;
   if (iVar1 == 0) {
-    FUN_00014f54(DAT_00003c24);
+    write_c_string_and_lf_via_callback(DAT_00003c24);
   }
   return iVar1;
 }

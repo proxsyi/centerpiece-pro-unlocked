@@ -458,7 +458,7 @@ void update_cache(int param_1)
   if (((((param_1 != 0) || ((*(byte *)(iVar2 + 0xd) & 0x1f) != 0)) ||
        (*(int *)((int)piVar4 + 0x18) != 0)) || (iVar3 = iVar2, *(ushort *)(iVar2 + 0xe) < 0x80)) &&
      (iVar3 = (int)piVar4, piVar4 != (int *)iVar2)) {
-    FUN_00014388(piVar4);
+    abort_indexed_timeout_and_reschedule_if_accepted(piVar4);
   }
   *(int *)(iVar1 + 0x18) = iVar3;
   return;
@@ -1040,7 +1040,7 @@ LAB_00014c22:
       move_thread_to_end_of_prio_q(iVar12);
     }
   }
-  FUN_00014388(iVar6);
+  abort_indexed_timeout_and_reschedule_if_accepted(iVar6);
 LAB_00014572:
   bVar2 = (bool)isCurrentModePrivileged();
   if (bVar2) {
@@ -1227,7 +1227,7 @@ void FUN_00014f24(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
   uStack_c = param_2;
   uStack_8 = param_3;
   uStack_4 = param_4;
-  FUN_00015144(*DAT_00014f44,param_1,&uStack_c,DAT_00014f44,param_1,&uStack_c,param_3);
+  format_output_from_format_string(*DAT_00014f44,param_1,&uStack_c,DAT_00014f44,param_1,&uStack_c,param_3);
   return;
 }
 
@@ -1301,7 +1301,7 @@ void format_into_sized_buffer_and_terminate_current_pointer(undefined1 *param_1,
   }
   local_20 = param_1 + iVar2;
   local_24 = param_1;
-  FUN_00015144(auStack_34,param_3,&uStack_4,iVar2,&uStack_4);
+  format_output_from_format_string(auStack_34,param_3,&uStack_4,iVar2,&uStack_4);
   if (param_2 != 0) {
     local_24 = *(undefined1 **)((int)auStack_34 + 0x10);
     *local_24 = 0;
@@ -1338,7 +1338,7 @@ void format_into_buffer_and_terminate_at_count(int param_1,undefined4 param_2,un
   local_38 = DAT_00015038;
   local_28 = param_1 + 0x7fffffff;
   local_2c = param_1;
-  iVar1 = FUN_00015144(auStack_3c,param_2,&uStack_8,local_28,&uStack_8);
+  iVar1 = format_output_from_format_string(auStack_3c,param_2,&uStack_8,local_28,&uStack_8);
   uVar2 = extraout_r3;
   if (-1 < iVar1) {
     uVar2 = 0;
@@ -1373,7 +1373,7 @@ void scan_formatted_input_with_context(undefined4 param_1,undefined4 param_2,und
   local_3a = 1;
   local_34 = DAT_00015078;
   local_2c = param_1;
-  FUN_000155d0(auStack_3c,param_2,&uStack_8,DAT_00015078,&uStack_8);
+  scan_input_from_format_string(auStack_3c,param_2,&uStack_8,DAT_00015078,&uStack_8);
   return;
 }
 
@@ -1940,7 +1940,7 @@ LAB_00015822:
       }
       param_2 = pbVar9;
       if ((uVar2 & 0xff) != uVar7) {
-        FUN_0001de2c(uVar2,param_1,&local_4c);
+        release_slot_and_decrement_counter_if_claim_succeeded(uVar2,param_1,&local_4c);
         return uVar15;
       }
     }
@@ -2023,7 +2023,7 @@ LAB_0001571c:
       }
       if ((uVar7 == 0x74) || (uVar7 == 0x7a)) goto LAB_0001571c;
     }
-    uVar17 = FUN_0001dd06(DAT_0001590c,uVar7);
+    uVar17 = find_character_in_string(DAT_0001590c,uVar7);
     if ((int)uVar17 == 0) {
       return uVar15;
     }
@@ -2155,7 +2155,7 @@ LAB_0001593a:
               }
               uVar3 = uVar3 - 0x30;
               if (uVar7 <= uVar3) {
-                FUN_0001de2c(uVar14,param_1,&local_4c);
+                release_slot_and_decrement_counter_if_claim_succeeded(uVar14,param_1,&local_4c);
                 uVar3 = extraout_r1;
                 if (-1 < (int)(uVar2 << 0x18)) goto LAB_00015816;
                 break;
@@ -2202,7 +2202,7 @@ LAB_0001593a:
           iVar6 = call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status(param_1,&local_4c);
           if (iVar6 < 0) break;
           if ((iVar6 - 9U < 5) || (iVar6 == 0x20)) {
-            FUN_0001de2c(iVar6,param_1,&local_4c);
+            release_slot_and_decrement_counter_if_claim_succeeded(iVar6,param_1,&local_4c);
             break;
           }
           if (puVar10 != (undefined1 *)0x0) {
@@ -2255,7 +2255,7 @@ LAB_00015814:
       break;
     }
     if (-1 < ((int)(uint)local_48[(uVar7 & 0xff) >> 3] >> (uVar7 & 7)) << 0x1f) {
-      FUN_0001de2c(uVar7,param_1,&local_4c);
+      release_slot_and_decrement_counter_if_claim_succeeded(uVar7,param_1,&local_4c);
       goto LAB_00015814;
     }
     if (puVar11 != (undefined1 *)0x0) {
@@ -2570,10 +2570,10 @@ void write_complete_record_with_variable_length_field(undefined4 param_1)
 {
   int iVar1;
   
-  iVar1 = FUN_00004b9c();
-  if (((-1 < iVar1) && (iVar1 = FUN_00004b10(param_1), -1 < iVar1)) &&
-     (iVar1 = FUN_00004b44(param_1), -1 < iVar1)) {
-    FUN_00004f8c(param_1);
+  iVar1 = write_record_variable_length_field();
+  if (((-1 < iVar1) && (iVar1 = format_key_and_write_72_byte_record_slice(param_1), -1 < iVar1)) &&
+     (iVar1 = write_two_72_byte_record_fields(param_1), -1 < iVar1)) {
+    write_record_metadata_bytes(param_1);
     return;
   }
   return;

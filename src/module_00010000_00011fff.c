@@ -1189,7 +1189,7 @@ int lfs_dir_getgstate(undefined4 param_1,undefined4 param_2,undefined4 param_3)
     }
   }
   else {
-    FUN_0001bd3a(param_3,auStack_1c);
+    lfs_gstate_xor(param_3,auStack_1c);
   }
   return 0;
 }
@@ -1547,9 +1547,9 @@ uint lfs_dir_find(int param_1,int param_2,undefined4 *param_3,undefined2 *param_
   *(undefined4 *)(param_2 + 0x1c) = *(undefined4 *)(param_1 + 0x24);
 LAB_000112a0:
   do {
-    iVar2 = FUN_0001dd86(pcVar8,PTR_DAT_000113b4);
+    iVar2 = count_initial_chars_absent_from_set(pcVar8,PTR_DAT_000113b4);
     pcVar9 = pcVar8 + iVar2;
-    iVar3 = FUN_0001dd20(pcVar9,PTR_DAT_000113b4);
+    iVar3 = count_initial_chars_present_in_set(pcVar9,PTR_DAT_000113b4);
     pcVar10 = pcVar9 + iVar3;
     if (iVar3 != 1) goto LAB_000112cc;
     pcVar1 = pcVar8 + iVar2;
@@ -1558,16 +1558,16 @@ LAB_000112a0:
   goto LAB_000112de;
 LAB_000112cc:
   if ((iVar3 != 2) ||
-     (iVar2 = FUN_0001dce6(pcVar9,PTR_DAT_000113b8,2), pcVar8 = pcVar10, iVar2 != 0)) {
+     (iVar2 = compare_byte_ranges(pcVar9,PTR_DAT_000113b8,2), pcVar8 = pcVar10, iVar2 != 0)) {
 LAB_000112de:
     iVar2 = 1;
     pcVar8 = pcVar10;
     while( true ) {
-      iVar4 = FUN_0001dd86(pcVar8,PTR_DAT_000113b4);
+      iVar4 = count_initial_chars_absent_from_set(pcVar8,PTR_DAT_000113b4);
       pcVar8 = pcVar8 + iVar4;
-      iVar4 = FUN_0001dd20(pcVar8,PTR_DAT_000113b4);
+      iVar4 = count_initial_chars_present_in_set(pcVar8,PTR_DAT_000113b4);
       if (iVar4 == 0) break;
-      if ((iVar4 == 2) && (iVar5 = FUN_0001dce6(pcVar8,PTR_DAT_000113b8), iVar5 == 0)) {
+      if ((iVar4 == 2) && (iVar5 = compare_byte_ranges(pcVar8,PTR_DAT_000113b8), iVar5 == 0)) {
         iVar2 = iVar2 + -1;
         if (iVar2 == 0) {
           pcVar8 = pcVar8 + 2;
@@ -1593,7 +1593,7 @@ LAB_000112de:
       return uVar7;
     }
     while( true ) {
-      iVar2 = FUN_0001dd06(pcVar9,0x2f);
+      iVar2 = find_character_in_string(pcVar9,0x2f);
       puVar6 = param_4;
       if (iVar2 != 0) {
         puVar6 = (undefined2 *)0x0;
@@ -2253,10 +2253,10 @@ int lfs_dir_compact(int param_1,undefined4 *param_2,undefined4 param_3,undefined
           iStack_48 = 0;
           local_44 = 0;
           if (iVar7 == 0) {
-            FUN_0001bd3a(&local_4c,param_1 + 0x3c);
-            FUN_0001bd3a(&local_4c,param_1 + 0x30);
+            lfs_gstate_xor(&local_4c,param_1 + 0x3c);
+            lfs_gstate_xor(&local_4c,param_1 + 0x30);
           }
-          FUN_0001bd3a(&local_4c,param_1 + 0x48);
+          lfs_gstate_xor(&local_4c,param_1 + 0x48);
           local_4c = local_4c & 0xfffffc00;
           iVar3 = lfs_dir_getgstate(param_1,param_2,&local_4c);
           if (iVar3 != 0) {
@@ -2393,9 +2393,9 @@ uint lfs_dir_relocatingcommit(int param_1,uint *param_2,uint *param_3,uint *para
       local_4c = uVar3;
       local_48 = uVar3;
       local_44 = uVar3;
-      FUN_0001bd3a(&local_4c,(undefined4 *)(param_1 + 0x30));
-      FUN_0001bd3a(&local_4c,(undefined4 *)(param_1 + 0x3c));
-      FUN_0001bd3a(&local_4c,param_1 + 0x48);
+      lfs_gstate_xor(&local_4c,(undefined4 *)(param_1 + 0x30));
+      lfs_gstate_xor(&local_4c,(undefined4 *)(param_1 + 0x3c));
+      lfs_gstate_xor(&local_4c,param_1 + 0x48);
       local_4c = local_4c & 0xfffffc00;
       if ((local_48 != 0 || local_44 != 0) || local_4c != 0) {
         uVar3 = lfs_dir_getgstate(param_1,param_2,&local_4c);

@@ -251,7 +251,7 @@ undefined4 FUN_000160ec(byte *param_1,uint param_2,undefined4 param_3,undefined4
           normalize_byte_and_tailcall_0x6c3c_if_length_one(pbVar7,iVar8);
           break;
         case 6:
-          FUN_00016080(pbVar7,iVar8);
+          apply_boolean_value_and_forward_opcode_06(pbVar7,iVar8);
           break;
         case 7:
           store_two_return_words_from_0x1629e();
@@ -1225,7 +1225,7 @@ int FUN_00016aa4(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undef
       return iVar2;
     }
     if (**(byte **)(iVar1 + 8) < 3) {
-      iVar1 = FUN_00016a20(&local_4c,param_6,param_3,param_4,param_5,param_6,param_7);
+      iVar1 = dispatch_lookup_result_by_flag(&local_4c,param_6,param_3,param_4,param_5,param_6,param_7);
     }
     else {
       iVar1 = -0x86;
@@ -1331,9 +1331,9 @@ undefined4 match_pair_against_rule_table(int *param_1,int param_2,int param_3)
     iVar5 = 0;
     puVar3 = (undefined4 *)param_1[1];
     do {
-      iVar2 = FUN_00016b2e(puVar3[1],*puVar3,param_2);
+      iVar2 = match_value_against_rule_list(puVar3[1],*puVar3,param_2);
       if ((-1 < iVar2) || ((iVar2 == -0x13 && (param_2 == 0)))) {
-        iVar2 = FUN_00016b2e(puVar3[3],puVar3[2],param_3);
+        iVar2 = match_value_against_rule_list(puVar3[3],puVar3[2],param_3);
         if (-1 < iVar2) {
           return 0;
         }
@@ -1387,7 +1387,7 @@ LAB_00016c04:
         return iVar1;
       }
     }
-    iVar1 = FUN_00016b94(&puStack_10,param_1[1],param_1[2]);
+    iVar1 = match_pair_against_rule_table(&puStack_10,param_1[1],param_1[2]);
   }
   return iVar1;
 }
@@ -2281,7 +2281,7 @@ undefined4 select_binding_from_matched_record(undefined4 param_1,undefined4 para
     uVar2 = 0xffffff7a;
   }
   else {
-    uVar2 = FUN_00009564(*puVar1,*(undefined4 *)(puVar1 + 4),puVar1[8],puVar1,
+    uVar2 = select_and_apply_key_binding(*puVar1,*(undefined4 *)(puVar1 + 4),puVar1[8],puVar1,
                          *(undefined4 *)(puVar1 + 0x10),*(undefined4 *)(puVar1 + 0x14),param_3);
   }
   return uVar2;
@@ -3639,7 +3639,7 @@ undefined4 settings_line_dup_check_cb(undefined4 param_1,undefined4 param_2,int 
           local_34 = uVar5;
           iVar3 = settings_line_raw_read(param_3 + iVar1,auStack_30,uVar5,&local_34,param_2);
           if (((iVar3 != 0) || (uVar5 != local_34)) ||
-             (iVar3 = FUN_0001dce6(iVar6,auStack_30,uVar5), iVar3 != 0)) goto LAB_00017fa8;
+             (iVar3 = compare_byte_ranges(iVar6,auStack_30,uVar5), iVar3 != 0)) goto LAB_00017fa8;
           uVar2 = uVar2 - uVar5;
           iVar6 = iVar6 + uVar5;
           iVar1 = iVar1 + uVar5;

@@ -294,7 +294,7 @@ void format_key_and_write_72_byte_record_slice(undefined4 param_1)
 {
   undefined1 auStack_28 [32];
   
-  FUN_00014f94(auStack_28,0x20,DAT_00004b3c,param_1);
+  format_into_sized_buffer_and_terminate_current_pointer(auStack_28,0x20,DAT_00004b3c,param_1);
   storage_kv_write_dispatch(auStack_28,DAT_00004b40 + (short)param_1 * 0xfb + 0x20,0x48);
   return;
 }
@@ -317,7 +317,7 @@ void write_two_72_byte_record_fields(int param_1)
   undefined1 auStack_a0 [72];
   undefined1 auStack_58 [72];
   
-  FUN_00014f94(auStack_c0,0x20,DAT_00004b94,param_1);
+  format_into_sized_buffer_and_terminate_current_pointer(auStack_c0,0x20,DAT_00004b94,param_1);
   iVar2 = 0;
   puVar3 = (undefined1 *)(param_1 * 0xfb + 0x67 + DAT_00004b98);
   puVar1 = auStack_a0;
@@ -347,7 +347,7 @@ void write_record_variable_length_field(int param_1)
   int iVar2;
   undefined1 auStack_28 [32];
   
-  FUN_00014f94(auStack_28,0x20,DAT_00004bd0,param_1);
+  format_into_sized_buffer_and_terminate_current_pointer(auStack_28,0x20,DAT_00004bd0,param_1);
   iVar2 = param_1 * 0xfb + DAT_00004bd4;
   iVar1 = string_length(iVar2);
   storage_kv_write_dispatch(auStack_28,iVar2,iVar1 + 1);
@@ -462,7 +462,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
     }
     return uVar4 & (int)uVar4 >> 0x1f;
   }
-  iVar3 = FUN_0001503c(param_1,DAT_00004f74,&local_c9,auStack_c8);
+  iVar3 = scan_formatted_input_with_context(param_1,DAT_00004f74,&local_c9,auStack_c8);
   bVar2 = local_c9;
   if (iVar3 != 2) {
     return 0xfffffffe;
@@ -546,7 +546,7 @@ void write_record_metadata_bytes(int param_1)
   undefined1 local_2a;
   undefined1 auStack_28 [32];
   
-  FUN_00014f94(auStack_28,0x20,DAT_00004fcc,param_1);
+  format_into_sized_buffer_and_terminate_current_pointer(auStack_28,0x20,DAT_00004fcc,param_1);
   iVar1 = param_1 * 0xfb + DAT_00004fd0;
   local_2c = *(undefined1 *)(iVar1 + 0xf8);
   local_2b = *(undefined1 *)(iVar1 + 0xf9);
@@ -585,7 +585,7 @@ undefined4 FUN_0000500c(void)
     break;
     z_impl_k_sleep(10,0);
   }
-  FUN_00014f54(DAT_00005058);
+  write_c_string_and_lf_via_callback(DAT_00005058);
   return 0;
 }
 
@@ -645,7 +645,7 @@ void dispatch_record_storage_operation(int param_1)
     process_pending_slot_transition_and_sleep();
     iVar3 = FUN_0000500c();
     if (iVar3 == 0) {
-      FUN_00014f54(DAT_0000512c);
+      write_c_string_and_lf_via_callback(DAT_0000512c);
       return;
     }
   }
@@ -660,16 +660,16 @@ LAB_000050c2:
   }
   switch(param_1) {
   case 1:
-    FUN_00004b9c(*DAT_00005130);
+    write_record_variable_length_field(*DAT_00005130);
     break;
   case 2:
-    FUN_00004b10(*DAT_00005130);
+    format_key_and_write_72_byte_record_slice(*DAT_00005130);
     break;
   case 3:
-    FUN_00004b44(*DAT_00005130);
+    write_two_72_byte_record_fields(*DAT_00005130);
     break;
   case 4:
-    FUN_00004f8c(*DAT_00005130);
+    write_record_metadata_bytes(*DAT_00005130);
     break;
   case 5:
     uVar1 = *DAT_00005130;
@@ -764,7 +764,7 @@ undefined4 initialize_settings_and_restore_record_state(void)
     *pcVar1 = '\0';
     iVar4 = 0;
     do {
-      FUN_0001dd66(iVar3,iVar6,0x1f);
+      copy_string_and_zero_fill_remaining(iVar3,iVar6,0x1f);
       *(undefined1 *)(iVar3 + 0x1f) = 0;
       copy_bytes(iVar3 + 0x20,iVar6 + 0x20,0x48);
       copy_bytes(iVar3 + 0x68,iVar6 + 0x68,0x48);
@@ -794,9 +794,9 @@ undefined4 initialize_settings_and_restore_record_state(void)
       *pcVar1 = '\0';
     }
     if (*pcVar2 == '\0') {
-      FUN_0000508c(7);
+      dispatch_record_storage_operation(7);
     }
-    FUN_000051d4(*DAT_00005358);
+    load_record_fields_into_runtime_state(*DAT_00005358);
   }
   return uVar5;
 }
@@ -847,7 +847,7 @@ undefined4 clamp_3_to_100_store_byte_and_call_helper_7(uint param_1)
     param_1 = 100;
   }
   *DAT_000055d0 = (char)param_1;
-  FUN_0000508c(7);
+  dispatch_record_storage_operation(7);
   return 0;
 }
 
@@ -935,14 +935,14 @@ void FUN_000056ec(void)
   
   uVar2 = DAT_00005734;
   uVar1 = DAT_00005730;
-  FUN_00015de4(DAT_0000573c,DAT_00005738);
+  update_indexed_flag_and_dispatch(DAT_0000573c,DAT_00005738);
   uVar3 = DAT_00005740;
-  FUN_00015de4(uVar1,0x20000);
-  FUN_00015de4(uVar2,0x20000);
-  FUN_00015de4(uVar3,0x10000);
-  FUN_00015dca(uVar1);
-  FUN_00015dca(uVar2);
-  FUN_00015dca(uVar3);
+  update_indexed_flag_and_dispatch(uVar1,0x20000);
+  update_indexed_flag_and_dispatch(uVar2,0x20000);
+  update_indexed_flag_and_dispatch(uVar3,0x10000);
+  dispatch_by_indexed_flag(uVar1);
+  dispatch_by_indexed_flag(uVar2);
+  dispatch_by_indexed_flag(uVar3);
   return;
 }
 

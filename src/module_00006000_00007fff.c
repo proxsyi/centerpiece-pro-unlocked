@@ -89,7 +89,7 @@ undefined4 configure_sctimer_channels_for_kscan_adc(void)
   uVar5 = CLOCK_GetFreq(1);
   FUN_00001ed0(0);
   configure_pin_muxes_for_analog_function(DAT_000063a4);
-  FUN_00014f54();
+  write_c_string_and_lf_via_callback();
   puVar2 = DAT_000063c0;
   DAT_000063c0[0x20] = 0x1000;
   iVar1 = DAT_000063a8;
@@ -105,7 +105,7 @@ undefined4 configure_sctimer_channels_for_kscan_adc(void)
   iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,0x2400,0,1,0,DAT_000063c4);
   puVar4 = DAT_000063c8;
   if ((iVar7 == 0) && (iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,&DAT_00002800,0,1,0,DAT_000063c8), iVar7 == 0)) {
-    FUN_00015f56(iVar1,9,8,2,uVar5,&local_58);
+    schedule_two_events_and_link_masks(iVar1,9,8,2,uVar5,&local_58);
     uVar8 = 1 << (*puVar3 & 0xff);
     *(uint *)(iVar1 + 0x504) = *(uint *)(iVar1 + 0x504) | uVar8;
     *(uint *)(iVar1 + 0x534) = *(uint *)(iVar1 + 0x534) | uVar8;
@@ -832,7 +832,7 @@ undefined4 FUN_00006bbc(void)
   initialize_record_if_two_inputs_nonzero(DAT_00006c04,DAT_00006c00,0x100);
   k_work_init(DAT_00006c0c,DAT_00006c08);
   iVar1 = DAT_00006c10;
-  FUN_00016294(DAT_00006c10);
+  tailcall_if_table_slot_2c_present(DAT_00006c10);
   invoke_nested_0x20_callback_if_nonnull(iVar1);
   if ((*(int *)(iVar1 + 8) != 0) &&
      (pcVar2 = *(code **)(*(int *)(iVar1 + 8) + 0x48), pcVar2 != (code *)0x0)) {
@@ -1031,7 +1031,7 @@ undefined4 FUN_00006d88(void)
   tailcall_write_record_field8_and_set_flag_bit0_with_fixed_value();
   iVar4 = mount_fs_if_needed_then_get_statvfs();
   if (iVar4 == 0) {
-    FUN_00005254();
+    initialize_settings_and_restore_record_state();
   }
   FUN_00006bbc();
   clear_indexed_state_bits_13_and_23_then_dispatch();
@@ -1091,7 +1091,7 @@ undefined4 FUN_00006d88(void)
   process_68_indices_via_03738();
   init_and_schedule_delayed_work();
   uVar3 = read_u8_at_0x200094fb();
-  FUN_000051d4(uVar3);
+  load_record_fields_into_runtime_state(uVar3);
   atomic_store_u32_0_to_0x20007820_retry_until_success();
   iVar4 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
   if ((iVar4 != 0) && (iVar4 = is_pending_slot_transition_armed(), iVar4 == 0)) {
@@ -1967,7 +1967,7 @@ undefined4 bind_device_and_initialize_nested_fields(void)
     uVar3 = 0xffffffea;
   }
   else {
-    FUN_0000d044(iVar2,DAT_00007eb8,0x98,DAT_00007eb4);
+    enqueue_request_record(iVar2,DAT_00007eb8,0x98,DAT_00007eb4);
     store_byte_at_nested_pointer_offset_7(*piVar1,1);
     copy_nested_u16_to_bytes_at_16(*piVar1);
     uVar3 = 0;

@@ -163,7 +163,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       return;
     }
     kscan_adc_init();
-    FUN_00014f54(DWORD_000046f0);
+    write_c_string_and_lf_via_callback(DWORD_000046f0);
     param_3 = (undefined **)0x0;
     uStack_45 = 3;
     param_2 = (undefined **)0x0;
@@ -301,7 +301,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       func_0x00003510(*puVar17,uVar18,uVar19 & 0xff);
       puVar17 = puVar17 + 1;
     }
-    FUN_0000508c(2);
+    dispatch_record_storage_operation(2);
     uStack_45 = 9;
     goto LAB_000043d2;
   case 0xb:
@@ -353,7 +353,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       if ((byte *)((int)param_3 + -1) <= pbVar12) break;
       puVar17 = puVar17 + 1;
     } while (pbVar12 != (byte *)0x44);
-    FUN_0000508c(3);
+    dispatch_record_storage_operation(3);
     uStack_45 = 0x10;
     goto LAB_000043d2;
   case 0xe:
@@ -371,7 +371,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       if ((byte *)((int)param_3 + -1) <= pbVar12) break;
       puVar17 = puVar17 + 1;
     } while (pbVar12 != (byte *)0x44);
-    FUN_0000508c(3);
+    dispatch_record_storage_operation(3);
     uStack_45 = 0x11;
     goto LAB_000043d2;
   case 0xf:

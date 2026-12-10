@@ -60,24 +60,24 @@ int release_reference_chain_recursively_and_run_callback_or_schedule_work(int pa
   if (puVar4 == (undefined4 *)0x0) {
     return 0;
   }
-  iVar2 = FUN_00017ae8(puVar4 + 0x19,5);
+  iVar2 = atomic_load_word_and_test_bit(puVar4 + 0x19,5);
   if (iVar2 == 0) {
     return 0;
   }
   pcVar1 = (char *)DAT_0000a158;
   if (*pcVar1 != '\0') {
-    uVar5 = FUN_0001d3b6();
-    iVar2 = FUN_00017af4(puVar4 + 1,extraout_r1,(int)uVar5 + -1,((int)uVar5 != 0) - 1);
+    uVar5 = arch_is_in_isr();
+    iVar2 = thunk_z_impl_k_sem_take(puVar4 + 1,extraout_r1,(int)uVar5 + -1,((int)uVar5 != 0) - 1);
     if (iVar2 < 0) {
       return -0xb;
     }
   }
-  iVar3 = FUN_0001d3b6();
+  iVar3 = arch_is_in_isr();
   if ((iVar3 == 0) || (*(char *)(puVar4 + 0x1a) != '\x02')) {
     if (puVar4[0x18] == 0) goto LAB_0000a0e8;
     iVar2 = release_reference_chain_recursively_and_run_callback_or_schedule_work(puVar4[0x18]);
     if (iVar2 != 0) goto LAB_0000a0ca;
-    iVar2 = FUN_00017ae8(puVar4 + 0x19,1);
+    iVar2 = atomic_load_word_and_test_bit(puVar4 + 0x19,1);
     if (iVar2 == 0) {
       puVar8 = (volatile uint *)(puVar4 + 0x19);
       do {
@@ -89,7 +89,7 @@ int release_reference_chain_recursively_and_run_callback_or_schedule_work(int pa
       } while (false);
       goto LAB_0000a0e8;
     }
-    FUN_00017afc(puVar4[0x18]);
+    clear_flag_bit2_and_follow_chain_until_unset_or_check_fails(puVar4[0x18]);
     goto LAB_0000a0c6;
 LAB_0000a0e8:
     puVar4[10] = puVar4[10] + 1;
@@ -117,7 +117,7 @@ LAB_0000a0c6:
   iVar2 = -0xb;
 LAB_0000a0ca:
   if (*pcVar1 != '\0') {
-    FUN_00017af8(puVar4 + 1);
+    thunk_z_impl_k_sem_give(puVar4 + 1);
     return iVar2;
   }
   return iVar2;
@@ -152,7 +152,7 @@ int settings_registry_lookup_by_id(uint param_1,int *param_2)
       if (*(int *)(pbVar3 + 0xc) == 0) {
         return -0x13;
       }
-      iVar1 = FUN_0001d220(*(int *)(pbVar3 + 0xc));
+      iVar1 = storage_device_pointer_valid(*(int *)(pbVar3 + 0xc));
       if (iVar1 == 0) {
         return -0x13;
       }
@@ -248,9 +248,9 @@ int disable_endpoint_then_clear_pending_bit_if_ok(undefined4 param_1)
   int iVar1;
   uint uVar2;
   
-  iVar1 = FUN_0000d720();
+  iVar1 = usb_dc_ep_disable();
   if ((iVar1 == -0x78) || (iVar1 == 0)) {
-    uVar2 = FUN_00017c2e(param_1);
+    uVar2 = encoded_value_to_single_bit_mask(param_1);
     iVar1 = 0;
     *(uint *)(DAT_0000a348 + 0xc4) = *(uint *)(DAT_0000a348 + 0xc4) & ~uVar2;
   }
@@ -350,7 +350,7 @@ void usb_data_to_host(undefined4 param_1,int param_2)
   iVar1 = DAT_0000a880;
   if (*(char *)(DAT_0000a880 + 0x14) == '\0') {
     local_c = *(int *)(DAT_0000a880 + 0xc);
-    FUN_00017c4c(0x80,*(undefined4 *)(DAT_0000a880 + 8),local_c,&local_c,param_1);
+    usb_write(0x80,*(undefined4 *)(DAT_0000a880 + 8),local_c,&local_c,param_1);
     *(int *)(iVar1 + 8) = *(int *)(iVar1 + 8) + local_c;
     iVar2 = *(int *)(iVar1 + 0xc) - local_c;
     *(int *)(iVar1 + 0xc) = iVar2;
@@ -363,7 +363,7 @@ void usb_data_to_host(undefined4 param_1,int param_2)
   }
   *(undefined1 *)(DAT_0000a880 + 0x14) = 0;
   local_c = param_2;
-  FUN_0000d77c(0x80,0,0);
+  usb_dc_ep_write(0x80,0,0);
   return;
 }
 
@@ -453,25 +453,25 @@ int usb_enable(int param_1,uint param_2)
   if (*(char *)(iVar2 + 0xb8) == '\0') {
     *(int *)(iVar2 + 0x20) = param_1;
     *(undefined4 *)(iVar2 + 0x1c) = uVar3;
-    FUN_0000d94c();
-    iVar5 = FUN_0000d444();
+    usb_dc_set_status_callback();
+    iVar5 = usb_dc_attach();
     if ((-1 < iVar5) && (iVar5 = usb_transfer_init(), -1 < iVar5)) {
       if ((*(char *)(iVar9 + 1) == '\x01') && (cVar1 = *(char *)(iVar9 + 7), cVar1 != '\0')) {
         *(char *)(iVar2 + 200) = cVar1;
         local_1c = local_1c & 0xffffff00;
         local_20 = (uint)(uint3)(CONCAT12(cVar1,(undefined2)local_20) >> 8) << 8;
-        iVar5 = FUN_0000d4c8(&local_20);
+        iVar5 = usb_dc_ep_configure(&local_20);
         if (-1 < iVar5) {
           local_20 = CONCAT31(local_20._1_3_,0x80);
-          iVar5 = FUN_0000d4c8(&local_20);
-          if (((-1 < iVar5) && (iVar5 = FUN_0000d918(0,DAT_0000aae4), -1 < iVar5)) &&
-             (iVar5 = FUN_0000d918(0x80,DAT_0000aae4), uVar4 = DAT_0000aaec, uVar7 = DAT_0000aae8,
+          iVar5 = usb_dc_ep_configure(&local_20);
+          if (((-1 < iVar5) && (iVar5 = usb_dc_ep_set_callback(0,DAT_0000aae4), -1 < iVar5)) &&
+             (iVar5 = usb_dc_ep_set_callback(0x80,DAT_0000aae4), uVar4 = DAT_0000aaec, uVar7 = DAT_0000aae8,
              -1 < iVar5)) {
             for (; uVar7 < uVar4; uVar7 = uVar7 + 0x24) {
               bVar8 = 0;
               iVar9 = *(int *)(uVar7 + 0x20);
               while (uVar6 = (uint)bVar8, uVar6 < *(byte *)(uVar7 + 0x1c)) {
-                iVar5 = FUN_0000d918(*(undefined1 *)(iVar9 + uVar6 * 8 + 4),
+                iVar5 = usb_dc_ep_set_callback(*(undefined1 *)(iVar9 + uVar6 * 8 + 4),
                                      *(undefined4 *)(iVar9 + uVar6 * 8));
                 bVar8 = bVar8 + 1;
                 if (iVar5 != 0) {
@@ -480,10 +480,10 @@ int usb_enable(int param_1,uint param_2)
                 }
               }
             }
-            iVar5 = FUN_0000d6ac(0);
+            iVar5 = usb_dc_ep_enable(0);
             if (-1 < iVar5) {
               *(uint *)(iVar2 + 0xc4) = *(uint *)(iVar2 + 0xc4) | 1;
-              iVar5 = FUN_0000d6ac(0x80);
+              iVar5 = usb_dc_ep_enable(0x80);
               if (-1 < iVar5) {
                 iVar5 = 0;
                 *(uint *)(iVar2 + 0xc4) = *(uint *)(iVar2 + 0xc4) | 0x10000;
@@ -502,7 +502,7 @@ int usb_enable(int param_1,uint param_2)
     iVar5 = -0x78;
   }
 LAB_0000aa92:
-  FUN_0001401c(DAT_0000aadc);
+  z_impl_k_mutex_unlock(DAT_0000aadc);
   return iVar5;
 }
 
@@ -606,7 +606,7 @@ byte * FUN_0000ab78(void)
       case 3:
         if (cVar11 == '\x03') {
           puVar2 = (undefined4 *)FUN_0000aaf0();
-          if ((puVar2 != (undefined4 *)0x0) && (iVar5 = FUN_00000db6(), iVar5 == 0x10)) {
+          if ((puVar2 != (undefined4 *)0x0) && (iVar5 = string_length(), iVar5 == 0x10)) {
             puVar3 = puVar2;
             pbVar7 = pbVar9 + 2;
             do {
@@ -641,10 +641,10 @@ LAB_0000acee:
         local_30[0] = 0;
         local_2e = 0x40;
         local_2c = 0;
-        iVar5 = FUN_0001880c(local_30);
+        iVar5 = usb_dc_ep_check_cap(local_30);
         if (iVar5 != 0) {
           local_2e = 8;
-          iVar5 = FUN_0001880c(local_30);
+          iVar5 = usb_dc_ep_check_cap(local_30);
           if (iVar5 != 0) {
             local_2e = 0;
           }
@@ -687,7 +687,7 @@ LAB_0000acee:
                   if ((1 << (uVar12 + 0x10 & 0xff) & uVar15) == 0) {
                     local_30[0] = local_30[0] | 0x80;
 LAB_0000ac78:
-                    iVar1 = FUN_0001880c(local_30);
+                    iVar1 = usb_dc_ep_check_cap(local_30);
                     if (iVar1 == 0) {
                       pbVar9[2] = local_30[0];
                       *(byte *)(iVar5 + 4) = local_30[0];
@@ -769,11 +769,11 @@ void usb_transfer_work(int param_1,uint param_2)
   if ((int)(*(uint *)(param_1 + 0x10) << 0x1e) < 0) {
     if (iVar4 == 0) {
       if ((*(uint *)(param_1 + 0x10) & 4) == 0) {
-        FUN_00017c4c(uVar1,0,0);
+        usb_write(uVar1,0,0);
       }
       goto LAB_0000ada6;
     }
-    iVar4 = FUN_00017c4c(uVar1,*(undefined4 *)(param_1 + -0x2c),iVar4,&local_1c);
+    iVar4 = usb_write(uVar1,*(undefined4 *)(param_1 + -0x2c),iVar4,&local_1c);
     if (iVar4 == 0) {
       *(uint *)(param_1 + -0x2c) = *(int *)(param_1 + -0x2c) + local_1c;
       *(uint *)(param_1 + -0x28) = *(int *)(param_1 + -0x28) - local_1c;
@@ -784,15 +784,15 @@ LAB_0000ade0:
     uVar5 = 0xffffffea;
   }
   else {
-    iVar4 = FUN_0000d7e0(uVar1,*(undefined4 *)(param_1 + -0x2c),iVar4,&local_1c,param_1);
+    iVar4 = usb_dc_ep_read_wait(uVar1,*(undefined4 *)(param_1 + -0x2c),iVar4,&local_1c,param_1);
     uVar2 = local_1c;
     if (iVar4 != 0) goto LAB_0000ade0;
     *(uint *)(param_1 + -0x2c) = *(int *)(param_1 + -0x2c) + local_1c;
     *(uint *)(param_1 + -0x28) = *(int *)(param_1 + -0x28) - local_1c;
     *(uint *)(param_1 + -0x24) = *(int *)(param_1 + -0x24) + local_1c;
-    if (((local_1c != 0) && (uVar3 = FUN_0000d958(uVar1), uVar2 == (uVar2 / uVar3) * uVar3)) &&
+    if (((local_1c != 0) && (uVar3 = usb_dc_ep_mps(uVar1), uVar2 == (uVar2 / uVar3) * uVar3)) &&
        (*(int *)(param_1 + -0x28) != 0)) {
-      FUN_0000d8a4(uVar1);
+      usb_dc_ep_read_continue(uVar1);
       goto LAB_0000adac;
     }
 LAB_0000ada6:
@@ -804,16 +804,16 @@ LAB_0000adac:
     uVar5 = *(undefined4 *)(param_1 + -0x24);
     pcVar6 = *(code **)(param_1 + -0x20);
     uVar7 = *(undefined4 *)(param_1 + -0x1c);
-    iVar4 = FUN_0001d3b6();
+    iVar4 = arch_is_in_isr();
     if (iVar4 == 0) {
       *(undefined4 *)(param_1 + -0x20) = 0;
-      FUN_00014098(param_1 + -0x18);
+      z_impl_k_sem_give(param_1 + -0x18);
       if (pcVar6 != (code *)0x0) {
         (*pcVar6)(uVar1,uVar5,uVar7);
       }
     }
     else {
-      FUN_0001d542(DAT_0000ae78,param_1);
+      k_work_submit_to_queue(DAT_0000ae78,param_1);
     }
   }
   return;
@@ -838,18 +838,18 @@ void route_endpoint_transfer_or_drain_unmatched_reads(int param_1,uint param_2)
   if (param_2 - 1 < 2) {
     iVar1 = find_transfer_slot_by_endpoint_nonzero_status(param_1);
     if (iVar1 != 0) {
-      iVar2 = FUN_0001d3b6();
+      iVar2 = arch_is_in_isr();
       if ((iVar2 == 0) || (param_2 == 1)) {
         usb_transfer_work(iVar1 + 0x34,0);
         return;
       }
-      FUN_0001d542(DAT_0000aed4,iVar1 + 0x34);
+      k_work_submit_to_queue(DAT_0000aed4,iVar1 + 0x34);
       return;
     }
     if (param_2 == 1) {
       do {
         local_4 = 1;
-        FUN_0000d7e0(param_1,&local_5,1,&local_4);
+        usb_dc_ep_read_wait(param_1,&local_5,1,&local_4);
       } while (local_4 != 0);
     }
   }
@@ -880,7 +880,7 @@ usb_transfer(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,und
   undefined4 uVar9;
   
   uVar7 = param_3;
-  iVar4 = FUN_00017cd8();
+  iVar4 = lookup_result_field_4_equals_minus_16();
   if (iVar4 == 0) {
     uVar9 = 0;
     bVar1 = (bool)isCurrentModePrivileged();
@@ -900,7 +900,7 @@ usb_transfer(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,und
       if (iVar5 == 0) {
         iVar5 = DAT_0000afb8 + iVar4 * 0x48;
         if (*(int *)(iVar5 + 4) == -0x10) {
-          FUN_00014098(iVar6);
+          z_impl_k_sem_give(iVar6);
           uVar8 = 0xfffffff0;
         }
         else {
@@ -912,16 +912,16 @@ usb_transfer(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,und
           *(uint *)(iVar5 + 0xc) = param_3;
           *(uint *)(iVar5 + 0x44) = param_4;
           *(undefined4 *)(iVar5 + 4) = 0xfffffff0;
-          iVar6 = FUN_0000d958(param_1);
-          if ((iVar6 != 0) && (uVar7 = FUN_0000d958(param_1), param_3 != (param_3 / uVar7) * uVar7))
+          iVar6 = usb_dc_ep_mps(param_1);
+          if ((iVar6 != 0) && (uVar7 = usb_dc_ep_mps(param_1), param_3 != (param_3 / uVar7) * uVar7))
           {
             *(uint *)(iVar5 + 0x44) = *(uint *)(iVar5 + 0x44) | 4;
           }
           if ((param_4 & 2) == 0) {
-            uVar8 = FUN_0000d8a4(param_1);
+            uVar8 = usb_dc_ep_read_continue(param_1);
           }
           else {
-            FUN_0001d542(DAT_0000afb4,iVar4 * 0x48 + iVar3 + 0x34);
+            k_work_submit_to_queue(DAT_0000afb4,iVar4 * 0x48 + iVar3 + 0x34);
             uVar8 = 0;
           }
         }
@@ -963,7 +963,7 @@ void mark_matching_transfer_minus_140_and_submit_work(int param_1)
   iVar1 = find_transfer_slot_by_endpoint_nonzero_status(param_1);
   if ((iVar1 != 0) && (*(int *)(iVar1 + 4) == -0x10)) {
     *(int *)(iVar1 + 4) = -140;
-    FUN_0001d542(DAT_0000aff4,iVar1 + 0x34);
+    k_work_submit_to_queue(DAT_0000aff4,iVar1 + 0x34);
   }
   setBasePriority(uVar2);
   InstructionSynchronizationBarrier(0xf);
@@ -1004,7 +1004,7 @@ void usb_cancel_transfers(void)
     InstructionSynchronizationBarrier(0xf);
     if (*(int *)(iVar4 + 4) == -0x10) {
       *(undefined4 *)(iVar4 + 4) = 0xffffff74;
-      FUN_0001d542(uVar3,iVar4 + 0x34);
+      k_work_submit_to_queue(uVar3,iVar4 + 0x34);
     }
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -1036,9 +1036,9 @@ undefined4 usb_transfer_init(void)
   iVar3 = 0;
   iVar2 = DAT_0000b06c;
   do {
-    FUN_0001d508(iVar2,uVar1);
+    k_work_init(iVar2,uVar1);
     iVar3 = iVar3 + 1;
-    FUN_0001d402(iVar2 + -0x18,1);
+    z_impl_k_sem_init(iVar2 + -0x18,1);
     iVar2 = iVar2 + 0x48;
   } while (iVar3 != 4);
   return 0;
@@ -1057,7 +1057,7 @@ void set_byte_minus_7_on_usb_endpoint_lookup_result(undefined4 param_1)
 {
   byte *pbVar1;
 
-  pbVar1 = (byte *)FUN_00017cac(DAT_0000b088,param_1);
+  pbVar1 = (byte *)usb_get_dev_data_by_ep(DAT_0000b088,param_1);
   if (pbVar1 != (byte *)0x0) {
     pbVar1[-7] = 1;
   }
@@ -1080,7 +1080,7 @@ void set_context_byte_75_and_submit_work_if_ready(int *param_1)
   piVar1 = (int *)param_1[4];
   *(undefined1 *)((int)piVar1 + 0x4b) = 1;
   if ((*piVar1 != 0) && (*(byte *)((int)piVar1 + 0x49) != 0)) {
-    FUN_0001d542(DAT_0000b0a8,(int)piVar1 + 8);
+    k_work_submit_to_queue(DAT_0000b0a8,(int)piVar1 + 8);
   }
   return;
 }
@@ -1101,7 +1101,7 @@ void set_context_byte_74_and_submit_work_if_ready(int *param_1)
   piVar1 = (int *)param_1[4];
   *(undefined1 *)((int)piVar1 + 0x4a) = 1;
   if ((*piVar1 != 0) && (*(byte *)((int)piVar1 + 0x48) != 0)) {
-    FUN_0001d542(DAT_0000b0c8,(int)piVar1 + 8);
+    k_work_submit_to_queue(DAT_0000b0c8,(int)piVar1 + 8);
   }
   return;
 }
@@ -1125,8 +1125,8 @@ undefined4 clear_context_byte_72_put_forwarded_bytes_and_schedule_work(int *para
     return 0;
   }
   *(undefined1 *)((int)piVar1 + 0x48) = 0;
-  uVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250));
-  FUN_00014264(DAT_0000b100,(int)piVar1 + 24,0,0);
+  uVar2 = ring_buf_put(*(undefined4 *)((int)piVar1 + 0x250));
+  k_work_schedule_for_queue(DAT_0000b100,(int)piVar1 + 24,0,0);
   return uVar2;
 }
 
@@ -1151,18 +1151,18 @@ void buffer_context_byte_and_schedule_work_if_needed(int *param_1,undefined1 par
     return;
   }
   *(undefined1 *)((int)piVar1 + 0x48) = 0;
-  iVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
+  iVar2 = ring_buf_put(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
   if (iVar2 == 0) {
-    iVar2 = FUN_00017a2a(*(undefined4 *)((int)piVar1 + 0x250),1);
+    iVar2 = ring_buf_get(*(undefined4 *)((int)piVar1 + 0x250),1);
     if (iVar2 == 0) {
       return;
     }
-    iVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
+    iVar2 = ring_buf_put(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
     if (iVar2 == 0) {
       return;
     }
   }
-  FUN_00014264(DAT_0000b164,(int)piVar1 + 24,10,0);
+  k_work_schedule_for_queue(DAT_0000b164,(int)piVar1 + 24,10,0);
   return;
 }
 
@@ -1191,11 +1191,11 @@ int claim_context_ring_buffer_and_submit_transfer(int param_1)
 
   iVar3 = *(int *)(*(int *)(param_1 + 0x24c) + 4);
   bVar1 = *(byte *)(*(int *)(iVar3 + 0x20) + 20);
-  uVar2 = FUN_00017cd8(bVar1);
+  uVar2 = lookup_result_field_4_equals_minus_16(bVar1);
   if (uVar2 != 0) {
     return uVar2;
   }
-  iVar4 = FUN_000179c8(*(undefined4 *)(param_1 + 0x238),&local_14,0x400);
+  iVar4 = ring_buf_get_claim(*(undefined4 *)(param_1 + 0x238),&local_14,0x400);
   if (iVar4 == 0) {
     return 0;
   }
@@ -1207,7 +1207,7 @@ int claim_context_ring_buffer_and_submit_transfer(int param_1)
   local_c = param_1 - 24;
   local_10 = DAT_0000b1c4;
   usb_transfer(bVar1,local_14,iVar4,2,local_10,local_c);
-  FUN_00017a00(*(undefined4 *)(param_1 + 0x238),iVar4);
+  ring_buf_get_finish(*(undefined4 *)(param_1 + 0x238),iVar4);
   return 0;
 }
 
@@ -1226,7 +1226,7 @@ undefined4 cdc_acm_class_handle_req(char *param_1,undefined4 *param_2,int *param
   int iVar2;
   undefined4 *puVar3;
   
-  iVar2 = FUN_00017c92(DAT_0000b228,param_1[4]);
+  iVar2 = usb_get_dev_data_by_iface(DAT_0000b228,param_1[4]);
   if (iVar2 == 0) {
     return 0xffffffed;
   }
@@ -1295,11 +1295,11 @@ void set_context_byte_72_and_submit_or_schedule_work
 
   *(undefined1 *)((int)param_3 + 0x48) = 1;
   if ((*param_3 != 0) && (*(byte *)((int)param_3 + 0x4a) != 0)) {
-    FUN_0001d542(DAT_0000b2a8,(int)param_3 + 8);
+    k_work_submit_to_queue(DAT_0000b2a8,(int)param_3 + 8);
   }
   piVar1 = *(int **)((int)param_3 + 0x250);
   if (piVar1[2] != piVar1[4]) {
-    FUN_00014264(DAT_0000b2a8,(int)param_3 + 24,0,0);
+    k_work_schedule_for_queue(DAT_0000b2a8,(int)param_3 + 24,0,0);
   }
   return;
 }
@@ -1331,7 +1331,7 @@ int initialize_context_work_items_and_link_state(int param_1)
     piVar2[1] = (int)(piVar1 + 0x9a);
   }
   k_work_init((void *)((int)piVar1 + 8),(void *)DAT_0000b2ec);
-  FUN_0001d584((int)piVar1 + 24,DAT_0000b2f0);
+  k_work_init_delayable((int)piVar1 + 24,DAT_0000b2f0);
   return 0;
 }
 
@@ -1349,10 +1349,10 @@ void cdc_acm_read_cb(undefined4 param_1,int param_2,int *param_3,undefined4 para
   int iVar1;
   
   if (0 < param_2) {
-    FUN_0001798a(param_3[0x93],param_3 + 0x13,param_2,param_4,param_1,param_2);
+    ring_buf_put(param_3[0x93],param_3 + 0x13,param_2,param_4,param_1,param_2);
     *(undefined1 *)((int)param_3 + 0x49) = 1;
     if ((*param_3 != 0) && (*(char *)((int)param_3 + 0x4b) != '\0')) {
-      FUN_0001d542(DAT_0000b35c,param_3 + 2);
+      k_work_submit_to_queue(DAT_0000b35c,param_3 + 2);
     }
     iVar1 = param_3[0x93];
     if ((uint)(*(int *)(iVar1 + 0x1c) - (*(int *)(iVar1 + 4) - *(int *)(iVar1 + 0x14))) < 0x200) {
@@ -1380,7 +1380,7 @@ void cdc_acm_do_cb(undefined4 param_1,undefined4 param_2)
   int *piVar3;
   undefined1 uVar4;
   
-  piVar3 = (int *)FUN_00017c7c(DAT_0000b3e4,param_1);
+  piVar3 = (int *)usb_get_dev_data_by_cfg(DAT_0000b3e4,param_1);
   piVar1 = DAT_0000b264;
   if (piVar3 == (int *)0x0) {
     return;
@@ -1417,7 +1417,7 @@ void cdc_acm_do_cb(undefined4 param_1,undefined4 param_2)
     if (*(char *)((int)piVar3 + -0x21a) == '\0') {
       return;
     }
-    FUN_0001d542(DAT_0000b3e8,piVar3 + -0x97);
+    k_work_submit_to_queue(DAT_0000b3e8,piVar3 + -0x97);
     return;
   case 5:
     uVar4 = 1;
@@ -1444,7 +1444,7 @@ switchD_0000b382_caseD_2:
 void tailcall_to_0x1401c_with_0x20001538(void)
 
 {
-  FUN_0001401c(DAT_0000b428);
+  z_impl_k_mutex_unlock(DAT_0000b428);
   return;
 }
 
@@ -1694,9 +1694,9 @@ undefined4 * settings_parse_and_lookup(undefined4 param_1,int *param_2,undefined
   uStack_20 = param_3;
   for (puVar4 = DAT_0000b654; puVar4 < puVar1; puVar4 = puVar4 + 5) {
     uVar7 = *puVar4;
-    iVar2 = FUN_00017e32(param_1,uVar7,&local_24);
+    iVar2 = settings_name_steq(param_1,uVar7,&local_24);
     if ((iVar2 != 0) &&
-       (((puVar6 == (undefined4 *)0x0 || (iVar2 = FUN_00017e32(uVar7,*puVar6,0), iVar2 != 0)) &&
+       (((puVar6 == (undefined4 *)0x0 || (iVar2 = settings_name_steq(uVar7,*puVar6,0), iVar2 != 0)) &&
         (puVar6 = puVar4, param_2 != (int *)0x0)))) {
       *param_2 = (int)local_24;
     }
@@ -1704,11 +1704,11 @@ undefined4 * settings_parse_and_lookup(undefined4 param_1,int *param_2,undefined
   piVar3 = DAT_0000b658;
   for (piVar5 = (int *)*DAT_0000b658; piVar5 != (int *)0x0; piVar5 = (int *)*piVar5) {
     uVar7 = piVar5[-5];
-    iVar2 = FUN_00017e32(param_1,uVar7,&local_24,piVar3,uVar8);
+    iVar2 = settings_name_steq(param_1,uVar7,&local_24,piVar3,uVar8);
     piVar3 = extraout_r3;
     if (((iVar2 != 0) &&
         ((piVar3 = extraout_r3, puVar6 == (undefined4 *)0x0 ||
-         (iVar2 = FUN_00017e32(uVar7,*puVar6,0), piVar3 = extraout_r3_00, iVar2 != 0)))) &&
+         (iVar2 = settings_name_steq(uVar7,*puVar6,0), piVar3 = extraout_r3_00, iVar2 != 0)))) &&
        (puVar6 = piVar5 + -5, param_2 != (int *)0x0)) {
       *param_2 = (int)local_24;
       piVar3 = local_24;
@@ -1740,7 +1740,7 @@ int settings_commit_subtree(int param_1,undefined4 param_2,undefined4 param_3,un
   puVar1 = DAT_0000b6c8;
   iVar6 = 0;
   for (puVar4 = DAT_0000b6c4; puVar4 < puVar1; puVar4 = puVar4 + 5) {
-    if ((((param_1 != 0) && (iVar2 = FUN_00017e32(*puVar4,param_1,0), iVar2 == 0)) ||
+    if ((((param_1 != 0) && (iVar2 = settings_name_steq(*puVar4,param_1,0), iVar2 == 0)) ||
         ((code *)puVar4[3] == (code *)0x0)) || (iVar2 = (*(code *)puVar4[3])(), iVar6 != 0)) {
       iVar2 = iVar6;
     }
@@ -1749,7 +1749,7 @@ int settings_commit_subtree(int param_1,undefined4 param_2,undefined4 param_3,un
   piVar3 = DAT_0000b6cc;
   for (piVar5 = (int *)*DAT_0000b6cc; piVar5 != (int *)0x0; piVar5 = (int *)*piVar5) {
     if ((param_1 == 0) ||
-       (iVar2 = FUN_00017e32(piVar5[-5],param_1,0,piVar3,param_4), piVar3 = extraout_r3, iVar2 != 0)
+       (iVar2 = settings_name_steq(piVar5[-5],param_1,0,piVar3,param_4), piVar3 = extraout_r3, iVar2 != 0)
        ) {
       piVar3 = (int *)0x0;
       if (((code *)piVar5[-2] != (code *)0x0) &&
@@ -1779,13 +1779,13 @@ int settings_subsys_init(undefined4 param_1,undefined4 param_2,undefined4 param_
   z_impl_k_mutex_lock(DAT_0000b708,-1LL);
   if (*pcVar1 == '\0') {
     settings_init();
-    iVar2 = FUN_00007404();
+    iVar2 = register_storage_backend_and_ensure_path_directories();
     if (iVar2 != 0) goto LAB_0000b6f8;
     *pcVar1 = '\x01';
   }
   iVar2 = 0;
 LAB_0000b6f8:
-  FUN_0001401c(DAT_0000b708);
+  z_impl_k_mutex_unlock(DAT_0000b708);
   return iVar2;
 }
 
@@ -1847,7 +1847,7 @@ uint settings_line_raw_read_until(int param_1,int param_2,uint param_3,int *para
           uVar5 = iVar4 - (int)puVar8;
         }
       }
-      FUN_0001de88(param_2,puVar8,uVar5);
+      copy_bytes(param_2,puVar8,uVar5);
       uVar9 = uVar9 - uVar5;
       if ((uVar3 < 0x20) || (uVar6 != 0)) break;
       param_2 = param_2 + uVar5;
@@ -1885,10 +1885,10 @@ undefined4 settings_line_write(int param_1,int param_2,uint param_3,int param_4,
   undefined2 local_48;
   undefined1 auStack_46 [34];
   
-  uVar3 = FUN_00000db6();
+  uVar3 = string_length();
   iVar2 = DAT_0000b8fc;
   uVar8 = (uint)*(byte *)(DAT_0000b8fc + 0xc);
-  local_48 = FUN_00017ee4(param_1,param_3);
+  local_48 = settings_line_len_calc(param_1,param_3);
   uVar4 = 2 - uVar8 * (2 / uVar8) & 0xff;
   uVar5 = 0;
   if (uVar4 != 0) {
@@ -1948,7 +1948,7 @@ LAB_0000b8d4:
     if (param_3 <= 0x20 - uVar5) {
       uVar3 = param_3;
     }
-    FUN_0001de88(auStack_46 + (uVar5 - 2),local_4c,uVar3);
+    copy_bytes(auStack_46 + (uVar5 - 2),local_4c,uVar3);
     param_3 = param_3 - uVar3;
     local_4c = local_4c + uVar3;
     uVar5 = uVar5 + uVar3;
@@ -2059,7 +2059,7 @@ void settings_line_load_cb(undefined4 param_1,undefined4 param_2,undefined4 para
   local_18 = param_2;
   uStack_14 = param_3;
   uVar1 = settings_line_val_get_len(param_3);
-  FUN_00017e7a(param_1,uVar1,DAT_0000b9b4,&local_18,param_4);
+  settings_call_set_handler(param_1,uVar1,DAT_0000b9b4,&local_18,param_4);
   return;
 }
 
@@ -2116,7 +2116,7 @@ void enable_clock_reset_peripheral_and_configure_descriptor_by_region(int param_
   pbVar2 = (byte *)((ulonglong)uVar3 >> 0x20);
   uVar1 = *(ushort *)(DAT_0000ba5c + (int)uVar3 * 2);
   *(int *)(((uVar1 >> 8) + 0x88) * 4 + 0x40000000) = 1 << (sbyte)uVar1;
-  FUN_0001a77a(*(undefined4 *)(DAT_0000ba60 + (int)uVar3 * 4));
+  RESET_PeripheralReset(*(undefined4 *)(DAT_0000ba60 + (int)uVar3 * 4));
   *(uint *)(param_1 + 0x70) = (pbVar2[1] & 3) << 2 | *pbVar2 & 3;
   *(undefined4 *)(param_1 + 0xc) = *(undefined4 *)(pbVar2 + 4);
   return;
@@ -2213,7 +2213,7 @@ int FUN_0000bb80(int param_1,int param_2)
   iVar3 = DAT_0000bbcc * (((DAT_0000bbd0 + DAT_0000bbcc) - 1) / DAT_0000bbcc);
   iVar2 = DAT_0000bbd4 * (((DAT_0000bbdc + DAT_0000bbd4) - 1) / DAT_0000bbd4) + iVar3;
   param_2 = param_2 - iVar2;
-  FUN_0001de88(param_2,DAT_0000bbd8);
+  copy_bytes(param_2,DAT_0000bbd8);
   fill_bytes_with_value(param_2 + iVar3,0,iVar1);
   *(int *)(param_1 + 0x84) = param_2 + -8;
   return iVar2 + 8;
@@ -2426,7 +2426,7 @@ switchD_0000bd76_caseD_6:
     uVar5 = FUN_0000bbfc();
   }
   if (local_79 == '\0') {
-    FUN_0001de88(auStack_78,puVar7,0x68);
+    copy_bytes(auStack_78,puVar7,0x68);
     if (puVar6 == (undefined4 *)0x0) {
       local_5c = local_5c & 0xfffffe00;
     }
@@ -2602,7 +2602,7 @@ undefined4 z_arm_svc(void)
     iVar1 = getProcessStackPointer();
   }
   bVar1 = *(byte *)(*(int *)(iVar1 + 24) - 2);
-  uVar2 = FUN_0001800c(iVar1);
+  uVar2 = tailcall_helper_with_stack_word0_and_stack_pointer(iVar1);
   return uVar2;
 }
 
@@ -2654,7 +2654,7 @@ void z_arm_reset(void)
 {
   undefined4 uVar1;
 
-  FUN_000180a0();
+  call_system_init_then_set_dat_40000308_to_0x4000000();
   setBasePriority(0x20);
   setProcessStackPointer(0x2000df18);
   /* mrs r0, CONTROL; orrs r0, #2; msr CONTROL, r0 -- select PSP as the
@@ -2662,7 +2662,7 @@ void z_arm_reset(void)
    * codebase; see the same pattern documented as a comment in
    * z_arm_pendsv). */
   InstructionSynchronizationBarrier(0xf);
-  uVar1 = FUN_0000c040();
+  uVar1 = z_arm_prep_c();
   return;
 }
 
@@ -2750,18 +2750,18 @@ int z_impl_k_thread_abort(int param_1)
     if (-1 < (int)((uint)bVar1 << 0x1c)) {
       if ((char)bVar1 < '\0') {
         *(byte *)(param_1 + 0xd) = bVar1 & 0x5f | 8;
-        FUN_0001d5c4();
+        sys_dlist_remove();
       }
       else {
         *(byte *)(param_1 + 0xd) = bVar1 & 0xdf | 8;
       }
       if (*(int *)(param_1 + 8) != 0) {
-        FUN_0001d5d4(param_1);
+        unpend_thread_no_timeout(param_1);
       }
-      FUN_0001d878(param_1 + 0x18);
+      z_abort_timeout(param_1 + 0x18);
       while ((iVar3 = *(int *)(param_1 + 0x58), iVar3 != param_1 + 0x58 && (iVar3 != 0))) {
-        FUN_0001d5d4(iVar3);
-        FUN_0001d878(iVar3 + 0x18);
+        unpend_thread_no_timeout(iVar3);
+        z_abort_timeout(iVar3 + 0x18);
         *(undefined4 *)(iVar3 + 0x8c) = 0;
         ready_thread(iVar3);
       }
