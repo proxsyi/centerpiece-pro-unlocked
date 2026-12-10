@@ -99,7 +99,7 @@ address,name,size_bytes,decompile_status
 0x00005360,read_u8_at_0x200094fb,6,ok
 0x000055a8,read_u8_at_0x20001213,6,ok
 0x000055b4,clamp_3_to_100_store_byte_and_call_helper_7,28,ok
-0x00005674,FUN_00005674,68,ok
+0x00005674,attach_clock_then_configure_peripheral_descriptor,68,ok
 0x000056bc,set_then_clear_bit1_and_set_bit0_at_offset4,28,ok
 0x000056dc,clear_bit0_in_u32_at_0x40009004,12,ok
 0x000056ec,FUN_000056ec,68,ok
@@ -287,8 +287,8 @@ address,name,size_bytes,decompile_status
 0x0000b97c,write_r0_r1_r2_r3_low_byte_to_0x20007578_return_r0,14,ok
 0x0000b990,settings_line_load_cb,36,ok
 0x0000b9b8,classify_address_region_by_fixed_offsets,60,ok
-0x0000ba14,FUN_0000ba14,70,ok
-0x0000bad0,FUN_0000bad0,146,ok
+0x0000ba14,enable_clock_reset_peripheral_and_configure_descriptor_by_region,70,ok
+0x0000bad0,pack_channel_config_bits_and_enable_irq_if_region_valid,146,ok
 0x0000bb50,store_word_pair_at_index_stride_8,14,ok
 0x0000bb64,invoke_callback_then_pend_context_switch_if_counters_differ,36,ok
 0x0000bb80,FUN_0000bb80,74,ok

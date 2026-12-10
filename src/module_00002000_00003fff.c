@@ -75,7 +75,7 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
     do {
       FUN_00001ed0(iVar7);
       iVar7 = iVar7 + 1;
-      FUN_00005674(1);
+      attach_clock_then_configure_peripheral_descriptor(1);
       set_then_clear_bit1_and_set_bit0_at_offset4();
       uVar3 = extraout_r1_00;
     } while (param_3 != iVar7);
@@ -127,7 +127,7 @@ void FUN_0000245c(undefined4 param_1)
   do {
     FUN_00001ed0(iVar3);
     iVar3 = iVar3 + 1;
-    FUN_00005674(1);
+    attach_clock_then_configure_peripheral_descriptor(1);
     set_then_clear_bit1_and_set_bit0_at_offset4();
   } while (iVar3 != 8);
   z_impl_k_sem_take(DAT_00002500,extraout_r1,0xffffffff,0xffffffff);
@@ -486,7 +486,7 @@ undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
   FUN_00001a50(10,puVar2,0);
   FUN_00015e2c(iVar1,1,0);
   FUN_00001ed0(param_1);
-  FUN_00005674(1);
+  attach_clock_then_configure_peripheral_descriptor(1);
   set_then_clear_bit1_and_set_bit0_at_offset4();
   z_impl_k_sem_take(DAT_00002fd8,extraout_r1,0xffffffff,0xffffffff);
   clear_bit0_in_u32_at_0x40009004();

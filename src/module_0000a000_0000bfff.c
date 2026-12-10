@@ -2099,13 +2099,13 @@ undefined4 classify_address_region_by_fixed_offsets(int param_1)
 
 /* ============================================================================
  * address:  0x0000ba14
- * name:     FUN_0000ba14
+ * name:     enable_clock_reset_peripheral_and_configure_descriptor_by_region
  * size:     70 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000ba14(int param_1)
+void enable_clock_reset_peripheral_and_configure_descriptor_by_region(int param_1)
 
 {
   ushort uVar1;
@@ -2124,13 +2124,13 @@ void FUN_0000ba14(int param_1)
 
 /* ============================================================================
  * address:  0x0000bad0
- * name:     FUN_0000bad0
+ * name:     pack_channel_config_bits_and_enable_irq_if_region_valid
  * size:     146 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000bad0(uint *param_1,uint param_2,uint *param_3)
+void pack_channel_config_bits_and_enable_irq_if_region_valid(uint *param_1,uint param_2,uint *param_3)
 
 {
   int iVar1;

@@ -2845,7 +2845,7 @@ undefined4 FUN_00001fa4(int param_1)
   do {
     FUN_00001ed0(iVar7);
     iVar7 = iVar7 + 1;
-    FUN_00005674(1);
+    attach_clock_then_configure_peripheral_descriptor(1);
     set_then_clear_bit1_and_set_bit0_at_offset4();
   } while (iVar7 != 8);
   z_impl_k_sem_take(DAT_00002078,extraout_r1,0xffffffff,0xffffffff);

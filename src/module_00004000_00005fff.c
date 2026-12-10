@@ -853,13 +853,13 @@ undefined4 clamp_3_to_100_store_byte_and_call_helper_7(uint param_1)
 
 /* ============================================================================
  * address:  0x00005674
- * name:     FUN_00005674
+ * name:     attach_clock_then_configure_peripheral_descriptor
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00005674(undefined1 param_1)
+void attach_clock_then_configure_peripheral_descriptor(undefined1 param_1)
 
 {
   undefined4 uVar1;
@@ -873,13 +873,13 @@ void FUN_00005674(undefined1 param_1)
   uVar1 = DAT_000056b8;
   CLOCK_AttachClk(0x104);
   zero_first_8_bytes_at_param(auStack_24);
-  FUN_0000ba14(uVar1,auStack_24);
+  enable_clock_reset_peripheral_and_configure_descriptor_by_region(uVar1,auStack_24);
   local_18 = 1;
   local_1c = 0x96;
   local_16 = 3;
   local_14 = 0;
   local_17 = param_1;
-  FUN_0000bad0(uVar1,3,&local_1c);
+  pack_channel_config_bits_and_enable_irq_if_region_valid(uVar1,3,&local_1c);
   return;
 }
 
