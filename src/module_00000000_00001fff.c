@@ -2038,13 +2038,13 @@ validate_and_refine_calibration_distance_metric(undefined4 param_1,undefined4 pa
 
 /* ============================================================================
  * address:  0x00001110
- * name:     FUN_00001110
+ * name:     generate_calibration_distance_table_unsigned
  * size:     324 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void generate_calibration_distance_table_unsigned(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  undefined4 param_5,int param_6)
 
 {
@@ -2430,7 +2430,7 @@ LAB_000016b6:
     iVar7 = iVar7 + 1;
     iVar9 = (uint)bVar2 * 0x52;
     param_3 = param_3 + 1;
-    FUN_00001110(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
+    generate_calibration_distance_table_unsigned(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
                  *(undefined4 *)(iVar5 + 0x10),*(undefined4 *)(iVar5 + 0x14),DAT_000017a4 + iVar9);
     iVar9 = iVar9 + DAT_000017a8;
     generate_calibration_distance_table(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),

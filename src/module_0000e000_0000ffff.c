@@ -898,13 +898,13 @@ undefined4 write_data_in_16_byte_chunks_via_callback(int *param_1,int param_2,ui
 
 /* ============================================================================
  * address:  0x0000f0e0
- * name:     FUN_0000f0e0
+ * name:     read_field_value_including_repeated_and_nested
  * size:     440 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000f0e0(undefined4 param_1,int param_2,int *param_3)
+int read_field_value_including_repeated_and_nested(undefined4 param_1,int param_2,int *param_3)
 
 {
   byte bVar1;
@@ -952,7 +952,7 @@ int FUN_0000f0e0(undefined4 param_1,int param_2,int *param_3)
         *(short *)param_3[8] = (short)param_3[4];
       }
 LAB_0000f11a:
-      iVar6 = FUN_0001a2b2(param_1,param_2,param_3);
+      iVar6 = read_value_by_field_type_tag(param_1,param_2,param_3);
       return iVar6;
     }
     puVar8 = (ushort *)param_3[8];
@@ -962,7 +962,7 @@ LAB_0000f11a:
       if (iVar6 != 0) {
         while( true ) {
           if ((local_38 == 0) || (*(ushort *)(param_3 + 5) <= *puVar8)) goto LAB_0000f1a4;
-          iVar5 = FUN_0001a2b2(&local_40,0xff,param_3);
+          iVar5 = read_value_by_field_type_tag(&local_40,0xff,param_3);
           if (iVar5 == 0) break;
           *puVar8 = *puVar8 + 1;
           param_3[7] = param_3[7] + (uint)*(ushort *)((int)param_3 + 0x12);
@@ -1117,7 +1117,7 @@ LAB_0000f390:
       *(undefined2 *)param_1[8] = 0;
     }
     if ((local_48 != 0) && (local_48 == *(ushort *)(param_1 + 4))) {
-      iVar3 = FUN_0000f0e0(&local_44,local_4a,param_1);
+      iVar3 = read_field_value_including_repeated_and_nested(&local_44,local_4a,param_1);
       if (iVar3 == 0) {
         return 0;
       }

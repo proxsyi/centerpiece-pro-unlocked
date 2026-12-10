@@ -1623,13 +1623,13 @@ void handle_dma_event_extract_bit_and_notify(int param_1,int param_2,int param_3
 
 /* ============================================================================
  * address:  0x00018dd6
- * name:     FUN_00018dd6
+ * name:     configure_chunked_dma_transfer_across_descriptors
  * size:     310 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00018dd6(int param_1,int *param_2,int param_3,int param_4)
+undefined4 configure_chunked_dma_transfer_across_descriptors(int param_1,int *param_2,int param_3,int param_4)
 
 {
   bool bVar1;

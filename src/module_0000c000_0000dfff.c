@@ -1496,7 +1496,7 @@ configure_dma_or_software_channel_transfer(int param_1,int param_2,undefined4 pa
       local_2c = param_5;
       local_40 = param_3;
       uStack_3c = param_4;
-      FUN_00018dd6(iVar5,&local_40,uVar1,uVar2);
+      configure_chunked_dma_transfer_across_descriptors(iVar5,&local_40,uVar1,uVar2);
     }
     uVar3 = 0;
   }
@@ -1687,7 +1687,7 @@ LAB_0000dd0c:
         local_30 = piVar13[6];
         local_2c = local_2c & 0xbf | (0x3f < bVar1) << 6;
         while( true ) {
-          iVar12 = FUN_00018dd6(iVar10,piVar14,cVar8,cVar16);
+          iVar12 = configure_chunked_dma_transfer_across_descriptors(iVar10,piVar14,cVar8,cVar16);
           if (iVar12 != 0) {
             return 0xfffffff4;
           }

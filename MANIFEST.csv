@@ -27,7 +27,7 @@ address,name,size_bytes,decompile_status
 0x00000dc8,compute_quadratic_root_distance_metric,196,ok
 0x00000ea8,iteratively_refine_distance_metric_until_convergence,262,ok
 0x00000fd0,validate_and_refine_calibration_distance_metric,274,ok
-0x00001110,FUN_00001110,324,ok
+0x00001110,generate_calibration_distance_table_unsigned,324,ok
 0x00001290,generate_calibration_distance_table,252,ok
 0x000013b8,check_calibration_samples_within_tolerance,262,ok
 0x000014f0,FUN_000014f0,668,ok
@@ -388,7 +388,7 @@ address,name,size_bytes,decompile_status
 0x0000ee90,is_tagged_value_empty_or_zero,202,ok
 0x0000ef60,write_value_by_field_type_tag,236,ok
 0x0000f07c,write_data_in_16_byte_chunks_via_callback,94,ok
-0x0000f0e0,FUN_0000f0e0,440,ok
+0x0000f0e0,read_field_value_including_repeated_and_nested,440,ok
 0x0000f29c,clear_all_fields_including_repeated_and_nested,280,ok
 0x0000f3b8,CLOCK_AttachClk,112,ok
 0x0000f42c,CLOCK_SetupFROClocking,98,ok
@@ -758,7 +758,7 @@ address,name,size_bytes,decompile_status
 0x00018cc4,query_dma_transfer_status_for_endpoint,74,ok
 0x00018d0e,abort_and_clear_active_transfer_for_index,56,ok
 0x00018d46,handle_dma_event_extract_bit_and_notify,72,ok
-0x00018dd6,FUN_00018dd6,310,ok
+0x00018dd6,configure_chunked_dma_transfer_across_descriptors,310,ok
 0x00018f0c,read_memory_via_mpu_region_swap_with_priority_guard,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
 0x00018fac,take_semaphore_then_dispatch_vtable_slot_0x0c,98,ok
@@ -826,8 +826,8 @@ address,name,size_bytes,decompile_status
 0x0001a244,copy_tagged_field_after_consuming_payload,32,ok
 0x0001a264,read_bool_field,26,ok
 0x0001a27e,read_zigzag_signed_field,28,ok
-0x0001a2b2,FUN_0001a2b2,506,ok
-0x0001a4ac,FUN_0001a4ac,528,ok
+0x0001a2b2,read_value_by_field_type_tag,506,ok
+0x0001a4ac,decode_message_fields_and_validate_required_bitmap,528,ok
 0x0001a6bc,tailcall_1a4ac_with_r3_zero,6,ok
 0x0001a6c2,findPll0PreDiv,30,ok
 0x0001a6e0,CLOCK_SetClkDiv,52,ok

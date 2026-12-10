@@ -1683,13 +1683,13 @@ void read_zigzag_signed_field(undefined4 param_1,uint *param_2,undefined4 param_
 
 /* ============================================================================
  * address:  0x0001a2b2
- * name:     FUN_0001a2b2
+ * name:     read_value_by_field_type_tag
  * size:     506 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001a2b2(undefined4 param_1,int param_2,int param_3)
+uint read_value_by_field_type_tag(undefined4 param_1,int param_2,int param_3)
 
 {
   short sVar1;
@@ -1820,7 +1820,7 @@ LAB_0001a3c6:
          ((*(code **)(iVar2 + -8) == (code *)0x0 ||
           ((uVar3 = (**(code **)(iVar2 + -8))(local_24,param_3,iVar2 + -4), local_1c != 0 &&
            (uVar3 != 0)))))) {
-        uVar3 = FUN_0001a4ac(local_24,*(undefined4 *)(param_3 + 0x24),
+        uVar3 = decode_message_fields_and_validate_required_bitmap(local_24,*(undefined4 *)(param_3 + 0x24),
                              *(undefined4 *)(param_3 + 0x1c),
                              *(byte *)(param_3 + 0x16) < 0x40 &&
                              (*(byte *)(param_3 + 0x16) & 0x30) != 0x20);
@@ -1854,13 +1854,13 @@ LAB_0001a3c6:
 
 /* ============================================================================
  * address:  0x0001a4ac
- * name:     FUN_0001a4ac
+ * name:     decode_message_fields_and_validate_required_bitmap
  * size:     528 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001a4ac(int param_1,undefined4 param_2,undefined4 param_3,uint param_4)
+bool decode_message_fields_and_validate_required_bitmap(int param_1,undefined4 param_2,undefined4 param_3,uint param_4)
 
 {
   short sVar1;
@@ -1972,7 +1972,7 @@ LAB_0001a53c:
               }
               if ((puVar3 == (undefined4 *)(uint)local_40) && (local_4c != 0)) {
                 *(undefined1 *)(puVar11 + 3) = 1;
-                iVar6 = FUN_0000f0e0(param_1,uVar2,auStack_50);
+                iVar6 = read_field_value_including_repeated_and_nested(param_1,uVar2,auStack_50);
                 goto LAB_0001a5dc;
               }
             }
@@ -2009,7 +2009,7 @@ LAB_0001a538:
         else if (((local_62 & 0x30) == 0) && (local_6c < 0x40)) {
           local_80[local_6c >> 5] = 1 << (local_6c & 0x1f) | local_80[local_6c >> 5];
         }
-        iVar4 = FUN_0000f0e0(param_1,local_88,local_80 + 2);
+        iVar4 = read_field_value_including_repeated_and_nested(param_1,local_88,local_80 + 2);
       }
     } while (iVar4 != 0);
   }
@@ -2027,7 +2027,7 @@ LAB_0001a538:
 bool tailcall_1a4ac_with_r3_zero(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
-  return FUN_0001a4ac(param_1,param_2,param_3,0);
+  return decode_message_fields_and_validate_required_bitmap(param_1,param_2,param_3,0);
 }
 
 /* ============================================================================
