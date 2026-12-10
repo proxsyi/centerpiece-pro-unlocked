@@ -91,7 +91,7 @@ address,name,size_bytes,decompile_status
 0x00004bd8,FUN_00004bd8,56,ok
 0x00004d9c,FUN_00004d9c,446,ok
 0x00004f8c,write_record_metadata_bytes,64,ok
-0x0000500c,FUN_0000500c,74,ok
+0x0000500c,wait_for_pending_slot_transition_or_log_timeout,74,ok
 0x0000505c,mount_fs_if_needed_then_get_statvfs,40,ok
 0x0000508c,dispatch_record_storage_operation,152,ok
 0x000051d4,load_record_fields_into_runtime_state,100,ok
@@ -291,7 +291,7 @@ address,name,size_bytes,decompile_status
 0x0000bad0,pack_channel_config_bits_and_enable_irq_if_region_valid,146,ok
 0x0000bb50,store_word_pair_at_index_stride_8,14,ok
 0x0000bb64,invoke_callback_then_pend_context_switch_if_counters_differ,36,ok
-0x0000bb80,FUN_0000bb80,74,ok
+0x0000bb80,copy_header_into_aligned_buffer_offset_and_zero_remainder,74,ok
 0x0000bbfc,FUN_0000bbfc,88,ok
 0x0000bc58,FUN_0000bc58,100,ok
 0x0000bcc0,FUN_0000bcc0,114,ok
@@ -755,7 +755,7 @@ address,name,size_bytes,decompile_status
 0x00018b1e,FUN_00018b1e,210,ok
 0x00018c06,mcux_lpc_syscon_clock_control_get_subsys_rate,122,ok
 0x00018ca8,set_bit_in_context_bitmap,28,ok
-0x00018cc4,FUN_00018cc4,74,ok
+0x00018cc4,query_dma_transfer_status_for_endpoint,74,ok
 0x00018d0e,abort_and_clear_active_transfer_for_index,56,ok
 0x00018d46,FUN_00018d46,72,ok
 0x00018dd6,FUN_00018dd6,310,ok
@@ -984,7 +984,7 @@ address,name,size_bytes,decompile_status
 0x0001d878,z_abort_timeout,44,ok
 0x0001d8a4,z_impl_k_uptime_ticks,8,ok
 0x0001d8ac,thunk_sys_clock_tick_get,4,ok
-0x0001d8b0,FUN_0001d8b0,72,ok
+0x0001d8b0,convert_relative_timeout_to_absolute_deadline,72,ok
 0x0001d8f8,FUN_0001d8f8,66,ok
 0x0001d93a,k_timer_init,24,ok
 0x0001d952,z_impl_k_timer_stop,58,ok

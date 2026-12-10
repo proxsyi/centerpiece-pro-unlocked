@@ -1551,7 +1551,7 @@ int FUN_00013ad0(void)
   NMI = (undefined *)0x0;
   HardFault._3_1_ = 0;
   iRam0000005c = iRam00000058;
-  iVar3 = FUN_0000bb80(0,0);
+  iVar3 = copy_header_into_aligned_buffer_offset_and_zero_remainder(0,0);
   uRam0000007c = iVar3 + 7U & 0xfffffff8;
   DAT_00000074 = 0;
   _LAB_00000078 = 0;

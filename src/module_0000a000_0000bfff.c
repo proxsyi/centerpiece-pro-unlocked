@@ -2196,13 +2196,13 @@ void invoke_callback_then_pend_context_switch_if_counters_differ(void)
 
 /* ============================================================================
  * address:  0x0000bb80
- * name:     FUN_0000bb80
+ * name:     copy_header_into_aligned_buffer_offset_and_zero_remainder
  * size:     74 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000bb80(int param_1,int param_2)
+int copy_header_into_aligned_buffer_offset_and_zero_remainder(int param_1,int param_2)
 
 {
   int iVar1;

@@ -557,13 +557,13 @@ void write_record_metadata_bytes(int param_1)
 
 /* ============================================================================
  * address:  0x0000500c
- * name:     FUN_0000500c
+ * name:     wait_for_pending_slot_transition_or_log_timeout
  * size:     74 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000500c(void)
+undefined4 wait_for_pending_slot_transition_or_log_timeout(void)
 
 {
   int iVar1;
@@ -643,7 +643,7 @@ void dispatch_record_storage_operation(int param_1)
   iVar2 = is_pending_slot_transition_armed();
   if (iVar2 != 0) {
     process_pending_slot_transition_and_sleep();
-    iVar3 = FUN_0000500c();
+    iVar3 = wait_for_pending_slot_transition_or_log_timeout();
     if (iVar3 == 0) {
       write_c_string_and_lf_via_callback(DAT_0000512c);
       return;
@@ -781,7 +781,7 @@ undefined4 initialize_settings_and_restore_record_state(void)
       iVar3 = is_pending_slot_transition_armed();
       if (iVar3 != 0) {
         process_pending_slot_transition_and_sleep();
-        FUN_0000500c();
+        wait_for_pending_slot_transition_or_log_timeout();
       }
       write_complete_record_with_variable_length_field(0);
       write_complete_record_with_variable_length_field(1);

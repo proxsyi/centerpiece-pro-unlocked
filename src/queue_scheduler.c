@@ -260,7 +260,7 @@ int z_setup_new_thread(int param_1,int param_2,int param_3,undefined4 param_4,un
   *(undefined4 *)(param_1 + 0x1c) = 0;
   *(undefined4 *)(param_1 + 8) = 0;
   *(undefined1 *)(param_1 + 0xf) = 0;
-  iVar1 = FUN_0000bb80(param_1,iVar5);
+  iVar1 = copy_header_into_aligned_buffer_offset_and_zero_remainder(param_1,iVar5);
   uVar2 = iVar1 + 7U & 0xfffffff8;
   *(uint *)(param_1 + 0x7c) = uVar2;
   *(int *)(param_1 + 0x74) = param_2;
@@ -1740,13 +1740,13 @@ undefined8 thunk_sys_clock_tick_get(void)
 
 /* ============================================================================
  * address:  0x0001d8b0
- * name:     FUN_0001d8b0
+ * name:     convert_relative_timeout_to_absolute_deadline
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-longlong * FUN_0001d8b0(longlong *param_1,undefined4 param_2,uint param_3,int param_4)
+longlong * convert_relative_timeout_to_absolute_deadline(longlong *param_1,undefined4 param_2,uint param_3,int param_4)
 
 {
   int iVar1;

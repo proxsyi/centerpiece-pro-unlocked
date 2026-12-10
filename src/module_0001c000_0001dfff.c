@@ -2578,7 +2578,7 @@ void k_heap_aligned_alloc(int param_1,undefined4 param_2,undefined4 param_3,unde
   int local_30;
   int iStack_2c;
   
-  FUN_0001d8b0(&local_30,param_2,param_5,param_6);
+  convert_relative_timeout_to_absolute_deadline(&local_30,param_2,param_5,param_6);
   iVar4 = iStack_2c;
   iVar3 = local_30;
   uVar5 = 0;

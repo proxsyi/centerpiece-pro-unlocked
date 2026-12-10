@@ -1531,13 +1531,13 @@ void set_bit_in_context_bitmap(int param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x00018cc4
- * name:     FUN_00018cc4
+ * name:     query_dma_transfer_status_for_endpoint
  * size:     74 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00018cc4(int param_1,uint param_2,undefined1 *param_3)
+undefined4 query_dma_transfer_status_for_endpoint(int param_1,uint param_2,undefined1 *param_3)
 
 {
   undefined4 uVar1;
