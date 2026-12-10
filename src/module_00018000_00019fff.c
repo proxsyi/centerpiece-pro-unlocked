@@ -2134,7 +2134,7 @@ LAB_000191d8:
  * ======================================================================== */
 
 /* Raw-instruction correction: the prior decompiled call site passed four
- * arguments to FUN_000102ec, but the raw code only ever sets r0 and r1
+ * arguments to enable_clock_bit_and_reset_peripheral_by_index, but the raw code only ever sets r0 and r1
  * before the `bl`; the trailing `param_3`/`param_4`/`iVar1` arguments were
  * decompiler guesses not supported by the instructions. Corrected to the
  * two-argument call the raw bytes actually make. This entry's own function
@@ -2150,7 +2150,7 @@ undefined4 reset_peripheral_from_device_config_then_return_success(int param_1,u
   int iVar1;
   
   iVar1 = *(int *)(param_1 + 4);
-  FUN_000102ec(*(undefined4 *)(iVar1 + 4),*(undefined4 *)(iVar1 + 0x10));
+  enable_clock_bit_and_reset_peripheral_by_index(*(undefined4 *)(iVar1 + 4),*(undefined4 *)(iVar1 + 0x10));
   return 0;
 }
 
@@ -2206,7 +2206,7 @@ undefined4 reset_peripheral_from_device_config_then_return_success_at_0x19228(in
   int iVar1;
   
   iVar1 = *(int *)(param_1 + 4);
-  FUN_000102ec(*(undefined4 *)(iVar1 + 4),*(undefined4 *)(iVar1 + 0x10));
+  enable_clock_bit_and_reset_peripheral_by_index(*(undefined4 *)(iVar1 + 4),*(undefined4 *)(iVar1 + 0x10));
   return 0;
 }
 

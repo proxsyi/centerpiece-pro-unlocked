@@ -12,7 +12,7 @@ ENTRIES = [
     (0x19228, 0x19238, "reset_peripheral_from_device_config_then_return_success_at_0x19228", 0x1E000),
 ]
 HELPER_ADDRESS = 0x102EC
-HELPER_NAME = "FUN_000102ec"
+HELPER_NAME = "enable_clock_bit_and_reset_peripheral_by_index"
 
 
 def objdump(start, stop):

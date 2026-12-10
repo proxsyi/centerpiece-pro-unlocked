@@ -2435,7 +2435,7 @@ LAB_000016b6:
     iVar9 = iVar9 + DAT_000017a8;
     FUN_00001290(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
                  *(undefined4 *)(iVar5 + 0x10),*(undefined4 *)(iVar5 + 0x14),iVar9);
-    FUN_00015c12(iVar9,(uint)bVar2 * 0x50 + DAT_000017ac);
+    average_adjacent_u16_pairs_41_into_40(iVar9,(uint)bVar2 * 0x50 + DAT_000017ac);
     local_5c = local_5c + 1;
     local_54 = local_54 + 2;
     local_50 = local_50 + 1;

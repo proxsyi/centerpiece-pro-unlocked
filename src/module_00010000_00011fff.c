@@ -301,13 +301,13 @@ void DMA_IRQHandle(void)
 
 /* ============================================================================
  * address:  0x000102ec
- * name:     FUN_000102ec
+ * name:     enable_clock_bit_and_reset_peripheral_by_index
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000102ec(undefined4 param_1,int param_2)
+void enable_clock_bit_and_reset_peripheral_by_index(undefined4 param_1,int param_2)
 
 {
   ushort uVar1;

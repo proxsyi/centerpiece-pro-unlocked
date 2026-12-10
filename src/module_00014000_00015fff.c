@@ -2527,7 +2527,7 @@ void forward_arguments_with_selector_3(undefined4 param_1,undefined4 param_2,und
                  undefined1 param_5,undefined1 param_6)
 
 {
-  FUN_00015c90(3,param_1,param_2,param_3,param_4,param_5,param_6,param_4);
+  build_tagged_report_record_and_submit(3,param_1,param_2,param_3,param_4,param_5,param_6,param_4);
   return;
 }
 

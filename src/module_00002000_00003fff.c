@@ -1038,7 +1038,7 @@ void scale_41_u16_values_and_call_15c12(int param_1)
     *(short *)(iVar1 + iVar3) = (short)((int)((uint)*(ushort *)(iVar2 + iVar3) * 0xce4) >> 0xf);
     iVar3 = iVar3 + 2;
   } while (iVar4 != 0x29);
-  FUN_00015c12(iVar2 + param_1 * 0x52,param_1 * 0x50 + DAT_00003778);
+  average_adjacent_u16_pairs_41_into_40(iVar2 + param_1 * 0x52,param_1 * 0x50 + DAT_00003778);
   return;
 }
 
@@ -1470,7 +1470,7 @@ void FUN_00003e74(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
       *(short *)(iVar10 + iVar6) = (short)iVar5;
       iVar6 = iVar6 + 2;
     } while (iVar4 + 0x52 != iVar6);
-    FUN_00015c12(iVar4 + iVar3,(uint)bVar1 * 0x50 + DAT_00003f04,iVar5,DAT_00003f04,param_4);
+    average_adjacent_u16_pairs_41_into_40(iVar4 + iVar3,(uint)bVar1 * 0x50 + DAT_00003f04,iVar5,DAT_00003f04,param_4);
     pbVar9 = pbVar9 + 1;
   } while ((short *)(param_1 + 0x86) != psVar7);
   return;
