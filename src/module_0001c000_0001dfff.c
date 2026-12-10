@@ -3408,7 +3408,7 @@ undefined4 FUN_0001dcb0(int param_1,undefined4 param_2)
   uVar6 = *(undefined4 *)(param_1 + 8);
   *(undefined4 *)(param_1 + 8) = param_2;
   local_24 = param_2;
-  FUN_0001d832(param_1,uVar3,&local_28);
+  iterate_singly_linked_list_with_callback_under_lock(param_1,uVar3,&local_28);
   iVar4 = local_28;
   while (iVar4 != 0) {
     *(undefined4 *)(iVar4 + 0x8c) = 0;

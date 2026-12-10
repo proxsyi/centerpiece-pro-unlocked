@@ -133,7 +133,7 @@ address,name,size_bytes,decompile_status
 0x00006c3c,FUN_00006c3c,130,ok
 0x00006cc8,write_u8_to_0x20001216,6,ok
 0x00006cd4,store_two_return_words_from_0x1629e,14,ok
-0x00006ce8,FUN_00006ce8,72,ok
+0x00006ce8,toggle_gpio13_if_elapsed_time_exceeds_threshold,72,ok
 0x00006d38,record_scaled_sys_clock_ticks_and_flag,20,ok
 0x00006d88,FUN_00006d88,442,ok
 0x00007068,store_value_low3_and_marker7,20,ok
@@ -570,7 +570,7 @@ address,name,size_bytes,decompile_status
 0x000161b2,fold_u16_state_over_buffer,34,ok
 0x000161d4,gpio_pin_set_dt,40,ok
 0x000161fc,set_or_clear_bit_then_invoke_callback_with_config,42,ok
-0x00016242,FUN_00016242,72,ok
+0x00016242,run_gpio_ramp_sequence_and_clamp_result,72,ok
 0x0001628a,invoke_nested_0x20_callback_if_nonnull,10,ok
 0x00016294,tailcall_if_table_slot_2c_present,10,ok
 0x0001629e,get_sys_clock_ticks_divided_by_10,16,ok
@@ -980,7 +980,7 @@ address,name,size_bytes,decompile_status
 0x0001d77c,arch_irq_unlock,24,ok
 0x0001d7a8,z_unpend_all,32,ok
 0x0001d7ea,z_sched_wake,72,ok
-0x0001d832,FUN_0001d832,70,ok
+0x0001d832,iterate_singly_linked_list_with_callback_under_lock,70,ok
 0x0001d878,z_abort_timeout,44,ok
 0x0001d8a4,z_impl_k_uptime_ticks,8,ok
 0x0001d8ac,thunk_sys_clock_tick_get,4,ok

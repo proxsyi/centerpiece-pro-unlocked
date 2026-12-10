@@ -387,13 +387,13 @@ undefined4 set_or_clear_bit_then_invoke_callback_with_config(int *param_1,ushort
 
 /* ============================================================================
  * address:  0x00016242
- * name:     FUN_00016242
+ * name:     run_gpio_ramp_sequence_and_clamp_result
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00016242(void)
+void run_gpio_ramp_sequence_and_clamp_result(void)
 
 {
   uint uVar1;

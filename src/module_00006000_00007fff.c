@@ -947,13 +947,13 @@ void store_two_return_words_from_0x1629e(void)
 
 /* ============================================================================
  * address:  0x00006ce8
- * name:     FUN_00006ce8
+ * name:     toggle_gpio13_if_elapsed_time_exceeds_threshold
  * size:     72 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00006ce8(void)
+void toggle_gpio13_if_elapsed_time_exceeds_threshold(void)
 
 {
   int *piVar1;
@@ -1044,7 +1044,7 @@ undefined4 FUN_00006d88(void)
     resolve_index_then_configure_and_enqueue_context(DAT_00006f68);
     return 0;
   }
-  FUN_00016242();
+  run_gpio_ramp_sequence_and_clamp_result();
   iVar4 = settings_registry_id2_read_verify();
   if (iVar4 == 0) {
     FUN_000017b8(DAT_00006f4c,0);
@@ -1116,7 +1116,7 @@ undefined4 FUN_00006d88(void)
     }
     *piVar1 = (*piVar1 + 1) % 0x1e;
     FUN_00003900();
-    FUN_00006ce8();
+    toggle_gpio13_if_elapsed_time_exceeds_threshold();
     z_impl_k_sleep(100,0);
   } while( true );
 }

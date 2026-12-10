@@ -1626,13 +1626,13 @@ bool z_sched_wake(int *param_1,undefined4 param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0001d832
- * name:     FUN_0001d832
+ * name:     iterate_singly_linked_list_with_callback_under_lock
  * size:     70 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001d832(int *param_1,code *param_2,undefined4 param_3)
+int iterate_singly_linked_list_with_callback_under_lock(int *param_1,code *param_2,undefined4 param_3)
 
 {
   bool bVar1;
