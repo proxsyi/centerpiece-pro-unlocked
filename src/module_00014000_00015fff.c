@@ -2559,13 +2559,13 @@ void build_0604_record_and_submit(undefined1 param_1,undefined2 param_2,undefine
 
 /* ============================================================================
  * address:  0x00015d8e
- * name:     FUN_00015d8e
+ * name:     write_complete_record_with_variable_length_field
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00015d8e(undefined4 param_1)
+void write_complete_record_with_variable_length_field(undefined4 param_1)
 
 {
   int iVar1;

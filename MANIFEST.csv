@@ -242,7 +242,7 @@ address,name,size_bytes,decompile_status
 0x0000a2e4,vendor_handler,50,ok
 0x0000a320,disable_endpoint_then_clear_pending_bit_if_ok,40,ok
 0x0000a34c,clear_two_u32_words_at_0x2000742b,10,ok
-0x0000a35c,FUN_0000a35c,46,ok
+0x0000a35c,scan_node_list_for_byte_value,46,ok
 0x0000a394,FUN_0000a394,38,ok
 0x0000a824,usb_data_to_host,90,ok
 0x0000a978,write_5_words_at_0x20007370_from_r0_and_literals_return_zero,24,ok
@@ -433,7 +433,7 @@ address,name,size_bytes,decompile_status
 0x00010774,FLEXCOMM_GetInstance,22,ok
 0x00010790,FLEXCOMM_Init,116,ok
 0x0001080c,is_0x130010f6_byte_equal_to_3,14,ok
-0x00010820,FUN_00010820,40,ok
+0x00010820,set_field0x28_then_invoke_vtable4_and_fixup_sentinel,40,ok
 0x0001084c,dispatch_fixed_handler_or_vtable_slot_0x08_by_flag3,42,ok
 0x00010880,dispatch_fixed_handler_or_vtable_slot_0x0c_by_flag3,42,ok
 0x000108b4,tailcall_pointer_from_0x13001100_base_offset_0x18,10,ok
@@ -547,7 +547,7 @@ address,name,size_bytes,decompile_status
 0x00015cf2,submit_report_record_type2_with_args,26,ok
 0x00015d0c,forward_arguments_with_selector_3,32,ok
 0x00015d2c,build_0604_record_and_submit,42,ok
-0x00015d8e,FUN_00015d8e,44,ok
+0x00015d8e,write_complete_record_with_variable_length_field,44,ok
 0x00015dba,call_helper_at_0x505c_then_return_zero,10,ok
 0x00015dca,dispatch_by_indexed_flag,26,ok
 0x00015de4,update_indexed_flag_and_dispatch,42,ok
@@ -723,7 +723,7 @@ address,name,size_bytes,decompile_status
 0x000182d4,fs_stat,70,ok
 0x0001831a,fs_statvfs,70,ok
 0x00018360,fs_unmount,78,ok
-0x000183b2,FUN_000183b2,44,ok
+0x000183b2,check_span_fits_and_update_high_water_mark,44,ok
 0x000183de,erase_scaled_storage_span_and_map_status,20,ok
 0x000183f2,write_scaled_storage_span_and_map_status,28,ok
 0x0001840e,read_scaled_storage_span_and_map_status,28,ok

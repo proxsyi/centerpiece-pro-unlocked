@@ -678,13 +678,13 @@ int fs_unmount(int *param_1,undefined4 param_2,undefined4 param_3,undefined4 par
 
 /* ============================================================================
  * address:  0x000183b2
- * name:     FUN_000183b2
+ * name:     check_span_fits_and_update_high_water_mark
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000183b2(uint *param_1,int *param_2)
+undefined4 check_span_fits_and_update_high_water_mark(uint *param_1,int *param_2)
 
 {
   uint uVar1;
@@ -1798,7 +1798,7 @@ undefined4 FUN_00018f78(int param_1,undefined4 param_2,undefined4 param_3,undefi
   local_14 = param_2;
   uStack_10 = param_3;
   z_impl_k_sem_init(iVar3 + 0x3c,1,1,param_4,param_1);
-  iVar1 = FUN_00010820(iVar3);
+  iVar1 = set_field0x28_then_invoke_vtable4_and_fixup_sentinel(iVar3);
   tailcall_pointer_from_0x13001100_base_offset_0x18(iVar3,4,&local_14);
   if (iVar1 == 0) {
     uVar2 = 0;

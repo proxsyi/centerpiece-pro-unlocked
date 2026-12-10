@@ -278,13 +278,13 @@ void clear_two_u32_words_at_0x2000742b(void)
 
 /* ============================================================================
  * address:  0x0000a35c
- * name:     FUN_0000a35c
+ * name:     scan_node_list_for_byte_value
  * size:     46 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a35c(uint param_1)
+undefined4 scan_node_list_for_byte_value(uint param_1)
 
 {
   uint uVar1;

@@ -736,13 +736,13 @@ bool is_0x130010f6_byte_equal_to_3(void)
 
 /* ============================================================================
  * address:  0x00010820
- * name:     FUN_00010820
+ * name:     set_field0x28_then_invoke_vtable4_and_fixup_sentinel
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00010820(int param_1)
+void set_field0x28_then_invoke_vtable4_and_fixup_sentinel(int param_1)
 
 {
   *(undefined4 *)(param_1 + 0x28) = 0x60;

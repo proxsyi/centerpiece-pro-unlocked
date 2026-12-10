@@ -650,12 +650,12 @@ void dispatch_record_storage_operation(int param_1)
     }
   }
   if (param_1 == 0) {
-    FUN_00015d8e(0);
-    FUN_00015d8e(1);
-    FUN_00015d8e(2);
+    write_complete_record_with_variable_length_field(0);
+    write_complete_record_with_variable_length_field(1);
+    write_complete_record_with_variable_length_field(2);
     uVar1 = 3;
 LAB_000050c2:
-    FUN_00015d8e(uVar1);
+    write_complete_record_with_variable_length_field(uVar1);
     goto switchD_000050ce_default;
   }
   switch(param_1) {
@@ -783,10 +783,10 @@ undefined4 initialize_settings_and_restore_record_state(void)
         process_pending_slot_transition_and_sleep();
         FUN_0000500c();
       }
-      FUN_00015d8e(0);
-      FUN_00015d8e(1);
-      FUN_00015d8e(2);
-      FUN_00015d8e(3);
+      write_complete_record_with_variable_length_field(0);
+      write_complete_record_with_variable_length_field(1);
+      write_complete_record_with_variable_length_field(2);
+      write_complete_record_with_variable_length_field(3);
       tailcall_storage_kv_write_dispatch_with_r1_r2_zero(DAT_00005354);
       if (iVar3 != 0) {
         clear_second_pending_flag_and_release_paired_slots();
