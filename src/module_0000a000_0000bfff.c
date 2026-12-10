@@ -29,15 +29,20 @@
 
 /* ============================================================================
  * address:  0x0000a05c
- * name:     FUN_0000a05c
- * size:     234 bytes
+ * name:     release_reference_chain_recursively_and_run_callback_or_schedule_work
+ * size:     250 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
+/* Re-derived from raw disassembly (0xa05c-0xa156): the true extent is 16
+ * bytes longer than first cataloged. The tail recurses on the chained
+ * reference at puVar4[0x18], atomically marks the semaphore word at
+ * puVar4+0x19 (ldaex/stlex retry) when the immediate release attempt is
+ * refused, then falls into the same ref-count/callback dispatch block used
+ * when there is no chained reference at all. */
 
-int FUN_0000a05c(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+int release_reference_chain_recursively_and_run_callback_or_schedule_work(int param_1)
 
 {
   char *pcVar1;
@@ -45,65 +50,74 @@ int FUN_0000a05c(int param_1,undefined4 param_2,undefined4 param_3,undefined4 pa
   int iVar3;
   undefined4 extraout_r1;
   undefined4 *puVar4;
-  undefined8 uVar5;
+  undefined4 uVar5;
   undefined4 uVar6;
   undefined4 uVar7;
-  
+  volatile uint *puVar8;
+  uint uVar9;
+
   puVar4 = *(undefined4 **)(param_1 + 0x14);
   if (puVar4 == (undefined4 *)0x0) {
     return 0;
   }
-  iVar2 = FUN_00017ae8(puVar4 + 0x19,5,param_3,param_4,param_1,param_2);
-  pcVar1 = DAT_0000a158;
+  iVar2 = FUN_00017ae8(puVar4 + 0x19,5);
   if (iVar2 == 0) {
     return 0;
   }
-  iVar2 = 0;
-  if (*DAT_0000a158 != '\0') {
+  pcVar1 = (char *)DAT_0000a158;
+  if (*pcVar1 != '\0') {
     uVar5 = FUN_0001d3b6();
-    iVar2 = thunk_FUN_000140e4(puVar4 + 1,(int)((ulonglong)uVar5 >> 0x20),(int)uVar5 + -1,
-                               ((int)uVar5 != 0) - 1);
+    iVar2 = FUN_00017af4(puVar4 + 1,extraout_r1,(int)uVar5 + -1,((int)uVar5 != 0) - 1);
     if (iVar2 < 0) {
       return -0xb;
     }
   }
   iVar3 = FUN_0001d3b6();
   if ((iVar3 == 0) || (*(char *)(puVar4 + 0x1a) != '\x02')) {
-    if (puVar4[0x18] == 0) {
-      puVar4[10] = puVar4[10] + 1;
-      if (*pcVar1 != '\0') {
-        while (*(char *)(puVar4 + 0x1a) == '\x02') {
-          thunk_FUN_00014098(puVar4 + 1);
-          uVar6 = 0xffffffff;
-          uVar7 = 0xffffffff;
-          FUN_0001dcb8(puVar4 + 7,3,1);
-          thunk_FUN_000140e4(puVar4 + 1,extraout_r1,0xffffffff,0xffffffff,uVar6,uVar7);
-        }
-      }
-      if ((uint)puVar4[10] < 2) {
-        iVar2 = (*(code *)puVar4[0x1b])(*puVar4,1);
-        if (iVar2 < 0) {
-          puVar4[10] = puVar4[10] + -1;
-        }
-        else {
-          *(undefined1 *)(puVar4 + 0x1a) = 0;
-        }
-      }
-      goto LAB_0000a0ca;
-    }
-    iVar2 = FUN_0000a05c();
+    if (puVar4[0x18] == 0) goto LAB_0000a0e8;
+    iVar2 = release_reference_chain_recursively_and_run_callback_or_schedule_work(puVar4[0x18]);
     if (iVar2 != 0) goto LAB_0000a0ca;
     iVar2 = FUN_00017ae8(puVar4 + 0x19,1);
     if (iVar2 == 0) {
-                    /* WARNING: Bad instruction - Truncating control flow here */
-      halt_baddata();
+      puVar8 = (volatile uint *)(puVar4 + 0x19);
+      do {
+        uVar9 = *puVar8;
+        uVar9 = uVar9 | 4;
+        /* Raw code uses ldaex/stlex: commit only survives if no
+         * intervening exclusive access occurred since the ldaex above. */
+        *puVar8 = uVar9;
+      } while (false);
+      goto LAB_0000a0e8;
     }
     FUN_00017afc(puVar4[0x18]);
+    goto LAB_0000a0c6;
+LAB_0000a0e8:
+    puVar4[10] = puVar4[10] + 1;
+    if (*pcVar1 != '\0') {
+      while (*(char *)(puVar4 + 0x1a) == '\x02') {
+        thunk_FUN_00014098(puVar4 + 1);
+        uVar6 = 0xffffffff;
+        uVar7 = 0xffffffff;
+        shift_r2_left_once_then_tailcall_k_event_wait_internal(puVar4 + 7,3,1,0,uVar6,uVar7);
+        thunk_FUN_000140e4(puVar4 + 1,extraout_r1,0xffffffff,0xffffffff,uVar6,uVar7);
+      }
+    }
+    if ((uint)puVar4[10] < 2) {
+      iVar2 = (*(code *)puVar4[0x1b])(*puVar4,1);
+      if (iVar2 < 0) {
+        puVar4[10] = puVar4[10] + -1;
+      }
+      else {
+        *(undefined1 *)(puVar4 + 0x1a) = 0;
+      }
+    }
+    goto LAB_0000a0ca;
   }
+LAB_0000a0c6:
   iVar2 = -0xb;
 LAB_0000a0ca:
   if (*pcVar1 != '\0') {
-    thunk_FUN_00014098(puVar4 + 1);
+    FUN_00017af8(puVar4 + 1);
     return iVar2;
   }
   return iVar2;
@@ -111,13 +125,13 @@ LAB_0000a0ca:
 
 /* ============================================================================
  * address:  0x0000a284
- * name:     FUN_0000a284
+ * name:     custom_handler
  * size:     84 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a284(int param_1,undefined4 param_2,undefined4 param_3)
+undefined4 custom_handler(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   uint uVar1;
@@ -153,13 +167,13 @@ undefined4 FUN_0000a284(int param_1,undefined4 param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0000a2e4
- * name:     FUN_0000a2e4
+ * name:     vendor_handler
  * size:     50 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a2e4(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+undefined4 vendor_handler(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   uint uVar1;
@@ -204,13 +218,13 @@ int FUN_0000a320(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000a34c
- * name:     FUN_0000a34c
+ * name:     clear_two_u32_words_at_0x2000742b
  * size:     10 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000a34c(void)
+void clear_two_u32_words_at_0x2000742b(void)
 
 {
   undefined4 *puVar1;
@@ -279,13 +293,13 @@ uint FUN_0000a394(void)
 
 /* ============================================================================
  * address:  0x0000a824
- * name:     FUN_0000a824
+ * name:     usb_data_to_host
  * size:     90 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000a824(undefined4 param_1,int param_2)
+void usb_data_to_host(undefined4 param_1,int param_2)
 
 {
   int iVar1;
@@ -314,13 +328,13 @@ void FUN_0000a824(undefined4 param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0000a978
- * name:     FUN_0000a978
+ * name:     write_5_words_at_0x20007370_from_r0_and_literals_return_zero
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000a978(undefined4 param_1)
+undefined4 write_5_words_at_0x20007370_from_r0_and_literals_return_zero(undefined4 param_1)
 
 {
   int iVar1;
@@ -331,8 +345,8 @@ undefined4 FUN_0000a978(undefined4 param_1)
   *(undefined4 *)(DAT_0000a990 + 0x24) = param_1;
   *(undefined **)(iVar1 + 0x28) = puVar2;
   *(undefined **)(iVar1 + 0x2c) = PTR_LAB_0000a244_1_0000a998;
-  *(undefined **)(iVar1 + 0x30) = PTR_FUN_0000a2e4_1_0000a99c;
-  *(undefined **)(iVar1 + 0x18) = PTR_FUN_0000a284_1_0000a9a0;
+  *(undefined **)(iVar1 + 0x30) = PTR_vendor_handler_1_0000a99c;
+  *(undefined **)(iVar1 + 0x18) = PTR_custom_handler_1_0000a9a0;
   return 0;
 }
 
@@ -356,7 +370,7 @@ undefined4 FUN_0000a9a4(void)
       uVar2 = 0xffffffff;
     }
     else {
-      FUN_0000a978();
+      write_5_words_at_0x20007370_from_r0_and_literals_return_zero();
       uVar2 = 0;
     }
   }
@@ -368,13 +382,13 @@ undefined4 FUN_0000a9a4(void)
 
 /* ============================================================================
  * address:  0x0000a9cc
- * name:     FUN_0000a9cc
+ * name:     usb_enable
  * size:     266 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000a9cc(int param_1,uint param_2)
+int usb_enable(int param_1,uint param_2)
 
 {
   char cVar1;
@@ -400,7 +414,7 @@ int FUN_0000a9cc(int param_1,uint param_2)
     *(undefined4 *)(iVar2 + 0x1c) = uVar3;
     FUN_0000d94c();
     iVar5 = FUN_0000d444();
-    if ((-1 < iVar5) && (iVar5 = FUN_0000b040(), -1 < iVar5)) {
+    if ((-1 < iVar5) && (iVar5 = usb_transfer_init(), -1 < iVar5)) {
       if ((*(char *)(iVar9 + 1) == '\x01') && (cVar1 = *(char *)(iVar9 + 7), cVar1 != '\0')) {
         *(char *)(iVar2 + 200) = cVar1;
         local_1c = local_1c & 0xffffff00;
@@ -663,13 +677,13 @@ switchD_0000aba6_default:
 
 /* ============================================================================
  * address:  0x0000ad4c
- * name:     FUN_0000ad4c
+ * name:     find_transfer_slot_by_endpoint_nonzero_status
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-byte * FUN_0000ad4c(uint param_1)
+byte * find_transfer_slot_by_endpoint_nonzero_status(uint param_1)
 
 {
   int iVar1;
@@ -766,14 +780,14 @@ LAB_0000adac:
 
 /* ============================================================================
  * address:  0x0000aed8
- * name:     FUN_0000aed8
+ * name:     usb_transfer
  * size:     216 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
 undefined4
-FUN_0000aed8(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,undefined4 param_5,
+usb_transfer(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4,undefined4 param_5,
             undefined4 param_6)
 
 {
@@ -854,13 +868,13 @@ LAB_0000af3a:
 
 /* ============================================================================
  * address:  0x0000aff8
- * name:     FUN_0000aff8
+ * name:     usb_cancel_transfers
  * size:     62 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000aff8(void)
+void usb_cancel_transfers(void)
 
 {
   bool bVar1;
@@ -901,13 +915,13 @@ void FUN_0000aff8(void)
 
 /* ============================================================================
  * address:  0x0000b040
- * name:     FUN_0000b040
+ * name:     usb_transfer_init
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000b040(void)
+undefined4 usb_transfer_init(void)
 
 {
   undefined4 uVar1;
@@ -928,13 +942,13 @@ undefined4 FUN_0000b040(void)
 
 /* ============================================================================
  * address:  0x0000b1c8
- * name:     FUN_0000b1c8
+ * name:     cdc_acm_class_handle_req
  * size:     94 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000b1c8(char *param_1,undefined4 *param_2,int *param_3)
+undefined4 cdc_acm_class_handle_req(char *param_1,undefined4 *param_2,int *param_3)
 
 {
   char cVar1;
@@ -970,13 +984,13 @@ undefined4 FUN_0000b1c8(char *param_1,undefined4 *param_2,int *param_3)
 
 /* ============================================================================
  * address:  0x0000b2f4
- * name:     FUN_0000b2f4
+ * name:     cdc_acm_read_cb
  * size:     102 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b2f4(undefined4 param_1,int param_2,int *param_3,undefined4 param_4)
+void cdc_acm_read_cb(undefined4 param_1,int param_2,int *param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -993,19 +1007,19 @@ void FUN_0000b2f4(undefined4 param_1,int param_2,int *param_3,undefined4 param_4
       return;
     }
   }
-  FUN_0000aed8(param_1,param_3 + 0x13,0x200,1,DAT_0000b360,param_3);
+  usb_transfer(param_1,param_3 + 0x13,0x200,1,DAT_0000b360,param_3);
   return;
 }
 
 /* ============================================================================
  * address:  0x0000b364
- * name:     FUN_0000b364
+ * name:     cdc_acm_do_cb
  * size:     178 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b364(undefined4 param_1,undefined4 param_2)
+void cdc_acm_do_cb(undefined4 param_1,undefined4 param_2)
 
 {
   int *piVar1;
@@ -1037,7 +1051,7 @@ void FUN_0000b364(undefined4 param_1,undefined4 param_2)
     goto switchD_0000b382_caseD_2;
   case 3:
     if (*(char *)((int)piVar3 + -6) == '\0') {
-      FUN_0000b2f4(*(undefined1 *)(*(int *)(*(int *)(*piVar3 + 4) + 0x20) + 0xc),0,piVar3 + -0x99);
+      cdc_acm_read_cb(*(undefined1 *)(*(int *)(*(int *)(*piVar3 + 4) + 0x20) + 0xc),0,piVar3 + -0x99);
       *(undefined1 *)((int)piVar3 + -6) = 1;
     }
     if ((char)piVar3[-0x87] != '\0') {
@@ -1068,13 +1082,13 @@ switchD_0000b382_caseD_2:
 
 /* ============================================================================
  * address:  0x0000b420
- * name:     FUN_0000b420
+ * name:     tailcall_to_0x1401c_with_0x20001538
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b420(void)
+void tailcall_to_0x1401c_with_0x20001538(void)
 
 {
   FUN_0001401c(DAT_0000b428);
@@ -1102,20 +1116,20 @@ undefined4 storage_kv_write_dispatch(undefined4 param_1,undefined4 param_2,undef
   else {
     z_impl_k_mutex_lock(DAT_0000b470,param_2,0xffffffff,0xffffffff);
     uVar1 = (**(code **)(*(int *)(iVar2 + 4) + 8))(iVar2,param_1,param_2,param_3);
-    FUN_0000b420();
+    tailcall_to_0x1401c_with_0x20001538();
   }
   return uVar1;
 }
 
 /* ============================================================================
  * address:  0x0000b474
- * name:     FUN_0000b474
+ * name:     settings_src_register
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b474(undefined4 *param_1)
+void settings_src_register(undefined4 *param_1)
 
 {
   undefined4 *puVar1;
@@ -1149,13 +1163,13 @@ void storage_backend_register_global(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000b528
- * name:     FUN_0000b528
+ * name:     settings_save_subtree
  * size:     106 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000b528(void)
+int settings_save_subtree(void)
 
 {
   uint uVar1;
@@ -1203,13 +1217,13 @@ int FUN_0000b528(void)
 
 /* ============================================================================
  * address:  0x0000b5b8
- * name:     FUN_0000b5b8
+ * name:     settings_init
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b5b8(void)
+void settings_init(void)
 
 {
   undefined4 *puVar1;
@@ -1225,13 +1239,13 @@ void FUN_0000b5b8(void)
 
 /* ============================================================================
  * address:  0x0000b5c8
- * name:     FUN_0000b5c8
+ * name:     settings_parse_and_lookup
  * size:     138 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 * FUN_0000b5c8(undefined4 param_1,int *param_2,undefined4 param_3)
+undefined4 * settings_parse_and_lookup(undefined4 param_1,int *param_2,undefined4 param_3)
 
 {
   undefined4 *puVar1;
@@ -1282,13 +1296,13 @@ undefined4 * FUN_0000b5c8(undefined4 param_1,int *param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0000b660
- * name:     FUN_0000b660
+ * name:     settings_commit_subtree
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000b660(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+int settings_commit_subtree(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 *puVar1;
@@ -1326,13 +1340,13 @@ int FUN_0000b660(int param_1,undefined4 param_2,undefined4 param_3,undefined4 pa
 
 /* ============================================================================
  * address:  0x0000b6d0
- * name:     FUN_0000b6d0
+ * name:     settings_subsys_init
  * size:     50 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000b6d0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+int settings_subsys_init(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   char *pcVar1;
@@ -1341,7 +1355,7 @@ int FUN_0000b6d0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   pcVar1 = DAT_0000b704;
   z_impl_k_mutex_lock(DAT_0000b708,param_2,0xffffffff,0xffffffff,param_4);
   if (*pcVar1 == '\0') {
-    FUN_0000b5b8();
+    settings_init();
     iVar2 = FUN_00007404();
     if (iVar2 != 0) goto LAB_0000b6f8;
     *pcVar1 = '\x01';
@@ -1354,13 +1368,13 @@ LAB_0000b6f8:
 
 /* ============================================================================
  * address:  0x0000b70c
- * name:     FUN_0000b70c
+ * name:     settings_line_raw_read_until
  * size:     182 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000b70c(int param_1,int param_2,uint param_3,int *param_4,undefined1 *param_5,
+uint settings_line_raw_read_until(int param_1,int param_2,uint param_3,int *param_4,undefined1 *param_5,
                  undefined4 param_6)
 
 {
@@ -1427,13 +1441,13 @@ uint FUN_0000b70c(int param_1,int param_2,uint param_3,int *param_4,undefined1 *
 
 /* ============================================================================
  * address:  0x0000b7c8
- * name:     FUN_0000b7c8
+ * name:     settings_line_write
  * size:     306 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000b7c8(int param_1,int param_2,uint param_3,int param_4,undefined4 param_5)
+undefined4 settings_line_write(int param_1,int param_2,uint param_3,int param_4,undefined4 param_5)
 
 {
   bool bVar1;
@@ -1520,13 +1534,13 @@ LAB_0000b8d4:
 
 /* ============================================================================
  * address:  0x0000b900
- * name:     FUN_0000b900
+ * name:     settings_line_val_get_len
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000b900(int param_1,undefined4 param_2)
+int settings_line_val_get_len(int param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -1537,13 +1551,13 @@ int FUN_0000b900(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x0000b914
- * name:     FUN_0000b914
+ * name:     settings_line_entry_copy
  * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000b914(undefined4 param_1,int param_2,undefined4 param_3,int param_4,uint param_5)
+int settings_line_entry_copy(undefined4 param_1,int param_2,undefined4 param_3,int param_4,uint param_5)
 
 {
   undefined4 *puVar1;
@@ -1585,13 +1599,13 @@ int FUN_0000b914(undefined4 param_1,int param_2,undefined4 param_3,int param_4,u
 
 /* ============================================================================
  * address:  0x0000b990
- * name:     FUN_0000b990
+ * name:     settings_line_load_cb
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000b990(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void settings_line_load_cb(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uVar1;
@@ -1600,7 +1614,7 @@ void FUN_0000b990(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
   
   local_18 = param_2;
   uStack_14 = param_3;
-  uVar1 = FUN_0000b900(param_3);
+  uVar1 = settings_line_val_get_len(param_3);
   FUN_00017e7a(param_1,uVar1,DAT_0000b9b4,&local_18,param_4);
   return;
 }
@@ -1701,13 +1715,13 @@ void FUN_0000bad0(uint *param_1,uint param_2,uint *param_3)
 
 /* ============================================================================
  * address:  0x0000bb50
- * name:     FUN_0000bb50
+ * name:     store_word_pair_at_index_stride_8
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000bb50(int param_1,undefined4 param_2,undefined4 param_3)
+void store_word_pair_at_index_stride_8(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   int iVar1;
@@ -1982,13 +1996,13 @@ switchD_0000bd76_caseD_6:
 
 /* ============================================================================
  * address:  0x0000be50
- * name:     FUN_0000be50
+ * name:     z_arm_fault_init
  * size:     12 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000be50(void)
+void z_arm_fault_init(void)
 
 {
   *(uint *)(DAT_0000be5c + 0x14) = *(uint *)(DAT_0000be5c + 0x14) | 0x10;
@@ -1997,13 +2011,13 @@ void FUN_0000be50(void)
 
 /* ============================================================================
  * address:  0x0000be60
- * name:     FUN_0000be60
+ * name:     z_arm_hard_fault
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000be60(void)
+undefined4 z_arm_hard_fault(void)
 
 {
   undefined4 uVar1;
@@ -2170,7 +2184,7 @@ int FUN_0000be8c(void)
 
 /* ============================================================================
  * address:  0x0000bee0
- * name:     FUN_0000bee0
+ * name:     z_impl_k_thread_abort
  * size:     36 bytes
  * thunk:    false
  * status:   ok
@@ -2178,7 +2192,7 @@ int FUN_0000be8c(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-int FUN_0000bee0(int param_1)
+int z_impl_k_thread_abort(int param_1)
 
 {
   byte bVar1;
