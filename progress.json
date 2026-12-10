@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-10T20:10:09+00:00",
-  "git_commit": "563a24a",
+  "generated_at": "2026-12-10T20:10:40+00:00",
+  "git_commit": "3dadb03",
   "firmware_reconstruction": {
     "description": "Decompiled functions in src/ with a real (non-FUN_) name",
     "total_functions": 1026,
