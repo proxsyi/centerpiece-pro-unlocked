@@ -124,13 +124,13 @@ void arch_new_thread(int param_1,undefined4 param_2,int param_3,undefined4 param
 
 /* ============================================================================
  * address:  0x0000c0dc
- * name:     FUN_0000c0dc
+ * name:     clear_bit1_on_matching_thread_with_priv_guard
  * size:     70 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-longlong FUN_0000c0dc(int param_1,undefined4 param_2)
+longlong clear_bit1_on_matching_thread_with_priv_guard(int param_1,undefined4 param_2)
 
 {
   bool bVar1;
@@ -184,7 +184,7 @@ longlong FUN_0000c0dc(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x0000c128
- * name:     FUN_0000c128
+ * name:     arm_thread_context_switch_trampoline
  * size:     72 bytes
  * thunk:    false
  * status:   ok
@@ -192,7 +192,7 @@ longlong FUN_0000c0dc(int param_1,undefined4 param_2)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-undefined4 FUN_0000c128(int param_1,undefined4 param_2,undefined4 param_3)
+undefined4 arm_thread_context_switch_trampoline(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   char cVar1;

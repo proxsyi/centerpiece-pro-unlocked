@@ -2766,7 +2766,7 @@ int z_impl_k_thread_abort(int param_1)
         ready_thread(iVar3);
       }
       update_cache(1);
-      iVar3 = FUN_0000c0dc(param_1);
+      iVar3 = clear_bit1_on_matching_thread_with_priv_guard(param_1);
       if (*(int *)(_DAT_000149b0 + 8) == param_1) {
         uVar4 = 0;
         bVar2 = (bool)isCurrentModePrivileged();

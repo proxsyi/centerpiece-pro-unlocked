@@ -1538,7 +1538,7 @@ int FUN_00013ad0(void)
   DAT_2000511d = DAT_2000511d & 0xfb;
   z_ready_thread(0x20005110);
   FUN_00013a54(0);
-  FUN_0000c128(0x20005110,uVar2,&LAB_00013a08_1);
+  arm_thread_context_switch_trampoline(0x20005110,uVar2,&LAB_00013a08_1);
   software_interrupt(0x18);
   coprocessor_store(0,in_cr14,0);
   *(undefined4 *)(extraout_r2 + -9) = 0;

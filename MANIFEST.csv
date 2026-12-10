@@ -309,8 +309,8 @@ address,name,size_bytes,decompile_status
 0x0000c024,arm_irq_enable,24,ok
 0x0000c040,z_arm_prep_c,92,ok
 0x0000c09c,arch_new_thread,60,ok
-0x0000c0dc,FUN_0000c0dc,70,ok
-0x0000c128,FUN_0000c128,72,ok
+0x0000c0dc,clear_bit1_on_matching_thread_with_priv_guard,70,ok
+0x0000c128,arm_thread_context_switch_trampoline,72,ok
 0x0000c170,write_u32_0x10_to_0xe000ed10,8,ok
 0x0000c17c,arch_cpu_idle,26,ok
 0x0000c198,_isr_wrapper,30,ok

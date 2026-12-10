@@ -767,7 +767,7 @@ undefined1 read_u8_at_0x2000123b(void)
  * entry(p1,p2,p3); k_thread_abort(k_current_get()); -- matching this raw
  * sequence (z_impl_z_current_get, TLS-slot store via read_u32_at_0x20007588, blx to
  * the entry pointer, then z_impl_k_thread_abort) exactly. Sole caller
- * FUN_0000c128 (ARM thread context-switch trampoline) invokes it as
+ * arm_thread_context_switch_trampoline (ARM thread context-switch trampoline) invokes it as
  * entry(param_3, 0, 0, 0), consistent with initial-thread-start usage. */
 undefined4 z_thread_entry(code *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
