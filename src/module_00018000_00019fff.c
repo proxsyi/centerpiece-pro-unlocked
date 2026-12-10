@@ -3518,13 +3518,13 @@ undefined4 write_length_prefixed_buffer(undefined4 param_1,undefined4 param_2,un
 
 /* ============================================================================
  * address:  0x00019dfa
- * name:     FUN_00019dfa
+ * name:     write_length_prefixed_nested_message
  * size:     116 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019dfa(int *param_1,undefined4 param_2,undefined4 param_3)
+undefined4 write_length_prefixed_nested_message(int *param_1,undefined4 param_2,undefined4 param_3)
 
 {
   int iVar1;
@@ -3536,7 +3536,7 @@ undefined4 FUN_00019dfa(int *param_1,undefined4 param_2,undefined4 param_3)
   int local_1c;
   
   fill_bytes_with_value(&local_28,0,0x10);
-  iVar1 = FUN_0001a068(&local_28,param_2,param_3);
+  iVar1 = serialize_all_fields_or_dispatch_nested_handlers(&local_28,param_2,param_3);
   if ((iVar1 != 0) && (iVar2 = write_u32_varint_to_output_context(param_1,local_1c), iVar1 = local_1c, iVar2 != 0)) {
     local_28 = *param_1;
     if (local_28 == 0) {
@@ -3547,7 +3547,7 @@ undefined4 FUN_00019dfa(int *param_1,undefined4 param_2,undefined4 param_3)
       local_24 = param_1[1];
       iStack_20 = local_1c;
       local_1c = 0;
-      uVar3 = FUN_0001a068(&local_28,param_2,param_3);
+      uVar3 = serialize_all_fields_or_dispatch_nested_handlers(&local_28,param_2,param_3);
       param_1[3] = param_1[3] + local_1c;
       param_1[1] = local_24;
       if (iVar1 == local_1c) {
@@ -3560,13 +3560,13 @@ undefined4 FUN_00019dfa(int *param_1,undefined4 param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x00019e6e
- * name:     FUN_00019e6e
+ * name:     serialize_field_value_including_repeated_and_nested
  * size:     448 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00019e6e(int *param_1,int *param_2)
+uint serialize_field_value_including_repeated_and_nested(int *param_1,int *param_2)
 
 {
   uint uVar1;
@@ -3608,7 +3608,7 @@ uint FUN_00019e6e(int *param_1,int *param_2)
   }
   else {
     if ((bVar4 & 0x30) != 0x20) {
-      uVar1 = FUN_0000ef60(param_1,param_2);
+      uVar1 = write_value_by_field_type_tag(param_1,param_2);
       return uVar1;
     }
     uVar1 = (uint)*(ushort *)param_2[8];
@@ -3622,7 +3622,7 @@ uint FUN_00019e6e(int *param_1,int *param_2)
               iVar2 = *piVar6;
               param_2[7] = iVar2;
               if (iVar2 != 0) {
-                iVar2 = FUN_0000ef60(param_1,param_2);
+                iVar2 = write_value_by_field_type_tag(param_1,param_2);
                 param_2[7] = (int)piVar6;
                 goto LAB_0001a010;
               }
@@ -3638,7 +3638,7 @@ LAB_00019fdc:
               param_2[7] = (int)piVar6;
             }
             else {
-              iVar2 = FUN_0000ef60(param_1,param_2);
+              iVar2 = write_value_by_field_type_tag(param_1,param_2);
 LAB_0001a010:
               if (iVar2 == 0) {
                 return 0;

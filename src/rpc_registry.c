@@ -320,13 +320,13 @@ LAB_00009808:
 
 /* ============================================================================
  * address:  0x00009838
- * name:     FUN_00009838
+ * name:     log_ring_buffer_markers_around_field_serialization
  * size:     144 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00009838(undefined4 param_1,undefined4 param_2)
+void log_ring_buffer_markers_around_field_serialization(undefined4 param_1,undefined4 param_2)
 
 {
   int *piVar1;
@@ -354,7 +354,7 @@ void FUN_00009838(undefined4 param_1,undefined4 param_2)
     uStack_24 = uVar2;
     ring_buf_put(DAT_000098d4,&local_29,1);
     (**(code **)(*piVar1 + 8))(DAT_000098d4,1,0,uVar2);
-    iVar3 = FUN_0001a068(&local_28,DAT_000098d8,param_1);
+    iVar3 = serialize_all_fields_or_dispatch_nested_handlers(&local_28,DAT_000098d8,param_1);
     if (iVar3 == 0) {
       return;
     }
@@ -450,7 +450,7 @@ void rpc_command_processing_loop(void)
     local_70 = CONCAT22(local_70._2_2_,2);
     local_6c = CONCAT13(local_6c._3_1_,0x20002);
 LAB_0000996c:
-    FUN_00009838(&local_78);
+    log_ring_buffer_markers_around_field_serialization(&local_78);
   } while( true );
 }
 
@@ -645,7 +645,7 @@ undefined4 route_event_by_cached_object_type(undefined4 *param_1)
       local_44 = param_1[2];
       local_48 = CONCAT22(local_48._2_2_,2);
       local_40 = *(undefined2 *)(param_1 + 3);
-      FUN_00009838(&local_48);
+      log_ring_buffer_markers_around_field_serialization(&local_48);
     }
     else {
       local_4c = local_4c & 0xffffff00;
@@ -1348,7 +1348,7 @@ undefined4 invoke_handler_list_entries_or_fallback(undefined4 param_1,undefined4
       if (iVar1 == 0) {
         return 0;
       }
-      iVar1 = FUN_00019e6e(param_1,auStack_38);
+      iVar1 = serialize_field_value_including_repeated_and_nested(param_1,auStack_38);
     }
     else {
       iVar1 = (**(code **)(*piVar2 + 4))(param_1);
@@ -1361,13 +1361,13 @@ undefined4 invoke_handler_list_entries_or_fallback(undefined4 param_1,undefined4
 
 /* ============================================================================
  * address:  0x0001a068
- * name:     FUN_0001a068
+ * name:     serialize_all_fields_or_dispatch_nested_handlers
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001a068(undefined4 param_1)
+undefined4 serialize_all_fields_or_dispatch_nested_handlers(undefined4 param_1)
 
 {
   int iVar1;
@@ -1384,7 +1384,7 @@ undefined4 FUN_0001a068(undefined4 param_1)
       iVar1 = invoke_handler_list_entries_or_fallback(param_1,local_14);
     }
     else {
-      iVar1 = FUN_00019e6e(param_1,auStack_30);
+      iVar1 = serialize_field_value_including_repeated_and_nested(param_1,auStack_30);
     }
     if (iVar1 == 0) break;
     iVar1 = advance_packed_cursor_and_test_index_nonzero(auStack_30);

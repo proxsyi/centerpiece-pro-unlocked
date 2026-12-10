@@ -154,7 +154,7 @@ address,name,size_bytes,decompile_status
 0x00007630,handle_selected_setting_exact_name_match,60,ok
 0x00007674,load_0x20878_literal_and_tailcall_758c,6,ok
 0x00007680,zero_fill_0x20006428_table_init_work_and_tailcall_7674,48,ok
-0x0000772c,FUN_0000772c,108,ok
+0x0000772c,serialize_table_entries_as_nested_messages,108,ok
 0x0000779c,write_table_entry_name_field_via_12b_stride_lookup,98,ok
 0x00007804,handle_update_binding_command_and_build_response,202,ok
 0x000078d4,submit_work_then_initialize_fixed_record_fields,40,ok
@@ -223,7 +223,7 @@ address,name,size_bytes,decompile_status
 0x000096bc,update_usb_event_state_and_submit_work,58,ok
 0x00009704,write_escaped_bytes_to_ring_buffer_and_call_chunk_handler,160,ok
 0x000097ac,copy_accepted_ring_buffer_bytes_waiting_for_input,126,ok
-0x00009838,FUN_00009838,144,ok
+0x00009838,log_ring_buffer_markers_around_field_serialization,144,ok
 0x000098dc,rpc_command_processing_loop,156,ok
 0x0000998c,lock_and_evict_mismatched_cached_object,86,ok
 0x000099f4,scan_8byte_key_table_and_update_12byte_rows,140,ok
@@ -386,7 +386,7 @@ address,name,size_bytes,decompile_status
 0x0000ed04,sys_clock_isr,70,ok
 0x0000ed58,sys_clock_set_timeout,232,ok
 0x0000ee90,is_tagged_value_empty_or_zero,202,ok
-0x0000ef60,FUN_0000ef60,236,ok
+0x0000ef60,write_value_by_field_type_tag,236,ok
 0x0000f07c,write_data_in_16_byte_chunks_via_callback,94,ok
 0x0000f0e0,FUN_0000f0e0,440,ok
 0x0000f29c,FUN_0000f29c,280,ok
@@ -813,10 +813,10 @@ address,name,size_bytes,decompile_status
 0x00019d9e,write_tagged_value_as_varint,8,ok
 0x00019da6,write_mapped_u16_field_as_varint,52,ok
 0x00019dda,write_length_prefixed_buffer,32,ok
-0x00019dfa,FUN_00019dfa,116,ok
-0x00019e6e,FUN_00019e6e,448,ok
+0x00019dfa,write_length_prefixed_nested_message,116,ok
+0x00019e6e,serialize_field_value_including_repeated_and_nested,448,ok
 0x0001a02e,invoke_handler_list_entries_or_fallback,58,ok
-0x0001a068,FUN_0001a068,64,ok
+0x0001a068,serialize_all_fields_or_dispatch_nested_handlers,64,ok
 0x0001a0a8,decrement_counter_if_callback_permits,30,ok
 0x0001a0c6,read_varint_from_byte_stream,186,ok
 0x0001a196,tailcall_0x1a0c6_with_r2_zero,6,ok

@@ -758,13 +758,13 @@ LAB_0000eeba:
 
 /* ============================================================================
  * address:  0x0000ef60
- * name:     FUN_0000ef60
+ * name:     write_value_by_field_type_tag
  * size:     236 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000ef60(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
+undefined4 write_value_by_field_type_tag(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   byte bVar1;
@@ -838,7 +838,7 @@ undefined4 FUN_0000ef60(undefined4 param_1,int param_2,undefined4 param_3,undefi
        (((((bVar1 & 0xf) != 9 || (iVar2 = *(int *)(param_2 + 0x20), iVar2 == 0)) ||
          (*(code **)(iVar2 + -8) == (code *)0x0)) ||
         (iVar2 = (**(code **)(iVar2 + -8))(param_1,param_2,iVar2 + -4), iVar2 != 0)))) {
-      uVar3 = FUN_00019dfa(param_1,*(undefined4 *)(param_2 + 0x24),*(undefined4 *)(param_2 + 0x1c),
+      uVar3 = write_length_prefixed_nested_message(param_1,*(undefined4 *)(param_2 + 0x24),*(undefined4 *)(param_2 + 0x1c),
                            param_4);
       return uVar3;
     }

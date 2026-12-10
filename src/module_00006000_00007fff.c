@@ -1604,13 +1604,13 @@ int zero_fill_0x20006428_table_init_work_and_tailcall_7674(void)
 
 /* ============================================================================
  * address:  0x0000772c
- * name:     FUN_0000772c
+ * name:     serialize_table_entries_as_nested_messages
  * size:     108 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000772c(undefined4 param_1,undefined4 param_2,int *param_3)
+undefined4 serialize_table_entries_as_nested_messages(undefined4 param_1,undefined4 param_2,int *param_3)
 
 {
   undefined4 uVar1;
@@ -1640,7 +1640,7 @@ undefined4 FUN_0000772c(undefined4 param_1,undefined4 param_2,int *param_3)
     local_38 = (int)*(short *)(iVar4 + 2);
     local_34 = (int)*(short *)(iVar4 + 4);
     local_30 = (int)*(short *)(iVar4 + 6);
-    iVar2 = FUN_00019dfa(param_1,uVar1,&local_3c);
+    iVar2 = write_length_prefixed_nested_message(param_1,uVar1,&local_3c);
     if (iVar2 == 0) {
       return 0;
     }
@@ -1686,7 +1686,7 @@ int write_table_entry_name_field_via_12b_stride_lookup(undefined4 param_1,undefi
       local_24 = piVar3[2];
     }
     iVar4 = write_mapped_u16_field_as_varint(param_1,param_2);
-    if ((iVar4 == 0) || (iVar4 = FUN_00019dfa(param_1,uVar2,&local_2c), iVar4 == 0)) break;
+    if ((iVar4 == 0) || (iVar4 = write_length_prefixed_nested_message(param_1,uVar2,&local_2c), iVar4 == 0)) break;
     uVar5 = uVar5 + 1;
     if (uVar5 == 0x44) {
       return iVar4;
