@@ -1320,13 +1320,13 @@ LAB_0001b310:
 
 /* ============================================================================
  * address:  0x0001b956
- * name:     FUN_0001b956
+ * name:     USB_DeviceLpc3511IpIsrFunction
  * size:     922 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001b956(int param_1)
+uint USB_DeviceLpc3511IpIsrFunction(int param_1)
 
 {
   uint uVar1;

@@ -1012,13 +1012,13 @@ void free_scheduler_slot_and_clear_bitmap(int param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0001b590
- * name:     FUN_0001b590
+ * name:     USB_DeviceLpc3511IpControl
  * size:     924 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001b590(undefined4 *param_1,undefined4 param_2,ushort *param_3,undefined4 param_4)
+undefined4 USB_DeviceLpc3511IpControl(undefined4 *param_1,undefined4 param_2,ushort *param_3,undefined4 param_4)
 
 {
   code *pcVar1;

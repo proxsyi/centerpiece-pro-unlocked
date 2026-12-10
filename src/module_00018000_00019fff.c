@@ -2942,13 +2942,13 @@ void disable_systick_timer(void)
 
 /* ============================================================================
  * address:  0x000199d0
- * name:     FUN_000199d0
+ * name:     initialize_field_cursor_from_descriptor_variant
  * size:     244 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000199d0(undefined4 *param_1)
+undefined4 initialize_field_cursor_from_descriptor_variant(undefined4 *param_1)
 
 {
   uint uVar1;
@@ -3107,7 +3107,7 @@ undefined4 zero_32_bytes_store_two_words_tailcall_0x199d0(undefined4 *param_1,un
   fill_bytes_with_value(param_1 + 2,0,0x20);
   *param_1 = param_2;
   param_1[1] = param_3;
-  return FUN_000199d0(param_1);
+  return initialize_field_cursor_from_descriptor_variant(param_1);
 }
 
 /* ============================================================================
@@ -3149,7 +3149,7 @@ bool advance_packed_cursor_and_test_index_nonzero(int *param_1)
 
 {
   advance_packed_entry_cursor(param_1);
-  FUN_000199d0((undefined4 *)param_1);
+  initialize_field_cursor_from_descriptor_variant((undefined4 *)param_1);
   return *(short *)((int)param_1 + 8) != 0;
 }
 
@@ -3189,10 +3189,10 @@ LAB_00019b7c:
       do {
         advance_packed_entry_cursor(param_1);
         if (((((param_2 ^ *(uint *)(*piVar5 + (uint)*(ushort *)((int)param_1 + 10) * 4) >> 2) & 0x3f
-              ) == 0) && (FUN_000199d0(param_1), *(ushort *)(param_1 + 4) == param_2)) &&
+              ) == 0) && (initialize_field_cursor_from_descriptor_variant(param_1), *(ushort *)(param_1 + 4) == param_2)) &&
            ((*(byte *)((int)param_1 + 0x16) & 0xf) != 10)) goto LAB_00019b7c;
       } while (*(short *)(param_1 + 2) != sVar1);
-      FUN_000199d0(param_1);
+      initialize_field_cursor_from_descriptor_variant(param_1);
     }
     uVar2 = 0;
   }
@@ -3222,11 +3222,11 @@ undefined4 seek_cursor_to_entry_kind_10(undefined4 *param_1)
       advance_packed_entry_cursor(param_1);
       if ((*(uint *)(*(int *)*param_1 + (uint)*(ushort *)((int)param_1 + 10) * 4) & 0xfff) >> 8 ==
           10) {
-        uVar2 = FUN_000199d0(param_1);
+        uVar2 = initialize_field_cursor_from_descriptor_variant(param_1);
         return uVar2;
       }
     } while (*(short *)(param_1 + 2) != sVar1);
-    FUN_000199d0(param_1);
+    initialize_field_cursor_from_descriptor_variant(param_1);
     uVar2 = 0;
   }
   return uVar2;

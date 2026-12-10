@@ -137,13 +137,13 @@ void initialize_lpadc_with_dma_and_wait_ready(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x00002504
- * name:     FUN_00002504
+ * name:     interpolate_and_distribute_calibration_sample_correction
  * size:     1472 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00002504(int param_1)
+void interpolate_and_distribute_calibration_sample_correction(int param_1)
 
 {
   short sVar1;

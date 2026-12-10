@@ -120,13 +120,13 @@ unsigned int zero_two_fixed_ranges_0x480_bytes_each(void)
 
 /* ============================================================================
  * address:  0x0000e0b0
- * name:     FUN_0000e0b0
+ * name:     process_encoder_edge_transition_and_post_event
  * size:     460 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
+void process_encoder_edge_transition_and_post_event(uint param_1,undefined4 param_2,uint param_3,uint param_4)
 
 {
   byte bVar1;

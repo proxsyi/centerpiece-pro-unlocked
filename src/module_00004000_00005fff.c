@@ -396,13 +396,13 @@ uint compare_name_and_set_flag_if_callback_succeeds(undefined4 param_1,int param
 
 /* ============================================================================
  * address:  0x00004d9c
- * name:     FUN_00004d9c
+ * name:     handle_settings_set_for_device_config_subtree
  * size:     446 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param_4)
+uint handle_settings_set_for_device_config_subtree(undefined4 param_1,uint param_2,code *param_3,undefined4 param_4)
 
 {
   byte *pbVar1;

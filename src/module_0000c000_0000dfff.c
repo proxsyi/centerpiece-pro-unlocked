@@ -1508,13 +1508,13 @@ configure_dma_or_software_channel_transfer(int param_1,int param_2,undefined4 pa
 
 /* ============================================================================
  * address:  0x0000dae4
- * name:     FUN_0000dae4
+ * name:     dma_mcux_lpc_configure
  * size:     952 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000dae4(int param_1,uint param_2,int param_3)
+undefined4 dma_mcux_lpc_configure(int param_1,uint param_2,int param_3)
 
 {
   byte bVar1;

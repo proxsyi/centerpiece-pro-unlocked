@@ -41,7 +41,7 @@ address,name,size_bytes,decompile_status
 0x00001fa4,initialize_lpadc_with_dma_fixed_channels_and_scale,190,ok
 0x00002368,initialize_lpadc_with_dma_and_scale_samples,216,ok
 0x0000245c,initialize_lpadc_with_dma_and_wait_ready,148,ok
-0x00002504,FUN_00002504,1472,ok
+0x00002504,interpolate_and_distribute_calibration_sample_correction,1472,ok
 0x00002ee4,read_nine_scaled_lpadc_samples,232,ok
 0x00002fdc,read_lpadc_sample_format_and_log_or_resubmit_work,106,ok
 0x00003064,read_lpadc_sample_find_nearest_bucket_and_log,186,ok
@@ -89,7 +89,7 @@ address,name,size_bytes,decompile_status
 0x00004b44,write_two_72_byte_record_fields,78,ok
 0x00004b9c,write_record_variable_length_field,50,ok
 0x00004bd8,compare_name_and_set_flag_if_callback_succeeds,56,ok
-0x00004d9c,FUN_00004d9c,446,ok
+0x00004d9c,handle_settings_set_for_device_config_subtree,446,ok
 0x00004f8c,write_record_metadata_bytes,64,ok
 0x0000500c,wait_for_pending_slot_transition_or_log_timeout,74,ok
 0x0000505c,mount_fs_if_needed_then_get_statvfs,40,ok
@@ -363,7 +363,7 @@ address,name,size_bytes,decompile_status
 0x0000d984,USB_DeviceNotificationTrigger,16,ok
 0x0000d9e8,DMA_SetChannelXferConfig,94,ok
 0x0000da4c,configure_dma_or_software_channel_transfer,142,ok
-0x0000dae4,FUN_0000dae4,952,ok
+0x0000dae4,dma_mcux_lpc_configure,952,ok
 0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
 0x0000df08,take_semaphore_then_dispatch_vtable_slot_0x08,96,ok
 0x0000df6c,validate_and_configure_sctimer_channel_mode,196,ok
@@ -371,7 +371,7 @@ address,name,size_bytes,decompile_status
 0x0000e06c,store_r1_through_context_offset_0x10_or_minus22_on_zero,16,ok
 0x0000e07c,return_zero_or_minus134_if_unsigned_r1_gt_1,12,ok
 0x0000e088,zero_two_fixed_ranges_0x480_bytes_each,40,ok
-0x0000e0b0,FUN_0000e0b0,460,ok
+0x0000e0b0,process_encoder_edge_transition_and_post_event,460,ok
 0x0000e9dc,binary_search_bucket_and_forward_scaled_event,178,ok
 0x0000eaa8,atomic_store_u32_1_to_0x20007820_retry_until_success,24,ok
 0x0000eac0,atomic_store_u32_0_to_0x20007820_retry_until_success,24,ok
@@ -796,7 +796,7 @@ address,name,size_bytes,decompile_status
 0x000198ea,mcux_flexcomm_irq_is_pending,44,ok
 0x00019916,mcux_flexcomm_init,172,ok
 0x000199c2,disable_systick_timer,14,ok
-0x000199d0,FUN_000199d0,244,ok
+0x000199d0,initialize_field_cursor_from_descriptor_variant,244,ok
 0x00019ac4,advance_packed_entry_cursor,80,ok
 0x00019b14,zero_32_bytes_store_two_words_tailcall_0x199d0,32,ok
 0x00019b34,initialize_40_byte_record_from_flag_selected_pointers,38,ok
@@ -871,8 +871,8 @@ address,name,size_bytes,decompile_status
 0x0001b2ea,copy_endpoint_buffer_if_active_and_nonzero_length,76,ok
 0x0001b37c,complete_usb_endpoint_transfer_and_notify,422,ok
 0x0001b522,free_scheduler_slot_and_clear_bitmap,110,ok
-0x0001b590,FUN_0001b590,924,ok
-0x0001b956,FUN_0001b956,922,ok
+0x0001b590,USB_DeviceLpc3511IpControl,924,ok
+0x0001b956,USB_DeviceLpc3511IpIsrFunction,922,ok
 0x0001bcf0,lfs_pair_isnull,20,ok
 0x0001bd04,lfs_pair_cmp,34,ok
 0x0001bd26,lfs_tag_dsize,20,ok
