@@ -33,7 +33,7 @@ address,name,size_bytes,decompile_status
 0x000014f0,FUN_000014f0,668,ok
 0x000017b8,FUN_000017b8,118,ok
 0x00001858,convert_period_pulse_to_cycles_and_program_timer,144,ok
-0x00001a50,FUN_00001a50,214,ok
+0x00001a50,configure_dma_ping_pong_transfer_with_callback,214,ok
 0x00001b40,FUN_00001b40,444,ok
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
 0x00001d70,FUN_00001d70,196,ok
@@ -53,7 +53,7 @@ address,name,size_bytes,decompile_status
 0x00003458,clear_bit0_field_and_store_0x80000,28,ok
 0x0000347c,populate_two_indexed_u16_outputs_for_72_records,78,ok
 0x000034d8,initialize_72_records_from_stride_41_u16_table,46,ok
-0x000035e4,FUN_000035e4,136,ok
+0x000035e4,average_lpadc_samples_over_interval_with_optional_logging,136,ok
 0x00003670,submit_work_if_precheck_nonzero,42,ok
 0x000036d4,FUN_000036d4,86,ok
 0x00003738,scale_41_u16_values_and_call_15c12,54,ok
@@ -362,7 +362,7 @@ address,name,size_bytes,decompile_status
 0x0000d958,usb_dc_ep_mps,38,ok
 0x0000d984,USB_DeviceNotificationTrigger,16,ok
 0x0000d9e8,DMA_SetChannelXferConfig,94,ok
-0x0000da4c,FUN_0000da4c,142,ok
+0x0000da4c,configure_dma_or_software_channel_transfer,142,ok
 0x0000dae4,FUN_0000dae4,952,ok
 0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
 0x0000df08,take_semaphore_then_dispatch_vtable_slot_0x08,96,ok

@@ -2212,7 +2212,7 @@ undefined4 FUN_000013b8(int param_1)
       piVar13 = DAT_000014e0;
       do {
         iVar9 = *(int *)(iVar10 + *piVar13 * 4);
-        uVar3 = FUN_000035e4(*puVar12,*(undefined4 *)(iVar7 + iVar9 * 4),10,iVar9,uVar1,0);
+        uVar3 = average_lpadc_samples_over_interval_with_optional_logging(*puVar12,*(undefined4 *)(iVar7 + iVar9 * 4),10,iVar9,uVar1,0);
         iVar8 = iVar8 + 1;
         *puVar6 = uVar3;
         puVar6 = puVar6 + 1;
@@ -2535,13 +2535,13 @@ int convert_period_pulse_to_cycles_and_program_timer(int param_1,undefined4 para
 
 /* ============================================================================
  * address:  0x00001a50
- * name:     FUN_00001a50
+ * name:     configure_dma_ping_pong_transfer_with_callback
  * size:     214 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00001a50(uint param_1,int param_2,uint param_3,int param_4)
+void configure_dma_ping_pong_transfer_with_callback(uint param_1,int param_2,uint param_3,int param_4)
 
 {
   int iVar1;
@@ -2840,7 +2840,7 @@ undefined4 FUN_00001fa4(int param_1)
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   uVar2 = DAT_00002074;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
-  FUN_00001a50(0x48,uVar2);
+  configure_dma_ping_pong_transfer_with_callback(0x48,uVar2);
   configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
     FUN_00001ed0(iVar7);

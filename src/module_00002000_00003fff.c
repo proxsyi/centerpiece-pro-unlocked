@@ -67,7 +67,7 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
   puVar5 = DAT_00002448;
   param_2 = param_3 * param_2;
   *(uint *)(iVar7 + 0x1c) = *(uint *)(iVar7 + 0x1c) | 1;
-  FUN_00001a50(param_2,puVar5,0);
+  configure_dma_ping_pong_transfer_with_callback(param_2,puVar5,0);
   configure_indexed_trigger_from_mask(iVar7,1,0);
   uVar3 = extraout_r1;
   if (param_3 != 0) {
@@ -122,7 +122,7 @@ void FUN_0000245c(undefined4 param_1)
   iVar3 = 0;
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
-  FUN_00001a50(0x48,param_1);
+  configure_dma_ping_pong_transfer_with_callback(0x48,param_1);
   configure_indexed_trigger_from_mask(iVar1,1,0,0);
   do {
     FUN_00001ed0(iVar3);
@@ -483,7 +483,7 @@ undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
   *(undefined4 *)(iVar1 + 0xe0) = 0x20000;
   puVar2 = DAT_00002fd4;
   *(uint *)(iVar1 + 0x1c) = *(uint *)(iVar1 + 0x1c) | 1;
-  FUN_00001a50(10,puVar2,0);
+  configure_dma_ping_pong_transfer_with_callback(10,puVar2,0);
   configure_indexed_trigger_from_mask(iVar1,1,0);
   FUN_00001ed0(param_1);
   attach_clock_then_configure_peripheral_descriptor(1);
@@ -676,7 +676,7 @@ void configure_and_start_dma_channel_transfer(undefined4 param_1)
   undefined4 local_36;
   undefined1 auStack_30 [28];
   
-  FUN_00001a50(param_1,DAT_00003260,1,0);
+  configure_dma_ping_pong_transfer_with_callback(param_1,DAT_00003260,1,0);
   uVar3 = DAT_0000326c;
   uVar2 = DAT_00003268;
   iVar1 = DAT_00003264;
@@ -907,13 +907,13 @@ void initialize_72_records_from_stride_41_u16_table(void)
 
 /* ============================================================================
  * address:  0x000035e4
- * name:     FUN_000035e4
+ * name:     average_lpadc_samples_over_interval_with_optional_logging
  * size:     136 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000035e4(undefined4 param_1,int param_2,uint param_3,undefined4 param_4,undefined4 param_5,
+uint average_lpadc_samples_over_interval_with_optional_logging(undefined4 param_1,int param_2,uint param_3,undefined4 param_4,undefined4 param_5,
                  undefined4 param_6,char param_7)
 
 {

@@ -1460,14 +1460,14 @@ void disable_sctimer_output_channel(uint param_1)
 
 /* ============================================================================
  * address:  0x0000da4c
- * name:     FUN_0000da4c
+ * name:     configure_dma_or_software_channel_transfer
  * size:     142 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
 undefined4
-FUN_0000da4c(int param_1,int param_2,undefined4 param_3,undefined4 param_4,undefined4 param_5)
+configure_dma_or_software_channel_transfer(int param_1,int param_2,undefined4 param_3,undefined4 param_4,undefined4 param_5)
 
 {
   undefined1 uVar1;
