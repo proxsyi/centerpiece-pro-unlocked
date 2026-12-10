@@ -47,13 +47,13 @@ extern unsigned int atomic_load_word_and_test_bit(unsigned int *, unsigned int);
 
 /* ============================================================================
  * address:  0x00007804
- * name:     FUN_00007804
+ * name:     handle_update_binding_command_and_build_response
  * size:     202 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 * FUN_00007804(undefined2 *param_1,int param_2)
+undefined2 * handle_update_binding_command_and_build_response(undefined2 *param_1,int param_2)
 
 {
   int iVar1;

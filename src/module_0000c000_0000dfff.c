@@ -1797,13 +1797,13 @@ undefined4 take_semaphore_then_dispatch_vtable_slot_0x08(int param_1,int param_2
 
 /* ============================================================================
  * address:  0x0000df6c
- * name:     FUN_0000df6c
+ * name:     validate_and_configure_sctimer_channel_mode
  * size:     196 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000df6c(int param_1,uint param_2,int param_3,int param_4)
+int validate_and_configure_sctimer_channel_mode(int param_1,uint param_2,int param_3,int param_4)
 
 {
   int iVar1;

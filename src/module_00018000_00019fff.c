@@ -1906,13 +1906,13 @@ void iterate_table_entries_and_invoke_callback_with_offset(int param_1,code *par
 
 /* ============================================================================
  * address:  0x00019066
- * name:     FUN_00019066
+ * name:     configure_usb_endpoint_control_bits_by_flags
  * size:     192 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019066(int param_1,uint param_2,uint param_3)
+undefined4 configure_usb_endpoint_control_bits_by_flags(int param_1,uint param_2,uint param_3)
 
 {
   int iVar1;
@@ -3586,7 +3586,7 @@ uint FUN_00019e6e(int *param_1,int *param_2)
   }
   else if (bVar4 == 0x10) {
     if ((char *)param_2[8] == (char *)0x0) {
-      if ((*(byte *)((int)param_2 + 0x16) < 0x40) && (iVar2 = FUN_0000ee90(param_2), iVar2 != 0)) {
+      if ((*(byte *)((int)param_2 + 0x16) < 0x40) && (iVar2 = is_tagged_value_empty_or_zero(param_2), iVar2 != 0)) {
         return 1;
       }
     }

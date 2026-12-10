@@ -156,7 +156,7 @@ address,name,size_bytes,decompile_status
 0x00007680,zero_fill_0x20006428_table_init_work_and_tailcall_7674,48,ok
 0x0000772c,FUN_0000772c,108,ok
 0x0000779c,write_table_entry_name_field_via_12b_stride_lookup,98,ok
-0x00007804,FUN_00007804,202,ok
+0x00007804,handle_update_binding_command_and_build_response,202,ok
 0x000078d4,submit_work_then_initialize_fixed_record_fields,40,ok
 0x00007994,allocate_slot_and_build_result_record,164,ok
 0x00007ca0,build_selected_setting_status_record_and_emit_telemetry,132,ok
@@ -366,7 +366,7 @@ address,name,size_bytes,decompile_status
 0x0000dae4,FUN_0000dae4,952,ok
 0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
 0x0000df08,take_semaphore_then_dispatch_vtable_slot_0x08,96,ok
-0x0000df6c,FUN_0000df6c,196,ok
+0x0000df6c,validate_and_configure_sctimer_channel_mode,196,ok
 0x0000e010,byte_swap_words_and_copy_clamped_to_16,82,ok
 0x0000e06c,store_r1_through_context_offset_0x10_or_minus22_on_zero,16,ok
 0x0000e07c,return_zero_or_minus134_if_unsigned_r1_gt_1,12,ok
@@ -385,7 +385,7 @@ address,name,size_bytes,decompile_status
 0x0000ec80,elapsed,68,ok
 0x0000ed04,sys_clock_isr,70,ok
 0x0000ed58,sys_clock_set_timeout,232,ok
-0x0000ee90,FUN_0000ee90,202,ok
+0x0000ee90,is_tagged_value_empty_or_zero,202,ok
 0x0000ef60,FUN_0000ef60,236,ok
 0x0000f07c,write_data_in_16_byte_chunks_via_callback,94,ok
 0x0000f0e0,FUN_0000f0e0,440,ok
@@ -763,7 +763,7 @@ address,name,size_bytes,decompile_status
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
 0x00018fac,take_semaphore_then_dispatch_vtable_slot_0x0c,98,ok
 0x0001900e,iterate_table_entries_and_invoke_callback_with_offset,88,ok
-0x00019066,FUN_00019066,192,ok
+0x00019066,configure_usb_endpoint_control_bits_by_flags,192,ok
 0x00019126,read_u32_from_indexed_table_slot_0x840,20,ok
 0x0001913a,write_inverted_value_clear_slot_0x820_and_store_r2_at_0x860,32,ok
 0x0001915a,store_u32_to_indexed_table_slot_0x880,18,ok

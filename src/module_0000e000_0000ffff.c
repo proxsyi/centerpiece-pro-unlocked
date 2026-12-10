@@ -665,13 +665,13 @@ LAB_0000eda2:
 
 /* ============================================================================
  * address:  0x0000ee90
- * name:     FUN_0000ee90
+ * name:     is_tagged_value_empty_or_zero
  * size:     202 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0000ee90(int *param_1)
+bool is_tagged_value_empty_or_zero(int *param_1)
 
 {
   byte bVar1;
@@ -739,7 +739,7 @@ bool FUN_0000ee90(int *param_1)
             if (iVar5 == 0) {
               return true;
             }
-            iVar5 = FUN_0000ee90(auStack_30);
+            iVar5 = is_tagged_value_empty_or_zero(auStack_30);
             if (iVar5 == 0) break;
             iVar5 = advance_packed_cursor_and_test_index_nonzero(auStack_30);
           }
