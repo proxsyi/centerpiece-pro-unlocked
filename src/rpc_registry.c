@@ -802,7 +802,7 @@ undefined4 store_u32_0x00022210_to_output_return_1(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x00009f30
- * name:     FUN_00009f30
+ * name:     validate_and_transition_session_state
  * size:     108 bytes
  * thunk:    false
  * status:   ok
@@ -810,7 +810,7 @@ undefined4 store_u32_0x00022210_to_output_return_1(undefined4 *param_1)
 
 /* WARNING: Control flow encountered bad instruction data */
 
-int FUN_00009f30(int param_1,int param_2)
+int validate_and_transition_session_state(int param_1,int param_2)
 
 {
   char cVar1;

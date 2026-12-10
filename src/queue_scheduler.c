@@ -844,13 +844,13 @@ void z_impl_k_thread_suspend(int param_1)
 
 /* ============================================================================
  * address:  0x0001b37c
- * name:     FUN_0001b37c
+ * name:     complete_usb_endpoint_transfer_and_notify
  * size:     422 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001b37c(int param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+undefined4 complete_usb_endpoint_transfer_and_notify(int param_1,uint param_2,undefined4 param_3,undefined4 param_4)
 
 {
   uint uVar1;
@@ -974,13 +974,13 @@ LAB_0001b492:
 
 /* ============================================================================
  * address:  0x0001b522
- * name:     FUN_0001b522
+ * name:     free_scheduler_slot_and_clear_bitmap
  * size:     110 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001b522(int param_1,uint param_2)
+void free_scheduler_slot_and_clear_bitmap(int param_1,uint param_2)
 
 {
   code *pcVar1;
@@ -991,13 +991,13 @@ void FUN_0001b522(int param_1,uint param_2)
   uVar3 = (param_2 & 0xf) << 1;
   uVar4 = uVar3 | param_2 >> 7;
   if (0xc < uVar4) {
-    FUN_0001b37c();
+    complete_usb_endpoint_transfer_and_notify();
                     /* WARNING: Does not return */
     pcVar1 = (code *)software_udf(0xff,0x1b53c);
     (*pcVar1)();
   }
   iVar2 = uVar4 * 0x1c + param_1;
-  FUN_0001b37c();
+  complete_usb_endpoint_transfer_and_notify();
   if (uVar4 >> 1 != 0) {
     clear_64_byte_bitmap_run_for_pointer_and_size(*(undefined4 *)(iVar2 + 0x1c),
                  ((*(ushort *)(iVar2 + 0x20) & 0xfff) + 0x3f & 0xffffffc0) << 1);
@@ -1115,7 +1115,7 @@ LAB_0001b5e6:
     goto LAB_0001b942;
   case 3:
     if (param_3 != (ushort *)0x0) {
-      uVar4 = FUN_0001b522(param_1,(byte)*param_3,param_3,param_4);
+      uVar4 = free_scheduler_slot_and_clear_bitmap(param_1,(byte)*param_3,param_3,param_4);
       return uVar4;
     }
     break;
@@ -1145,10 +1145,10 @@ LAB_0001b5e6:
         setBasePriority(uVar4);
       }
       InstructionSynchronizationBarrier(0xf);
-      FUN_0001b37c(param_1);
+      complete_usb_endpoint_transfer_and_notify(param_1);
       uVar8 = 0x80;
 LAB_0001b788:
-      FUN_0001b37c(param_1,uVar8);
+      complete_usb_endpoint_transfer_and_notify(param_1,uVar8);
       return 0;
     }
     uVar9 = (uVar8 & 0xf) << 1 | (uint)(bVar2 >> 7);
@@ -1227,9 +1227,9 @@ LAB_0001b942:
     uVar8 = 0;
     do {
       uVar9 = uVar8 & 0xff;
-      FUN_0001b522(param_1,(uVar8 | 0xffffff80) & 0xff);
+      free_scheduler_slot_and_clear_bitmap(param_1,(uVar8 | 0xffffff80) & 0xff);
       uVar8 = uVar8 + 1;
-      FUN_0001b522(param_1,uVar9);
+      free_scheduler_slot_and_clear_bitmap(param_1,uVar9);
     } while (uVar8 != 6);
     USB_DeviceLpc3511IpSetDefaultState(param_1);
     return 0;

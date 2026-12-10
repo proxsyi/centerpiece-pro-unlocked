@@ -2172,13 +2172,13 @@ void FUN_00001290(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x000013b8
- * name:     FUN_000013b8
+ * name:     check_calibration_samples_within_tolerance
  * size:     262 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000013b8(int param_1)
+undefined4 check_calibration_samples_within_tolerance(int param_1)
 
 {
   undefined8 uVar1;

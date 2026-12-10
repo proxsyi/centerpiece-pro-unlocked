@@ -1165,13 +1165,13 @@ void initialize_work_items_and_zero_three_regions(void)
 
 /* ============================================================================
  * address:  0x00003900
- * name:     FUN_00003900
+ * name:     run_periodic_calibration_update_tick
  * size:     112 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003900(void)
+void run_periodic_calibration_update_tick(void)
 
 {
   char cVar1;
@@ -1199,7 +1199,7 @@ void FUN_00003900(void)
       return;
     }
     *DAT_0000394c = 0;
-    iVar4 = FUN_000013b8();
+    iVar4 = check_calibration_samples_within_tolerance();
     if (iVar4 == 0) {
       FUN_000014f0(DAT_00003958,DAT_00003954,DAT_00003950,1);
       distribute_correction_delta_across_calibration_curve_segment();
@@ -1407,7 +1407,7 @@ LAB_00003d4e:
       if (iVar2 != 0) {
         atomic_store_u32_1_to_0x20007820_retry_until_success();
         z_impl_k_sleep(5,0);
-        FUN_00015c32();
+        run_calibration_self_test_and_smooth_curve();
         process_68_indices_via_03738();
         populate_two_indexed_u16_outputs_for_72_records();
         atomic_store_u32_0_to_0x20007820_retry_until_success();
@@ -1478,13 +1478,13 @@ void smooth_and_rescale_calibration_curve_row(int param_1,undefined4 param_2,und
 
 /* ============================================================================
  * address:  0x00003f0c
- * name:     FUN_00003f0c
+ * name:     average_calibration_samples_and_build_fault_record
  * size:     288 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00003f0c(int param_1)
+int average_calibration_samples_and_build_fault_record(int param_1)
 
 {
   byte bVar1;

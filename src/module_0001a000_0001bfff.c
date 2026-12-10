@@ -1412,12 +1412,12 @@ LAB_0001b9ee:
       if (((int)((uint)*(byte *)(iVar11 + 0x21) << 0x1a) < 0) &&
          (*(byte *)(iVar11 + 0x21) = *(byte *)(iVar11 + 0x21) & 0xdf, **(int **)(iVar11 + 0x164) < 0
          )) {
-        FUN_0001b37c(iVar11,0);
+        complete_usb_endpoint_transfer_and_notify(iVar11,0);
       }
       if (((int)((uint)*(byte *)(iVar11 + 0x3d) << 0x1a) < 0) &&
          (*(byte *)(iVar11 + 0x3d) = *(byte *)(iVar11 + 0x3d) & 0xdf,
          *(int *)(*(int *)(iVar11 + 0x164) + 8) < 0)) {
-        FUN_0001b37c(iVar11,0x80);
+        complete_usb_endpoint_transfer_and_notify(iVar11,0x80);
       }
       uVar12 = 2;
       **(uint **)(iVar11 + 0x164) = **(uint **)(iVar11 + 0x164) & 0x5fffffff;

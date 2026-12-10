@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x0000404c
- * name:     FUN_0000404c
+ * name:     periodic_health_check_and_reschedule_work
  * size:     112 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000404c(void)
+void periodic_health_check_and_reschedule_work(void)
 
 {
   int iVar1;
@@ -70,7 +70,7 @@ void FUN_0000404c(void)
             uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
             uVar3 = DAT_000040c8;
             if (29999 < (uint)((int)uVar4 - iVar1)) {
-              uVar4 = FUN_00003f0c(auStack_98);
+              uVar4 = average_calibration_samples_and_build_fault_record(auStack_98);
               uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
               uVar3 = DAT_000040c8;
               if (-1 < (int)uVar4) {

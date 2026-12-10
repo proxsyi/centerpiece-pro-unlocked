@@ -1086,7 +1086,7 @@ undefined4 FUN_00006d88(void)
       z_impl_k_sleep(10,0);
       iVar4 = is_pending_slot_transition_armed();
     } while (iVar4 == 0);
-    FUN_00015c32();
+    run_calibration_self_test_and_smooth_curve();
   }
   process_68_indices_via_03738();
   init_and_schedule_delayed_work();
@@ -1115,7 +1115,7 @@ undefined4 FUN_00006d88(void)
       set_state4_when_state3_and_field_bit3_clear();
     }
     *piVar1 = (*piVar1 + 1) % 0x1e;
-    FUN_00003900();
+    run_periodic_calibration_update_tick();
     toggle_gpio13_if_elapsed_time_exceeds_threshold();
     z_impl_k_sleep(100,0);
   } while( true );

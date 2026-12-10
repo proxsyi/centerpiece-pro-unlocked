@@ -136,19 +136,19 @@ void average_adjacent_u16_pairs_41_into_40(ushort *param_1,int param_2)
 
 /* ============================================================================
  * address:  0x00015c32
- * name:     FUN_00015c32
+ * name:     run_calibration_self_test_and_smooth_curve
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00015c32(void)
+undefined4 run_calibration_self_test_and_smooth_curve(void)
 
 {
   undefined4 uVar1;
   undefined1 auStack_90 [136];
   
-  uVar1 = FUN_00003f0c(auStack_90);
+  uVar1 = average_calibration_samples_and_build_fault_record(auStack_90);
   smooth_and_rescale_calibration_curve_row(auStack_90);
   return uVar1;
 }
