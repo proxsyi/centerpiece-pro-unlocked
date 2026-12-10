@@ -2352,13 +2352,13 @@ undefined4 find_config_entry_by_tag(uint *param_1,uint param_2,uint *param_3)
 
 /* ============================================================================
  * address:  0x00019354
- * name:     FUN_00019354
+ * name:     write_masked_channel_config_words_to_0x40001000
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019354(uint *param_1,int param_2)
+undefined4 write_masked_channel_config_words_to_0x40001000(uint *param_1,int param_2)
 
 {
   uint *puVar1;
@@ -2446,7 +2446,7 @@ int mcux_sctimer_pwm_init(int param_1,undefined4 *param_2,undefined4 param_3,und
   uStack_14 = param_4;
   iVar1 = find_config_entry_by_tag(puVar3[2],0,&local_1c,param_4,param_1);
   if (-1 < iVar1) {
-    iVar1 = FUN_00019354(*local_1c,*(undefined1 *)(local_1c + 1),0);
+    iVar1 = write_masked_channel_config_words_to_0x40001000(*local_1c,*(undefined1 *)(local_1c + 1),0);
     if (iVar1 == 0) {
       SCTIMER_GetDefaultConfig(&local_1c);
       uStack_18._0_2_ = CONCAT11((char)puVar3[1] + -1,(undefined1)uStack_18);
@@ -2885,7 +2885,7 @@ int mcux_flexcomm_init(int param_1)
   iVar5 = *(int *)(param_1 + 0x10);
   iVar1 = find_config_entry_by_tag(puVar3[6],0,&local_2c);
   if (-1 < iVar1) {
-    iVar1 = FUN_00019354(*local_2c,*(undefined1 *)(local_2c + 1),0);
+    iVar1 = write_masked_channel_config_words_to_0x40001000(*local_2c,*(undefined1 *)(local_2c + 1),0);
     if (iVar1 == 0) {
       iVar1 = storage_device_pointer_valid(puVar3[1]);
       if (iVar1 == 0) {

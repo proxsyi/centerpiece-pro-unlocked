@@ -36,7 +36,7 @@ extern int release_reference_chain_recursively_and_run_callback_or_schedule_work
 
 /* ============================================================================
  * address:  0x00006098
- * name:     FUN_00006098
+ * name:     configure_pin_muxes_for_analog_function
  * size:     68 bytes
  * thunk:    false
  * status:   ok
@@ -44,7 +44,7 @@ extern int release_reference_chain_recursively_and_run_callback_or_schedule_work
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_00006098(void)
+void configure_pin_muxes_for_analog_function(void)
 
 {
   _DAT_40000220 = 0x2000;
@@ -88,7 +88,7 @@ undefined4 configure_sctimer_channels_for_kscan_adc(void)
 
   uVar5 = CLOCK_GetFreq(1);
   FUN_00001ed0(0);
-  FUN_00006098(DAT_000063a4);
+  configure_pin_muxes_for_analog_function(DAT_000063a4);
   FUN_00014f54();
   puVar2 = DAT_000063c0;
   DAT_000063c0[0x20] = 0x1000;

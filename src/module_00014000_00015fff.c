@@ -2304,12 +2304,12 @@ uint FUN_000159bc(void)
   uVar9 = (uint)(in_d0 >> 0x20);
   uVar2 = (uint)in_d0;
   if ((DAT_00015b48 & ~uVar9) == 0) {
-    if ((-1 < (longlong)in_d0) || (iVar1 = FUN_00015b4c(), iVar1 == 0)) {
+    if ((-1 < (longlong)in_d0) || (iVar1 = classify_range_against_thresholds(), iVar1 == 0)) {
       uVar2 = __aeabi_dadd();
       return uVar2;
     }
 LAB_00001a38:
-    FUN_00015b4c();
+    classify_range_against_thresholds();
     return (uint)DAT_00001a48;
   }
   if ((int)uVar9 < 1) {
@@ -2428,13 +2428,13 @@ LAB_00015aee:
 
 /* ============================================================================
  * address:  0x00015b4c
- * name:     FUN_00015b4c
+ * name:     classify_range_against_thresholds
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined1 FUN_00015b4c(int param_1,uint param_2)
+undefined1 classify_range_against_thresholds(int param_1,uint param_2)
 
 {
   undefined1 uVar1;

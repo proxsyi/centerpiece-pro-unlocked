@@ -106,7 +106,7 @@ address,name,size_bytes,decompile_status
 0x00005744,invoke_callback_and_test_bit18_mismatch,36,ok
 0x00005ef4,resolve_index_then_configure_and_enqueue_context,54,ok
 0x00005f70,FUN_00005f70,292,ok
-0x00006098,FUN_00006098,68,ok
+0x00006098,configure_pin_muxes_for_analog_function,68,ok
 0x00006154,configure_sctimer_channels_for_kscan_adc,632,ok
 0x000063cc,set_or_clear_pair_of_8_byte_slots_from_0x60,44,ok
 0x0000640c,tailcall_write_record_field8_and_set_flag_bit0_with_fixed_value,6,ok
@@ -535,7 +535,7 @@ address,name,size_bytes,decompile_status
 0x00015144,format_output_from_format_string,1096,ok
 0x000155d0,scan_input_from_format_string,1004,ok
 0x000159bc,FUN_000159bc,408,ok
-0x00015b4c,FUN_00015b4c,68,ok
+0x00015b4c,classify_range_against_thresholds,68,ok
 0x00015bce,call_0xa6c_with_0x14c58_result_and_10_return_u64,16,ok
 0x00015bde,poll_until_helper_clears_or_101_ticks,52,ok
 0x00015c12,average_adjacent_u16_pairs_41_into_40,28,ok
@@ -778,7 +778,7 @@ address,name,size_bytes,decompile_status
 0x000192d0,storage_dispatch_to_all_devices,34,ok
 0x000192f2,validate_nonempty_list_of_storage_entries,44,ok
 0x0001931e,find_config_entry_by_tag,38,ok
-0x00019354,FUN_00019354,68,ok
+0x00019354,write_masked_channel_config_words_to_0x40001000,68,ok
 0x00019398,call_callback_and_write_quotient,46,ok
 0x000193c6,mcux_sctimer_pwm_init,114,ok
 0x00019438,mcux_sctimer_pwm_set_cycles,246,ok
