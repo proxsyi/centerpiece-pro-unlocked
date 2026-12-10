@@ -591,13 +591,13 @@ undefined4 FUN_0000500c(void)
 
 /* ============================================================================
  * address:  0x0000505c
- * name:     FUN_0000505c
+ * name:     mount_fs_if_needed_then_get_statvfs
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000505c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+uint mount_fs_if_needed_then_get_statvfs(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   char *pcVar1;
@@ -753,7 +753,7 @@ undefined4 initialize_settings_and_restore_record_state(void)
   undefined4 uVar5;
   int iVar6;
   
-  iVar3 = FUN_0000505c();
+  iVar3 = mount_fs_if_needed_then_get_statvfs();
   if (((iVar3 < 0) || (*DAT_00005344 == '\0')) ||
      (iVar4 = settings_subsys_init(), pcVar2 = DAT_0000535c, iVar6 = DAT_00005350, iVar3 = DAT_0000534c,
      pcVar1 = DAT_00005348, iVar4 != 0)) {

@@ -1523,7 +1523,7 @@ int FUN_00013ad0(void)
   _DAT_e000ed28 = 0xffffffff;
   _DAT_e000ed2c = 0xffffffff;
   FUN_0000c470();
-  FUN_0000c1c0();
+  configure_mpu_static_region_and_mark_dynamic_area();
   local_d4 = 0x101;
   local_6c = 0;
   uStack_68 = 0;

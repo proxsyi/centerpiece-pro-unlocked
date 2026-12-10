@@ -1840,7 +1840,7 @@ undefined4 FUN_00018fac(int param_1,int param_2,undefined4 param_3,undefined4 pa
       setBasePriority(0x20);
     }
     InstructionSynchronizationBarrier(0xf);
-    iVar3 = FUN_00010880(iVar4,param_2 + *(int *)(iVar4 + 0x54),param_3,param_4);
+    iVar3 = dispatch_fixed_handler_or_vtable_slot_0x0c_by_flag3(iVar4,param_2 + *(int *)(iVar4 + 0x54),param_3,param_4);
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
       setBasePriority(uVar5);

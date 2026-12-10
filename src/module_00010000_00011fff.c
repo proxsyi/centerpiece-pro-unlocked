@@ -755,13 +755,13 @@ void FUN_00010820(int param_1)
 
 /* ============================================================================
  * address:  0x0001084c
- * name:     FUN_0001084c
+ * name:     dispatch_fixed_handler_or_vtable_slot_0x08_by_flag3
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001084c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void dispatch_fixed_handler_or_vtable_slot_0x08_by_flag3(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 extraout_r2;
@@ -781,13 +781,13 @@ void FUN_0001084c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x00010880
- * name:     FUN_00010880
+ * name:     dispatch_fixed_handler_or_vtable_slot_0x0c_by_flag3
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00010880(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void dispatch_fixed_handler_or_vtable_slot_0x0c_by_flag3(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 extraout_r2;

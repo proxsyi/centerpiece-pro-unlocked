@@ -557,7 +557,7 @@ LAB_00004892:
       if (99 < bVar6) {
         bVar6 = 100;
       }
-      iVar8 = FUN_00006560(bVar6);
+      iVar8 = check_deadline_then_clamp_and_invoke_callback_or_fail(bVar6);
       if (iVar8 == 0) goto LAB_00004892;
       auStack_a0[0] = 0xff;
     }

@@ -247,13 +247,13 @@ undefined4 clamp_3_to_100_store_byte_and_invoke_callback(uint param_1)
 
 /* ============================================================================
  * address:  0x00006560
- * name:     FUN_00006560
+ * name:     check_deadline_then_clamp_and_invoke_callback_or_fail
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00006560(undefined4 param_1)
+undefined4 check_deadline_then_clamp_and_invoke_callback_or_fail(undefined4 param_1)
 
 {
   undefined4 uVar1;
@@ -1029,7 +1029,7 @@ undefined4 FUN_00006d88(void)
   return_constant_0x03050000();
   return_constant_0x03050000();
   tailcall_write_record_field8_and_set_flag_bit0_with_fixed_value();
-  iVar4 = FUN_0000505c();
+  iVar4 = mount_fs_if_needed_then_get_statvfs();
   if (iVar4 == 0) {
     FUN_00005254();
   }

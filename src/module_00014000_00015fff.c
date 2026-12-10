@@ -622,7 +622,7 @@ int z_tick_sleep(uint param_1,int param_2)
     }
     InstructionSynchronizationBarrier(0xf);
     *DAT_000148a8 = *(undefined4 *)(DAT_000148a4 + 8);
-    FUN_000144f0();
+    clear_negative_priority_flag_dequeue_and_update_cache();
     z_add_timeout(*(int *)(iVar2 + 8) + 0x18,DAT_000148ac,param_1,param_2);
     iVar2 = *(int *)(iVar2 + 8);
     *(byte *)(iVar2 + 0xd) = *(byte *)(iVar2 + 0xd) | 0x10;
@@ -2591,7 +2591,7 @@ undefined4 call_helper_at_0x505c_then_return_zero(undefined4 param_1,undefined4 
                                                    undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_0000505c(param_1,param_2,param_3,param_4);
+  mount_fs_if_needed_then_get_statvfs(param_1,param_2,param_3,param_4);
   return 0;
 }
 

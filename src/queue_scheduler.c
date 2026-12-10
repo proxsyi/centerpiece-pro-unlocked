@@ -634,13 +634,13 @@ LAB_000144d8:
 
 /* ============================================================================
  * address:  0x000144f0
- * name:     FUN_000144f0
+ * name:     clear_negative_priority_flag_dequeue_and_update_cache
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000144f0(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void clear_negative_priority_flag_dequeue_and_update_cache(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int extraout_r1;

@@ -236,13 +236,13 @@ undefined4 vendor_handler(undefined4 param_1,undefined4 param_2,undefined4 param
 
 /* ============================================================================
  * address:  0x0000a320
- * name:     FUN_0000a320
+ * name:     disable_endpoint_then_clear_pending_bit_if_ok
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000a320(undefined4 param_1)
+int disable_endpoint_then_clear_pending_bit_if_ok(undefined4 param_1)
 
 {
   int iVar1;

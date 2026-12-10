@@ -298,13 +298,13 @@ void _isr_wrapper(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000c1c0
- * name:     FUN_0000c1c0
+ * name:     configure_mpu_static_region_and_mark_dynamic_area
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000c1c0(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
+void configure_mpu_static_region_and_mark_dynamic_area(undefined4 param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1777,7 +1777,7 @@ undefined4 FUN_0000df08(int param_1,int param_2,undefined4 param_3)
       setBasePriority(0x20);
     }
     InstructionSynchronizationBarrier(0xf);
-    iVar3 = FUN_0001084c(iVar4,param_2 + *(int *)(iVar4 + 0x54),param_3,DAT_0000df68);
+    iVar3 = dispatch_fixed_handler_or_vtable_slot_0x08_by_flag3(iVar4,param_2 + *(int *)(iVar4 + 0x54),param_3,DAT_0000df68);
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
       setBasePriority(uVar5);

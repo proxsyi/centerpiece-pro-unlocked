@@ -3313,7 +3313,7 @@ void add_to_waitq_locked(int *param_1,int *param_2)
   int *piVar1;
   int *piVar2;
   
-  FUN_000144f0();
+  clear_negative_priority_flag_dequeue_and_update_cache();
   *(byte *)((int)param_1 + 0xd) = *(byte *)((int)param_1 + 0xd) | 2;
   if (param_2 != (int *)0x0) {
     param_1[2] = (int)param_2;

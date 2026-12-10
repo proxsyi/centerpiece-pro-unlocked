@@ -92,7 +92,7 @@ address,name,size_bytes,decompile_status
 0x00004d9c,FUN_00004d9c,446,ok
 0x00004f8c,write_record_metadata_bytes,64,ok
 0x0000500c,FUN_0000500c,74,ok
-0x0000505c,FUN_0000505c,40,ok
+0x0000505c,mount_fs_if_needed_then_get_statvfs,40,ok
 0x0000508c,dispatch_record_storage_operation,152,ok
 0x000051d4,load_record_fields_into_runtime_state,100,ok
 0x00005254,initialize_settings_and_restore_record_state,240,ok
@@ -112,7 +112,7 @@ address,name,size_bytes,decompile_status
 0x0000640c,tailcall_write_record_field8_and_set_flag_bit0_with_fixed_value,6,ok
 0x000064e4,set_gpio_pin_13_and_cache_state,20,ok
 0x0000650c,clamp_3_to_100_store_byte_and_invoke_callback,36,ok
-0x00006560,FUN_00006560,42,ok
+0x00006560,check_deadline_then_clamp_and_invoke_callback_or_fail,42,ok
 0x000065c0,set_gpio_pin_23_and_cache_state,20,ok
 0x000065dc,read_byte_from_0x200098e9,12,ok
 0x000065e8,clear_indexed_state_bits_13_and_23_then_dispatch,18,ok
@@ -240,7 +240,7 @@ address,name,size_bytes,decompile_status
 0x0000a1f4,settings_registry_lookup_by_id,72,ok
 0x0000a284,custom_handler,84,ok
 0x0000a2e4,vendor_handler,50,ok
-0x0000a320,FUN_0000a320,40,ok
+0x0000a320,disable_endpoint_then_clear_pending_bit_if_ok,40,ok
 0x0000a34c,clear_two_u32_words_at_0x2000742b,10,ok
 0x0000a35c,FUN_0000a35c,46,ok
 0x0000a394,FUN_0000a394,38,ok
@@ -314,7 +314,7 @@ address,name,size_bytes,decompile_status
 0x0000c170,write_u32_0x10_to_0xe000ed10,8,ok
 0x0000c17c,arch_cpu_idle,26,ok
 0x0000c198,_isr_wrapper,30,ok
-0x0000c1c0,FUN_0000c1c0,40,ok
+0x0000c1c0,configure_mpu_static_region_and_mark_dynamic_area,40,ok
 0x0000c1f8,region_init,48,ok
 0x0000c22c,mpu_configure_regions_and_partition,328,ok
 0x0000c378,arm_core_mpu_enable,18,ok
@@ -434,8 +434,8 @@ address,name,size_bytes,decompile_status
 0x00010790,FLEXCOMM_Init,116,ok
 0x0001080c,is_0x130010f6_byte_equal_to_3,14,ok
 0x00010820,FUN_00010820,40,ok
-0x0001084c,FUN_0001084c,42,ok
-0x00010880,FUN_00010880,42,ok
+0x0001084c,dispatch_fixed_handler_or_vtable_slot_0x08_by_flag3,42,ok
+0x00010880,dispatch_fixed_handler_or_vtable_slot_0x0c_by_flag3,42,ok
 0x000108b4,tailcall_pointer_from_0x13001100_base_offset_0x18,10,ok
 0x000108c4,dispatch_vtable_slot_0x24_or_0x30_by_flag3,30,ok
 0x000108e8,dispatch_vtable_slot_0x28_or_0x34_by_flag3,30,ok
@@ -503,7 +503,7 @@ address,name,size_bytes,decompile_status
 0x000143d8,update_cache,54,ok
 0x00014414,move_thread_to_end_of_prio_q,110,ok
 0x00014488,ready_thread,100,ok
-0x000144f0,FUN_000144f0,42,ok
+0x000144f0,clear_negative_priority_flag_dequeue_and_update_cache,42,ok
 0x00014520,pend_locked,44,ok
 0x000145b0,z_pend_curr,50,ok
 0x00014678,reschedule,32,ok
