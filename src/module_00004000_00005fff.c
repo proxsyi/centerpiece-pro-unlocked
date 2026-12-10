@@ -109,13 +109,13 @@ unsigned char *copy_0x1710_bytes_from_0x4001680_to_0x20007d50(void)
 
 /* ============================================================================
  * address:  0x00004114
- * name:     FUN_00004114
+ * name:     init_and_schedule_delayed_work
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004114(void)
+void init_and_schedule_delayed_work(void)
 
 {
   undefined4 uVar1;
@@ -691,7 +691,7 @@ switchD_000050ce_default:
   if (iVar2 == 0) {
     return;
   }
-  FUN_0000eb38();
+  clear_second_pending_flag_and_release_paired_slots();
   return;
 }
 
@@ -789,7 +789,7 @@ undefined4 initialize_settings_and_restore_record_state(void)
       FUN_00015d8e(3);
       tailcall_storage_kv_write_dispatch_with_r1_r2_zero(DAT_00005354);
       if (iVar3 != 0) {
-        FUN_0000eb38();
+        clear_second_pending_flag_and_release_paired_slots();
       }
       *pcVar1 = '\0';
     }

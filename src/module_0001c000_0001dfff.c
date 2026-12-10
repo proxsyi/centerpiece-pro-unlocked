@@ -3823,13 +3823,13 @@ int FUN_0001de42(undefined4 param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x0001de6c
- * name:     FUN_0001de6c
+ * name:     bounded_memchr
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-char * FUN_0001de6c(char *param_1,char param_2,int param_3)
+char * bounded_memchr(char *param_1,char param_2,int param_3)
 
 {
   char *pcVar1;

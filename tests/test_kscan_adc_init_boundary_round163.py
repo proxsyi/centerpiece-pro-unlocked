@@ -103,7 +103,7 @@ class KscanAdcInitBoundaryRound163Tests(unittest.TestCase):
 
         # The corrected guard extent must no longer overlap its former neighbors.
         self.assertIn(0xEB38, by_addr)
-        self.assertEqual(by_addr[0xEB38]["name"], "FUN_0000eb38")
+        self.assertEqual(by_addr[0xEB38]["name"], "clear_second_pending_flag_and_release_paired_slots")
 
     def test_source_models_guard_tailcall_and_worker_body(self):
         source_path = ROOT / "src/module_0000e000_0000ffff.c"

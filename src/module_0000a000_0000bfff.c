@@ -1838,7 +1838,7 @@ uint settings_line_raw_read_until(int param_1,int param_2,uint param_3,int *para
         uVar6 = 0;
       }
       else {
-        iVar4 = FUN_0001de6c(puVar8,*param_5);
+        iVar4 = bounded_memchr(puVar8,*param_5);
         if (iVar4 == 0) {
           uVar6 = 0;
         }

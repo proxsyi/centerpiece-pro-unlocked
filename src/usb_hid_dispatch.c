@@ -170,7 +170,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     goto LAB_000043d2;
   case 4:
     if ((param_3 == (undefined **)0x1) && (*(byte *)param_2 != 1)) {
-      FUN_0000eb38();
+      clear_second_pending_flag_and_release_paired_slots();
     }
     else {
       process_pending_slot_transition_and_sleep();

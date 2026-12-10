@@ -193,13 +193,13 @@ undefined4 notify_highest_eligible_slot_if_record_tag_matches(int *param_1)
 
 /* ============================================================================
  * address:  0x000160d0
- * name:     FUN_000160d0
+ * name:     read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000160d0(undefined4 param_1,undefined4 param_2)
+void read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args(undefined4 param_1,undefined4 param_2)
 
 {
   undefined1 uVar1;
@@ -258,7 +258,7 @@ undefined4 FUN_000160ec(byte *param_1,uint param_2,undefined4 param_3,undefined4
         }
       }
       else if (bVar3 == 0x1b) {
-        FUN_000160d0(pbVar7,iVar8);
+        read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args(pbVar7,iVar8);
       }
       else if (bVar3 == 0x1c) {
         store_first_u16_when_length_is_3n_plus_1(pbVar7,iVar8);
@@ -484,13 +484,13 @@ undefined8 get_sys_clock_ticks_divided_by_10(void)
 
 /* ============================================================================
  * address:  0x000162ae
- * name:     FUN_000162ae
+ * name:     dispatch_code_4_minus_param_with_packed_args
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000162ae(undefined4 param_1,int3 param_2,undefined4 param_3,undefined4 param_4)
+void dispatch_code_4_minus_param_with_packed_args(undefined4 param_1,int3 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   FUN_00006c3c(4U - param_2 & 0xff,&stack0xfffffff7,1,param_4,param_1,

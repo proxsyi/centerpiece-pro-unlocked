@@ -74,7 +74,7 @@ address,name,size_bytes,decompile_status
 0x00003f0c,FUN_00003f0c,288,ok
 0x0000404c,FUN_0000404c,112,ok
 0x000040fc,copy_0x1710_bytes_from_0x4001680_to_0x20007d50,16,ok
-0x00004114,FUN_00004114,26,ok
+0x00004114,init_and_schedule_delayed_work,26,ok
 0x0000413c,BOARD_BootClockPLL150M,164,ok
 0x00004200,configure_clock_tree_and_store_frequency,64,ok
 0x00004254,BOARD_BootClockFROHF96M,16,ok
@@ -379,7 +379,7 @@ address,name,size_bytes,decompile_status
 0x0000eaec,scan_72_records_offset_0xc_return_first_nonzero_or_zero,28,ok
 0x0000eb08,read_u32_at_0x2000781c,6,ok
 0x0000eb14,kscan_adc_init,36,ok
-0x0000eb38,FUN_0000eb38,26,ok
+0x0000eb38,clear_second_pending_flag_and_release_paired_slots,26,ok
 0x0000eb58,process_pending_slot_transition_and_sleep,40,ok
 0x0000eb88,is_pending_slot_transition_armed,26,ok
 0x0000ec80,elapsed,68,ok
@@ -564,7 +564,7 @@ address,name,size_bytes,decompile_status
 0x00016080,apply_boolean_value_and_forward_opcode_06,38,ok
 0x000160a6,tailcall_0x6c3c_with_opcode_0x10_one_byte,22,ok
 0x000160bc,notify_highest_eligible_slot_if_record_tag_matches,20,ok
-0x000160d0,FUN_000160d0,28,ok
+0x000160d0,read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args,28,ok
 0x000160ec,FUN_000160ec,162,ok
 0x00016196,update_crc16_state_with_byte,28,ok
 0x000161b2,fold_u16_state_over_buffer,34,ok
@@ -574,7 +574,7 @@ address,name,size_bytes,decompile_status
 0x0001628a,invoke_nested_0x20_callback_if_nonnull,10,ok
 0x00016294,tailcall_if_table_slot_2c_present,10,ok
 0x0001629e,get_sys_clock_ticks_divided_by_10,16,ok
-0x000162ae,FUN_000162ae,28,ok
+0x000162ae,dispatch_code_4_minus_param_with_packed_args,28,ok
 0x000162ca,tailcall_0x6c3c_with_args_8_0_0,10,ok
 0x000162d4,call_0x6c3c_with_first_arg_9_and_r0_as_4_byte_payload_return_r0,22,ok
 0x00016392,append_escaped_byte,54,ok
@@ -858,7 +858,7 @@ address,name,size_bytes,decompile_status
 0x0001ac36,SCTIMER_GetDefaultConfig,26,ok
 0x0001ac50,SCTIMER_UpdatePwmDutycycle,118,ok
 0x0001acc6,USART_Deinit,34,ok
-0x0001ace8,FUN_0001ace8,28,ok
+0x0001ace8,usart_config_set_defaults,28,ok
 0x0001ad04,USART_SetBaudRate,182,ok
 0x0001adba,USART_Init,312,ok
 0x0001aef2,USART_Enable9bitMode,30,ok
@@ -1011,7 +1011,7 @@ address,name,size_bytes,decompile_status
 0x0001ddfc,FUN_0001ddfc,48,ok
 0x0001de2c,release_slot_and_decrement_counter_if_claim_succeeded,22,ok
 0x0001de42,FUN_0001de42,42,ok
-0x0001de6c,FUN_0001de6c,28,ok
+0x0001de6c,bounded_memchr,28,ok
 0x0001de88,copy_bytes,26,ok
 0x0001dea2,move_bytes_with_overlap_safety_return_destination,52,ok
 0x0001ded6,fill_bytes_with_value,16,ok

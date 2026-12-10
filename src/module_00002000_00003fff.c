@@ -1270,7 +1270,7 @@ uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
       uVar7 = FUN_00015bde();
       uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
       if ((int)uVar7 == 0) {
-        FUN_0000eb38();
+        clear_second_pending_flag_and_release_paired_slots();
         return 0xff;
       }
     }

@@ -423,13 +423,13 @@ undefined4 kscan_adc_init(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000eb38
- * name:     FUN_0000eb38
+ * name:     clear_second_pending_flag_and_release_paired_slots
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000eb38(void)
+void clear_second_pending_flag_and_release_paired_slots(void)
 
 {
   int iVar1;

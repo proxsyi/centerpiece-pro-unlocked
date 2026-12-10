@@ -2904,7 +2904,7 @@ int mcux_flexcomm_init(int param_1)
           else {
             cVar4 = (*(char *)(puVar3 + 4) == '\x02') * '\x02';
           }
-          FUN_0001ace8(&local_2c);
+          usart_config_set_defaults(&local_2c);
           local_24 = 0x101;
           local_2c = (undefined4 *)puVar3[3];
           *(undefined4 **)(iVar5 + 8) = local_2c;

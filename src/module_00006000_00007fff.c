@@ -1089,7 +1089,7 @@ undefined4 FUN_00006d88(void)
     FUN_00015c32();
   }
   process_68_indices_via_03738();
-  FUN_00004114();
+  init_and_schedule_delayed_work();
   uVar3 = read_u8_at_0x200094fb();
   FUN_000051d4(uVar3);
   atomic_store_u32_0_to_0x20007820_retry_until_success();
@@ -1329,7 +1329,7 @@ void FUN_00007430(void)
       uVar7 = FUN_00000a6c((int)uVar7,(int)((ulonglong)uVar7 >> 0x20),10,0);
       local_20 = uVar7;
       FUN_0000816c(local_30,local_2c,local_28,uStack_24,uVar7);
-      FUN_000162ae(*(char *)(iVar4 + iVar6) + '\x01',bVar1);
+      dispatch_code_4_minus_param_with_packed_args(*(char *)(iVar4 + iVar6) + '\x01',bVar1);
     }
   }
   return;
@@ -1823,7 +1823,7 @@ int build_keymap_metadata_status_record(int *param_1)
  * keymap_flush_dirty_bindings, and dispatch_tagged_event_0x22208 with tag 0x10005 and a
  * status byte. If validate_binding_flags_and_slot_pairs returned nonzero, it
  * emits four action-table records via build_and_emit_68_action_codes_for_selector
- * for selectors 0..3. The function tail-calls FUN_0000eb38 only when it
+ * for selectors 0..3. The function tail-calls clear_second_pending_flag_and_release_paired_slots only when it
  * reaches this point after the timeout-free wait loop (i.e. the initial
  * armed-check was true); otherwise it returns normally. */
 
@@ -1874,7 +1874,7 @@ void wait_for_kscan_stop_then_flush_keymap_bindings_and_emit_action_table(void)
   if (local_10 == 0) {
     return;
   }
-  FUN_0000eb38();
+  clear_second_pending_flag_and_release_paired_slots();
   return;
 }
 

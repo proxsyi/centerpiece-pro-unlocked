@@ -75,7 +75,7 @@ class KscanStopWaitFlushTests(unittest.TestCase):
         self.assertIn("return write_c_string_and_lf_via_callback(0x22e7a)", body)
         self.assertIn("z_impl_k_sleep(10,0)", body)
         self.assertIn("build_and_emit_68_action_codes_for_selector(", body)
-        self.assertIn("FUN_0000eb38()", body)
+        self.assertIn("clear_second_pending_flag_and_release_paired_slots()", body)
         self.assertNotIn("FUN_00007d6c", module)
 
 

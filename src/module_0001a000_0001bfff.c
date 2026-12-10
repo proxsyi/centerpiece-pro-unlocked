@@ -735,13 +735,13 @@ void USART_Deinit(uint *param_1)
 
 /* ============================================================================
  * address:  0x0001ace8
- * name:     FUN_0001ace8
+ * name:     usart_config_set_defaults
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ace8(undefined4 *param_1)
+void usart_config_set_defaults(undefined4 *param_1)
 
 {
   param_1[2] = 0;
