@@ -3372,13 +3372,13 @@ undefined4 register_matching_event_and_abort_timeout(int param_1,int *param_2)
 
 /* ============================================================================
  * address:  0x0001dcb0
- * name:     FUN_0001dcb0
+ * name:     swap_flag_and_notify_waiters_via_list_iteration
  * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001dcb0(int param_1,undefined4 param_2)
+undefined4 swap_flag_and_notify_waiters_via_list_iteration(int param_1,undefined4 param_2)
 
 {
   bool bVar1;

@@ -43,7 +43,7 @@ address,name,size_bytes,decompile_status
 0x0000245c,FUN_0000245c,148,ok
 0x00002504,FUN_00002504,1472,ok
 0x00002ee4,read_nine_scaled_lpadc_samples,232,ok
-0x00002fdc,FUN_00002fdc,106,ok
+0x00002fdc,read_lpadc_sample_format_and_log_or_resubmit_work,106,ok
 0x00003064,FUN_00003064,186,ok
 0x0000314c,read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle,56,ok
 0x00003184,cancel_all_pending_work_items_and_clear_flags,36,ok
@@ -79,7 +79,7 @@ address,name,size_bytes,decompile_status
 0x00004200,configure_clock_tree_and_store_frequency,64,ok
 0x00004254,BOARD_BootClockFROHF96M,16,ok
 0x00004268,create_worker_thread_with_fixed_stack,54,ok
-0x000042b0,FUN_000042b0,106,ok
+0x000042b0,poll_and_dispatch_from_dual_message_queues,106,ok
 0x00004324,report_queue_submit,24,ok
 0x00004344,readiness_bit_if_scaled_counter_below_limit,40,ok
 0x00004370,dispatch_command9,1736,ok
@@ -293,7 +293,7 @@ address,name,size_bytes,decompile_status
 0x0000bb64,invoke_callback_then_pend_context_switch_if_counters_differ,36,ok
 0x0000bb80,copy_header_into_aligned_buffer_offset_and_zero_remainder,74,ok
 0x0000bbfc,decode_priority_group_bit_position,88,ok
-0x0000bc58,FUN_0000bc58,100,ok
+0x0000bc58,decode_priority_group_bit_position_variant_b,100,ok
 0x0000bcc0,FUN_0000bcc0,114,ok
 0x0000bd38,FUN_0000bd38,272,ok
 0x0000be50,z_arm_fault_init,12,ok
@@ -620,7 +620,7 @@ address,name,size_bytes,decompile_status
 0x00016ebe,FUN_00016ebe,62,ok
 0x00016efc,FUN_00016efc,88,ok
 0x00017008,FUN_00017008,68,ok
-0x0001704c,FUN_0001704c,100,ok
+0x0001704c,validate_storage_device_config_entries,100,ok
 0x000170b0,call_17008_or_set_result_minus1_if_flag,22,ok
 0x000170e4,cancel_and_mark_byte_0d_on_minus_0x77,20,ok
 0x000170f8,FUN_000170f8,64,ok
@@ -995,7 +995,7 @@ address,name,size_bytes,decompile_status
 0x0001dbc6,remove_head_node_from_dlist_and_signal_poll_event,54,ok
 0x0001dbfc,k_event_wait_internal,132,ok
 0x0001dc80,register_matching_event_and_abort_timeout,48,ok
-0x0001dcb0,FUN_0001dcb0,98,ok
+0x0001dcb0,swap_flag_and_notify_waiters_via_list_iteration,98,ok
 0x0001dcb8,shift_r2_left_once_then_tailcall_k_event_wait_internal,6,ok
 0x0001dcbe,return_r0_unchanged,2,ok
 0x0001dcc0,wait_for_sufficient_range_then_copy_bytes,38,ok

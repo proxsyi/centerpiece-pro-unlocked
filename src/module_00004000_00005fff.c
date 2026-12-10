@@ -244,13 +244,13 @@ undefined4 create_worker_thread_with_fixed_stack(void)
 
 /* ============================================================================
  * address:  0x000042b0
- * name:     FUN_000042b0
+ * name:     poll_and_dispatch_from_dual_message_queues
  * size:     106 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000042b0(void)
+void poll_and_dispatch_from_dual_message_queues(void)
 
 {
   undefined4 uVar1;

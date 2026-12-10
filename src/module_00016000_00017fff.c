@@ -1802,13 +1802,13 @@ void FUN_00017008(undefined4 *param_1,undefined4 param_2,undefined4 param_3,unde
 
 /* ============================================================================
  * address:  0x0001704c
- * name:     FUN_0001704c
+ * name:     validate_storage_device_config_entries
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001704c(int param_1,int *param_2)
+int validate_storage_device_config_entries(int param_1,int *param_2)
 
 {
   int iVar1;

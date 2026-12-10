@@ -2262,13 +2262,13 @@ undefined4 decode_priority_group_bit_position(void)
 
 /* ============================================================================
  * address:  0x0000bc58
- * name:     FUN_0000bc58
+ * name:     decode_priority_group_bit_position_variant_b
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000bc58(int param_1,undefined1 *param_2)
+undefined4 decode_priority_group_bit_position_variant_b(int param_1,undefined1 *param_2)
 
 {
   undefined4 uVar1;
@@ -2419,7 +2419,7 @@ LAB_0000be04:
   case 5:
     uVar5 = 0;
 LAB_0000be1e:
-    uVar5 = FUN_0000bc58(uVar5,&local_79);
+    uVar5 = decode_priority_group_bit_position_variant_b(uVar5,&local_79);
     break;
   case 6:
 switchD_0000bd76_caseD_6:

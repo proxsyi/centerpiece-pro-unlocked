@@ -309,7 +309,7 @@ void take_semaphore_update_status_flag_and_release(int param_1)
   }
   bVar1 = !bVar1;
   *(bool *)(param_1 + 0x38) = bVar1;
-  FUN_0001dcb0(param_1 + -0x14,1 << (uint)bVar1);
+  swap_flag_and_notify_waiters_via_list_iteration(param_1 + -0x14,1 << (uint)bVar1);
   thunk_z_impl_k_sem_give(param_1 + -0x2c);
   if (*(int *)(param_1 + 0x30) != 0) {
     clear_flag_bit2_and_follow_chain_until_unset_or_check_fails(param_1);

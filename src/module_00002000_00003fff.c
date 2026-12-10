@@ -504,13 +504,13 @@ undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
 
 /* ============================================================================
  * address:  0x00002fdc
- * name:     FUN_00002fdc
+ * name:     read_lpadc_sample_format_and_log_or_resubmit_work
  * size:     106 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00002fdc(void)
+void read_lpadc_sample_format_and_log_or_resubmit_work(void)
 
 {
   int iVar1;
