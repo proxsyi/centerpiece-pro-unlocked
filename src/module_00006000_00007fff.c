@@ -439,7 +439,7 @@ uint build_and_emit_68_action_codes_for_selector(byte *param_1,int param_2)
   *DAT_000068e0 = bVar1;
   pbVar9[1] = 0x44;
   do {
-    piVar5 = (int *)FUN_000090f0(bVar1,uVar10 & 0xff);
+    piVar5 = (int *)get_indexed_table_entry_address_12b_stride(bVar1,uVar10 & 0xff);
     if ((piVar5 == (int *)0x0) || (iVar11 = *piVar5, iVar11 == 0)) {
 LAB_000068d6:
       pbVar9[2] = 0;
@@ -1676,7 +1676,7 @@ int FUN_0000779c(undefined4 param_1,undefined4 param_2,undefined4 *param_3,int p
   local_28 = param_3;
   local_24 = param_4;
   while( true ) {
-    piVar3 = (int *)FUN_000090f0(uVar1,uVar5 & 0xff);
+    piVar3 = (int *)get_indexed_table_entry_address_12b_stride(uVar1,uVar5 & 0xff);
     local_2c = 0;
     local_28 = (undefined4 *)0x0;
     local_24 = 0;

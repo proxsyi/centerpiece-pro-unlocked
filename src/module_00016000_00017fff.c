@@ -2258,7 +2258,7 @@ undefined4 lookup_by_word_and_byte_then_dispatch(undefined4 param_1,undefined4 p
 {
   undefined4 uVar1;
   
-  uVar1 = FUN_000090f0(param_2,param_3 & 0xff);
+  uVar1 = get_indexed_table_entry_address_12b_stride(param_2,param_3 & 0xff);
   return FUN_00016aa4(uVar1,param_6,param_2,param_3,param_5,param_6,param_4);
 }
 

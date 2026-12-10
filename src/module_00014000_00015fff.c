@@ -1925,7 +1925,7 @@ LAB_000155e2:
           return uVar15;
         }
         if ((4 < uVar7 - 9) && (uVar7 != 0x20)) break;
-        FUN_0001de42(param_1,&local_4c);
+        retry_claim_until_non_retryable_then_release(param_1,&local_4c);
         param_2 = pbVar9;
       }
       if (uVar7 == 0x25) break;
@@ -2085,7 +2085,7 @@ LAB_00015788:
             pbVar9 = param_2;
           } while( true );
         }
-        iVar6 = FUN_0001de42(param_1,&local_4c);
+        iVar6 = retry_claim_until_non_retryable_then_release(param_1,&local_4c);
         if (iVar6 < 0) goto LAB_00015822;
         if (uVar7 == 0x6f) {
           uVar7 = 8;

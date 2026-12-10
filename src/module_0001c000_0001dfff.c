@@ -3800,13 +3800,13 @@ void release_slot_and_decrement_counter_if_claim_succeeded
 
 /* ============================================================================
  * address:  0x0001de42
- * name:     FUN_0001de42
+ * name:     retry_claim_until_non_retryable_then_release
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001de42(undefined4 param_1,undefined4 param_2)
+int retry_claim_until_non_retryable_then_release(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;

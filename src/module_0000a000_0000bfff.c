@@ -2065,13 +2065,13 @@ void settings_line_load_cb(undefined4 param_1,undefined4 param_2,undefined4 para
 
 /* ============================================================================
  * address:  0x0000b9b8
- * name:     FUN_0000b9b8
+ * name:     classify_address_region_by_fixed_offsets
  * size:     60 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000b9b8(int param_1)
+undefined4 classify_address_region_by_fixed_offsets(int param_1)
 
 {
   undefined4 uVar1;
@@ -2112,7 +2112,7 @@ void FUN_0000ba14(int param_1)
   byte *pbVar2;
   undefined8 uVar3;
   
-  uVar3 = FUN_0000b9b8();
+  uVar3 = classify_address_region_by_fixed_offsets();
   pbVar2 = (byte *)((ulonglong)uVar3 >> 0x20);
   uVar1 = *(ushort *)(DAT_0000ba5c + (int)uVar3 * 2);
   *(int *)(((uVar1 >> 8) + 0x88) * 4 + 0x40000000) = 1 << (sbyte)uVar1;
@@ -2147,7 +2147,7 @@ void FUN_0000bad0(uint *param_1,uint param_2,uint *param_3)
   param_1[param_2 + 6] = *param_3;
   *param_1 = uVar2;
   if ((char)param_3[2] != '\0') {
-    iVar1 = FUN_0000b9b8();
+    iVar1 = classify_address_region_by_fixed_offsets();
     uVar2 = (uint)*(char *)(DAT_0000bb4c + iVar1);
     if (-1 < (int)uVar2) {
       *(int *)(DAT_0000ba10 + (uVar2 >> 5) * 4) = 1 << (uVar2 & 0x1f);

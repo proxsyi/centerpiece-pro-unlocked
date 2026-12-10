@@ -205,7 +205,7 @@ address,name,size_bytes,decompile_status
 0x00009094,test_0x2000735c_mask_bit_or_zero_index,8,ok
 0x000090a0,find_highest_eligible_slot,50,ok
 0x000090d8,get_table_entry_pointer_for_index_0_to_3,18,ok
-0x000090f0,FUN_000090f0,64,ok
+0x000090f0,get_indexed_table_entry_address_12b_stride,64,ok
 0x00009134,update_binding_record_and_mark_dirty,128,ok
 0x000091fc,assign_first_unused_index_to_free_slot,74,ok
 0x00009308,validate_binding_flags_and_slot_pairs,70,ok
@@ -286,7 +286,7 @@ address,name,size_bytes,decompile_status
 0x0000b914,settings_line_entry_copy,98,ok
 0x0000b97c,write_r0_r1_r2_r3_low_byte_to_0x20007578_return_r0,14,ok
 0x0000b990,settings_line_load_cb,36,ok
-0x0000b9b8,FUN_0000b9b8,60,ok
+0x0000b9b8,classify_address_region_by_fixed_offsets,60,ok
 0x0000ba14,FUN_0000ba14,70,ok
 0x0000bad0,FUN_0000bad0,146,ok
 0x0000bb50,store_word_pair_at_index_stride_8,14,ok
@@ -1010,7 +1010,7 @@ address,name,size_bytes,decompile_status
 0x0001dde8,call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status,20,ok
 0x0001ddfc,store_value_by_width_flags,48,ok
 0x0001de2c,release_slot_and_decrement_counter_if_claim_succeeded,22,ok
-0x0001de42,FUN_0001de42,42,ok
+0x0001de42,retry_claim_until_non_retryable_then_release,42,ok
 0x0001de6c,bounded_memchr,28,ok
 0x0001de88,copy_bytes,26,ok
 0x0001dea2,move_bytes_with_overlap_safety_return_destination,52,ok

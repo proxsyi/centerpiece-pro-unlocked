@@ -1197,13 +1197,13 @@ int get_table_entry_pointer_for_index_0_to_3(uint param_1)
 
 /* ============================================================================
  * address:  0x000090f0
- * name:     FUN_000090f0
+ * name:     get_indexed_table_entry_address_12b_stride
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_000090f0(uint param_1,uint param_2,undefined4 param_3)
+int get_indexed_table_entry_address_12b_stride(uint param_1,uint param_2,undefined4 param_3)
 
 {
   int iVar1;

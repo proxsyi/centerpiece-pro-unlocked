@@ -146,7 +146,7 @@ class CallbackStatusCounterRound140Tests(unittest.TestCase):
             self.assertEqual(len(matches), 1, hex(caller))
             containing_names.append(matches[0])
         self.assertEqual(containing_names.count("scan_input_from_format_string"), 9)
-        self.assertEqual(containing_names.count("FUN_0001de42"), 1)
+        self.assertEqual(containing_names.count("retry_claim_until_non_retryable_then_release"), 1)
 
     def test_all_source_calls_match_the_two_register_argument_abi(self):
         source_files = list((ROOT / "src").rglob("*.c"))
