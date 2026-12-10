@@ -80,7 +80,7 @@ void z_arm_prep_c(void)
   zero_ram_region();
   z_data_copy();
   z_arm_interrupt_init();
-  iVar2 = FUN_00013ad0();
+  iVar2 = z_cstart();
   coprocessor_store(0,in_cr14,iVar2);
   *(undefined4 *)(extraout_r2 + -0x20) = extraout_r3;
   uVar1 = DAT_0000c0d8;
@@ -565,13 +565,13 @@ void mpu_mark_areas_for_dynamic_regions(int *param_1,int param_2)
 
 /* ============================================================================
  * address:  0x0000c470
- * name:     FUN_0000c470
+ * name:     arm_core_mpu_configure_dynamic_mpu_regions
  * size:     226 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000c470(void)
+undefined4 arm_core_mpu_configure_dynamic_mpu_regions(void)
 
 {
   uint *puVar1;

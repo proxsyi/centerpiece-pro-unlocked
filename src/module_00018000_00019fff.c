@@ -1340,7 +1340,7 @@ LAB_00018afe:
 
 /* ============================================================================
  * address:  0x00018b1e
- * name:     FUN_00018b1e
+ * name:     process_lpadc_conversion_result_and_signal_completion
  * size:     210 bytes
  * thunk:    false
  * status:   ok
@@ -1348,7 +1348,7 @@ LAB_00018afe:
 
 /* WARNING: Control flow encountered bad instruction data */
 
-void FUN_00018b1e(int param_1)
+void process_lpadc_conversion_result_and_signal_completion(int param_1)
 
 {
   ushort uVar1;

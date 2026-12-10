@@ -1482,7 +1482,7 @@ void setup_indexed_worker_thread(int param_1)
 
 /* ============================================================================
  * address:  0x00013ad0
- * name:     FUN_00013ad0
+ * name:     z_cstart
  * size:     210 bytes
  * thunk:    false
  * status:   ok
@@ -1490,7 +1490,7 @@ void setup_indexed_worker_thread(int param_1)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-int FUN_00013ad0(void)
+int z_cstart(void)
 
 {
   bool bVar1;
@@ -1522,7 +1522,7 @@ int FUN_00013ad0(void)
   write_u32_0x10_to_0xe000ed10();
   _DAT_e000ed28 = 0xffffffff;
   _DAT_e000ed2c = 0xffffffff;
-  FUN_0000c470();
+  arm_core_mpu_configure_dynamic_mpu_regions();
   configure_mpu_static_region_and_mark_dynamic_area();
   local_d4 = 0x101;
   local_6c = 0;

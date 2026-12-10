@@ -321,7 +321,7 @@ address,name,size_bytes,decompile_status
 0x0000c390,arm_core_mpu_disable,14,ok
 0x0000c3a4,mpu_configure_static_mpu_regions,14,ok
 0x0000c3b8,mpu_mark_areas_for_dynamic_regions,170,ok
-0x0000c470,FUN_0000c470,226,ok
+0x0000c470,arm_core_mpu_configure_dynamic_mpu_regions,226,ok
 0x0000c578,write_record_field8_and_set_flag_bit0,14,ok
 0x0000c5b0,fs_lock,14,ok
 0x0000c5c4,fs_unlock,6,ok
@@ -481,7 +481,7 @@ address,name,size_bytes,decompile_status
 0x000139a4,invoke_callback_range_and_clamp_status_byte,96,ok
 0x00013a3c,zero_ram_region,16,ok
 0x00013a54,setup_indexed_worker_thread,82,ok
-0x00013ad0,FUN_00013ad0,210,ok
+0x00013ad0,z_cstart,210,ok
 0x00013bec,k_mem_slab_alloc,88,ok
 0x00013c48,z_setup_new_thread,126,ok
 0x00013ccc,z_impl_k_thread_create,84,ok
@@ -752,7 +752,7 @@ address,name,size_bytes,decompile_status
 0x00018850,configure_lpadc_trigger_for_lowest_active_channel,78,ok
 0x0001889e,parse_and_initialize_endpoint_descriptor,122,ok
 0x00018a04,FUN_00018a04,234,ok
-0x00018b1e,FUN_00018b1e,210,ok
+0x00018b1e,process_lpadc_conversion_result_and_signal_completion,210,ok
 0x00018c06,mcux_lpc_syscon_clock_control_get_subsys_rate,122,ok
 0x00018ca8,set_bit_in_context_bitmap,28,ok
 0x00018cc4,query_dma_transfer_status_for_endpoint,74,ok
