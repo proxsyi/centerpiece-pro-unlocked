@@ -591,7 +591,7 @@ LAB_00006756:
     pbVar9[3] = bVar7;
     pbVar9 = pbVar9 + 2;
     if (uVar10 == 0x44) {
-      return FUN_00006c3c(0x1a,DAT_000068e0,0x8a);
+      return build_and_emit_escaped_crc16_framed_packet(0x1a,DAT_000068e0,0x8a);
     }
   } while( true );
 }
@@ -711,13 +711,13 @@ void set_gpio_dt_spec_0x20508_and_cache_state(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x00006a1c
- * name:     FUN_00006a1c
+ * name:     initialize_gpio_pins_and_configure_devices
  * size:     140 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00006a1c(void)
+void initialize_gpio_pins_and_configure_devices(void)
 
 {
   int iVar1;
@@ -876,13 +876,13 @@ int invoke_callback_with_each_buffer_byte(undefined1 *param_1,int param_2,undefi
 
 /* ============================================================================
  * address:  0x00006c3c
- * name:     FUN_00006c3c
+ * name:     build_and_emit_escaped_crc16_framed_packet
  * size:     130 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00006c3c(undefined4 param_1,undefined1 *param_2,uint param_3)
+uint build_and_emit_escaped_crc16_framed_packet(undefined4 param_1,undefined1 *param_2,uint param_3)
 
 {
   uint uVar1;
@@ -1035,7 +1035,7 @@ undefined4 FUN_00006d88(void)
   }
   FUN_00006bbc();
   clear_indexed_state_bits_13_and_23_then_dispatch();
-  FUN_00006a1c();
+  initialize_gpio_pins_and_configure_devices();
   initialize_work_items_and_zero_three_regions();
   iVar4 = invoke_callback_and_test_bit18_mismatch();
   if (iVar4 != 0) {

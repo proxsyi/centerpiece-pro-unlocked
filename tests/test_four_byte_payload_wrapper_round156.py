@@ -50,7 +50,7 @@ class FourBytePayloadWrapperRound156Tests(unittest.TestCase):
         entry = bounded_entry(source, ADDRESS)
         self.assertIn(f"* name:     {NAME}", entry)
         self.assertRegex(entry, rf"uint\s+{NAME}\(undefined4 param_1\)")
-        self.assertIn("return FUN_00006c3c(9,(undefined1 *)&param_1,4);", entry)
+        self.assertIn("return build_and_emit_escaped_crc16_framed_packet(9,(undefined1 *)&param_1,4);", entry)
         self.assertNotIn("uStack_8", entry)
         self.assertNotIn(OLD_NAME, source)
 

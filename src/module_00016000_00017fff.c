@@ -107,7 +107,7 @@ unsigned int set_or_clear_indexed_bit_and_tailcall_handler(int *param_1)
 void tailcall_0x6c3c_with_first_arg_1(undefined4 param_1,undefined1 param_2)
 
 {
-  FUN_00006c3c(1,param_1,param_2);
+  build_and_emit_escaped_crc16_framed_packet(1,param_1,param_2);
   return;
 }
 
@@ -124,7 +124,7 @@ void normalize_byte_and_tailcall_0x6c3c_if_length_one(char *param_1,int param_2,
 {
   if (param_2 == 1) {
     write_u8_to_0x20001216(*param_1 != '\0');
-    FUN_00006c3c(1,param_1,1,param_4);
+    build_and_emit_escaped_crc16_framed_packet(1,param_1,1,param_4);
     return;
   }
   return;
@@ -143,7 +143,7 @@ void apply_boolean_value_and_forward_opcode_06(char *param_1,int param_2,undefin
 {
   if (param_2 == 1) {
     set_gpio_pin_13_and_cache_state(*param_1 != '\0');
-    FUN_00006c3c(6,param_1,1,param_4);
+    build_and_emit_escaped_crc16_framed_packet(6,param_1,1,param_4);
     return;
   }
   return;
@@ -166,7 +166,7 @@ void tailcall_0x6c3c_with_opcode_0x10_one_byte(undefined4 param_1,undefined4 par
   
   _local_c = CONCAT31((int3)((uint)param_2 >> 8),(char)param_1);
   uStack_8 = param_3;
-  FUN_00006c3c(0x10,&local_c,1,param_4,param_1);
+  build_and_emit_escaped_crc16_framed_packet(0x10,&local_c,1,param_4,param_1);
   return;
 }
 
@@ -206,7 +206,7 @@ void read_byte_0x20001217_and_dispatch_code_0x1b_with_packed_args(undefined4 par
   undefined4 extraout_r3;
   
   uVar1 = read_u8_at_0x20001217();
-  FUN_00006c3c(0x1b,&stack0xfffffff7,1,extraout_r3,param_1,CONCAT13(uVar1,(int3)param_2));
+  build_and_emit_escaped_crc16_framed_packet(0x1b,&stack0xfffffff7,1,extraout_r3,param_1,CONCAT13(uVar1,(int3)param_2));
   return;
 }
 
@@ -399,7 +399,7 @@ void run_gpio_ramp_sequence_and_clamp_result(void)
   uint uVar1;
   undefined1 uVar2;
   
-  FUN_00006a1c();
+  initialize_gpio_pins_and_configure_devices();
   set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(0);
   set_gpio_dt_spec_0x20508_and_cache_state(1);
   z_impl_k_sleep(0x1004,0);
@@ -493,7 +493,7 @@ undefined8 get_sys_clock_ticks_divided_by_10(void)
 void dispatch_code_4_minus_param_with_packed_args(undefined4 param_1,int3 param_2,undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_00006c3c(4U - param_2 & 0xff,&stack0xfffffff7,1,param_4,param_1,
+  build_and_emit_escaped_crc16_framed_packet(4U - param_2 & 0xff,&stack0xfffffff7,1,param_4,param_1,
                CONCAT13((char)param_1,param_2));
   return;
 }
@@ -509,7 +509,7 @@ void dispatch_code_4_minus_param_with_packed_args(undefined4 param_1,int3 param_
 void tailcall_0x6c3c_with_args_8_0_0(void)
 
 {
-  FUN_00006c3c(8,0,0);
+  build_and_emit_escaped_crc16_framed_packet(8,0,0);
   return;
 }
 
@@ -524,7 +524,7 @@ void tailcall_0x6c3c_with_args_8_0_0(void)
 uint call_0x6c3c_with_first_arg_9_and_r0_as_4_byte_payload_return_r0(undefined4 param_1)
 
 {
-  return FUN_00006c3c(9,(undefined1 *)&param_1,4);
+  return build_and_emit_escaped_crc16_framed_packet(9,(undefined1 *)&param_1,4);
 }
 
 /* ============================================================================
@@ -1176,13 +1176,13 @@ dispatch_lookup_result_by_flag(undefined4 *param_1,undefined4 param_2,undefined4
 
 /* ============================================================================
  * address:  0x00016aa4
- * name:     FUN_00016aa4
+ * name:     find_device_write_via_callback_or_dispatch_lookup
  * size:     132 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00016aa4(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+int find_device_write_via_callback_or_dispatch_lookup(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                 undefined4 param_5,undefined4 param_6,undefined1 param_7)
 
 {
@@ -1705,13 +1705,13 @@ undefined4 return_zero_with_dead_r2_r3_store_at_0x16dc8(void)
 
 /* ============================================================================
  * address:  0x00016ebe
- * name:     FUN_00016ebe
+ * name:     pack_nested_field_and_dispatch_write_flag0
  * size:     62 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00016ebe(undefined4 *param_1)
+void pack_nested_field_and_dispatch_write_flag0(undefined4 *param_1)
 
 {
   undefined4 local_2c;
@@ -1729,7 +1729,7 @@ void FUN_00016ebe(undefined4 *param_1)
   local_2c = *(undefined4 *)(param_1[7] + 4);
   local_28 = param_1[1];
   local_20 = 0;
-  FUN_00016aa4(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
+  find_device_write_via_callback_or_dispatch_lookup(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
   return;
 }
 
@@ -1754,7 +1754,7 @@ void FUN_00016efc(undefined4 *param_1)
   
   if ((*(char *)(param_1[7] + 0x17) == '\0') || (*(byte *)(param_1 + 6) != 3)) {
     if (*(byte *)(param_1 + 6) - 2 < 2) {
-      FUN_00016ebe();
+      pack_nested_field_and_dispatch_write_flag0();
       return;
     }
     local_18 = param_1[4];
@@ -1764,20 +1764,20 @@ void FUN_00016efc(undefined4 *param_1)
     local_1c = *param_1;
     local_28 = param_1[2];
     local_20 = 0;
-    FUN_00016aa4(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
+    find_device_write_via_callback_or_dispatch_lookup(&local_2c,uStack_14,0,local_1c,local_18,uStack_14,0);
   }
   return;
 }
 
 /* ============================================================================
  * address:  0x00017008
- * name:     FUN_00017008
+ * name:     invalidate_and_pack_field_then_dispatch_write_flag0
  * size:     68 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00017008(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void invalidate_and_pack_field_then_dispatch_write_flag0(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 local_2c;
@@ -1796,7 +1796,7 @@ void FUN_00017008(undefined4 *param_1,undefined4 param_2,undefined4 param_3,unde
   *param_1 = 0xffffffff;
   local_18 = param_3;
   uStack_14 = param_4;
-  FUN_00016aa4(&local_2c,param_4,0,local_1c,param_3,param_4,0);
+  find_device_write_via_callback_or_dispatch_lookup(&local_2c,param_4,0,local_1c,param_3,param_4,0);
   return;
 }
 
@@ -1866,7 +1866,7 @@ void call_17008_or_set_result_minus1_if_flag(undefined4 *param_1,undefined4 para
     *param_1 = 0xffffffff;
     return;
   }
-  FUN_00017008(param_1,param_2,param_1[4],param_1[5]);
+  invalidate_and_pack_field_then_dispatch_write_flag0(param_1,param_2,param_1[4],param_1[5]);
   return;
 }
 
@@ -1892,13 +1892,13 @@ void cancel_and_mark_byte_0d_on_minus_0x77(int param_1)
 
 /* ============================================================================
  * address:  0x000170f8
- * name:     FUN_000170f8
+ * name:     pack_field_and_dispatch_write_flag1
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000170f8(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void pack_field_and_dispatch_write_flag1(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 local_2c;
@@ -1916,7 +1916,7 @@ void FUN_000170f8(undefined4 *param_1,undefined4 param_2,undefined4 param_3,unde
   local_28 = param_1[1];
   local_18 = param_3;
   uStack_14 = param_4;
-  FUN_00016aa4(&local_2c,param_4,0,local_1c,param_3,param_4,1);
+  find_device_write_via_callback_or_dispatch_lookup(&local_2c,param_4,0,local_1c,param_3,param_4,1);
   return;
 }
 
@@ -2259,7 +2259,7 @@ undefined4 lookup_by_word_and_byte_then_dispatch(undefined4 param_1,undefined4 p
   undefined4 uVar1;
   
   uVar1 = get_indexed_table_entry_address_12b_stride(param_2,param_3 & 0xff);
-  return FUN_00016aa4(uVar1,param_6,param_2,param_3,param_5,param_6,param_4);
+  return find_device_write_via_callback_or_dispatch_lookup(uVar1,param_6,param_2,param_3,param_5,param_6,param_4);
 }
 
 /* ============================================================================
