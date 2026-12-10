@@ -286,7 +286,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     while ((ppuVar20 = (undefined **)((int)ppuVar20 + 1),
            (undefined **)((int)param_2 + (int)param_3) != ppuVar20 &&
            ((undefined **)((int)param_2 + 0x45) != ppuVar20))) {
-      FUN_00014f24(dVar5,(int)puVar17 - dVar4,*(byte *)ppuVar20);
+      format_variadic_args_via_format_string(dVar5,(int)puVar17 - dVar4,*(byte *)ppuVar20);
       uVar18 = (uint)*(byte *)ppuVar20;
       if (uVar18 == 0) {
         uVar18 = 1;

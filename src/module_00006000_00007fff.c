@@ -776,13 +776,13 @@ undefined4 store_input_if_less_than_7_then_call_0x162d4(uint param_1)
 
 /* ============================================================================
  * address:  0x00006b48
- * name:     FUN_00006b48
+ * name:     poll_uart_driver_and_forward_bytes_to_msgq
  * size:     106 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00006b48(int param_1)
+void poll_uart_driver_and_forward_bytes_to_msgq(int param_1)
 
 {
   undefined4 uVar1;
@@ -1057,7 +1057,7 @@ undefined4 FUN_00006d88(void)
   iVar4 = DAT_00006f4c;
   *DAT_00006f50 = DAT_00006f4c;
   clear_bit0_field_and_store_0x80000();
-  FUN_00001d04(1);
+  log_and_configure_gpio_direction_via_vtable(1);
   z_impl_k_sleep(0x32,0);
   FUN_00001d70(0,1);
   FUN_00001d70(1);

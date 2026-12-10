@@ -35,7 +35,7 @@ address,name,size_bytes,decompile_status
 0x00001858,FUN_00001858,144,ok
 0x00001a50,FUN_00001a50,214,ok
 0x00001b40,FUN_00001b40,444,ok
-0x00001d04,FUN_00001d04,84,ok
+0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
 0x00001d70,FUN_00001d70,196,ok
 0x00001ed0,FUN_00001ed0,198,ok
 0x00001fa4,FUN_00001fa4,190,ok
@@ -127,7 +127,7 @@ address,name,size_bytes,decompile_status
 0x00006a00,set_gpio_dt_spec_0x20508_and_cache_state,18,ok
 0x00006a1c,initialize_gpio_pins_and_configure_devices,140,ok
 0x00006ae4,store_input_if_less_than_7_then_call_0x162d4,24,ok
-0x00006b48,FUN_00006b48,106,ok
+0x00006b48,poll_uart_driver_and_forward_bytes_to_msgq,106,ok
 0x00006bbc,FUN_00006bbc,66,ok
 0x00006c18,invoke_callback_with_each_buffer_byte,30,ok
 0x00006c3c,build_and_emit_escaped_crc16_framed_packet,130,ok
@@ -526,7 +526,7 @@ address,name,size_bytes,decompile_status
 0x00014d70,z_impl_k_timer_start,88,ok
 0x00014dcc,z_impl_k_poll,170,ok
 0x00014ee4,store_0x200014e8_at_param_offset_0x80,8,ok
-0x00014f24,FUN_00014f24,30,ok
+0x00014f24,format_variadic_args_via_format_string,30,ok
 0x00014f54,write_c_string_and_lf_via_callback,58,ok
 0x00014f94,format_into_sized_buffer_and_terminate_current_pointer,82,ok
 0x00014fec,format_into_buffer_and_terminate_at_count,74,ok

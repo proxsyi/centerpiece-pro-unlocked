@@ -1211,13 +1211,13 @@ void store_0x200014e8_at_param_offset_0x80(int param_1)
 
 /* ============================================================================
  * address:  0x00014f24
- * name:     FUN_00014f24
+ * name:     format_variadic_args_via_format_string
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00014f24(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void format_variadic_args_via_format_string(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uStack_c;
@@ -2767,7 +2767,7 @@ undefined4 FUN_00015ea8(uint param_1,uint param_2,undefined4 param_3,undefined4 
   if (param_1 < 0x15) {
     switch(param_1) {
     case 0:
-      FUN_00001d04(param_2 != 0);
+      log_and_configure_gpio_direction_via_vtable(param_2 != 0);
       break;
     case 1:
       set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(param_2 != 0);

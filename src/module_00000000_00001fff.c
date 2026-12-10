@@ -2009,7 +2009,7 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     if ((iVar1 != 0) ||
         (iVar1 = __aeabi_dcmple((uint)in_d1,(uint)(in_d1 >> 0x20),0,0x409db000),
          uVar2 = DAT_00001100, iVar1 != 0)) {
-      FUN_00014f24(uVar2);
+      format_variadic_args_via_format_string(uVar2);
       return 0xffffffff;
     }
     call_0xa6c_with_0x14c58_result_and_10_return_u64();
@@ -2032,7 +2032,7 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
       return 0;
     }
   }
-  FUN_00014f24(uVar2);
+  format_variadic_args_via_format_string(uVar2);
   return 0xffffffff;
 }
 
@@ -2065,7 +2065,7 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
   
   uStack_e = (ushort)(param_1 >> 0x10);
   if (((param_1 & 0xffff) < 100) || (uStack_e < 100)) {
-    FUN_00014f24(DAT_00001278);
+    format_variadic_args_via_format_string(DAT_00001278);
     return;
   }
   uVar9 = __aeabi_dcmplt(param_4,param_5,0,DAT_0000127c);
@@ -2104,7 +2104,7 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
     } while (iVar7 != 0x29);
     return;
   }
-  FUN_00014f24(DAT_00001280,uVar4,param_4,param_5);
+  format_variadic_args_via_format_string(DAT_00001280,uVar4,param_4,param_5);
   return;
 }
 
@@ -2598,23 +2598,23 @@ undefined4 FUN_00001b40(undefined4 *param_1)
   write_c_string_and_lf_via_callback(DAT_00001cd8);
   uVar3 = DAT_00001ce0;
   uVar2 = DAT_00001cdc;
-  FUN_00014f24(DAT_00001cdc,param_1[0x46],param_1[0x34],param_1[2],param_1[0x42],param_1[0x39],
+  format_variadic_args_via_format_string(DAT_00001cdc,param_1[0x46],param_1[0x34],param_1[2],param_1[0x42],param_1[0x39],
                param_1[0x30],param_1[4],param_1[0xd],param_1[0x16],param_1[0x1f],param_1[0x43],
                param_1[0x3a],param_1[0x31],param_1[0x28],param_1[0xe],param_1[0x17]);
   write_c_string_and_lf_via_callback(uVar1);
-  FUN_00014f24(uVar2,param_1[0x3f],param_1[0x36],param_1[0x2d],param_1[0xb],param_1[0x14],
+  format_variadic_args_via_format_string(uVar2,param_1[0x3f],param_1[0x36],param_1[0x2d],param_1[0xb],param_1[0x14],
                param_1[0x41],param_1[0x38],param_1[0x2f],param_1[0x26],param_1[3],param_1[0xc],
                param_1[0x15],param_1[0x1e],param_1[0x27],param_1[5],param_1[0x20]);
   write_c_string_and_lf_via_callback(uVar1);
-  FUN_00014f24(DAT_00001ce4,param_1[0x18],param_1[0x21],param_1[0x45],param_1[0x3c],param_1[0x33],
+  format_variadic_args_via_format_string(DAT_00001ce4,param_1[0x18],param_1[0x21],param_1[0x45],param_1[0x3c],param_1[0x33],
                param_1[0x2a],param_1[9],param_1[0x12],param_1[0x1b],param_1[0x24],param_1[7],
                param_1[0x19],param_1[0x1d]);
   write_c_string_and_lf_via_callback(DAT_00001ce8);
-  FUN_00014f24(DAT_00001cec,param_1[0x2c],param_1[1],param_1[10],param_1[0x13],param_1[0x1c],
+  format_variadic_args_via_format_string(DAT_00001cec,param_1[0x2c],param_1[1],param_1[10],param_1[0x13],param_1[0x1c],
                param_1[0xf],param_1[6],param_1[0x40],param_1[0x37],param_1[0x2e],param_1[0x25],
                *param_1,param_1[0x29]);
   write_c_string_and_lf_via_callback(uVar3);
-  FUN_00014f24(DAT_00001cf0,param_1[0x35],param_1[0x3e],param_1[0x47],param_1[8],param_1[0x11],
+  format_variadic_args_via_format_string(DAT_00001cf0,param_1[0x35],param_1[0x3e],param_1[0x47],param_1[8],param_1[0x11],
                param_1[0x1a],param_1[0x23],param_1[0x44],param_1[0x3b],param_1[0x32]);
   write_c_string_and_lf_via_callback(uVar3);
   if (((int)((uint)*(byte *)(*DAT_00014f50 + 2) << 0x1e) < 0) &&
@@ -2626,13 +2626,13 @@ undefined4 FUN_00001b40(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x00001d04
- * name:     FUN_00001d04
+ * name:     log_and_configure_gpio_direction_via_vtable
  * size:     84 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00001d04(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void log_and_configure_gpio_direction_via_vtable(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -2640,7 +2640,7 @@ void FUN_00001d04(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
   uint *puVar3;
   uint uVar4;
   
-  FUN_00014f24(DAT_00001d58,param_1,param_3,param_4,param_4);
+  format_variadic_args_via_format_string(DAT_00001d58,param_1,param_3,param_4,param_4);
   iVar1 = DAT_00001d5c;
   puVar3 = *(uint **)(DAT_00001d5c + 0x10);
   puVar2 = *(undefined4 **)(DAT_00001d5c + 8);
