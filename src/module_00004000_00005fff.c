@@ -948,13 +948,13 @@ void FUN_000056ec(void)
 
 /* ============================================================================
  * address:  0x00005744
- * name:     FUN_00005744
+ * name:     invoke_callback_and_test_bit18_mismatch
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_00005744(undefined4 param_1,uint param_2,undefined4 param_3)
+bool invoke_callback_and_test_bit18_mismatch(undefined4 param_1,uint param_2,undefined4 param_3)
 
 {
   uint uVar1;

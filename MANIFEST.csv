@@ -46,7 +46,7 @@ address,name,size_bytes,decompile_status
 0x00002fdc,FUN_00002fdc,106,ok
 0x00003064,FUN_00003064,186,ok
 0x0000314c,read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle,56,ok
-0x00003184,FUN_00003184,36,ok
+0x00003184,cancel_all_pending_work_items_and_clear_flags,36,ok
 0x000031e0,FUN_000031e0,128,ok
 0x000032a8,FUN_000032a8,112,ok
 0x00003324,FUN_00003324,294,ok
@@ -103,7 +103,7 @@ address,name,size_bytes,decompile_status
 0x000056bc,set_then_clear_bit1_and_set_bit0_at_offset4,28,ok
 0x000056dc,clear_bit0_in_u32_at_0x40009004,12,ok
 0x000056ec,FUN_000056ec,68,ok
-0x00005744,FUN_00005744,36,ok
+0x00005744,invoke_callback_and_test_bit18_mismatch,36,ok
 0x00005ef4,FUN_00005ef4,54,ok
 0x00005f70,FUN_00005f70,292,ok
 0x00006098,FUN_00006098,68,ok
@@ -290,7 +290,7 @@ address,name,size_bytes,decompile_status
 0x0000ba14,FUN_0000ba14,70,ok
 0x0000bad0,FUN_0000bad0,146,ok
 0x0000bb50,store_word_pair_at_index_stride_8,14,ok
-0x0000bb64,FUN_0000bb64,36,ok
+0x0000bb64,invoke_callback_then_pend_context_switch_if_counters_differ,36,ok
 0x0000bb80,FUN_0000bb80,74,ok
 0x0000bbfc,FUN_0000bbfc,88,ok
 0x0000bc58,FUN_0000bc58,100,ok
@@ -439,7 +439,7 @@ address,name,size_bytes,decompile_status
 0x000108b4,tailcall_pointer_from_0x13001100_base_offset_0x18,10,ok
 0x000108c4,dispatch_vtable_slot_0x24_or_0x30_by_flag3,30,ok
 0x000108e8,dispatch_vtable_slot_0x28_or_0x34_by_flag3,30,ok
-0x0001090c,FUN_0001090c,36,ok
+0x0001090c,dispatch_vtable_slot_0x2c_or_0x38_by_flag3,36,ok
 0x00010988,select_0x40038000_for_u32_low_byte_2_6_or_10_else_zero,42,ok
 0x000109b8,claim_first_fit_run_of_64_byte_units_for_size,120,ok
 0x00010a38,clear_64_byte_bitmap_run_for_pointer_and_size,94,ok

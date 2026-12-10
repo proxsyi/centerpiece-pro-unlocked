@@ -879,13 +879,13 @@ void dispatch_vtable_slot_0x28_or_0x34_by_flag3(undefined4 param_1,undefined4 pa
 
 /* ============================================================================
  * address:  0x0001090c
- * name:     FUN_0001090c
+ * name:     dispatch_vtable_slot_0x2c_or_0x38_by_flag3
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001090c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void dispatch_vtable_slot_0x2c_or_0x38_by_flag3(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 extraout_r2;

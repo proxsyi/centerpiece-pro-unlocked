@@ -2178,13 +2178,13 @@ void store_word_pair_at_index_stride_8(int param_1,undefined4 param_2,undefined4
 
 /* ============================================================================
  * address:  0x0000bb64
- * name:     FUN_0000bb64
+ * name:     invoke_callback_then_pend_context_switch_if_counters_differ
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000bb64(void)
+void invoke_callback_then_pend_context_switch_if_counters_differ(void)
 
 {
   (*(code *)*DAT_0000bb74)();

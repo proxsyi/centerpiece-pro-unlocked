@@ -1037,7 +1037,7 @@ undefined4 FUN_00006d88(void)
   clear_indexed_state_bits_13_and_23_then_dispatch();
   FUN_00006a1c();
   initialize_work_items_and_zero_three_regions();
-  iVar4 = FUN_00005744();
+  iVar4 = invoke_callback_and_test_bit18_mismatch();
   if (iVar4 != 0) {
     clear_bit0_field_and_store_0x80000();
     populate_two_indexed_u16_outputs_for_72_records();

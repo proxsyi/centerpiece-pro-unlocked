@@ -632,13 +632,13 @@ int read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle(undefined4 pa
 
 /* ============================================================================
  * address:  0x00003184
- * name:     FUN_00003184
+ * name:     cancel_all_pending_work_items_and_clear_flags
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003184(void)
+void cancel_all_pending_work_items_and_clear_flags(void)
 
 {
   undefined4 uVar1;
