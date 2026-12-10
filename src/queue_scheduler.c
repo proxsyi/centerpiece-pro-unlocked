@@ -1480,13 +1480,13 @@ int z_unpend_first_thread(int *param_1)
 
 /* ============================================================================
  * address:  0x0001d74c
- * name:     FUN_0001d74c
+ * name:     unregister_event_and_abort_timeout
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d74c(int param_1)
+void unregister_event_and_abort_timeout(int param_1)
 
 {
   bool bVar1;
@@ -1567,7 +1567,7 @@ undefined4 z_unpend_all(int *param_1)
   
   uVar1 = 0;
   while ((piVar2 = (int *)*param_1, param_1 != piVar2 && (piVar2 != (int *)0x0))) {
-    FUN_0001d74c(piVar2);
+    unregister_event_and_abort_timeout(piVar2);
     z_ready_thread(piVar2);
     uVar1 = 1;
   }
@@ -2089,7 +2089,7 @@ void signal_poll_event(int param_1,uint param_2)
   if (pcVar2 != (char *)0x0) {
     if (pcVar2[1] == '\x01') {
       if ((int)((uint)(byte)pcVar2[-0x53] << 0x1e) < 0) {
-        FUN_0001d74c(pcVar2 + -0x60);
+        unregister_event_and_abort_timeout(pcVar2 + -0x60);
         if (param_2 == 8) {
           uVar1 = 0xfffffffc;
         }

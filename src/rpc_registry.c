@@ -1028,13 +1028,13 @@ undefined4 * copy_32_bytes_from_r1_minus_8_to_r0_return_r0(undefined4 *param_1,u
 
 /* ============================================================================
  * address:  0x0001742e
- * name:     FUN_0001742e
+ * name:     build_record_from_classified_byte_and_dispatch
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001742e(void)
+void build_record_from_classified_byte_and_dispatch(void)
 
 {
   undefined4 local_14;
@@ -1135,14 +1135,14 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x17486(undefined2 *par
 
 /* ============================================================================
  * address:  0x00017494
- * name:     FUN_00017494
+ * name:     write_dereferenced_name_as_length_prefixed_field
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
 undefined4
-FUN_00017494(undefined4 param_1,undefined4 param_2,undefined4 *param_3,undefined4 param_4)
+write_dereferenced_name_as_length_prefixed_field(undefined4 param_1,undefined4 param_2,undefined4 *param_3,undefined4 param_4)
 
 {
   int iVar1;

@@ -986,7 +986,7 @@ int resolve_index_then_configure_and_enqueue_context(undefined4 param_1,undefine
   int iVar1;
   int iVar2;
   
-  iVar1 = FUN_00013058();
+  iVar1 = match_name_against_primary_or_alias_return_status();
   if (-1 < iVar1) {
     iVar2 = configure_indexed_context_slot(iVar1,*DAT_00005f2c,DAT_00005f2c[1],
                                             DAT_00005f2c[2],DAT_00005f2c[3],

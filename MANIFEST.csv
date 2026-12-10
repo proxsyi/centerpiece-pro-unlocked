@@ -344,7 +344,7 @@ address,name,size_bytes,decompile_status
 0x0000ce04,dispatch_usb_ep_event_type_1,38,ok
 0x0000ce30,dispatch_usb_ep_event_type_2,38,ok
 0x0000d044,enqueue_request_record,38,ok
-0x0000d10c,FUN_0000d10c,48,ok
+0x0000d10c,configure_pin_and_invoke_handler_if_armed,48,ok
 0x0000d140,configure_sctimer_output_channel,122,ok
 0x0000d1c8,disable_sctimer_output_channel,42,ok
 0x0000d298,usb_mcux_thread_main,408,ok
@@ -474,7 +474,7 @@ address,name,size_bytes,decompile_status
 0x00012fdc,lfs_crc,50,ok
 0x00013014,get_indexed_context_if_word18_bit0_set,32,ok
 0x00013038,map_indexed_context_base_to_index_or_minus19,28,ok
-0x00013058,FUN_00013058,36,ok
+0x00013058,match_name_against_primary_or_alias_return_status,36,ok
 0x00013080,configure_indexed_context_slot,236,ok
 0x00013920,device_get_binding,76,ok
 0x00013974,FUN_00013974,238,ok
@@ -569,7 +569,7 @@ address,name,size_bytes,decompile_status
 0x00016196,update_crc16_state_with_byte,28,ok
 0x000161b2,fold_u16_state_over_buffer,34,ok
 0x000161d4,gpio_pin_set_dt,40,ok
-0x000161fc,FUN_000161fc,42,ok
+0x000161fc,set_or_clear_bit_then_invoke_callback_with_config,42,ok
 0x00016242,FUN_00016242,72,ok
 0x0001628a,invoke_nested_0x20_callback_if_nonnull,10,ok
 0x00016294,tailcall_if_table_slot_2c_present,10,ok
@@ -641,16 +641,16 @@ address,name,size_bytes,decompile_status
 0x000173b4,lookup_by_word_and_byte_then_dispatch,58,ok
 0x000173ee,select_binding_from_matched_record,38,ok
 0x00017414,copy_32_bytes_from_r1_minus_8_to_r0_return_r0,26,ok
-0x0001742e,FUN_0001742e,42,ok
+0x0001742e,build_record_from_classified_byte_and_dispatch,42,ok
 0x0001743c,FUN_0001743c,66,ok
 0x00017484,no_op_return_0x17484,2,ok
 0x00017486,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x17486,14,ok
-0x00017494,FUN_00017494,42,ok
+0x00017494,write_dereferenced_name_as_length_prefixed_field,42,ok
 0x000174be,FUN_000174be,36,ok
 0x000174e2,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x174e2,14,ok
 0x000174f0,FUN_000174f0,38,ok
 0x00017516,read_single_byte_attribute_0x2220c_into_response,32,ok
-0x00017536,FUN_00017536,48,ok
+0x00017536,format_into_stack_buffer_and_write_length_prefixed_field,48,ok
 0x00017566,crc16_reflect,42,ok
 0x00017590,chunk_size,10,ok
 0x0001759a,free_list_add,78,ok
@@ -976,7 +976,7 @@ address,name,size_bytes,decompile_status
 0x0001d6de,z_thread_timeout,8,ok
 0x0001d6e6,z_unpend1_no_timeout,46,ok
 0x0001d714,z_unpend_first_thread,56,ok
-0x0001d74c,FUN_0001d74c,48,ok
+0x0001d74c,unregister_event_and_abort_timeout,48,ok
 0x0001d77c,arch_irq_unlock,24,ok
 0x0001d7a8,z_unpend_all,32,ok
 0x0001d7ea,z_sched_wake,72,ok
@@ -998,7 +998,7 @@ address,name,size_bytes,decompile_status
 0x0001dcb0,FUN_0001dcb0,98,ok
 0x0001dcb8,shift_r2_left_once_then_tailcall_k_event_wait_internal,6,ok
 0x0001dcbe,return_r0_unchanged,2,ok
-0x0001dcc0,FUN_0001dcc0,38,ok
+0x0001dcc0,wait_for_sufficient_range_then_copy_bytes,38,ok
 0x0001dce6,compare_byte_ranges,32,ok
 0x0001dd06,find_character_in_string,26,ok
 0x0001dd20,count_initial_chars_present_in_set,34,ok

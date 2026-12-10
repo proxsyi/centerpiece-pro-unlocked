@@ -1360,13 +1360,13 @@ void enqueue_request_record(int param_1,undefined4 param_2,undefined4 param_3,un
 
 /* ============================================================================
  * address:  0x0000d10c
- * name:     FUN_0000d10c
+ * name:     configure_pin_and_invoke_handler_if_armed
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000d10c(byte *param_1)
+void configure_pin_and_invoke_handler_if_armed(byte *param_1)
 
 {
   uint uVar1;

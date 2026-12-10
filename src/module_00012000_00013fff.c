@@ -1216,13 +1216,13 @@ int map_indexed_context_base_to_index_or_minus19(uint param_1)
 
 /* ============================================================================
  * address:  0x00013058
- * name:     FUN_00013058
+ * name:     match_name_against_primary_or_alias_return_status
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00013058(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 match_name_against_primary_or_alias_return_status(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 *puVar1;

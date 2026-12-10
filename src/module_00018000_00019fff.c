@@ -198,7 +198,7 @@ undefined4 mpu_configure_region(uint param_1,uint *param_2,undefined4 param_3)
  * (`isCurrentModePrivileged()`/`SystemInit(2)`/`_DAT_40000308 = 0x4000000`
  * do not correspond to any instruction in this extent and have been
  * removed; see docs/ROUND169-SVC2-BODY-SPLIT.md). Note: at least one
- * caller (FUN_0001dcc0) consumes a 64-bit result via `extraout_r2`,
+ * caller (wait_for_sufficient_range_then_copy_bytes) consumes a 64-bit result via `extraout_r2`,
  * suggesting the underlying SVC handler returns a value this `void`
  * signature does not model; that ABI question is unresolved and is
  * intentionally left open rather than guessed at here. */

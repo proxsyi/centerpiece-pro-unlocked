@@ -3452,13 +3452,13 @@ uint return_r0_unchanged(uint incoming_r0)
 
 /* ============================================================================
  * address:  0x0001dcc0
- * name:     FUN_0001dcc0
+ * name:     wait_for_sufficient_range_then_copy_bytes
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001dcc0(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4)
+void wait_for_sufficient_range_then_copy_bytes(undefined4 param_1,undefined4 param_2,uint param_3,uint param_4)
 
 {
   uint uVar1;

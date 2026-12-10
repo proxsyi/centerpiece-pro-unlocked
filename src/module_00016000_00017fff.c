@@ -355,13 +355,13 @@ void gpio_pin_set_dt(int *param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x000161fc
- * name:     FUN_000161fc
+ * name:     set_or_clear_bit_then_invoke_callback_with_config
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000161fc(int *param_1,ushort param_2)
+undefined4 set_or_clear_bit_then_invoke_callback_with_config(int *param_1,ushort param_2)
 
 {
   uint uVar1;
@@ -2318,13 +2318,13 @@ undefined4 read_single_byte_attribute_0x2220c_into_response(undefined4 param_1,u
 
 /* ============================================================================
  * address:  0x00017536
- * name:     FUN_00017536
+ * name:     format_into_stack_buffer_and_write_length_prefixed_field
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00017536(undefined4 param_1,undefined4 param_2)
+undefined4 format_into_stack_buffer_and_write_length_prefixed_field(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;

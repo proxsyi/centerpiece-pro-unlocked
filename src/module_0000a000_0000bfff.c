@@ -1896,7 +1896,7 @@ undefined4 settings_line_write(int param_1,int param_2,uint param_3,int param_4,
     if (uVar3 <= uVar5) {
       uVar5 = uVar3;
     }
-    FUN_0001dcc0(auStack_46,param_1,uVar5,0x1e);
+    wait_for_sufficient_range_then_copy_bytes(auStack_46,param_1,uVar5,0x1e);
     param_1 = param_1 + uVar5;
     uVar3 = uVar3 - uVar5;
   }
@@ -1909,7 +1909,7 @@ undefined4 settings_line_write(int param_1,int param_2,uint param_3,int param_4,
   (**(code **)(iVar2 + 4))(param_5,param_4,param_1,iVar7);
   param_4 = param_4 + iVar7;
   if (iVar6 != 0) {
-    FUN_0001dcc0(&local_48,param_1 + iVar7,iVar6,0x20);
+    wait_for_sufficient_range_then_copy_bytes(&local_48,param_1 + iVar7,iVar6,0x20);
   }
   auStack_46[iVar6 + -2] = 0x3d;
   uVar5 = iVar6 + 1;

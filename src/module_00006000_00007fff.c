@@ -725,14 +725,14 @@ void FUN_00006a1c(void)
   code *pcVar3;
   
   set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(
-      FUN_000161fc(DAT_00006aa8,0x20000));
-  FUN_000161fc(DAT_00006aac,0x20000);
+      set_or_clear_bit_then_invoke_callback_with_config(DAT_00006aa8,0x20000));
+  set_or_clear_bit_then_invoke_callback_with_config(DAT_00006aac,0x20000);
   gpio_pin_set_dt(DAT_00006aac,1);
-  FUN_000161fc(DAT_00006ab0,0x20000);
+  set_or_clear_bit_then_invoke_callback_with_config(DAT_00006ab0,0x20000);
   set_gpio_dt_spec_0x20510_and_cache_state(0);
-  FUN_000161fc(DAT_00006ab4,0x20000);
+  set_or_clear_bit_then_invoke_callback_with_config(DAT_00006ab4,0x20000);
   set_gpio_dt_spec_0x20508_and_cache_state(0);
-  FUN_000161fc(DAT_00006ab8,0x10000);
+  set_or_clear_bit_then_invoke_callback_with_config(DAT_00006ab8,0x10000);
   iVar2 = *(int *)(DAT_00006abc + 8);
   pcVar3 = *(code **)(iVar2 + 0x18);
   if (pcVar3 != (code *)0x0) {
