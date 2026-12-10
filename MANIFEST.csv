@@ -225,7 +225,7 @@ address,name,size_bytes,decompile_status
 0x000097ac,copy_accepted_ring_buffer_bytes_waiting_for_input,126,ok
 0x00009838,FUN_00009838,144,ok
 0x000098dc,FUN_000098dc,156,ok
-0x0000998c,FUN_0000998c,86,ok
+0x0000998c,lock_and_evict_mismatched_cached_object,86,ok
 0x000099f4,scan_8byte_key_table_and_update_12byte_rows,140,ok
 0x00009a80,dispatch_tagged_event_0x22208,40,ok
 0x00009aac,FUN_00009aac,118,ok
@@ -292,7 +292,7 @@ address,name,size_bytes,decompile_status
 0x0000bb50,store_word_pair_at_index_stride_8,14,ok
 0x0000bb64,invoke_callback_then_pend_context_switch_if_counters_differ,36,ok
 0x0000bb80,copy_header_into_aligned_buffer_offset_and_zero_remainder,74,ok
-0x0000bbfc,FUN_0000bbfc,88,ok
+0x0000bbfc,decode_priority_group_bit_position,88,ok
 0x0000bc58,FUN_0000bc58,100,ok
 0x0000bcc0,FUN_0000bcc0,114,ok
 0x0000bd38,FUN_0000bd38,272,ok
@@ -367,7 +367,7 @@ address,name,size_bytes,decompile_status
 0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
 0x0000df08,FUN_0000df08,96,ok
 0x0000df6c,FUN_0000df6c,196,ok
-0x0000e010,FUN_0000e010,82,ok
+0x0000e010,byte_swap_words_and_copy_clamped_to_16,82,ok
 0x0000e06c,store_r1_through_context_offset_0x10_or_minus22_on_zero,16,ok
 0x0000e07c,return_zero_or_minus134_if_unsigned_r1_gt_1,12,ok
 0x0000e088,zero_two_fixed_ranges_0x480_bytes_each,40,ok
@@ -480,7 +480,7 @@ address,name,size_bytes,decompile_status
 0x00013974,FUN_00013974,238,ok
 0x000139a4,FUN_000139a4,96,ok
 0x00013a3c,zero_ram_region,16,ok
-0x00013a54,FUN_00013a54,82,ok
+0x00013a54,setup_indexed_worker_thread,82,ok
 0x00013ad0,FUN_00013ad0,210,ok
 0x00013bec,k_mem_slab_alloc,88,ok
 0x00013c48,z_setup_new_thread,126,ok
@@ -769,7 +769,7 @@ address,name,size_bytes,decompile_status
 0x0001915a,store_u32_to_indexed_table_slot_0x880,18,ok
 0x0001916c,store_u32_to_indexed_table_slot_0x8a0,18,ok
 0x0001917e,store_u32_to_indexed_table_slot_0x8c0,18,ok
-0x00019190,FUN_00019190,82,ok
+0x00019190,remove_node_from_singly_linked_list,82,ok
 0x000191e2,reset_peripheral_from_device_config_then_return_success,16,ok
 0x000191f2,invoke_masked_linked_list_callbacks,54,ok
 0x00019228,reset_peripheral_from_device_config_then_return_success_at_0x19228,16,ok

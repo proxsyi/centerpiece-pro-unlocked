@@ -456,13 +456,13 @@ LAB_0000996c:
 
 /* ============================================================================
  * address:  0x0000998c
- * name:     FUN_0000998c
+ * name:     lock_and_evict_mismatched_cached_object
  * size:     86 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000998c(uint param_1,undefined4 param_2,undefined4 param_3)
+void lock_and_evict_mismatched_cached_object(uint param_1,undefined4 param_2,undefined4 param_3)
 
 {
   undefined4 *puVar1;
@@ -539,7 +539,7 @@ L_00009a08:
   *(volatile undefined2 *)(r2 + 6) = (undefined2)r3;
 
 L_00009a20:
-  FUN_0000998c(r0,r1,r2);
+  lock_and_evict_mismatched_cached_object(r0,r1,r2);
   r0 = 0;
   return r0;
 
@@ -664,7 +664,7 @@ undefined4 FUN_00009aac(undefined4 *param_1)
     }
   }
   else {
-    FUN_0000998c((uint)piVar4,(undefined4)piVar4,*param_1);
+    lock_and_evict_mismatched_cached_object((uint)piVar4,(undefined4)piVar4,*param_1);
   }
   return 0;
 }

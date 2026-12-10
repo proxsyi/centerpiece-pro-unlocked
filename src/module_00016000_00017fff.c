@@ -2332,7 +2332,7 @@ undefined4 format_into_stack_buffer_and_write_length_prefixed_field(undefined4 p
   undefined4 uVar3;
   undefined1 auStack_30 [32];
   
-  iVar1 = FUN_0000e010(auStack_30,0x20);
+  iVar1 = byte_swap_words_and_copy_clamped_to_16(auStack_30,0x20);
   if (iVar1 < 1) {
     uVar3 = 1;
   }

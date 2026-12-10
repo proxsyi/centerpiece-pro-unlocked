@@ -2071,13 +2071,13 @@ undefined4 store_u32_to_indexed_table_slot_0x8c0(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x00019190
- * name:     FUN_00019190
+ * name:     remove_node_from_singly_linked_list
  * size:     82 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00019190(int param_1,undefined4 *param_2,int param_3)
+undefined4 remove_node_from_singly_linked_list(int param_1,undefined4 *param_2,int param_3)
 
 {
   undefined4 *puVar1;

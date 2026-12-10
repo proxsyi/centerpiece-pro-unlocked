@@ -1453,7 +1453,7 @@ void zero_ram_region(void)
 
 /* ============================================================================
  * address:  0x00013a54
- * name:     FUN_00013a54
+ * name:     setup_indexed_worker_thread
  * size:     82 bytes
  * thunk:    false
  * status:   ok
@@ -1461,7 +1461,7 @@ void zero_ram_region(void)
 
 /* WARNING: Control flow encountered bad instruction data */
 
-void FUN_00013a54(int param_1)
+void setup_indexed_worker_thread(int param_1)
 
 {
   byte bVar1;
@@ -1537,7 +1537,7 @@ int FUN_00013ad0(void)
   uVar2 = z_setup_new_thread(0x20005110,0x2000e058,0x800,&LAB_00013a08_1,0,0,0,1,1,&DAT_00023ba6);
   DAT_2000511d = DAT_2000511d & 0xfb;
   z_ready_thread(0x20005110);
-  FUN_00013a54(0);
+  setup_indexed_worker_thread(0);
   arm_thread_context_switch_trampoline(0x20005110,uVar2,&LAB_00013a08_1);
   software_interrupt(0x18);
   coprocessor_store(0,in_cr14,0);

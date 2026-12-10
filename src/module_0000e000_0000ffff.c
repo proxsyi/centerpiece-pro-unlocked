@@ -29,13 +29,13 @@
 
 /* ============================================================================
  * address:  0x0000e010
- * name:     FUN_0000e010
+ * name:     byte_swap_words_and_copy_clamped_to_16
  * size:     82 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000e010(int param_1,uint param_2)
+uint byte_swap_words_and_copy_clamped_to_16(int param_1,uint param_2)
 
 {
   uint uVar1;

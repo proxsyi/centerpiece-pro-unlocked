@@ -543,7 +543,7 @@ undefined1 * FUN_0000aaf0(void)
   *(undefined1 *)puVar6 = *(undefined1 *)puVar8;
   fill_bytes_with_value(local_34,0,0x10);
   fill_bytes_with_value(DAT_0000ab74,0,0x12);
-  iVar3 = FUN_0000e010(local_34,0x10);
+  iVar3 = byte_swap_words_and_copy_clamped_to_16(local_34,0x10);
   if (0 < iVar3) {
     if (iVar3 < 8) {
       iVar3 = 8;
@@ -2221,13 +2221,13 @@ int copy_header_into_aligned_buffer_offset_and_zero_remainder(int param_1,int pa
 
 /* ============================================================================
  * address:  0x0000bbfc
- * name:     FUN_0000bbfc
+ * name:     decode_priority_group_bit_position
  * size:     88 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000bbfc(void)
+undefined4 decode_priority_group_bit_position(void)
 
 {
   undefined4 uVar1;
@@ -2423,7 +2423,7 @@ LAB_0000be1e:
     break;
   case 6:
 switchD_0000bd76_caseD_6:
-    uVar5 = FUN_0000bbfc();
+    uVar5 = decode_priority_group_bit_position();
   }
   if (local_79 == '\0') {
     copy_bytes(auStack_78,puVar7,0x68);
