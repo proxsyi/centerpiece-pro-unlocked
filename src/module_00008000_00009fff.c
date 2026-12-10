@@ -985,13 +985,13 @@ undefined4 parse_l_subpath_and_set_record_bit(char *param_1,undefined4 param_2,
 
 /* ============================================================================
  * address:  0x00008f3c
- * name:     FUN_00008f3c
+ * name:     handle_settings_set_for_subtree
  * size:     268 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00008f3c(undefined4 param_1,uint param_2,code *param_3,undefined4 param_4)
+int handle_settings_set_for_subtree(undefined4 param_1,uint param_2,code *param_3,undefined4 param_4)
 
 {
   byte bVar1;

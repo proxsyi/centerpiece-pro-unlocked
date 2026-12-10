@@ -199,7 +199,7 @@ address,name,size_bytes,decompile_status
 0x00008e5c,copy_keymap_template_3264_bytes,16,ok
 0x00008e74,update_indexed_flag_and_dispatch_if_changed,100,ok
 0x00008edc,parse_l_subpath_and_set_record_bit,92,ok
-0x00008f3c,FUN_00008f3c,268,ok
+0x00008f3c,handle_settings_set_for_subtree,268,ok
 0x00009064,find_byte_in_four_entry_table_or_ff,26,ok
 0x00009084,read_u8_at_0x20009bff_plus_index_or_0xff,12,ok
 0x00009094,test_0x2000735c_mask_bit_or_zero_index,8,ok
@@ -295,7 +295,7 @@ address,name,size_bytes,decompile_status
 0x0000bbfc,decode_priority_group_bit_position,88,ok
 0x0000bc58,decode_priority_group_bit_position_variant_b,100,ok
 0x0000bcc0,decode_connection_status_flags_to_event_code,114,ok
-0x0000bd38,FUN_0000bd38,272,ok
+0x0000bd38,decode_usb_fault_and_dispatch_or_halt,272,ok
 0x0000be50,z_arm_fault_init,12,ok
 0x0000be60,z_arm_hard_fault,18,ok
 0x0000be74,z_arm_interrupt_init,20,ok
@@ -677,7 +677,7 @@ address,name,size_bytes,decompile_status
 0x00017af8,thunk_z_impl_k_sem_give,4,ok
 0x00017afc,clear_flag_bit2_and_follow_chain_until_unset_or_check_fails,50,ok
 0x00017b2e,take_semaphore_update_status_flag_and_release,90,ok
-0x00017b88,FUN_00017b88,160,ok
+0x00017b88,run_pending_work_item_under_semaphore_guard,160,ok
 0x00017ba8,pass_through_r0_at_0x17ba8,2,ok
 0x00017baa,storage_device_read,42,ok
 0x00017bd4,storage_device_write,42,ok

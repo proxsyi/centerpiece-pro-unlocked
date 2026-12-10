@@ -1429,7 +1429,7 @@ void invoke_callback_range_and_clamp_status_byte(int param_1)
         }
         puVar3[1] = puVar3[1] | 1;
       }
-      FUN_00017b88(iVar4);
+      run_pending_work_item_under_semaphore_guard(iVar4);
     }
 LAB_000139fc:
     puVar5 = puVar5 + 2;

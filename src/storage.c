@@ -320,7 +320,7 @@ void take_semaphore_update_status_flag_and_release(int param_1)
 
 /* ============================================================================
  * address:  0x00017b88
- * name:     FUN_00017b88
+ * name:     run_pending_work_item_under_semaphore_guard
  * size:     160 bytes
  * thunk:    false
  * status:   ok
@@ -328,7 +328,7 @@ void take_semaphore_update_status_flag_and_release(int param_1)
 
 /* WARNING: Control flow encountered bad instruction data */
 
-int FUN_00017b88(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+int run_pending_work_item_under_semaphore_guard(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   char *pcVar1;

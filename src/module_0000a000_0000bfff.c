@@ -2348,13 +2348,13 @@ undefined4 decode_connection_status_flags_to_event_code(int param_1,undefined1 *
 
 /* ============================================================================
  * address:  0x0000bd38
- * name:     FUN_0000bd38
+ * name:     decode_usb_fault_and_dispatch_or_halt
  * size:     272 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000bd38(undefined4 *param_1,undefined4 *param_2,uint param_3)
+void decode_usb_fault_and_dispatch_or_halt(undefined4 *param_1,undefined4 *param_2,uint param_3)
 
 {
   short sVar1;
@@ -2469,7 +2469,7 @@ undefined4 z_arm_hard_fault(void)
   
   uVar1 = getMainStackPointer();
   uVar2 = getProcessStackPointer();
-  FUN_0000bd38(uVar1,uVar2);
+  decode_usb_fault_and_dispatch_or_halt(uVar1,uVar2);
   return uVar1;
 }
 
