@@ -931,13 +931,13 @@ int release_reference_and_run_callback_or_schedule_work
 
 /* ============================================================================
  * address:  0x0001692e
- * name:     FUN_0001692e
+ * name:     write_optional_dereferenced_name_as_length_prefixed_field
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001692e(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
+undefined4 write_optional_dereferenced_name_as_length_prefixed_field(undefined4 param_1,undefined4 param_2,undefined4 *param_3)
 
 {
   int iVar1;
@@ -1168,13 +1168,13 @@ write_dereferenced_name_as_length_prefixed_field(undefined4 param_1,undefined4 p
 
 /* ============================================================================
  * address:  0x000174be
- * name:     FUN_000174be
+ * name:     write_struct_member_name_field_as_length_prefixed_field
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000174be(undefined4 param_1,undefined4 param_2,int *param_3,undefined4 param_4)
+undefined4 write_struct_member_name_field_as_length_prefixed_field(undefined4 param_1,undefined4 param_2,int *param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -1210,13 +1210,13 @@ undefined2 * dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x174e2(undefined2 *par
 
 /* ============================================================================
  * address:  0x000174f0
- * name:     FUN_000174f0
+ * name:     build_status_record_from_single_byte_check
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 * FUN_000174f0(undefined2 *param_1)
+undefined2 * build_status_record_from_single_byte_check(undefined2 *param_1)
 
 {
   undefined1 uVar1;

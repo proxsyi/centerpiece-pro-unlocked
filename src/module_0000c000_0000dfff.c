@@ -1425,7 +1425,7 @@ LAB_0000d172:
       write_word_0x800_to_0x40000220(DAT_0000d1c4);
       store_masked_low20_value_with_high12_byte_offset_at_indexed_word(DAT_0000d1c4,uVar3,param_1 + 0xc000000);
       write_word_0x800_to_0x40000240();
-      FUN_00010384(0x40004000,uVar3,param_2,0,param_4);
+      configure_gpio_pin_interrupt_trigger_and_callback(0x40004000,uVar3,param_2,0,param_4);
       uVar1 = 0;
     }
   }
@@ -1452,7 +1452,7 @@ void disable_sctimer_output_channel(uint param_1)
   if ((param_1 < 0x41) && (uVar1 = (uint)*(byte *)(DAT_0000d1f4 + param_1), uVar1 != 0xff)) {
     iVar2 = uVar1 * 0xc + DAT_0000d1f8;
     *(byte *)(iVar2 + 8) = *(byte *)(iVar2 + 8) & 0xbf;
-    FUN_00010384(0x40004000,uVar1,0);
+    configure_gpio_pin_interrupt_trigger_and_callback(0x40004000,uVar1,0);
     return;
   }
   return;

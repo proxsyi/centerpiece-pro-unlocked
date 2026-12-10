@@ -121,7 +121,7 @@ void z_impl_k_sem_give(int param_1)
       iVar3 = iVar3 + 1;
     }
     *(int *)(param_1 + 8) = iVar3;
-    FUN_0001dbc6(param_1 + 0x10,2);
+    remove_head_node_from_dlist_and_signal_poll_event(param_1 + 0x10,2);
   }
   else {
     *(undefined4 *)(iVar3 + 0x8c) = 0;

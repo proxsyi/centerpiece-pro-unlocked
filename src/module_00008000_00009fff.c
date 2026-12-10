@@ -176,13 +176,13 @@ int find_key_pair_then_scan_callback_entries_from_zero_based_index(int *param_1,
 
 /* ============================================================================
  * address:  0x0000816c
- * name:     FUN_0000816c
+ * name:     build_tagged_record_and_dispatch_to_0x16c38_variant_b
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000816c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void build_tagged_record_and_dispatch_to_0x16c38_variant_b(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  undefined4 param_5,undefined4 param_6)
 
 {
@@ -1604,13 +1604,13 @@ int * select_r0_plus_8_if_first_word_is_0x21934_else_zero(int *param_1)
 
 /* ============================================================================
  * address:  0x00009624
- * name:     FUN_00009624
+ * name:     build_tagged_record_and_dispatch_to_0x16c38_variant_a
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00009624(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void build_tagged_record_and_dispatch_to_0x16c38_variant_a(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  undefined4 param_5,undefined4 param_6)
 
 {

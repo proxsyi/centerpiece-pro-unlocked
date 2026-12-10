@@ -443,7 +443,7 @@ undefined4 z_impl_k_msgq_put(int param_1,undefined4 param_2,int param_3,int para
     }
     iVar3 = *(int *)(param_1 + 0x20) + 1;
     *(int *)(param_1 + 0x20) = iVar3;
-    FUN_0001dbc6(param_1 + 0x24,0x10,*(int *)(param_1 + 0x14),iVar3,iVar6,uVar4);
+    remove_head_node_from_dlist_and_signal_poll_event(param_1 + 0x24,0x10,*(int *)(param_1 + 0x14),iVar3,iVar6,uVar4);
     uVar4 = 0;
   }
   else {
@@ -2122,13 +2122,13 @@ void signal_poll_event(int param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0001dbc6
- * name:     FUN_0001dbc6
+ * name:     remove_head_node_from_dlist_and_signal_poll_event
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001dbc6(int *param_1)
+void remove_head_node_from_dlist_and_signal_poll_event(int *param_1)
 
 {
   bool bVar1;

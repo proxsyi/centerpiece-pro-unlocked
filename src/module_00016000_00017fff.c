@@ -1643,7 +1643,7 @@ LAB_00016d98:
   uVar4 = uVar1;
 LAB_00016d64:
   local_20 = CONCAT31(CONCAT12(local_20._3_1_,CONCAT11(param_2,uVar2)),uVar4);
-  FUN_00009624(uVar3,param_1 & 0xffff,local_20,uStack_1c,param_3,param_4);
+  build_tagged_record_and_dispatch_to_0x16c38_variant_a(uVar3,param_1 & 0xffff,local_20,uStack_1c,param_3,param_4);
   return;
 }
 
@@ -3093,7 +3093,7 @@ void thunk_z_impl_k_sem_give(int param_1)
       iVar3 = iVar3 + 1;
     }
     *(int *)(param_1 + 8) = iVar3;
-    FUN_0001dbc6(param_1 + 0x10,2);
+    remove_head_node_from_dlist_and_signal_poll_event(param_1 + 0x10,2);
   }
   else {
     *(undefined4 *)(iVar3 + 0x8c) = 0;

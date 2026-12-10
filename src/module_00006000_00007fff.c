@@ -1328,7 +1328,7 @@ void FUN_00007430(void)
       uVar7 = thunk_sys_clock_tick_get();
       uVar7 = FUN_00000a6c((int)uVar7,(int)((ulonglong)uVar7 >> 0x20),10,0);
       local_20 = uVar7;
-      FUN_0000816c(local_30,local_2c,local_28,uStack_24,uVar7);
+      build_tagged_record_and_dispatch_to_0x16c38_variant_b(local_30,local_2c,local_28,uStack_24,uVar7);
       dispatch_code_4_minus_param_with_packed_args(*(char *)(iVar4 + iVar6) + '\x01',bVar1);
     }
   }

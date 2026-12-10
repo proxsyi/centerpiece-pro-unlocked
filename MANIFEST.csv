@@ -174,7 +174,7 @@ address,name,size_bytes,decompile_status
 0x000080a4,scan_keyed_callback_entries_from_index,62,ok
 0x000080ec,find_key_pair_then_scan_callback_entries_from_one_based_index,54,ok
 0x0000812c,find_key_pair_then_scan_callback_entries_from_zero_based_index,54,ok
-0x0000816c,FUN_0000816c,52,ok
+0x0000816c,build_tagged_record_and_dispatch_to_0x16c38_variant_b,52,ok
 0x000081a4,advance_if_first_word_matches,14,ok
 0x0000827c,update_indexed_counter_and_bitfields,54,ok
 0x000082c8,decrement_indexed_count_and_update_status,70,ok
@@ -215,7 +215,7 @@ address,name,size_bytes,decompile_status
 0x00009564,select_and_apply_key_binding,116,ok
 0x000095e4,prepare_keyed_callback_context_and_scan_zero_index,40,ok
 0x00009610,select_r0_plus_8_if_first_word_is_0x21934_else_zero,14,ok
-0x00009624,FUN_00009624,52,ok
+0x00009624,build_tagged_record_and_dispatch_to_0x16c38_variant_a,52,ok
 0x0000965c,return_offset8_if_tag_equals_0x2193c_else_zero,14,ok
 0x00009670,usb_enable_with_96bc_callback_pointer_normalize_nonzero_to_minus22,20,ok
 0x00009688,read_u8_at_0x2000123a,6,ok
@@ -424,7 +424,7 @@ address,name,size_bytes,decompile_status
 0x00010220,DMA_IRQHandle,200,ok
 0x000102ec,enable_clock_bit_and_reset_peripheral_by_index,36,ok
 0x00010318,FUN_00010318,96,ok
-0x00010384,FUN_00010384,66,ok
+0x00010384,configure_gpio_pin_interrupt_trigger_and_callback,66,ok
 0x00010408,SCTIMER_Init,154,ok
 0x000104c4,SCTIMER_CreateAndScheduleEvent,252,ok
 0x000105d0,SCTIMER_SetupPwm,380,ok
@@ -594,7 +594,7 @@ address,name,size_bytes,decompile_status
 0x000168e8,return_zero_0x168e8,4,ok
 0x000168ec,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x168ec,14,ok
 0x000168fa,write_table_entry_name_as_length_prefixed_field,52,ok
-0x0001692e,FUN_0001692e,38,ok
+0x0001692e,write_optional_dereferenced_name_as_length_prefixed_field,38,ok
 0x00016954,build_status_record_from_two_predicate_checks,58,ok
 0x00016992,initialize_keymap_root_callback_metadata,38,ok
 0x000169b8,return_zero_0x169b8,4,ok
@@ -646,9 +646,9 @@ address,name,size_bytes,decompile_status
 0x00017484,no_op_return_0x17484,2,ok
 0x00017486,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x17486,14,ok
 0x00017494,write_dereferenced_name_as_length_prefixed_field,42,ok
-0x000174be,FUN_000174be,36,ok
+0x000174be,write_struct_member_name_field_as_length_prefixed_field,36,ok
 0x000174e2,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x174e2,14,ok
-0x000174f0,FUN_000174f0,38,ok
+0x000174f0,build_status_record_from_single_byte_check,38,ok
 0x00017516,read_single_byte_attribute_0x2220c_into_response,32,ok
 0x00017536,format_into_stack_buffer_and_write_length_prefixed_field,48,ok
 0x00017566,crc16_reflect,42,ok
@@ -992,7 +992,7 @@ address,name,size_bytes,decompile_status
 0x0001d9ea,FUN_0001d9ea,98,ok
 0x0001da4c,register_events,222,ok
 0x0001db3a,signal_poll_event,140,ok
-0x0001dbc6,FUN_0001dbc6,54,ok
+0x0001dbc6,remove_head_node_from_dlist_and_signal_poll_event,54,ok
 0x0001dbfc,k_event_wait_internal,132,ok
 0x0001dc80,register_matching_event_and_abort_timeout,48,ok
 0x0001dcb0,FUN_0001dcb0,98,ok

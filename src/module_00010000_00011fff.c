@@ -370,13 +370,13 @@ void FUN_00010318(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
 
 /* ============================================================================
  * address:  0x00010384
- * name:     FUN_00010384
+ * name:     configure_gpio_pin_interrupt_trigger_and_callback
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00010384(uint *param_1,uint param_2,uint param_3,undefined4 param_4)
+void configure_gpio_pin_interrupt_trigger_and_callback(uint *param_1,uint param_2,uint param_3,undefined4 param_4)
 
 {
   uint uVar1;
