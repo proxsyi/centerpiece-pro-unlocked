@@ -1210,7 +1210,7 @@ int lfs_storage_mount_or_format(int param_1)
           local_30 = puVar6[0x3b];
           local_2c = uVar7;
           uVar4 = read_u32_at_param_offset_0x0c(puVar6[0x3b]);
-          FUN_0001900e(uVar4,PTR_check_span_fits_and_update_high_water_mark_1_0000cdf0,&local_30);
+          iterate_table_entries_and_invoke_callback_with_offset(uVar4,PTR_check_span_fits_and_update_high_water_mark_1_0000cdf0,&local_30);
           uVar7 = local_2c;
           if (local_2c == 0) {
             iVar3 = -0x16;

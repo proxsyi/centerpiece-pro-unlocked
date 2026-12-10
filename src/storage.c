@@ -289,13 +289,13 @@ void lfs_crc(undefined4 param_1,int param_2,int param_3)
 
 /* ============================================================================
  * address:  0x00017b2e
- * name:     FUN_00017b2e
+ * name:     take_semaphore_update_status_flag_and_release
  * size:     90 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00017b2e(int param_1)
+void take_semaphore_update_status_flag_and_release(int param_1)
 
 {
   bool bVar1;

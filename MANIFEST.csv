@@ -387,7 +387,7 @@ address,name,size_bytes,decompile_status
 0x0000ed58,sys_clock_set_timeout,232,ok
 0x0000ee90,FUN_0000ee90,202,ok
 0x0000ef60,FUN_0000ef60,236,ok
-0x0000f07c,FUN_0000f07c,94,ok
+0x0000f07c,write_data_in_16_byte_chunks_via_callback,94,ok
 0x0000f0e0,FUN_0000f0e0,440,ok
 0x0000f29c,FUN_0000f29c,280,ok
 0x0000f3b8,CLOCK_AttachClk,112,ok
@@ -676,7 +676,7 @@ address,name,size_bytes,decompile_status
 0x00017af4,thunk_z_impl_k_sem_take,4,ok
 0x00017af8,thunk_z_impl_k_sem_give,4,ok
 0x00017afc,clear_flag_bit2_and_follow_chain_until_unset_or_check_fails,50,ok
-0x00017b2e,FUN_00017b2e,90,ok
+0x00017b2e,take_semaphore_update_status_flag_and_release,90,ok
 0x00017b88,FUN_00017b88,160,ok
 0x00017ba8,pass_through_r0_at_0x17ba8,2,ok
 0x00017baa,storage_device_read,42,ok
@@ -762,7 +762,7 @@ address,name,size_bytes,decompile_status
 0x00018f0c,FUN_00018f0c,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
 0x00018fac,FUN_00018fac,98,ok
-0x0001900e,FUN_0001900e,88,ok
+0x0001900e,iterate_table_entries_and_invoke_callback_with_offset,88,ok
 0x00019066,FUN_00019066,192,ok
 0x00019126,read_u32_from_indexed_table_slot_0x840,20,ok
 0x0001913a,write_inverted_value_clear_slot_0x820_and_store_r2_at_0x860,32,ok

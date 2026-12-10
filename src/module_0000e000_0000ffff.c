@@ -855,13 +855,13 @@ LAB_0000f002:
 
 /* ============================================================================
  * address:  0x0000f07c
- * name:     FUN_0000f07c
+ * name:     write_data_in_16_byte_chunks_via_callback
  * size:     94 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000f07c(int *param_1,int param_2,uint param_3)
+undefined4 write_data_in_16_byte_chunks_via_callback(int *param_1,int param_2,uint param_3)
 
 {
   undefined4 uVar1;
@@ -872,10 +872,10 @@ undefined4 FUN_0000f07c(int *param_1,int param_2,uint param_3)
     if ((param_2 == 0) && (*param_1 != DAT_0000f0dc)) {
       while( true ) {
         if (param_3 < 0x11) {
-          uVar1 = FUN_0000f07c(param_1,auStack_20,param_3);
+          uVar1 = write_data_in_16_byte_chunks_via_callback(param_1,auStack_20,param_3);
           return uVar1;
         }
-        iVar2 = FUN_0000f07c(param_1,auStack_20,0x10);
+        iVar2 = write_data_in_16_byte_chunks_via_callback(param_1,auStack_20,0x10);
         if (iVar2 == 0) break;
         param_3 = param_3 - 0x10;
       }
@@ -1004,7 +1004,7 @@ LAB_0000f1a4:
       return iVar6;
     }
     if (param_2 == 1) {
-      iVar6 = FUN_0000f07c(param_1,acStack_4c,8);
+      iVar6 = write_data_in_16_byte_chunks_via_callback(param_1,acStack_4c,8);
       local_38 = 8;
     }
     else {
@@ -1019,7 +1019,7 @@ LAB_0000f1a4:
           if (local_38 == 0xb) {
             return 0;
           }
-          iVar6 = FUN_0000f07c(param_1,pcVar9,1);
+          iVar6 = write_data_in_16_byte_chunks_via_callback(param_1,pcVar9,1);
           if (iVar6 == 0) {
             return 0;
           }
@@ -1028,7 +1028,7 @@ LAB_0000f1a4:
         } while (cVar3 < '\0');
         goto LAB_0000f262;
       }
-      iVar6 = FUN_0000f07c(param_1,acStack_4c);
+      iVar6 = write_data_in_16_byte_chunks_via_callback(param_1,acStack_4c);
       local_38 = 4;
     }
     if (iVar6 != 0) {

@@ -1545,7 +1545,7 @@ int FUN_0001a1c4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   switch(param_2) {
   case 0:
     do {
-      iVar2 = FUN_0000f07c(param_1,&local_c,1);
+      iVar2 = write_data_in_16_byte_chunks_via_callback(param_1,&local_c,1);
       if (iVar2 == 0) {
         return 0;
       }
@@ -1566,7 +1566,7 @@ int FUN_0001a1c4(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   case 5:
     uVar3 = 4;
 LAB_0001a1f0:
-    iVar2 = FUN_0000f07c(param_1,0,uVar3);
+    iVar2 = write_data_in_16_byte_chunks_via_callback(param_1,0,uVar3);
     return iVar2;
   }
   return iVar2;
@@ -1622,7 +1622,7 @@ undefined4 FUN_0001a244(int param_1,int param_2,undefined4 param_3,undefined4 pa
   int iVar2;
   
   if ((*(int *)(param_2 + 8) == 0) ||
-     (iVar2 = FUN_0000f07c(param_2,0,*(int *)(param_2 + 8),param_4,param_4), iVar2 != 0)) {
+     (iVar2 = write_data_in_16_byte_chunks_via_callback(param_2,0,*(int *)(param_2 + 8),param_4,param_4), iVar2 != 0)) {
     uVar1 = 1;
     *(undefined4 *)(param_1 + 4) = *(undefined4 *)(param_2 + 4);
   }
@@ -1774,7 +1774,7 @@ LAB_0001a324:
   case 4:
     if ((param_2 == 5) || (param_2 == 0xff)) {
       uVar4 = *(undefined4 *)(param_3 + 0x1c);
-      uVar3 = FUN_0000f07c(param_1,&stack0xfffffff4);
+      uVar3 = write_data_in_16_byte_chunks_via_callback(param_1,&stack0xfffffff4);
       if (uVar3 != 0) {
         *(undefined4 *)uVar4 = uVar4;
       }
@@ -1792,7 +1792,7 @@ LAB_0001a324:
         puVar5 = *(undefined2 **)(param_3 + 0x1c) + 1;
         **(undefined2 **)(param_3 + 0x1c) = (short)local_24[0];
 LAB_0001a3c6:
-        uVar3 = FUN_0000f07c(param_1,puVar5,local_24[0]);
+        uVar3 = write_data_in_16_byte_chunks_via_callback(param_1,puVar5,local_24[0]);
         return uVar3;
       }
     }

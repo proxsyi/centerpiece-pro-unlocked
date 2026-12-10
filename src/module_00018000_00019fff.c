@@ -1860,13 +1860,13 @@ undefined4 FUN_00018fac(int param_1,int param_2,undefined4 param_3,undefined4 pa
 
 /* ============================================================================
  * address:  0x0001900e
- * name:     FUN_0001900e
+ * name:     iterate_table_entries_and_invoke_callback_with_offset
  * size:     88 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001900e(int param_1,code *param_2,undefined4 param_3)
+void iterate_table_entries_and_invoke_callback_with_offset(int param_1,code *param_2,undefined4 param_3)
 
 {
   int iVar1;
