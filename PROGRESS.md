@@ -17,7 +17,7 @@ Two caveats, stated the same way the numbers are measured:
   here is the leading indicator for phases 4 and 5.
 
 <!-- PROGRESS:AUTO:START -->
-_Snapshot generated 2026-12-10T18:27:25+00:00 at commit `e9ca50a` by `tools/progress.py`. Re-run the script to refresh; don't hand-edit this block._
+_Snapshot generated 2026-12-10T18:28:45+00:00 at commit `ffd6518` by `tools/progress.py`. Re-run the script to refresh; don't hand-edit this block._
 
 | Metric | Progress | % |
 |---|---|---:|
