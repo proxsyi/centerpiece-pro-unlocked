@@ -95,11 +95,11 @@ LAB_0000a0e8:
     puVar4[10] = puVar4[10] + 1;
     if (*pcVar1 != '\0') {
       while (*(char *)(puVar4 + 0x1a) == '\x02') {
-        thunk_FUN_00014098(puVar4 + 1);
+        thunk_z_impl_k_sem_give(puVar4 + 1);
         uVar6 = 0xffffffff;
         uVar7 = 0xffffffff;
         shift_r2_left_once_then_tailcall_k_event_wait_internal(puVar4 + 7,3,1,0,uVar6,uVar7);
-        thunk_FUN_000140e4(puVar4 + 1,extraout_r1,0xffffffff,0xffffffff,uVar6,uVar7);
+        thunk_z_impl_k_sem_take(puVar4 + 1,extraout_r1,0xffffffff,0xffffffff,uVar6,uVar7);
       }
     }
     if ((uint)puVar4[10] < 2) {
@@ -345,8 +345,8 @@ undefined4 write_5_words_at_0x20007370_from_r0_and_literals_return_zero(undefine
   *(undefined4 *)(DAT_0000a990 + 0x24) = param_1;
   *(undefined **)(iVar1 + 0x28) = puVar2;
   *(undefined **)(iVar1 + 0x2c) = PTR_LAB_0000a244_1_0000a998;
-  *(undefined **)(iVar1 + 0x30) = PTR_vendor_handler_1_0000a99c;
-  *(undefined **)(iVar1 + 0x18) = PTR_custom_handler_1_0000a9a0;
+  *(undefined **)(iVar1 + 0x30) = PTR_FUN_0000a2e4_1_0000a99c;
+  *(undefined **)(iVar1 + 0x18) = PTR_FUN_0000a284_1_0000a9a0;
   return 0;
 }
 
@@ -370,7 +370,7 @@ undefined4 FUN_0000a9a4(void)
       uVar2 = 0xffffffff;
     }
     else {
-      write_5_words_at_0x20007370_from_r0_and_literals_return_zero();
+      write_5_words_at_0x20007370_from_r0_and_literals_return_zero(iVar1);
       uVar2 = 0;
     }
   }
@@ -407,7 +407,7 @@ int usb_enable(int param_1,uint param_2)
   iVar9 = *(int *)(DAT_0000aad8 + 0x24);
   local_20 = param_1;
   local_1c = param_2;
-  z_impl_k_mutex_lock(DAT_0000aadc,param_2,0xffffffff,0xffffffff);
+  z_impl_k_mutex_lock(DAT_0000aadc,-1LL);
   uVar3 = DAT_0000aae0;
   if (*(char *)(iVar2 + 0xb8) == '\0') {
     *(int *)(iVar2 + 0x20) = param_1;
@@ -500,8 +500,8 @@ undefined1 * FUN_0000aaf0(void)
     puVar6 = puVar6 + 2;
   } while (puVar8 != DAT_0000ab70 + 4);
   *(undefined1 *)puVar6 = *(undefined1 *)puVar8;
-  FUN_0001ded6(local_34,0,0x10);
-  FUN_0001ded6(DAT_0000ab74,0,0x12);
+  fill_bytes_with_value(local_34,0,0x10);
+  fill_bytes_with_value(DAT_0000ab74,0,0x12);
   iVar3 = FUN_0000e010(local_34,0x10);
   if (0 < iVar3) {
     if (iVar3 < 8) {
@@ -1045,7 +1045,7 @@ void cdc_acm_do_cb(undefined4 param_1,undefined4 param_2)
     *(undefined1 *)((int)piVar3 + -9) = 0;
     *(undefined2 *)((int)piVar3 + -6) = 0;
     *(undefined1 *)(piVar3 + -1) = 0;
-    FUN_0001ded6(piVar3 + -0x86,0,0x200);
+    fill_bytes_with_value(piVar3 + -0x86,0,0x200);
     return;
   default:
     goto switchD_0000b382_caseD_2;
@@ -1114,7 +1114,7 @@ undefined4 storage_kv_write_dispatch(undefined4 param_1,undefined4 param_2,undef
     uVar1 = 0xfffffffe;
   }
   else {
-    z_impl_k_mutex_lock(DAT_0000b470,param_2,0xffffffff,0xffffffff);
+    z_impl_k_mutex_lock(DAT_0000b470,-1LL);
     uVar1 = (**(code **)(*(int *)(iVar2 + 4) + 8))(iVar2,param_1,param_2,param_3);
     tailcall_to_0x1401c_with_0x20001538();
   }
@@ -1159,6 +1159,76 @@ void storage_backend_register_global(undefined4 param_1)
 {
   *DAT_0000b498 = param_1;
   return;
+}
+
+/* ============================================================================
+ * address:  0x0000b49c
+ * name:     settings_load_source_callbacks_then_commit
+ * size:     72 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int settings_load_source_callbacks_then_commit(int param_1)
+
+{
+  int iVar1;
+  int *piVar2;
+  undefined4 *puVar3;
+  code *pcVar4;
+  int local_c;
+
+  local_c = param_1;
+  z_impl_k_mutex_lock(DAT_0000b4e4,-1LL);
+  piVar2 = *(int **)DAT_0000b4e8;
+  if (piVar2 == (int *)0x0) {
+    iVar1 = settings_commit_subtree(param_1);
+  }
+  else {
+    do {
+      puVar3 = *(undefined4 **)(piVar2 + 1);
+      pcVar4 = (code *)*puVar3;
+      iVar1 = (*pcVar4)(piVar2,&local_c);
+      if (iVar1 < 0) break;
+      piVar2 = (int *)*piVar2;
+    } while (piVar2 != (int *)0x0);
+  }
+  tailcall_to_0x1401c_with_0x20001538();
+  return iVar1;
+}
+
+/* ============================================================================
+ * address:  0x0000b4ec
+ * name:     dispatch_settings_sources_with_argument_record
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 dispatch_settings_sources_with_argument_record
+              (undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int *piVar1;
+  undefined4 *puVar2;
+  code *pcVar3;
+  undefined4 local_c;
+  undefined4 uStack_8;
+  undefined4 uStack_4;
+
+  local_c = param_1;
+  uStack_8 = param_2;
+  uStack_4 = param_3;
+  z_impl_k_mutex_lock(DAT_0000b520,-1LL);
+  piVar1 = *(int **)DAT_0000b524;
+  while (piVar1 != (int *)0x0) {
+    puVar2 = *(undefined4 **)(piVar1 + 1);
+    pcVar3 = (code *)*puVar2;
+    (*pcVar3)(piVar1,&local_c);
+    piVar1 = (int *)*piVar1;
+  }
+  tailcall_to_0x1401c_with_0x20001538();
+  return 0;
 }
 
 /* ============================================================================
@@ -1353,7 +1423,7 @@ int settings_subsys_init(undefined4 param_1,undefined4 param_2,undefined4 param_
   int iVar2;
   
   pcVar1 = DAT_0000b704;
-  z_impl_k_mutex_lock(DAT_0000b708,param_2,0xffffffff,0xffffffff,param_4);
+  z_impl_k_mutex_lock(DAT_0000b708,-1LL);
   if (*pcVar1 == '\0') {
     settings_init();
     iVar2 = FUN_00007404();
@@ -1497,7 +1567,7 @@ undefined4 settings_line_write(int param_1,int param_2,uint param_3,int param_4,
         iVar6 = uVar5 - uVar8 * (uVar5 / uVar8);
         if (iVar6 != 0) {
           iVar6 = uVar8 - iVar6;
-          FUN_0001ded6(auStack_46 + (uVar5 - 2),0,iVar6);
+          fill_bytes_with_value(auStack_46 + (uVar5 - 2),0,iVar6);
           uVar5 = uVar5 + iVar6;
         }
         bVar1 = true;
@@ -1595,6 +1665,27 @@ int settings_line_entry_copy(undefined4 param_1,int param_2,undefined4 param_3,i
     iVar2 = 0;
   }
   return iVar2;
+}
+
+/* ============================================================================
+ * address:  0x0000b97c
+ * name:     write_r0_r1_r2_r3_low_byte_to_0x20007578_return_r0
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+unsigned int write_r0_r1_r2_r3_low_byte_to_0x20007578_return_r0(unsigned int param_1,unsigned int param_2,unsigned int param_3,unsigned int param_4)
+
+{
+  unsigned int *puVar1;
+
+  puVar1 = (unsigned int *)0x20007578;
+  puVar1[0] = param_1;
+  puVar1[1] = param_2;
+  puVar1[2] = param_3;
+  *(unsigned char *)(puVar1 + 3) = (unsigned char)param_4;
+  return param_1;
 }
 
 /* ============================================================================
@@ -1770,7 +1861,7 @@ int FUN_0000bb80(int param_1,int param_2)
   iVar2 = DAT_0000bbd4 * (((DAT_0000bbdc + DAT_0000bbd4) - 1) / DAT_0000bbd4) + iVar3;
   param_2 = param_2 - iVar2;
   FUN_0001de88(param_2,DAT_0000bbd8);
-  FUN_0001ded6(param_2 + iVar3,0,iVar1);
+  fill_bytes_with_value(param_2 + iVar3,0,iVar1);
   *(int *)(param_1 + 0x84) = param_2 + -8;
   return iVar2 + 8;
 }
