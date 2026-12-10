@@ -1926,13 +1926,13 @@ void clear_event_registrations(int param_1,int param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0001d9ea
- * name:     FUN_0001d9ea
+ * name:     find_priority_sorted_insert_position
  * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d9ea(int *param_1,int *param_2,int param_3,undefined4 param_4)
+void find_priority_sorted_insert_position(int *param_1,int *param_2,int param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -2054,7 +2054,7 @@ LAB_0001dae0:
       case 8:
         iVar2 = *(int *)(param_1 + 0x10) + 0x24;
       }
-      FUN_0001d9ea(iVar2,param_1,param_3,uVar3 - 1,iVar7);
+      find_priority_sorted_insert_position(iVar2,param_1,param_3,uVar3 - 1,iVar7);
 switchD_0001daba_caseD_3:
       *(char **)(param_1 + 8) = param_3;
       iVar5 = iVar5 + 1;

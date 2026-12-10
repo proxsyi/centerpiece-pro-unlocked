@@ -155,7 +155,7 @@ address,name,size_bytes,decompile_status
 0x00007674,load_0x20878_literal_and_tailcall_758c,6,ok
 0x00007680,zero_fill_0x20006428_table_init_work_and_tailcall_7674,48,ok
 0x0000772c,FUN_0000772c,108,ok
-0x0000779c,FUN_0000779c,98,ok
+0x0000779c,write_table_entry_name_field_via_12b_stride_lookup,98,ok
 0x00007804,FUN_00007804,202,ok
 0x000078d4,submit_work_then_initialize_fixed_record_fields,40,ok
 0x00007994,FUN_00007994,164,ok
@@ -761,7 +761,7 @@ address,name,size_bytes,decompile_status
 0x00018dd6,FUN_00018dd6,310,ok
 0x00018f0c,FUN_00018f0c,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
-0x00018fac,FUN_00018fac,98,ok
+0x00018fac,take_semaphore_then_dispatch_vtable_slot_0x0c,98,ok
 0x0001900e,iterate_table_entries_and_invoke_callback_with_offset,88,ok
 0x00019066,FUN_00019066,192,ok
 0x00019126,read_u32_from_indexed_table_slot_0x840,20,ok
@@ -989,7 +989,7 @@ address,name,size_bytes,decompile_status
 0x0001d93a,k_timer_init,24,ok
 0x0001d952,z_impl_k_timer_stop,58,ok
 0x0001d98c,clear_event_registrations,94,ok
-0x0001d9ea,FUN_0001d9ea,98,ok
+0x0001d9ea,find_priority_sorted_insert_position,98,ok
 0x0001da4c,register_events,222,ok
 0x0001db3a,signal_poll_event,140,ok
 0x0001dbc6,remove_head_node_from_dlist_and_signal_poll_event,54,ok

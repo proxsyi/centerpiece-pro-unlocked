@@ -1651,13 +1651,13 @@ undefined4 FUN_0000772c(undefined4 param_1,undefined4 param_2,int *param_3)
 
 /* ============================================================================
  * address:  0x0000779c
- * name:     FUN_0000779c
+ * name:     write_table_entry_name_field_via_12b_stride_lookup
  * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0000779c(undefined4 param_1,undefined4 param_2,undefined4 *param_3,int param_4)
+int write_table_entry_name_field_via_12b_stride_lookup(undefined4 param_1,undefined4 param_2,undefined4 *param_3,int param_4)
 
 {
   undefined1 uVar1;

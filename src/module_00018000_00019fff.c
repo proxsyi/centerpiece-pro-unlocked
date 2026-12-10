@@ -1812,13 +1812,13 @@ undefined4 init_semaphore_and_configure_record_via_vtable(int param_1,undefined4
 
 /* ============================================================================
  * address:  0x00018fac
- * name:     FUN_00018fac
+ * name:     take_semaphore_then_dispatch_vtable_slot_0x0c
  * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00018fac(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
+undefined4 take_semaphore_then_dispatch_vtable_slot_0x0c(int param_1,int param_2,undefined4 param_3,undefined4 param_4)
 
 {
   bool bVar1;
