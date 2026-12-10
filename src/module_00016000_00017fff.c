@@ -1098,13 +1098,13 @@ uint copy_prefix_zero_capacity_tail_return_length(int param_1,undefined4 param_2
 
 /* ============================================================================
  * address:  0x00016a1c
- * name:     thunk_FUN_00007fe0
+ * name:     thunk_find_storage_device_by_pointer_or_name
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-undefined4 * thunk_FUN_00007fe0(char *param_1)
+undefined4 * thunk_find_storage_device_by_pointer_or_name(char *param_1)
 
 {
   undefined4 *puVar1;
@@ -1152,14 +1152,14 @@ dispatch_lookup_result_by_flag(undefined4 *param_1,undefined4 param_2,undefined4
   code *UNRECOVERED_JUMPTABLE;
   
   if (param_7 == '\0') {
-    iVar1 = FUN_00007fe0(*param_1);
+    iVar1 = find_storage_device_by_pointer_or_name(*param_1);
     if (iVar1 == 0) {
       return 0xffffffea;
     }
     UNRECOVERED_JUMPTABLE = *(code **)(*(int *)(iVar1 + 8) + 0xc);
   }
   else {
-    iVar1 = FUN_00007fe0(*param_1);
+    iVar1 = find_storage_device_by_pointer_or_name(*param_1);
     if (iVar1 == 0) {
       return 0xffffffea;
     }
@@ -1204,7 +1204,7 @@ int FUN_00016aa4(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undef
   local_4c = *param_1;
   uStack_48 = param_1[1];
   uStack_44 = param_1[2];
-  iVar1 = FUN_00007fe0();
+  iVar1 = find_storage_device_by_pointer_or_name();
   if (iVar1 == 0) {
     iVar1 = 1;
   }
@@ -1217,7 +1217,7 @@ int FUN_00016aa4(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undef
     uStack_3c = param_4;
     local_30 = param_3;
     uStack_2c = param_4;
-    iVar2 = FUN_00007fe0(local_4c);
+    iVar2 = find_storage_device_by_pointer_or_name(local_4c);
     pcVar3 = *(code **)(*(int *)(iVar2 + 8) + 4);
     if ((pcVar3 != (code *)0x0) &&
        (iVar2 = (*pcVar3)(&local_4c,uStack_24,local_30,uStack_2c,uStack_28,uStack_24), iVar2 != 0))
@@ -1368,7 +1368,7 @@ int lookup_record_then_match_value_pair(undefined4 *param_1,int param_2)
   
   puStack_10 = param_1;
   iStack_c = param_2;
-  iVar1 = FUN_00007fe0(*param_1);
+  iVar1 = find_storage_device_by_pointer_or_name(*param_1);
   if (iVar1 == 0) {
 LAB_00016c04:
     iVar1 = -0x13;
@@ -1819,7 +1819,7 @@ int FUN_0001704c(int param_1,int *param_2)
   
   local_10 = param_1;
   local_c = param_2;
-  iVar1 = thunk_FUN_00007fe0(*(undefined4 *)(*(int *)(param_1 + 4) + 8));
+  iVar1 = thunk_find_storage_device_by_pointer_or_name(*(undefined4 *)(*(int *)(param_1 + 4) + 8));
   if (iVar1 == 0) {
     iVar1 = -0x16;
   }
@@ -1944,7 +1944,7 @@ undefined4 dispatch_variant_byte_at_offset4_set_or_clear_flag(undefined4 *param_
   int iVar3;
   undefined4 uVar4;
   
-  iVar3 = thunk_FUN_00007fe0(*param_1);
+  iVar3 = thunk_find_storage_device_by_pointer_or_name(*param_1);
   cVar1 = **(char **)(iVar3 + 4);
   if (cVar1 == '\x01') {
     uVar4 = clear_indexed_flag_and_dispatch_if_changed(*(undefined1 *)(param_1 + 1));

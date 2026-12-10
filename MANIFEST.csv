@@ -168,7 +168,7 @@ address,name,size_bytes,decompile_status
 0x00007ec8,store_byte_to_0x20001219,6,ok
 0x00007ed4,FUN_00007ed4,170,ok
 0x00007fa8,compute_crc16_for_each_table_entry,48,ok
-0x00007fe0,FUN_00007fe0,78,ok
+0x00007fe0,find_storage_device_by_pointer_or_name,78,ok
 0x00008038,lookup_valid_entry_word_by_name,52,ok
 0x00008074,lookup_valid_entry_word_by_u16_key,40,ok
 0x000080a4,scan_keyed_callback_entries_from_index,62,ok
@@ -599,7 +599,7 @@ address,name,size_bytes,decompile_status
 0x00016992,initialize_keymap_root_callback_metadata,38,ok
 0x000169b8,return_zero_0x169b8,4,ok
 0x000169f0,copy_prefix_zero_capacity_tail_return_length,44,ok
-0x00016a1c,thunk_FUN_00007fe0,4,ok
+0x00016a1c,thunk_find_storage_device_by_pointer_or_name,4,ok
 0x00016a20,dispatch_lookup_result_by_flag,132,ok
 0x00016aa4,FUN_00016aa4,132,ok
 0x00016b2e,match_value_against_rule_list,96,ok
@@ -985,7 +985,7 @@ address,name,size_bytes,decompile_status
 0x0001d8a4,z_impl_k_uptime_ticks,8,ok
 0x0001d8ac,thunk_sys_clock_tick_get,4,ok
 0x0001d8b0,convert_relative_timeout_to_absolute_deadline,72,ok
-0x0001d8f8,FUN_0001d8f8,66,ok
+0x0001d8f8,compute_remaining_ticks_until_deadline,66,ok
 0x0001d93a,k_timer_init,24,ok
 0x0001d952,z_impl_k_timer_stop,58,ok
 0x0001d98c,clear_event_registrations,94,ok

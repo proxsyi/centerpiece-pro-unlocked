@@ -2081,13 +2081,13 @@ undefined4 compute_crc16_for_each_table_entry(void)
 
 /* ============================================================================
  * address:  0x00007fe0
- * name:     FUN_00007fe0
+ * name:     find_storage_device_by_pointer_or_name
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 * FUN_00007fe0(char *param_1)
+undefined4 * find_storage_device_by_pointer_or_name(char *param_1)
 
 {
   undefined4 *puVar1;

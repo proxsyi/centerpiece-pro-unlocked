@@ -2593,7 +2593,7 @@ void k_heap_aligned_alloc(int param_1,undefined4 param_2,undefined4 param_3,unde
   InstructionSynchronizationBarrier(0xf);
   while ((uVar6 = sys_heap_aligned_alloc(param_1,param_2,param_3), (int)uVar6 == 0 &&
          (param_5 != 0 || param_6 != 0))) {
-    FUN_0001d8f8(&local_30,(int)((ulonglong)uVar6 >> 0x20),iVar3,iVar4);
+    compute_remaining_ticks_until_deadline(&local_30,(int)((ulonglong)uVar6 >> 0x20),iVar3,iVar4);
     param_6 = iStack_2c;
     param_5 = local_30;
     z_pend_curr(param_1 + 0x14,uVar5,param_1 + 0xc);

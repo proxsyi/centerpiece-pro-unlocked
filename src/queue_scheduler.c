@@ -1772,13 +1772,13 @@ longlong * convert_relative_timeout_to_absolute_deadline(longlong *param_1,undef
 
 /* ============================================================================
  * address:  0x0001d8f8
- * name:     FUN_0001d8f8
+ * name:     compute_remaining_ticks_until_deadline
  * size:     66 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined8 FUN_0001d8f8(int *param_1,int param_2,uint param_3,uint param_4)
+undefined8 compute_remaining_ticks_until_deadline(int *param_1,int param_2,uint param_3,uint param_4)
 
 {
   uint uVar1;
