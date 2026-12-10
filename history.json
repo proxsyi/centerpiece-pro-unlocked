@@ -448,11 +448,19 @@
     "pct_named": 92.69
   },
   {
-    "sha": "1d4dd18cc741f23bafe2e3e5650b6bd02af424c1",
-    "short_sha": "1d4dd18",
-    "date": "2026-12-10T20:10:42Z",
+    "sha": "3dadb03def0adc00435c0786eec2f89b1f3d1b97",
+    "short_sha": "3dadb03",
+    "date": "2026-12-10T15:10:21-05:00",
     "named": 954,
     "total_functions": 1026,
     "pct_named": 92.98
+  },
+  {
+    "sha": "9e3682b403d1e15173e1b9cc8b352f307136c7bb",
+    "short_sha": "9e3682b",
+    "date": "2026-12-10T15:13:49-05:00",
+    "named": 958,
+    "total_functions": 1026,
+    "pct_named": 93.37
   }
 ]
