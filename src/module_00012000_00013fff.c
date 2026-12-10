@@ -1382,13 +1382,13 @@ void FUN_00013974(void)
 
 /* ============================================================================
  * address:  0x000139a4
- * name:     FUN_000139a4
+ * name:     invoke_callback_range_and_clamp_status_byte
  * size:     96 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000139a4(int param_1)
+void invoke_callback_range_and_clamp_status_byte(int param_1)
 
 {
   int iVar1;
@@ -1506,7 +1506,7 @@ int FUN_00013ad0(void)
   undefined4 local_6c;
   undefined4 uStack_68;
   
-  FUN_000139a4(0);
+  invoke_callback_range_and_clamp_status_byte(0);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setMainStackPointer(0x2000df18);
@@ -1530,8 +1530,8 @@ int FUN_00013ad0(void)
   store_0x200014e8_at_param_offset_0x80(auStack_e0);
   _DAT_20007d18 = auStack_e0;
   no_op_return();
-  FUN_000139a4(1);
-  FUN_000139a4(2);
+  invoke_callback_range_and_clamp_status_byte(1);
+  invoke_callback_range_and_clamp_status_byte(2);
   z_sched_init();
   _DAT_20007d28 = 0x20005110;
   uVar2 = z_setup_new_thread(0x20005110,0x2000e058,0x800,&LAB_00013a08_1,0,0,0,1,1,&DAT_00023ba6);

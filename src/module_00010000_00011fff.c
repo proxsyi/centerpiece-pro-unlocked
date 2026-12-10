@@ -320,7 +320,7 @@ void enable_clock_bit_and_reset_peripheral_by_index(undefined4 param_1,int param
 
 /* ============================================================================
  * address:  0x00010318
- * name:     FUN_00010318
+ * name:     reset_gpio_port_and_configure_priority_mask
  * size:     96 bytes
  * thunk:    false
  * status:   ok
@@ -328,7 +328,7 @@ void enable_clock_bit_and_reset_peripheral_by_index(undefined4 param_1,int param
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_00010318(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void reset_gpio_port_and_configure_priority_mask(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;

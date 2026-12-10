@@ -365,7 +365,7 @@ address,name,size_bytes,decompile_status
 0x0000da4c,FUN_0000da4c,142,ok
 0x0000dae4,FUN_0000dae4,952,ok
 0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
-0x0000df08,FUN_0000df08,96,ok
+0x0000df08,take_semaphore_then_dispatch_vtable_slot_0x08,96,ok
 0x0000df6c,FUN_0000df6c,196,ok
 0x0000e010,byte_swap_words_and_copy_clamped_to_16,82,ok
 0x0000e06c,store_r1_through_context_offset_0x10_or_minus22_on_zero,16,ok
@@ -423,7 +423,7 @@ address,name,size_bytes,decompile_status
 0x0001019c,DMA_SubmitChannelTransfer,126,ok
 0x00010220,DMA_IRQHandle,200,ok
 0x000102ec,enable_clock_bit_and_reset_peripheral_by_index,36,ok
-0x00010318,FUN_00010318,96,ok
+0x00010318,reset_gpio_port_and_configure_priority_mask,96,ok
 0x00010384,configure_gpio_pin_interrupt_trigger_and_callback,66,ok
 0x00010408,SCTIMER_Init,154,ok
 0x000104c4,SCTIMER_CreateAndScheduleEvent,252,ok
@@ -478,7 +478,7 @@ address,name,size_bytes,decompile_status
 0x00013080,configure_indexed_context_slot,236,ok
 0x00013920,device_get_binding,76,ok
 0x00013974,FUN_00013974,238,ok
-0x000139a4,FUN_000139a4,96,ok
+0x000139a4,invoke_callback_range_and_clamp_status_byte,96,ok
 0x00013a3c,zero_ram_region,16,ok
 0x00013a54,setup_indexed_worker_thread,82,ok
 0x00013ad0,FUN_00013ad0,210,ok

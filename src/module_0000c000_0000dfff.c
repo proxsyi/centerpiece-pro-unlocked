@@ -795,7 +795,7 @@ undefined4 configure_clocks_usbhs0_and_sctimer(void)
   CLOCK_SetClkDiv(0x25,6,1);
   CLOCK_AttachClk(0x111);
   *(undefined4 *)(iVar1 + 200) = 0x80000;
-  FUN_00010318(0x40004000);
+  reset_gpio_port_and_configure_priority_mask(0x40004000);
   return 0;
 }
 
@@ -1749,13 +1749,13 @@ undefined4 write_region_descriptor_and_wait_for_completion(undefined4 param_1,ui
 
 /* ============================================================================
  * address:  0x0000df08
- * name:     FUN_0000df08
+ * name:     take_semaphore_then_dispatch_vtable_slot_0x08
  * size:     96 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000df08(int param_1,int param_2,undefined4 param_3)
+undefined4 take_semaphore_then_dispatch_vtable_slot_0x08(int param_1,int param_2,undefined4 param_3)
 
 {
   bool bVar1;
