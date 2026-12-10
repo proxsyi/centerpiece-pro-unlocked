@@ -121,7 +121,7 @@ class CallbackStatusCounterRound140Tests(unittest.TestCase):
         with (ROOT / "MANIFEST.csv").open(newline="") as stream:
             rows = {row["address"]: row for row in csv.DictReader(stream)}
         self.assertEqual(int(rows["0x000155d0"]["size_bytes"]), 0x159BC - 0x155D0)
-        self.assertEqual(rows["0x000159bc"]["name"], "FUN_000159bc")
+        self.assertEqual(rows["0x000159bc"]["name"], "compute_double_precision_square_root")
         source = (ROOT / "src/module_00014000_00015fff.c").read_text()
         start = source.index("address:  0x000155d0")
         end = source.index("address:  0x000159bc", start)

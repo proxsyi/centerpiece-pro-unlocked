@@ -24,11 +24,11 @@ address,name,size_bytes,decompile_status
 0x00000b06,divide_64_by_32_with_remainder_core,668,ok
 0x00000da2,compare_strings,20,ok
 0x00000db6,string_length,16,ok
-0x00000dc8,FUN_00000dc8,196,ok
-0x00000ea8,FUN_00000ea8,262,ok
-0x00000fd0,FUN_00000fd0,274,ok
+0x00000dc8,compute_quadratic_root_distance_metric,196,ok
+0x00000ea8,iteratively_refine_distance_metric_until_convergence,262,ok
+0x00000fd0,validate_and_refine_calibration_distance_metric,274,ok
 0x00001110,FUN_00001110,324,ok
-0x00001290,FUN_00001290,252,ok
+0x00001290,generate_calibration_distance_table,252,ok
 0x000013b8,check_calibration_samples_within_tolerance,262,ok
 0x000014f0,FUN_000014f0,668,ok
 0x000017b8,initialize_key_context_slots_or_log_error,118,ok
@@ -534,7 +534,7 @@ address,name,size_bytes,decompile_status
 0x0001507c,parse_radix_integer_with_end_pointer,194,ok
 0x00015144,format_output_from_format_string,1096,ok
 0x000155d0,scan_input_from_format_string,1004,ok
-0x000159bc,FUN_000159bc,408,ok
+0x000159bc,compute_double_precision_square_root,408,ok
 0x00015b4c,classify_range_against_thresholds,68,ok
 0x00015bce,call_0xa6c_with_0x14c58_result_and_10_return_u64,16,ok
 0x00015bde,poll_until_helper_clears_or_101_ticks,52,ok

@@ -1868,13 +1868,13 @@ uint string_length(char *param_1)
 
 /* ============================================================================
  * address:  0x00000dc8
- * name:     FUN_00000dc8
+ * name:     compute_quadratic_root_distance_metric
  * size:     196 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00000dc8(void)
+undefined4 compute_quadratic_root_distance_metric(void)
 
 {
   undefined4 uVar1;
@@ -1896,10 +1896,10 @@ undefined4 FUN_00000dc8(void)
   uVar2 = (undefined4)uVar5;
   uVar5 = __aeabi_dmul(uVar2,uVar3,uVar2,uVar3);
   uVar1 = __aeabi_dadd((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
-  uVar4 = FUN_000159bc(uVar1);
+  uVar4 = compute_double_precision_square_root(uVar1);
   uVar5 = __aeabi_dmul();
   uVar1 = __aeabi_dadd((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),DAT_00000e98,DAT_00000e9c);
-  FUN_000159bc(uVar1);
+  compute_double_precision_square_root(uVar1);
   local_30 = (undefined4)in_d1;
   uStack_2c = (undefined4)((ulonglong)in_d1 >> 0x20);
   uVar5 = __aeabi_dsub(local_30,uStack_2c,in_s4,in_s5);
@@ -1917,7 +1917,7 @@ undefined4 FUN_00000dc8(void)
 
 /* ============================================================================
  * address:  0x00000ea8
- * name:     FUN_00000ea8
+ * name:     iteratively_refine_distance_metric_until_convergence
  * size:     262 bytes
  * thunk:    false
  * status:   ok
@@ -1927,7 +1927,7 @@ undefined4 FUN_00000dc8(void)
 /* WARNING: Restarted to delay deadcode elimination for space: register */
 
 undefined4
-FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+iteratively_refine_distance_metric_until_convergence(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
             undefined8 *param_5,int param_6,int param_7,int param_8)
 
 {
@@ -1952,12 +1952,12 @@ FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     uVar5 = __aeabi_i2d(param_3);
     uVar5 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
     uVar2 = __aeabi_dsub(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
-    FUN_00000dc8(uVar2);
+    compute_quadratic_root_distance_metric(uVar2);
     extraout_s1 = (undefined4)((ulonglong)in_d0 >> 0x20);
     uVar5 = __aeabi_i2d(param_4);
     uVar5 = __aeabi_ddiv((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),0,uVar1);
     uVar2 = __aeabi_dsub(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
-    FUN_00000dc8(uVar2,extraout_s1,param_1,param_2,(int)uVar6,(int)(uVar6 >> 0x20));
+    compute_quadratic_root_distance_metric(uVar2,extraout_s1,param_1,param_2,(int)uVar6,(int)(uVar6 >> 0x20));
     uVar7 = __aeabi_dsub((int)in_d0,extraout_s1,(int)in_d0,extraout_s1);
     iVar3 = __aeabi_dcmpgt((undefined4)local_60,local_60._4_4_,(int)uVar7,
                          (uint)(uVar7 >> 0x20) & 0x7fffffff);
@@ -1974,7 +1974,7 @@ FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
 
 /* ============================================================================
  * address:  0x00000fd0
- * name:     FUN_00000fd0
+ * name:     validate_and_refine_calibration_distance_metric
  * size:     274 bytes
  * thunk:    false
  * status:   ok
@@ -1984,7 +1984,7 @@ FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
 /* WARNING: Restarted to delay deadcode elimination for space: register */
 
 undefined4
-FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+validate_and_refine_calibration_distance_metric(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
             undefined4 param_5,undefined4 param_6,undefined8 *param_7)
 
 {
@@ -2014,7 +2014,7 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     }
     call_0xa6c_with_0x14c58_result_and_10_return_u64();
     uVar5 = 2000;
-    FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,10,2000,8000);
+    iteratively_refine_distance_metric_until_convergence(param_1,param_2,param_3,param_4,param_5,param_6,10,2000,8000);
     call_0xa6c_with_0x14c58_result_and_10_return_u64();
     call_0xa6c_with_0x14c58_result_and_10_return_u64();
     uVar4 = __aeabi_dmul(param_1,param_2,0,DAT_00001104);
@@ -2023,7 +2023,7 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     uVar2 = double_to_i32_trunc_saturating((uint)uVar6,(uint)(uVar6 >> 0x20));
     uVar6 = __aeabi_dsub((int)uVar4,uVar3,0,DAT_00001104);
     uVar2 = double_to_i32_trunc_saturating((uint)uVar6,(uint)(uVar6 >> 0x20));
-    FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,1,uVar2);
+    iteratively_refine_distance_metric_until_convergence(param_1,param_2,param_3,param_4,param_5,param_6,1,uVar2);
     *param_7 = CONCAT44(param_2,param_1);
     call_0xa6c_with_0x14c58_result_and_10_return_u64();
     iVar1 = __aeabi_dcmpeq(*(undefined4 *)param_7,*(undefined4 *)((int)param_7 + 4),0,0);
@@ -2086,10 +2086,10 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
       uVar2 = (undefined4)uVar10;
       uVar10 = __aeabi_dmul(uVar2,uVar6,uVar2,uVar6);
       uVar3 = __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
-      uVar8 = FUN_000159bc(uVar3);
+      uVar8 = compute_double_precision_square_root(uVar3);
       uVar10 = __aeabi_dmul(uVar4,uVar5,uVar4,uVar5);
       uVar3 = __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001268,DAT_0000126c);
-      uVar3 = FUN_000159bc(uVar3);
+      uVar3 = compute_double_precision_square_root(uVar3);
       uVar10 = __aeabi_ddiv(uVar2,uVar6,uVar8,extraout_s1);
       uVar11 = __aeabi_ddiv(uVar4,uVar5,uVar3,extraout_s1_00);
       uVar10 = __aeabi_dsub((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar11,
@@ -2110,13 +2110,13 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
 
 /* ============================================================================
  * address:  0x00001290
- * name:     FUN_00001290
+ * name:     generate_calibration_distance_table
  * size:     252 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00001290(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void generate_calibration_distance_table(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  undefined4 param_5,int param_6)
 
 {
@@ -2151,10 +2151,10 @@ void FUN_00001290(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
     uVar4 = (undefined4)uVar12;
     uVar12 = __aeabi_dmul(uVar4,uVar8,uVar4,uVar8);
     uVar5 = __aeabi_dadd((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
-    uVar10 = FUN_000159bc(uVar5);
+    uVar10 = compute_double_precision_square_root(uVar5);
     uVar12 = __aeabi_dmul(uVar3,uVar7,uVar3,uVar7);
     uVar5 = __aeabi_dadd((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),uVar1,uVar2);
-    uVar5 = FUN_000159bc(uVar5);
+    uVar5 = compute_double_precision_square_root(uVar5);
     uVar12 = __aeabi_ddiv(uVar4,uVar8,uVar10,extraout_s1);
     uVar13 = __aeabi_ddiv(uVar3,uVar7,uVar5,extraout_s1_00);
     uVar12 = __aeabi_dsub((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar13,
@@ -2323,7 +2323,7 @@ FUN_000014f0(undefined4 param_1,undefined4 param_2,undefined2 *param_3,int param
       local_40 = uVar3;
       uVar11 = __aeabi_ui2d();
       uVar4 = __aeabi_ui2d(*param_3);
-      iVar5 = FUN_00000fd0(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
+      iVar5 = validate_and_refine_calibration_distance_metric(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
                            &local_48,&local_40);
       iVar9 = iVar7 * 0x14 + param_5;
       if (iVar5 < 0) {
@@ -2366,7 +2366,7 @@ LAB_000016b6:
           local_40 = uVar3;
           uVar11 = __aeabi_ui2d();
           uVar4 = __aeabi_ui2d(*param_3);
-          iVar5 = FUN_00000fd0(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
+          iVar5 = validate_and_refine_calibration_distance_metric(uVar4,param_2,(int)uVar11,(int)((ulonglong)uVar11 >> 0x20),0,0x28,
                                &local_48,&local_40);
           iVar9 = iVar7 * 0x14 + param_5;
           if (iVar5 < 0) {
@@ -2433,7 +2433,7 @@ LAB_000016b6:
     FUN_00001110(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
                  *(undefined4 *)(iVar5 + 0x10),*(undefined4 *)(iVar5 + 0x14),DAT_000017a4 + iVar9);
     iVar9 = iVar9 + DAT_000017a8;
-    FUN_00001290(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
+    generate_calibration_distance_table(*(undefined4 *)(iVar5 + 4),*(undefined4 *)(iVar5 + 8),*(undefined4 *)(iVar5 + 0xc),
                  *(undefined4 *)(iVar5 + 0x10),*(undefined4 *)(iVar5 + 0x14),iVar9);
     average_adjacent_u16_pairs_41_into_40(iVar9,(uint)bVar2 * 0x50 + DAT_000017ac);
     local_5c = local_5c + 1;
@@ -2472,7 +2472,7 @@ void initialize_key_context_slots_or_log_error(undefined4 param_1,undefined4 par
   uStack_24 = DAT_0000184c;
   local_20 = DAT_00001850;
   uStack_1c = DAT_00001854;
-  iVar1 = FUN_00000fd0((int)DAT_00001838,param_2,(int)DAT_00001830,0,0x28,&local_28,&local_20);
+  iVar1 = validate_and_refine_calibration_distance_metric((int)DAT_00001838,param_2,(int)DAT_00001830,0,0x28,&local_28,&local_20);
   uVar2 = DAT_00001840;
   if ((-1 < iVar1) && (uVar2 = DAT_00001844, param_3 != 0)) {
     iVar1 = 0;

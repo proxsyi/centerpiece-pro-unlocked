@@ -2279,13 +2279,13 @@ LAB_00015748:
 
 /* ============================================================================
  * address:  0x000159bc
- * name:     FUN_000159bc
+ * name:     compute_double_precision_square_root
  * size:     408 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000159bc(void)
+uint compute_double_precision_square_root(void)
 
 {
   int iVar1;
