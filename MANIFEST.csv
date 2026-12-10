@@ -104,7 +104,7 @@ address,name,size_bytes,decompile_status
 0x000056dc,clear_bit0_in_u32_at_0x40009004,12,ok
 0x000056ec,FUN_000056ec,68,ok
 0x00005744,invoke_callback_and_test_bit18_mismatch,36,ok
-0x00005ef4,FUN_00005ef4,54,ok
+0x00005ef4,resolve_index_then_configure_and_enqueue_context,54,ok
 0x00005f70,FUN_00005f70,292,ok
 0x00006098,FUN_00006098,68,ok
 0x00006154,configure_sctimer_channels_for_kscan_adc,632,ok
@@ -364,7 +364,7 @@ address,name,size_bytes,decompile_status
 0x0000d9e8,DMA_SetChannelXferConfig,94,ok
 0x0000da4c,FUN_0000da4c,142,ok
 0x0000dae4,FUN_0000dae4,952,ok
-0x0000deb4,FUN_0000deb4,56,ok
+0x0000deb4,write_region_descriptor_and_wait_for_completion,56,ok
 0x0000df08,FUN_0000df08,96,ok
 0x0000df6c,FUN_0000df6c,196,ok
 0x0000e010,FUN_0000e010,82,ok
@@ -595,7 +595,7 @@ address,name,size_bytes,decompile_status
 0x000168ec,dispatch_r2_byte8_via_0x9b30_preserve_r0_at_0x168ec,14,ok
 0x000168fa,write_table_entry_name_as_length_prefixed_field,52,ok
 0x0001692e,FUN_0001692e,38,ok
-0x00016954,FUN_00016954,58,ok
+0x00016954,build_status_record_from_two_predicate_checks,58,ok
 0x00016992,initialize_keymap_root_callback_metadata,38,ok
 0x000169b8,return_zero_0x169b8,4,ok
 0x000169f0,copy_prefix_zero_capacity_tail_return_length,44,ok
@@ -1006,9 +1006,9 @@ address,name,size_bytes,decompile_status
 0x0001dd66,copy_string_and_zero_fill_remaining,32,ok
 0x0001dd86,count_initial_chars_absent_from_set,32,ok
 0x0001dda6,call_optional_callback_at_offset0c,10,ok
-0x0001ddb0,FUN_0001ddb0,56,ok
+0x0001ddb0,convert_uint_to_digit_string_by_base,56,ok
 0x0001dde8,call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status,20,ok
-0x0001ddfc,FUN_0001ddfc,48,ok
+0x0001ddfc,store_value_by_width_flags,48,ok
 0x0001de2c,release_slot_and_decrement_counter_if_claim_succeeded,22,ok
 0x0001de42,FUN_0001de42,42,ok
 0x0001de6c,bounded_memchr,28,ok

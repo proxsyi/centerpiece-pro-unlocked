@@ -3690,13 +3690,13 @@ undefined4 call_optional_callback_at_offset0c(int param_1)
 
 /* ============================================================================
  * address:  0x0001ddb0
- * name:     FUN_0001ddb0
+ * name:     convert_uint_to_digit_string_by_base
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ddb0(uint param_1,char *param_2,uint param_3)
+void convert_uint_to_digit_string_by_base(uint param_1,char *param_2,uint param_3)
 
 {
   bool bVar1;
@@ -3745,13 +3745,13 @@ int call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status(void *para
 
 /* ============================================================================
  * address:  0x0001ddfc
- * name:     FUN_0001ddfc
+ * name:     store_value_by_width_flags
  * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ddfc(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+void store_value_by_width_flags(undefined4 *param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
                  ushort param_5)
 
 {

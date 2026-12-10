@@ -974,13 +974,13 @@ bool invoke_callback_and_test_bit18_mismatch(undefined4 param_1,uint param_2,und
 
 /* ============================================================================
  * address:  0x00005ef4
- * name:     FUN_00005ef4
+ * name:     resolve_index_then_configure_and_enqueue_context
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00005ef4(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+int resolve_index_then_configure_and_enqueue_context(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   int iVar1;

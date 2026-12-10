@@ -1777,7 +1777,7 @@ LAB_000153d6:
         else {
           local_44 = uVar12 & 0xfffffff9;
 LAB_000153a4:
-          iVar1 = FUN_0001ddb0(uVar4,auStack_35 + 1,uVar5);
+          iVar1 = convert_uint_to_digit_string_by_base(uVar4,auStack_35 + 1,uVar5);
           uVar14 = iVar1 - (int)(auStack_35 + 1);
           uVar4 = local_44;
           if ((-1 < (int)(local_44 << 0x19)) ||
@@ -2177,7 +2177,7 @@ LAB_0001593a:
             uVar13 = -uVar13;
             iVar12 = -iVar12 - (uint)bVar16;
           }
-          FUN_0001ddfc(puVar10,uVar3,uVar13,iVar12,uVar2);
+          store_value_by_width_flags(puVar10,uVar3,uVar13,iVar12,uVar2);
           goto LAB_00015748;
         }
         if (uVar7 < 0x70) {
@@ -2229,7 +2229,7 @@ LAB_0001593a:
       } while (iVar12 != 0);
       goto LAB_00015748;
     }
-    FUN_0001ddfc(puVar10,(int)((ulonglong)uVar17 >> 0x20),local_4c,0,uVar2);
+    store_value_by_width_flags(puVar10,(int)((ulonglong)uVar17 >> 0x20),local_4c,0,uVar2);
   } while( true );
 LAB_000157d4:
   if (bVar16) {

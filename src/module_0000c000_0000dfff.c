@@ -1723,13 +1723,13 @@ LAB_0000de30:
 
 /* ============================================================================
  * address:  0x0000deb4
- * name:     FUN_0000deb4
+ * name:     write_region_descriptor_and_wait_for_completion
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000deb4(undefined4 param_1,uint param_2,int param_3)
+undefined4 write_region_descriptor_and_wait_for_completion(undefined4 param_1,uint param_2,int param_3)
 
 {
   undefined4 *puVar1;

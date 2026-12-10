@@ -960,13 +960,13 @@ undefined4 FUN_0001692e(undefined4 param_1,undefined4 param_2,undefined4 *param_
 
 /* ============================================================================
  * address:  0x00016954
- * name:     FUN_00016954
+ * name:     build_status_record_from_two_predicate_checks
  * size:     58 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined2 * FUN_00016954(undefined2 *param_1)
+undefined2 * build_status_record_from_two_predicate_checks(undefined2 *param_1)
 
 {
   int iVar1;

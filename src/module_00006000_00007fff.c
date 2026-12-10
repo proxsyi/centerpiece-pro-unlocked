@@ -1041,7 +1041,7 @@ undefined4 FUN_00006d88(void)
   if (iVar4 != 0) {
     clear_bit0_field_and_store_0x80000();
     populate_two_indexed_u16_outputs_for_72_records();
-    FUN_00005ef4(DAT_00006f68);
+    resolve_index_then_configure_and_enqueue_context(DAT_00006f68);
     return 0;
   }
   FUN_00016242();
@@ -1101,7 +1101,7 @@ undefined4 FUN_00006d88(void)
   piVar1 = DAT_00006f64;
   piVar2 = DAT_00006f60;
   if (iVar4 == 0) {
-    FUN_00005ef4(DAT_00006f5c);
+    resolve_index_then_configure_and_enqueue_context(DAT_00006f5c);
     piVar1 = DAT_00006f64;
     piVar2 = DAT_00006f60;
   }

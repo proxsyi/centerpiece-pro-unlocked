@@ -1747,7 +1747,7 @@ undefined4 FUN_00018f0c(int param_1,int param_2,undefined4 param_3,undefined4 pa
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  uVar6 = FUN_0000deb4(6,param_2 + *(int *)(*(int *)(param_1 + 0x10) + 0x54),param_4);
+  uVar6 = write_region_descriptor_and_wait_for_completion(6,param_2 + *(int *)(*(int *)(param_1 + 0x10) + 0x54),param_4);
   uVar4 = (undefined4)(uVar6 >> 0x20);
   if ((uVar6 & 0xb) == 0) {
     bVar1 = (bool)isCurrentModePrivileged();
@@ -1758,7 +1758,7 @@ undefined4 FUN_00018f0c(int param_1,int param_2,undefined4 param_3,undefined4 pa
     copy_bytes(param_3,uVar4,param_4);
   }
   else {
-    iVar3 = FUN_0000deb4(5,uVar4,param_4);
+    iVar3 = write_region_descriptor_and_wait_for_completion(5,uVar4,param_4);
     if (iVar3 << 0x1f < 0) {
       bVar1 = (bool)isCurrentModePrivileged();
       if (bVar1) {
