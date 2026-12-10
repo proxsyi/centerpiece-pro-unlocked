@@ -55,7 +55,7 @@ address,name,size_bytes,decompile_status
 0x000034d8,initialize_72_records_from_stride_41_u16_table,46,ok
 0x000035e4,average_lpadc_samples_over_interval_with_optional_logging,136,ok
 0x00003670,submit_work_if_precheck_nonzero,42,ok
-0x000036d4,FUN_000036d4,86,ok
+0x000036d4,distribute_correction_delta_across_calibration_curve_segment,86,ok
 0x00003738,scale_41_u16_values_and_call_15c12,54,ok
 0x0000377c,process_68_indices_via_03738,22,ok
 0x00003798,scan_calibration_table_and_log_new_maxima,152,ok
@@ -618,7 +618,7 @@ address,name,size_bytes,decompile_status
 0x00016db4,tailcall_record_handler_with_flag_1_and_offset4_as_r0,20,ok
 0x00016dc8,return_zero_with_dead_r2_r3_store_at_0x16dc8,12,ok
 0x00016ebe,pack_nested_field_and_dispatch_write_flag0,62,ok
-0x00016efc,FUN_00016efc,88,ok
+0x00016efc,route_field_write_by_type_and_mode,88,ok
 0x00017008,invalidate_and_pack_field_then_dispatch_write_flag0,68,ok
 0x0001704c,validate_storage_device_config_entries,100,ok
 0x000170b0,call_17008_or_set_result_minus1_if_flag,22,ok
@@ -864,11 +864,11 @@ address,name,size_bytes,decompile_status
 0x0001aef2,USART_Enable9bitMode,30,ok
 0x0001af54,configure_peripheral_control_bits_and_pack_nibbles,108,ok
 0x0001afc0,USB_DeviceLpc3511IpEndpointPrime,192,ok
-0x0001b080,FUN_0001b080,90,ok
+0x0001b080,adjust_endpoint_byte_count_from_descriptor_table,90,ok
 0x0001b0da,USB_DeviceLpc3511IpSetDefaultState,130,ok
 0x0001b15c,USB_DeviceLpc3511IpGetActualBufferAndPrime,228,ok
 0x0001b240,USB_DeviceLpc3511IpTransaction,170,ok
-0x0001b2ea,FUN_0001b2ea,76,ok
+0x0001b2ea,copy_endpoint_buffer_if_active_and_nonzero_length,76,ok
 0x0001b37c,FUN_0001b37c,422,ok
 0x0001b522,FUN_0001b522,110,ok
 0x0001b590,FUN_0001b590,924,ok

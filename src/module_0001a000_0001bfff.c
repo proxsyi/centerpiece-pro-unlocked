@@ -1039,13 +1039,13 @@ undefined4 USB_DeviceLpc3511IpEndpointPrime(int param_1,int param_2,uint param_3
 
 /* ============================================================================
  * address:  0x0001b080
- * name:     FUN_0001b080
+ * name:     adjust_endpoint_byte_count_from_descriptor_table
  * size:     90 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001b080(int param_1,int param_2,int param_3,int param_4)
+void adjust_endpoint_byte_count_from_descriptor_table(int param_1,int param_2,int param_3,int param_4)
 
 {
   uint uVar1;
@@ -1288,7 +1288,7 @@ uint USB_DeviceLpc3511IpTransaction(undefined4 param_1,int param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001b2ea
- * name:     FUN_0001b2ea
+ * name:     copy_endpoint_buffer_if_active_and_nonzero_length
  * size:     76 bytes
  * thunk:    false
  * status:   ok
@@ -1300,7 +1300,7 @@ uint USB_DeviceLpc3511IpTransaction(undefined4 param_1,int param_2,uint param_3)
  * firmware body consumes r0-r3 as (epState, length, endpointIndex, odd)
  * and has no matching hidden lpc3511IpState argument. With that ABI
  * mismatch, keep the firmware-local name unresolved. */
-void FUN_0001b2ea(int *param_1,int param_2,int param_3,int param_4)
+void copy_endpoint_buffer_if_active_and_nonzero_length(int *param_1,int param_2,int param_3,int param_4)
 
 {
   if (param_3 == 0) {
@@ -1426,7 +1426,7 @@ LAB_0001b9ee:
       *(undefined4 *)(*(int *)(iVar11 + 0x160) + 0x20) = 3;
       **(uint **)(iVar11 + 0x160) = **(uint **)(iVar11 + 0x160) | 0x100;
       local_2c = 0x100;
-      FUN_0001b2ea(iVar11 + 0xc,0,0,(*(byte *)(iVar11 + 0x23) & 3) >> 1 ^ 1);
+      copy_endpoint_buffer_if_active_and_nonzero_length(iVar11 + 0xc,0,0,(*(byte *)(iVar11 + 0x23) & 3) >> 1 ^ 1);
       USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
     }
     iVar13 = uVar12 * 0x1c + iVar11;
@@ -1442,17 +1442,17 @@ LAB_0001bb04:
         uVar15 = uVar12 & 0xff;
         iVar14 = iVar13 + 0xc;
         if ((uVar12 & 0xfe) == 0) {
-          uVar2 = FUN_0001b080(iVar11,iVar14,uVar15,uVar1);
+          uVar2 = adjust_endpoint_byte_count_from_descriptor_table(iVar11,iVar14,uVar15,uVar1);
           uVar3 = uVar2;
         }
         else {
-          uVar2 = FUN_0001b080(iVar11,iVar14,uVar15,1);
+          uVar2 = adjust_endpoint_byte_count_from_descriptor_table(iVar11,iVar14,uVar15,1);
           uVar3 = uVar2;
           if ((0x3f < *(byte *)(iVar9 + 0x22)) &&
              (uVar10 = -((int)((uint)*(byte *)(iVar9 + 0x23) << 0x1e) >> 0x1f),
              -1 < *(int *)(*(int *)(iVar11 + 0x164) + (uVar12 * 2 + uVar10) * 4))) {
-            FUN_0001b2ea(iVar14,uVar2,uVar15,uVar10 ^ 1);
-            uVar3 = FUN_0001b080(iVar11,iVar14,uVar15,1);
+            copy_endpoint_buffer_if_active_and_nonzero_length(iVar14,uVar2,uVar15,uVar10 ^ 1);
+            uVar3 = adjust_endpoint_byte_count_from_descriptor_table(iVar11,iVar14,uVar15,1);
             uVar2 = uVar2 + uVar3;
           }
         }
@@ -1475,10 +1475,10 @@ LAB_0001bca4:
           if (uVar10 != uVar6) {
             if (uVar1 != 0) {
               USB_DeviceLpc3511IpTransaction(iVar11,iVar14,uVar15);
-              uVar1 = FUN_0001b2ea(iVar14,uVar3,uVar15,(*(byte *)(iVar9 + 0x23) & 3) >> 1 ^ 1);
+              uVar1 = copy_endpoint_buffer_if_active_and_nonzero_length(iVar14,uVar3,uVar15,(*(byte *)(iVar9 + 0x23) & 3) >> 1 ^ 1);
               goto LAB_0001bc30;
             }
-            FUN_0001b2ea(iVar14,uVar3);
+            copy_endpoint_buffer_if_active_and_nonzero_length(iVar14,uVar3);
             USB_DeviceLpc3511IpTransaction(iVar11,iVar14,uVar15);
 LAB_0001bbe6:
             iVar13 = iVar13 + 0x1c;
@@ -1502,7 +1502,7 @@ LAB_0001bbe6:
           }
         }
         local_2c = (ushort)(byte)((byte)uVar1 | (byte)(uVar15 << 7));
-        FUN_0001b2ea(iVar14,uVar3,uVar15,(*(byte *)(uVar12 * 0x1c + iVar11 + 0x23) & 3) >> 1 ^ 1);
+        copy_endpoint_buffer_if_active_and_nonzero_length(iVar14,uVar3,uVar15,(*(byte *)(uVar12 * 0x1c + iVar11 + 0x23) & 3) >> 1 ^ 1);
         uVar1 = USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
       }
 LAB_0001bc30:

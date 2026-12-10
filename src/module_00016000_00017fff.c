@@ -1735,13 +1735,13 @@ void pack_nested_field_and_dispatch_write_flag0(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x00016efc
- * name:     FUN_00016efc
+ * name:     route_field_write_by_type_and_mode
  * size:     88 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00016efc(undefined4 *param_1)
+void route_field_write_by_type_and_mode(undefined4 *param_1)
 
 {
   undefined4 local_2c;

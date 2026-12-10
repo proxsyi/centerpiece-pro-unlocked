@@ -1076,7 +1076,7 @@ undefined4 FUN_00006d88(void)
     puVar8 = puVar8 + 1;
   } while (iVar7 != 0x44);
   FUN_000014f0(DAT_00006f54,DAT_00006f58,*piVar1,0);
-  FUN_000036d4();
+  distribute_correction_delta_across_calibration_curve_segment();
   iVar4 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
   if (iVar4 != 0) {
     copy_0x1710_bytes_from_0x4001680_to_0x20007d50();

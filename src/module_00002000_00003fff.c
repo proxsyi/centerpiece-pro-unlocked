@@ -971,13 +971,13 @@ undefined4 submit_work_if_precheck_nonzero(void)
 
 /* ============================================================================
  * address:  0x000036d4
- * name:     FUN_000036d4
+ * name:     distribute_correction_delta_across_calibration_curve_segment
  * size:     86 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000036d4(void)
+void distribute_correction_delta_across_calibration_curve_segment(void)
 
 {
   int iVar1;
@@ -1202,7 +1202,7 @@ void FUN_00003900(void)
     iVar4 = FUN_000013b8();
     if (iVar4 == 0) {
       FUN_000014f0(DAT_00003958,DAT_00003954,DAT_00003950,1);
-      FUN_000036d4();
+      distribute_correction_delta_across_calibration_curve_segment();
       process_68_indices_via_03738();
       *DAT_0000395c = 1;
     }
