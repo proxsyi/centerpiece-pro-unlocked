@@ -698,13 +698,13 @@ void FUN_000031e0(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x000032a8
- * name:     FUN_000032a8
+ * name:     configure_lpadc_commands_and_enable_trigger
  * size:     112 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000032a8(void)
+void configure_lpadc_commands_and_enable_trigger(void)
 
 {
   int iVar1;
@@ -1421,13 +1421,13 @@ LAB_00003d4e:
 
 /* ============================================================================
  * address:  0x00003e74
- * name:     FUN_00003e74
+ * name:     smooth_and_rescale_calibration_curve_row
  * size:     132 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003e74(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void smooth_and_rescale_calibration_curve_row(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   byte bVar1;

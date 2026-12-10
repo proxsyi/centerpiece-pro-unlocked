@@ -149,7 +149,7 @@ undefined4 FUN_00015c32(void)
   undefined1 auStack_90 [136];
   
   uVar1 = FUN_00003f0c(auStack_90);
-  FUN_00003e74(auStack_90);
+  smooth_and_rescale_calibration_curve_row(auStack_90);
   return uVar1;
 }
 

@@ -1416,13 +1416,13 @@ int decrement_counter_if_callback_permits(undefined4 *param_1,undefined4 param_2
 
 /* ============================================================================
  * address:  0x0001a0c6
- * name:     FUN_0001a0c6
+ * name:     read_varint_from_byte_stream
  * size:     186 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001a0c6(int param_1,uint *param_2,undefined1 *param_3)
+int read_varint_from_byte_stream(int param_1,uint *param_2,undefined1 *param_3)
 
 {
   uint uVar1;
@@ -1494,7 +1494,7 @@ LAB_0001a104:
 int tailcall_0x1a0c6_with_r2_zero(int param_1,uint *param_2)
 
 {
-  return FUN_0001a0c6(param_1,param_2,0);
+  return read_varint_from_byte_stream(param_1,param_2,0);
 }
 
 /* ============================================================================
@@ -1517,7 +1517,7 @@ void read_tag_and_shifted_value_fields(undefined4 param_1,byte *param_2,uint *pa
   *param_3 = 0;
   local_14 = param_2;
   puStack_10 = param_3;
-  iVar1 = FUN_0001a0c6(param_1,&local_14,param_4);
+  iVar1 = read_varint_from_byte_stream(param_1,&local_14,param_4);
   if (iVar1 != 0) {
     *param_3 = (uint)local_14 >> 3;
     *param_2 = (byte)local_14 & 7;

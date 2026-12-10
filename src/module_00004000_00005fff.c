@@ -75,7 +75,7 @@ void FUN_0000404c(void)
               uVar3 = DAT_000040c8;
               if (-1 < (int)uVar4) {
                 *DAT_000040bc = 2;
-                FUN_00003e74(auStack_98);
+                smooth_and_rescale_calibration_curve_row(auStack_98);
                 uVar2 = extraout_r1;
                 uVar3 = DAT_000040c0;
               }
