@@ -1325,13 +1325,13 @@ void z_unpend_thread_no_timeout(int param_1,undefined4 param_2,undefined4 param_
 
 /* ============================================================================
  * address:  0x0001d68e
- * name:     FUN_0001d68e
+ * name:     clear_timeout_flag_and_unpend_if_conditions_met
  * size:     80 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d68e(int param_1,int param_2)
+void clear_timeout_flag_and_unpend_if_conditions_met(int param_1,int param_2)
 
 {
   char cVar1;
@@ -1387,7 +1387,7 @@ void FUN_0001d68e(int param_1,int param_2)
 void z_thread_timeout(int param_1)
 
 {
-  FUN_0001d68e(param_1 - 0x18,1);
+  clear_timeout_flag_and_unpend_if_conditions_met(param_1 - 0x18,1);
   return;
 }
 

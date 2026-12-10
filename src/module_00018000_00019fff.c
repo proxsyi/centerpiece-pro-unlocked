@@ -2549,13 +2549,13 @@ LAB_00019522:
 
 /* ============================================================================
  * address:  0x0001968e
- * name:     FUN_0001968e
+ * name:     lock_mutex_and_init_resource_if_first_reference
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001968e(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+uint lock_mutex_and_init_resource_if_first_reference(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   byte bVar1;

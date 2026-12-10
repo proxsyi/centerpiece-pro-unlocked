@@ -782,7 +782,7 @@ address,name,size_bytes,decompile_status
 0x00019398,call_callback_and_write_quotient,46,ok
 0x000193c6,mcux_sctimer_pwm_init,114,ok
 0x00019438,mcux_sctimer_pwm_set_cycles,246,ok
-0x0001968e,FUN_0001968e,78,ok
+0x0001968e,lock_mutex_and_init_resource_if_first_reference,78,ok
 0x000196dc,USART_GetStatusFlags,36,ok
 0x00019700,mcux_flexcomm_poll_in,32,ok
 0x00019720,mcux_flexcomm_poll_out,24,ok
@@ -972,7 +972,7 @@ address,name,size_bytes,decompile_status
 0x0001d5fa,add_to_waitq_locked,80,ok
 0x0001d64a,z_ready_thread,32,ok
 0x0001d66a,z_unpend_thread_no_timeout,36,ok
-0x0001d68e,FUN_0001d68e,80,ok
+0x0001d68e,clear_timeout_flag_and_unpend_if_conditions_met,80,ok
 0x0001d6de,z_thread_timeout,8,ok
 0x0001d6e6,z_unpend1_no_timeout,46,ok
 0x0001d714,z_unpend_first_thread,56,ok

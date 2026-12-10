@@ -3414,7 +3414,7 @@ undefined4 FUN_0001dcb0(int param_1,undefined4 param_2)
     *(undefined4 *)(iVar4 + 0x8c) = 0;
     *(undefined4 *)(iVar4 + 0x68) = param_2;
     iVar5 = *(int *)(iVar4 + 100);
-    FUN_0001d68e(iVar4,0);
+    clear_timeout_flag_and_unpend_if_conditions_met(iVar4,0);
     iVar4 = iVar5;
   }
   reschedule(param_1 + 0xc,uVar7);
