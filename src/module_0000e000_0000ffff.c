@@ -58,9 +58,64 @@ uint FUN_0000e010(int param_1,uint param_2)
     if (0xf < param_2) {
       uVar1 = 0x10;
     }
-    FUN_0001de88(param_1,auStack_28);
+    copy_bytes(param_1,auStack_28);
   }
   return uVar1;
+}
+
+/* ============================================================================
+ * address:  0x0000e06c
+ * name:     store_r1_through_context_offset_0x10_or_minus22_on_zero
+ * size:     16 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int store_r1_through_context_offset_0x10_or_minus22_on_zero(int param_1,unsigned int param_2)
+
+{
+  int iVar1;
+
+  iVar1 = *(int *)(param_1 + 0x10);
+  if (param_2 == 0) {
+    return -22;
+  }
+  *(unsigned int *)(iVar1 + 4) = param_2;
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x0000e07c
+ * name:     return_zero_or_minus134_if_unsigned_r1_gt_1
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int return_zero_or_minus134_if_unsigned_r1_gt_1(int param_1,unsigned int param_2)
+
+{
+  if (param_2 > 1) {
+    return -134;
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x0000e088
+ * name:     zero_two_fixed_ranges_0x480_bytes_each
+ * size:     40 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+unsigned int zero_two_fixed_ranges_0x480_bytes_each(void)
+
+{
+  extern void fill_bytes_with_value(unsigned char *param_1,unsigned char param_2,int param_3);
+  fill_bytes_with_value((unsigned char *)0x2000f459,0,0x480);
+  fill_bytes_with_value((unsigned char *)0x20007455,0,0x480);
+  return 0;
 }
 
 /* ============================================================================
@@ -102,21 +157,21 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
         local_24 = uVar6 >> 1;
         local_20 = uVar7 + (uVar6 >> 1) * -9 & 0xff;
         z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-        FUN_000141e8(DAT_0000e28c);
+        k_work_submit(DAT_0000e28c);
         *pcVar3 = '\0';
       }
       local_1c = 0;
       local_24 = param_1;
       local_20 = param_2;
       z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-      FUN_000141e8(DAT_0000e28c);
+      k_work_submit(DAT_0000e28c);
       *DAT_0000e284 = '\x01';
       return;
     }
     if (*DAT_0000e284 != '\0') {
       local_1c = 1;
       z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-      FUN_000141e8(DAT_0000e28c);
+      k_work_submit(DAT_0000e28c);
       *pcVar5 = '\0';
     }
     if (*DAT_0000e280 == '\0') {
@@ -132,7 +187,7 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
     if (uVar7 != param_4) {
       local_1c = param_3 ^ 1;
       z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-      FUN_000141e8(DAT_0000e28c);
+      k_work_submit(DAT_0000e28c);
       return;
     }
     *DAT_0000e280 = (char)param_3;
@@ -145,21 +200,21 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
         local_24 = uVar7 >> 1;
         local_20 = uVar6 + (uVar7 >> 1) * -9 & 0xff;
         z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-        FUN_000141e8(DAT_0000e28c);
+        k_work_submit(DAT_0000e28c);
         *pcVar5 = '\0';
       }
       local_1c = 0;
       local_24 = param_1;
       local_20 = param_2;
       z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-      FUN_000141e8(DAT_0000e28c);
+      k_work_submit(DAT_0000e28c);
       *DAT_0000e290 = '\x01';
       return;
     }
     if (*DAT_0000e290 != '\0') {
       local_1c = 1;
       z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-      FUN_000141e8(DAT_0000e28c);
+      k_work_submit(DAT_0000e28c);
       *pcVar3 = '\0';
     }
     if (*DAT_0000e294 == '\0') {
@@ -176,7 +231,7 @@ void FUN_0000e0b0(uint param_1,undefined4 param_2,uint param_3,uint param_4)
   local_24 = uVar6 >> 1;
   local_20 = (uint)bVar1 + (uVar6 >> 1) * -9 & 0xff;
   z_impl_k_msgq_put(DAT_0000e288,&local_24,0,0);
-  FUN_000141e8(DAT_0000e28c);
+  k_work_submit(DAT_0000e28c);
   *pcVar5 = '\x01';
   return;
 }
@@ -250,89 +305,97 @@ LAB_0000ea3c:
 
 /* ============================================================================
  * address:  0x0000eaa8
- * name:     FUN_0000eaa8
- * size:     4 bytes
+ * name:     atomic_store_u32_1_to_0x20007820_retry_until_success
+ * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
-
-void FUN_0000eaa8(void)
+void atomic_store_u32_1_to_0x20007820_retry_until_success(void)
 
 {
-                    /* WARNING: Bad instruction - Truncating control flow here */
-  halt_baddata();
-}
+  uint uVar1;
 
-/* ============================================================================
- * address:  0x0000eac0
- * name:     FUN_0000eac0
- * size:     4 bytes
- * thunk:    false
- * status:   ok
- * ======================================================================== */
-
-/* WARNING: Control flow encountered bad instruction data */
-
-void FUN_0000eac0(void)
-
-{
-                    /* WARNING: Bad instruction - Truncating control flow here */
-  halt_baddata();
-}
-
-/* ============================================================================
- * address:  0x0000ead8
- * name:     FUN_0000ead8
- * size:     2 bytes
- * thunk:    false
- * status:   ok
- * ======================================================================== */
-
-/* WARNING: Control flow encountered bad instruction data */
-
-void FUN_0000ead8(void)
-
-{
-                    /* WARNING: Bad instruction - Truncating control flow here */
-  halt_baddata();
-}
-
-/* ============================================================================
- * address:  0x0000eaec
- * name:     FUN_0000eaec
- * size:     22 bytes
- * thunk:    false
- * status:   ok
- * ======================================================================== */
-
-void FUN_0000eaec(void)
-
-{
-  char *pcVar1;
-  int iVar2;
-  
-  iVar2 = DAT_0000eb04;
   do {
-    pcVar1 = (char *)(iVar2 + 0xc);
-    iVar2 = iVar2 + 0x10;
-    if (*pcVar1 != '\0') {
-      return;
-    }
-  } while (iVar2 != DAT_0000eb04 + 0x480);
+    uVar1 = __ldaex((uint *)0x20007820);
+    (void)uVar1;
+    uVar1 = __stlex(1, (uint *)0x20007820);
+  } while (uVar1 != 0);
   return;
 }
 
 /* ============================================================================
+ * address:  0x0000eac0
+ * name:     atomic_store_u32_0_to_0x20007820_retry_until_success
+ * size:     24 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void atomic_store_u32_0_to_0x20007820_retry_until_success(void)
+
+{
+  uint uVar1;
+
+  do {
+    uVar1 = __ldaex((uint *)0x20007820);
+    (void)uVar1;
+    uVar1 = __stlex(0, (uint *)0x20007820);
+  } while (uVar1 != 0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000ead8
+ * name:     test_u32_0x20007820_nonzero
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+uint test_u32_0x20007820_nonzero(void)
+
+{
+  /* The raw LDA is an acquire load; this value-level model keeps its test. */
+  return *(volatile uint *)0x20007820 != 0;
+}
+
+/* ============================================================================
+ * address:  0x0000eaec
+ * name:     scan_72_records_offset_0xc_return_first_nonzero_or_zero
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 scan_72_records_offset_0xc_return_first_nonzero_or_zero(void)
+
+{
+  char *pcVar1;
+  int iVar2;
+  char cVar3;
+
+  iVar2 = DAT_0000eb04;
+  do {
+    pcVar1 = (char *)(iVar2 + 0xc);
+    iVar2 = iVar2 + 0x10;
+    cVar3 = *pcVar1;
+    if (cVar3 != '\0') {
+      return cVar3;
+    }
+  } while (iVar2 != DAT_0000eb04 + 0x480);
+  return cVar3;
+}
+
+/* ============================================================================
  * address:  0x0000eb08
- * name:     FUN_0000eb08
+ * name:     read_u32_at_0x2000781c
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000eb08(void)
+undefined4 read_u32_at_0x2000781c(void)
 
 {
   return *DAT_0000eb10;
@@ -341,7 +404,7 @@ undefined4 FUN_0000eb08(void)
 /* ============================================================================
  * address:  0x0000eb14
  * name:     kscan_adc_init
- * size:     624 bytes
+ * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
@@ -349,94 +412,13 @@ undefined4 FUN_0000eb08(void)
 undefined4 kscan_adc_init(undefined4 param_1)
 
 {
-  int iVar1;
-  undefined4 *puVar2;
-  uint *puVar3;
-  uint *puVar4;
-  undefined4 uVar5;
-  int iVar6;
-  int iVar7;
-  uint uVar8;
-  uint uVar9;
-  undefined4 local_58;
-  undefined1 auStack_54 [4];
-  undefined1 auStack_50 [4];
-  undefined1 auStack_4c [4];
-  uint local_48;
-  undefined1 auStack_44 [4];
-  undefined1 auStack_40 [4];
-  undefined1 auStack_3c [4];
-  uint local_38;
-  undefined1 auStack_34 [16];
-  
   if (*(char *)(DAT_0000eb34 + 8) != '\0') {
     return param_1;
   }
   *(undefined2 *)(DAT_0000eb34 + 8) = 1;
   FUN_000031e0(0x48);
   FUN_000032a8();
-  uVar5 = CLOCK_GetFreq(1);
-  FUN_00001ed0(0);
-  FUN_00006098(DAT_000063a4);
-  FUN_00014f54();
-  puVar2 = DAT_000063c0;
-  DAT_000063c0[0x20] = 0x1000;
-  iVar1 = DAT_000063a8;
-  DataSynchronizationBarrier(0xf);
-  InstructionSynchronizationBarrier(0xf);
-  SCTIMER_GetDefaultConfig(auStack_34);
-  SCTIMER_Init(iVar1,auStack_34);
-  FUN_0001abf8(DAT_000063ac);
-  FUN_0001ac06(DAT_000063ac,1,0x10);
-  FUN_0001ac06(DAT_000063ac,2,0xd);
-  iVar6 = FUN_00010768(iVar1);
-  puVar3 = DAT_000063c4;
-  iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,0x2400,0,1,0,DAT_000063c4);
-  puVar4 = DAT_000063c8;
-  if ((iVar7 == 0) && (iVar7 = SCTIMER_CreateAndScheduleEvent(iVar1,&DAT_00002800,0,1,0,DAT_000063c8), iVar7 == 0)) {
-    FUN_00015f56(iVar1,9,8,2,uVar5,&local_58);
-    uVar8 = 1 << (*puVar3 & 0xff);
-    *(uint *)(iVar1 + 0x504) = *(uint *)(iVar1 + 0x504) | uVar8;
-    *(uint *)(iVar1 + 0x534) = *(uint *)(iVar1 + 0x534) | uVar8;
-    *(uint *)(iVar1 + 0x514) = *(uint *)(iVar1 + 0x514) | uVar8;
-    uVar9 = 1 << (*puVar4 & 0xff);
-    *(uint *)(iVar1 + 0x504) = *(uint *)(iVar1 + 0x504) | uVar9;
-    *(uint *)(iVar1 + 0x534) = *(uint *)(iVar1 + 0x534) | uVar9;
-    *(uint *)(iVar1 + 0x514) = *(uint *)(iVar1 + 0x514) | uVar9;
-    *(uint *)(iVar1 + 0x528) = *(uint *)(iVar1 + 0x528) | uVar8;
-    *(uint *)(iVar1 + 0x528) = *(uint *)(iVar1 + 0x528) | uVar9;
-    *(uint *)(iVar1 + 8) = *(uint *)(iVar1 + 8) | uVar8 & 0xffff;
-    *(uint *)(iVar1 + 0x14) = uVar8 & 0xffff | *(uint *)(iVar1 + 0x14);
-    *(uint *)(iVar1 + 8) = *(uint *)(iVar1 + 8) | uVar9 & 0xffff;
-    *(uint *)(iVar1 + 0x14) = uVar9 & 0xffff | *(uint *)(iVar1 + 0x14);
-    FUN_00005f70(local_58,iVar6 + 1,auStack_54,0,0,1);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 2,auStack_50,0,1,0);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 3,auStack_4c,0,1,1);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 4,&local_48,1,0,0);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 5,auStack_44,1,0,1);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 6,auStack_40,1,1,0);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6 + 7,auStack_3c,1,1,1);
-    SCTIMER_IncreaseState(iVar1);
-    FUN_00005f70(local_58,iVar6,&local_38,0,0,0);
-    uVar8 = 1 << (local_38 & 0xff);
-    *(uint *)(iVar1 + 0x14) = *(uint *)(iVar1 + 0x14) & ~(uVar8 & 0xffff);
-    *(uint *)(iVar1 + 0xf0) = 1 << (local_48 & 0xff) | *(uint *)(iVar1 + 0xf0);
-    *(uint *)(iVar1 + 0x52c) = uVar8 | *(uint *)(iVar1 + 0x52c);
-    *DAT_000063b0 = *(undefined4 *)(iVar1 + (*puVar3 + 0x60) * 8);
-    *DAT_000063b4 = *(undefined4 *)(iVar1 + (*puVar4 + 0x60) * 8);
-    FUN_00018024(0xc,0,DAT_000063bc,DAT_000063b8,0);
-    *puVar2 = 0x1000;
-    *(uint *)(iVar1 + 4) = *(uint *)(iVar1 + 4) & 0xfffffffb;
-    *(undefined4 *)(iVar1 + 0xf4) = 0xffffffff;
-    return 0;
-  }
-  return 0xffffffff;
+  return configure_sctimer_channels_for_kscan_adc();
 }
 
 /* ============================================================================
@@ -454,7 +436,7 @@ void FUN_0000eb38(void)
   
   iVar1 = DAT_0000eb54;
   if ((*(char *)(DAT_0000eb54 + 8) != '\0') && (*(char *)(DAT_0000eb54 + 9) != '\0')) {
-    FUN_000063cc(1);
+    set_or_clear_pair_of_8_byte_slots_from_0x60(1);
     *(undefined1 *)(iVar1 + 9) = 0;
     return;
   }
@@ -463,13 +445,13 @@ void FUN_0000eb38(void)
 
 /* ============================================================================
  * address:  0x0000eb58
- * name:     FUN_0000eb58
+ * name:     process_pending_slot_transition_and_sleep
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000eb58(void)
+void process_pending_slot_transition_and_sleep(void)
 
 {
   int iVar1;
@@ -477,9 +459,9 @@ void FUN_0000eb58(void)
   iVar1 = DAT_0000eb80;
   if (((*(char *)(DAT_0000eb80 + 8) != '\0') && (*(char *)(DAT_0000eb80 + 9) == '\0')) &&
      (*DAT_0000eb84 != 0)) {
-    FUN_000063cc();
+    set_or_clear_pair_of_8_byte_slots_from_0x60();
     *(undefined1 *)(iVar1 + 9) = 1;
-    FUN_000148b0(3,0);
+    z_impl_k_sleep(3,0);
     return;
   }
   return;
@@ -487,13 +469,13 @@ void FUN_0000eb58(void)
 
 /* ============================================================================
  * address:  0x0000eb88
- * name:     FUN_0000eb88
+ * name:     is_pending_slot_transition_armed
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0000eb88(void)
+bool is_pending_slot_transition_armed(void)
 
 {
   if ((*(char *)(DAT_0000eba4 + 8) != '\0') && (*(char *)(DAT_0000eba4 + 9) == '\0')) {
@@ -504,7 +486,7 @@ bool FUN_0000eb88(void)
 
 /* ============================================================================
  * address:  0x0000ec80
- * name:     FUN_0000ec80
+ * name:     elapsed
  * size:     68 bytes
  * thunk:    false
  * status:   ok
@@ -513,7 +495,7 @@ bool FUN_0000eb88(void)
 /* WARNING: Removing unreachable block (ram,0x0000ecc0) */
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-int FUN_0000ec80(void)
+int elapsed(void)
 
 {
   int *piVar1;
@@ -540,13 +522,13 @@ LAB_0000ec9e:
 
 /* ============================================================================
  * address:  0x0000ed04
- * name:     FUN_0000ed04
+ * name:     sys_clock_isr
  * size:     70 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000ed04(void)
+void sys_clock_isr(void)
 
 {
   uint *puVar1;
@@ -556,7 +538,7 @@ void FUN_0000ed04(void)
   uint uVar5;
   uint uVar6;
   
-  FUN_0000ec80();
+  elapsed();
   puVar3 = DAT_0000ed50;
   puVar2 = DAT_0000ed4c;
   uVar4 = *DAT_0000ed4c;
@@ -572,7 +554,7 @@ void FUN_0000ed04(void)
   uVar4 = ((uVar5 - uVar6) / 15000) * 15000;
   *DAT_0000ed54 = uVar4 + uVar6;
   puVar2[1] = *puVar1 + (uint)CARRY4(uVar4,uVar6);
-  FUN_00014b84();
+  sys_clock_announce();
   if (*(int *)(DAT_0000bbf4 + 0x18) != *(int *)(DAT_0000bbf4 + 8)) {
     *DAT_0000bbf8 = 0x10000000;
   }
@@ -581,7 +563,7 @@ void FUN_0000ed04(void)
 
 /* ============================================================================
  * address:  0x0000ed58
- * name:     FUN_0000ed58
+ * name:     sys_clock_set_timeout
  * size:     232 bytes
  * thunk:    false
  * status:   ok
@@ -589,7 +571,7 @@ void FUN_0000ed04(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000ed58(int param_1,int param_2)
+void sys_clock_set_timeout(int param_1,int param_2)
 
 {
   uint *puVar1;
@@ -638,7 +620,7 @@ LAB_0000eda2:
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  uVar4 = FUN_0000ec80();
+  uVar4 = elapsed();
   uVar8 = _DAT_e000e018;
   puVar2 = DAT_0000ee40;
   uVar6 = *DAT_0000ee40;
@@ -752,14 +734,14 @@ bool FUN_0000ee90(int *param_1)
           if ((bVar1 & 0xe) != 8) {
             return false;
           }
-          iVar5 = FUN_00019b14(auStack_30,param_1[9],param_1[7]);
+          iVar5 = zero_32_bytes_store_two_words_tailcall_0x199d0(auStack_30,param_1[9],param_1[7]);
           while( true ) {
             if (iVar5 == 0) {
               return true;
             }
             iVar5 = FUN_0000ee90(auStack_30);
             if (iVar5 == 0) break;
-            iVar5 = FUN_00019b5a(auStack_30);
+            iVar5 = advance_packed_cursor_and_test_index_nonzero(auStack_30);
           }
           return false;
         }
@@ -795,26 +777,24 @@ undefined4 FUN_0000ef60(undefined4 param_1,int param_2,undefined4 param_3,undefi
   if (*(int *)(param_2 + 0x1c) == 0) {
     return 1;
   }
-  iVar2 = FUN_00019da6();
+  iVar2 = write_mapped_u16_field_as_varint(param_1,param_2);
   if (iVar2 == 0) {
     return 0;
   }
   bVar1 = *(byte *)(param_2 + 0x16);
   switch(bVar1 & 0xf) {
   case 0:
-    uVar3 = FUN_00019c80(param_1,**(char **)(param_2 + 0x1c) != '\0',
-                         &switchD_0000ef84::switchdataD_0000ef88,param_4);
+    uVar3 = write_u32_varint_to_output_context(param_1,**(char **)(param_2 + 0x1c) != '\0');
     return uVar3;
   case 1:
   case 2:
   case 3:
-    uVar3 = FUN_00019cda(param_1,param_2,&switchD_0000ef84::switchdataD_0000ef88,param_4);
+    uVar3 = write_width_selected_integer_as_varint(param_1,param_2);
     return uVar3;
   case 4:
   case 5:
     if (*(short *)(param_2 + 0x12) == 4) {
-      uVar3 = FUN_00019d98(param_1,*(undefined4 *)(param_2 + 0x1c),
-                           &switchD_0000ef84::switchdataD_0000ef88,param_4);
+      uVar3 = write_four_bytes_from_pointer(param_1,*(undefined4 *)(param_2 + 0x1c));
       return uVar3;
     }
     break;
@@ -867,7 +847,7 @@ undefined4 FUN_0000ef60(undefined4 param_1,int param_2,undefined4 param_3,undefi
     puVar4 = *(ushort **)(param_2 + 0x1c);
     puVar5 = (ushort *)(uint)*(ushort *)(param_2 + 0x12);
 LAB_0000f002:
-    uVar3 = FUN_00019dda(param_1,puVar4,puVar5,param_4);
+    uVar3 = write_length_prefixed_buffer(param_1,puVar4,puVar5);
     return uVar3;
   }
   return 0;
@@ -960,11 +940,11 @@ int FUN_0000f0e0(undefined4 param_1,int param_2,int *param_3)
           return 0;
         }
         if (((bVar1 & 0xe) == 8) && (*(short *)param_3[8] != (short)param_3[4])) {
-          FUN_0001ded6(param_3[7],bVar1 & 0xc0,*(undefined2 *)((int)param_3 + 0x12));
+          fill_bytes_with_value(param_3[7],bVar1 & 0xc0,*(undefined2 *)((int)param_3 + 0x12));
           iVar6 = param_3[9];
           if ((((*(int *)(iVar6 + 8) != 0) ||
                ((*(int *)(iVar6 + 0xc) != 0 || (**(int **)(iVar6 + 4) != 0)))) &&
-              (iVar6 = FUN_00019b14(&local_40,iVar6,param_3[7]), iVar6 != 0)) &&
+              (iVar6 = zero_32_bytes_store_two_words_tailcall_0x199d0(&local_40,iVar6,param_3[7]), iVar6 != 0)) &&
              (iVar6 = FUN_0000f29c(&local_40), iVar6 == 0)) {
             return 0;
           }
@@ -1102,7 +1082,7 @@ undefined4 FUN_0000f29c(int *param_1)
     uVar2 = (uint)*(byte *)((int)param_1 + 0x16);
     if ((uVar2 & 0xf) == 10) {
       for (iVar3 = *(int *)param_1[7]; iVar3 != 0; iVar3 = *(int *)(iVar3 + 8)) {
-        iVar1 = FUN_00019b34(auStack_38,iVar3);
+        iVar1 = initialize_40_byte_record_from_flag_selected_pointers(auStack_38,iVar3);
         if (iVar1 != 0) {
           *(undefined1 *)(iVar3 + 0xc) = 0;
           iVar1 = FUN_0000f29c(auStack_38);
@@ -1122,13 +1102,13 @@ undefined4 FUN_0000f29c(int *param_1)
       if (((*(byte *)((int)param_1 + 0x16) & 0xe) == 8) &&
          (((iVar3 = param_1[9], *(int *)(iVar3 + 8) != 0 || (*(int *)(iVar3 + 0xc) != 0)) ||
           (**(int **)(iVar3 + 4) != 0)))) {
-        iVar3 = FUN_00019b14(auStack_38,iVar3,param_1[7]);
+        iVar3 = zero_32_bytes_store_two_words_tailcall_0x199d0(auStack_38,iVar3,param_1[7]);
         if ((iVar3 != 0) && (iVar3 = FUN_0000f29c(auStack_38), iVar3 == 0)) {
           return 0;
         }
       }
       else {
-        FUN_0001ded6(param_1[7],0,*(undefined2 *)((int)param_1 + 0x12));
+        fill_bytes_with_value(param_1[7],0,*(undefined2 *)((int)param_1 + 0x12));
       }
     }
     else if (((uVar2 & 0xc0) == 0x80) && (*(undefined4 *)param_1[6] = 0, (int)(uVar2 << 0x1a) < 0))
@@ -1149,7 +1129,7 @@ LAB_0000f390:
         *(undefined1 *)param_1[8] = 0;
       }
     }
-    iVar3 = FUN_00019b5a(param_1);
+    iVar3 = advance_packed_cursor_and_test_index_nonzero(param_1);
     if (iVar3 == 0) {
       return 1;
     }
@@ -1774,7 +1754,7 @@ undefined4 CLOCK_SetPLL0Freq(undefined4 *param_1)
       uVar4 = DAT_0000f9f8 / uVar3 + 500;
       if (uVar3 <= DAT_0000f9fc) {
         for (uVar3 = 0; (-1 < _DAT_40000584 << 0x1f && (uVar3 < uVar4)); uVar3 = uVar3 + 100) {
-          FUN_0000fcd0(100,uVar2);
+          SDK_DelayAtLeastUs(100,uVar2);
         }
         goto LAB_0000f9d6;
       }
@@ -1782,7 +1762,7 @@ undefined4 CLOCK_SetPLL0Freq(undefined4 *param_1)
     else {
       uVar4 = 6000;
     }
-    FUN_0000fcd0(uVar4,DAT_0000fa00);
+    SDK_DelayAtLeastUs(uVar4,DAT_0000fa00);
   }
 LAB_0000f9d6:
   *DAT_0000fa04 = param_1[6];
@@ -1889,15 +1869,24 @@ undefined4 CLOCK_EnableUsbhs0DeviceClock(void)
 
 /* ============================================================================
  * address:  0x0000fc60
- * name:     FUN_0000fc60
- * size:     390 bytes
+ * name:     select_measured_clock_channel_and_relay_to_trim_selector
+ * size:     98 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
+/* Round 177: closes the Round 166 open lead. Raw bytes show 0xfc60 has 3
+ * external bl callers, but immediately tail-calls (b.w) into 0xfbd0, which
+ * itself tail-calls (b.w) into 0xfb30 -- a 3-function sibling-call chain
+ * that the prior decompile had merged under this address's claimed
+ * (wrong) 390-byte extent, overlapping SDK_DelayAtLeastUs,
+ * GetOsc32KFreq and SystemCoreClockUpdate. The merged pseudocode itself
+ * was already behaviorally correct; it is split here verbatim at the two
+ * real tail-call boundaries rather than re-derived. */
+
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000fc60(uint param_1)
+void select_measured_clock_channel_and_relay_to_trim_selector(uint param_1)
 
 {
   int iVar1;
@@ -1906,10 +1895,9 @@ void FUN_0000fc60(uint param_1)
   undefined4 uVar4;
   int iVar5;
   uint uVar6;
-  uint uVar7;
   int iVar8;
   bool bVar9;
-  
+
   uVar4 = _DAT_0009fcec;
   uVar3 = _DAT_0009fce4;
   uVar2 = _DAT_0009fcdc;
@@ -1961,15 +1949,37 @@ void FUN_0000fc60(uint param_1)
       *(undefined4 *)(iVar1 + 0x14) = uVar3;
     }
   }
-  iVar1 = DAT_0000fbcc;
+  select_trim_mode_by_measured_clock_thresholds(iVar5);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000fbd0
+ * name:     select_trim_mode_by_measured_clock_thresholds
+ * size:     136 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* Round 177: real tail-call target of select_measured_clock_channel_and_
+ * relay_to_trim_selector; itself tail-calls
+ * write_pll_trim_fields_for_bucketed_threshold. Split verbatim from the
+ * same previously-correct merged pseudocode as above. */
+
+void select_trim_mode_by_measured_clock_thresholds(int param_1)
+
+{
+  uint uVar6;
+  uint uVar7;
+
   if ((_DAT_0009fd30 & 1) == 0) {
     if (((_DAT_0009fd40 & 1) != 0) && (_DAT_0009fd40 >> 1 <= DAT_0000fc58)) goto LAB_0000fc08;
 LAB_0000fbea:
-    if (iVar5 == 1) {
+    if (param_1 == 1) {
       uVar6 = 0x44c;
       goto LAB_0000fbf6;
     }
-    if (iVar5 != 2) goto LAB_0000fc3a;
+    if (param_1 != 2) goto LAB_0000fc3a;
   }
   else {
     uVar6 = _DAT_0009fd30 >> 1;
@@ -1983,11 +1993,11 @@ LAB_0000fbea:
       }
       if (DAT_0000fc58 < uVar7) {
         if (uVar7 <= DAT_0000fc5c) goto LAB_0000fbea;
-        if (iVar5 == 1) {
+        if (param_1 == 1) {
           uVar6 = 0x401;
           goto LAB_0000fbf6;
         }
-        if (iVar5 == 2) {
+        if (param_1 == 2) {
           uVar6 = 0x41a;
           goto LAB_0000fbf6;
         }
@@ -1997,8 +2007,8 @@ LAB_0000fc3a:
       }
     }
 LAB_0000fc08:
-    if (iVar5 != 1) {
-      if (iVar5 == 2) {
+    if (param_1 != 1) {
+      if (param_1 == 2) {
         uVar6 = 0x4b0;
       }
       else {
@@ -2009,6 +2019,29 @@ LAB_0000fc08:
   }
   uVar6 = 0x47e;
 LAB_0000fbf6:
+  write_pll_trim_fields_for_bucketed_threshold(uVar6);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000fb30
+ * name:     write_pll_trim_fields_for_bucketed_threshold
+ * size:     156 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* Round 177: real tail-call target of
+ * select_trim_mode_by_measured_clock_thresholds; no external callers.
+ * Split verbatim from the same previously-correct merged pseudocode. */
+
+void write_pll_trim_fields_for_bucketed_threshold(uint uVar6)
+
+{
+  int iVar1;
+  int iVar5;
+  int iVar8;
+
   if (uVar6 == 1000) {
     iVar8 = 2;
     iVar5 = 0x13;
@@ -2052,6 +2085,7 @@ LAB_0000fbf6:
     iVar5 = 0x1f;
     uVar6 = 0x1e;
   }
+  iVar1 = DAT_0000fbcc;
   *(uint *)(DAT_0000fbcc + 0x1c) = *(uint *)(DAT_0000fbcc + 0x1c) & 0xffff83e0 | uVar6 | iVar5 << 10
   ;
   *(uint *)(iVar1 + 0x10) = *(uint *)(iVar1 + 0x10) & 0xffe1ffff | iVar8 << 0x11;
@@ -2060,13 +2094,13 @@ LAB_0000fbf6:
 
 /* ============================================================================
  * address:  0x0000fcd0
- * name:     FUN_0000fcd0
+ * name:     SDK_DelayAtLeastUs
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000fcd0(uint param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+void SDK_DelayAtLeastUs(uint param_1,uint param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -2124,6 +2158,7 @@ void SystemCoreClockUpdate(void)
   uint in_fpscr;
   float fVar6;
   float fVar7;
+  union { float value; uint bits; } fVar7_arg;
   longlong lVar8;
   ulonglong uVar9;
   
@@ -2211,11 +2246,13 @@ LAB_0000fdc4:
                                            (byte)(in_fpscr >> 0x16) & 3);
         fVar7 = fVar7 + fVar6;
       }
-      lVar8 = FUN_00000a9c(fVar7);
+      fVar7_arg.value = fVar7;
+      lVar8 = float_bits_to_u64_trunc_saturating(fVar7_arg.bits);
       if (lVar8 == 0) {
         fVar7 = 1.0;
       }
-      uVar9 = FUN_00000a9c(fVar7);
+      fVar7_arg.value = fVar7;
+      uVar9 = float_bits_to_u64_trunc_saturating(fVar7_arg.bits);
       lVar8 = (uVar9 & 0xffffffff) * (ulonglong)(uVar1 / uVar3);
       lVar8 = CONCAT44((uVar1 / uVar3) * (int)(uVar9 >> 0x20) + (int)((ulonglong)lVar8 >> 0x20),
                        (int)lVar8);
@@ -2312,7 +2349,8 @@ void SystemInit(void)
   *(undefined4 *)(iVar1 + 8) = DAT_00010000;
   _DAT_40000308 = 0;
   _DAT_40000220 = 0x78;
-  FUN_0001a788();
+  /* raw r0 is ignored by this caller; use a neutral input placeholder */
+  (void)pass_through_r0(0U);
   return;
 }
 

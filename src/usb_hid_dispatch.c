@@ -17,10 +17,10 @@
  *     assumption supported by vector analysis, not confirmed physical
  *     memory mapping.
  *   - Function boundaries, names and types are Ghidra's inference, not
- *     original symbols; FUN_xxxxxxxx names are Ghidra defaults. The two
- *     names below ("dispatch_command9", "usb_normal_mode_receive_validate")
- *     were assigned manually (see note below); everything else is Ghidra's
- *     default FUN_xxxxxxxx.
+ *     original symbols; FUN_xxxxxxxx names are Ghidra defaults. The names
+ *     "dispatch_command9", "usb_normal_mode_receive_validate", and
+ *     "tailcall_callback_with_fixed_constants" were assigned manually
+ *     based on offline instruction evidence.
  *   - No device interaction, flashing, reset, recovery, or firmware
  *     execution occurred in producing this file.
  */
@@ -30,7 +30,7 @@
  *
  * Update (2026-11-27, this pass): the original generic full-image
  * auto-analysis pass did not recognize 0x4370-0x4a9e as a function at all
- * (only the small trampoline FUN_00004afc below). The 38-case switch target
+ * (only the small trampoline tailcall_callback_with_fixed_constants below). The 38-case switch target
  * list had already been independently computed and verified byte-for-byte
  * against the pinned image in
  * research/cpro-dispatch-map-20261127/{README.md,dispatch.json} (sibling
@@ -100,7 +100,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
   int iVar8;
   undefined4 uVar9;
   undefined1 uVar10;
-  undefined4 extraout_r1;
+
   undefined4 *puVar11;
   byte *pbVar12;
   undefined4 *puVar13;
@@ -158,7 +158,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     param_2 = (undefined **)0x0;
     goto LAB_000043d2;
   case 3:
-    iVar8 = FUN_00003c0c();
+    iVar8 = return_global_word_after_call_0x14f54_if_zero();
     if (iVar8 == 0) {
       return;
     }
@@ -173,7 +173,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       FUN_0000eb38();
     }
     else {
-      FUN_0000eb58();
+      process_pending_slot_transition_and_sleep();
     }
     param_3 = (undefined **)0x0;
     uStack_45 = 4;
@@ -181,7 +181,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     goto LAB_000043d2;
   case 5:
     FUN_00015c5c(5,0);
-    func_0x00015c58(1000,0);
+    tailcall_z_impl_k_sleep(1000,0);
     DataSynchronizationBarrier(0xf);
     *(dword *)(DWORD_000046f4 + 0xc) = DWORD_000046f8 | *(uint *)(DWORD_000046f4 + 0xc) & 0x700;
     DataSynchronizationBarrier(0xf);
@@ -190,7 +190,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     } while( true );
   case 6:
     FUN_00015c5c(6,0);
-    func_0x00015c58(1000,0);
+    tailcall_z_impl_k_sleep(1000,0);
     uVar9 = 0;
     bVar2 = (bool)isCurrentModePrivileged();
     if (bVar2) {
@@ -202,8 +202,8 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     }
     InstructionSynchronizationBarrier(0xf);
     disableIRQinterrupts();
-    FUN_000069b4(0,extraout_r1,0x20,uVar9);
-    FUN_000148b0(1000,0);
+    set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(0);
+    z_impl_k_sleep(1000,0);
     *(uint *)(_DAT_00005800 + 0x84) = *(uint *)(_DAT_00005800 + 0x84) & 0xfff0ffff | 0xa0000;
     iVar8 = 0;
     do {
@@ -244,10 +244,10 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     if (0x28 < uVar18) {
       return;
     }
-    FUN_0001ded6(auStack_9e,0,0x74);
+    fill_bytes_with_value(auStack_9e,0,0x74);
     auStack_a0[1] = bVar1;
     auStack_a0[0] = bVar6 + 1;
-    FUN_0001de88(auStack_9e,
+    copy_bytes(auStack_9e,
                  DWORD_00004704 + ((uint)*(byte *)(DWORD_00004700 + bVar6) * 0x29 + uVar18) * 2,
                  (0x29 - uVar18) * 2);
     uVar9 = 8;
@@ -376,7 +376,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     goto LAB_000043d2;
   case 0xf:
     if (param_3 == (undefined **)0x1) {
-      FUN_00006d38(*(byte *)param_2 != 0);
+      record_scaled_sys_clock_ticks_and_flag(*(byte *)param_2 != 0);
     }
     bVar6 = func_0x00006d54();
     param_3 = (undefined **)0x1;
@@ -433,13 +433,13 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
   case 0x13:
     if (param_3 == (undefined **)0x1) {
       bVar6 = *(byte *)param_2;
-      FUN_000069b4(0);
-      func_0x00015c58(1000,0);
-      FUN_0000698c(bVar6 != 0);
-      func_0x00015c58(5000,0);
-      FUN_000069b4(1);
-      func_0x00015c58(20000,0);
-      FUN_0000698c(0);
+      set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(0);
+      tailcall_z_impl_k_sleep(1000,0);
+      set_gpio_dt_spec_0x20510_and_cache_state(bVar6 != 0);
+      tailcall_z_impl_k_sleep(5000,0);
+      set_gpio_dt_spec_0x20518_cache_state_and_refresh_clock_cache_on_nonzero(1);
+      tailcall_z_impl_k_sleep(20000,0);
+      set_gpio_dt_spec_0x20510_and_cache_state(0);
     }
     param_3 = (undefined **)0x0;
     uStack_45 = 0x13;
@@ -457,10 +457,10 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     pbVar12 = auStack_a0;
     break;
   case 0x16:
-    uVar7 = FUN_00005360();
+    uVar7 = read_u8_at_0x200094fb();
     auStack_a0[0] = uVar7;
     func_0x00005518(uVar7,(int)auStack_a0 + 1,0x3b);
-    iVar8 = FUN_00000db6((int)auStack_a0 + 1);
+    iVar8 = string_length((int)auStack_a0 + 1);
     pbVar12 = auStack_a0;
     iVar8 = iVar8 + 1;
     uVar9 = 0x16;
@@ -488,7 +488,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
       return;
     }
     func_0x00005518(auStack_a0[0],(int)auStack_a0 + 1,0x3b);
-    iVar8 = FUN_00000db6((int)auStack_a0 + 1);
+    iVar8 = string_length((int)auStack_a0 + 1);
     pbVar12 = auStack_a0;
     iVar8 = iVar8 + 1;
     uVar9 = 0x18;
@@ -505,7 +505,7 @@ void dispatch_command9(undefined4 param_1,undefined **param_2,undefined **param_
     if ((byte *)((int)&Reserved1 + 2) < pbVar12) {
       pbVar12 = (byte *)((int)&Reserved1 + 3);
     }
-    FUN_0001de88(auStack_a0,(byte *)((int)param_2 + 1),pbVar12);
+    copy_bytes(auStack_a0,(byte *)((int)param_2 + 1),pbVar12);
     auStack_a0[(int)pbVar12] = 0;
     iVar8 = func_0x00005544(bVar6,auStack_a0);
     if (iVar8 != 0) {
@@ -566,7 +566,7 @@ LAB_00004892:
     pbVar12 = auStack_a0;
     break;
   case 0x1d:
-    uVar21 = thunk_FUN_00014c58();
+    uVar21 = thunk_sys_clock_tick_get();
     lVar22 = FUN_00000a6c((int)uVar21,(int)((ulonglong)uVar21 >> 0x20),10,0);
     uStack_45 = 0x1d;
     *(longlong *)DWORD_00004a60 = lVar22 + 5000;
@@ -580,9 +580,9 @@ LAB_000043d2:
     uStack_46 = 0xf1;
     cStack_47 = (char)param_3 + '\x02';
     if (param_2 != (undefined **)0x0) {
-      FUN_0001de88(auStack_44);
+      copy_bytes(auStack_44);
     }
-    FUN_00004324(&uStack_48);
+    report_queue_submit(&uStack_48);
     return;
   case 0x1e:
     uVar7 = func_0x000055d4();
@@ -652,7 +652,7 @@ LAB_00004954:
     pbVar12 = auStack_a0;
     break;
   case 0x22:
-    uVar7 = FUN_000070a8();
+    uVar7 = read_u8_at_0x20001217();
     iVar8 = 1;
     auStack_a0[0] = uVar7;
     pbVar12 = auStack_a0;
@@ -663,9 +663,9 @@ LAB_00004954:
       if (param_3 != (undefined **)0x1) {
         return;
       }
-      FUN_000065c0(*(byte *)param_2 != 0);
+      set_gpio_pin_23_and_cache_state(*(byte *)param_2 != 0);
     }
-    auStack_a0[0] = func_0x000065dc();
+    auStack_a0[0] = read_byte_from_0x200098e9();
     iVar8 = 1;
     pbVar12 = auStack_a0;
     uVar9 = 0x23;
@@ -723,12 +723,12 @@ LAB_000044ac:
  * note:     the normal-mode (non-bootloader) HID output-report consumer.
  *           Validates report ID 3 (`*DWORD_00004ac4 == 0x40 && report[0]
  *           == 3`) and a length byte in [2,0x3e], then dispatches either
- *           to the RPC/ring path (report[2]==0x10, calls FUN_0001798a) or
+ *           to the RPC/ring path (report[2]==0x10, calls ring_buf_put) or
  *           to dispatch_command9 above (report[2]==0xf0 i.e. -0x10 signed,
  *           passing report[3] as the command9 selector and report+4 as the
- *           payload). It then always falls through into FUN_0000d8a4's
+ *           payload). It then always falls through into usb_dc_ep_read_continue's
  *           indirect-callback tail (tail-call-folded into this pseudocode
- *           below; FUN_0000d8a4 is unaffected by this pass -- see
+ *           below; usb_dc_ep_read_continue is unaffected by this pass -- see
  *           docs/KNOWN-UNKNOWNS.md section 3 for its still-unresolved
  *           `blx r6` callback target). This function was not previously a
  *           Ghidra-recognized function at all; it is seeded/created in
@@ -760,7 +760,7 @@ usb_normal_mode_receive_validate
   }
   if (*(char *)(DWORD_00004ac8 + 2) == '\x10') {
     uVar3 = func_0x00009bac();
-    iVar6 = FUN_0001798a(uVar3,dVar2 + 3,bVar1 - 3);
+    iVar6 = ring_buf_put(uVar3,dVar2 + 3,bVar1 - 3);
     if (iVar6 != 0) {
       func_0x00009bb4();
     }
@@ -799,17 +799,15 @@ usb_normal_mode_receive_validate
 
 /* ============================================================================
  * address:  0x00004afc
- * name:     FUN_00004afc
+ * name:     tailcall_callback_with_fixed_constants
  * size:     10 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004afc(code *UNRECOVERED_JUMPTABLE)
+undefined4 tailcall_callback_with_fixed_constants(
+    undefined4 (*callback)(undefined4,undefined4,uint))
 
 {
-                    /* WARNING: Could not recover jumptable at 0x00004b04. Too many branches */
-                    /* WARNING: Treating indirect jump as call */
-  (*UNRECOVERED_JUMPTABLE)(DAT_00004b0c,DAT_00004b08,1);
-  return;
+  return callback(0x20001213,0x22d91,1);
 }

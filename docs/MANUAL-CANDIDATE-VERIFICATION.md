@@ -23,7 +23,11 @@ human verdict either way.
 | `0x1a740` | `RESET_SetPeripheralReset` | Exact register-math match against `fsl_reset.c`: `regIndex = param>>16`, `bitMask = 1<<(param&0xffff)`, write `PRESETCTRLSET[regIndex]`, poll `PRESETCTRLX[regIndex]` until the bit reads back set — field-for-field identical to the real source. |
 | `0x1a85a` | `LPADC_GetConvResultBlocking` | **Corrected the automated tool's own top-1 pick** (`LPADC_GetConvResult`, Dice 0.947): the candidate *loops* re-reading `RESFIFO[index]` until a valid-bit test passes before unpacking fields — that's the *blocking* variant's control flow, not the non-blocking one-shot read, even though the non-blocking variant scored higher on raw token similarity. Field-unpack shifts (cmdSrc/loopCnt/trigSrc/convValue) match either way. |
 | `0x1bcf0` | `lfs_pair_isnull` | Logical equivalence to `pair[0] == LFS_BLOCK_NULL \|\| pair[1] == LFS_BLOCK_NULL` confirmed by De Morgan rearrangement of the candidate's nested-if form. |
-| `0x1d564` | `cancel_async_locked` | Exact bit-for-bit match of the return-value logic (`busy = flags & 0xf; if busy, set CANCELING bit, return busy \| 2`) against Zephyr `kernel/work.c`'s `work_busy_get_locked` + `flag_set(K_WORK_CANCELING_BIT)` sequence. Documented fully in `docs/ZEPHYR-RTOS-MATCH.md`'s cross-corroborated set (called from dispatcher case 1, `docs/HARDWARE-SOFTWARE-MAP.md`). |
+| `0x1d422` | `flag_test_and_clear` | Clears the selected bit in the flags word and returns its prior value; matches both pinned Zephyr `kernel/work.c` helpers. |
+| `0x1d456` | `notify_queue_locked` | Null-checks the work queue and calls `z_sched_wake(&queue->notifyq, 0, NULL)`; raw caller passes its queue after enqueueing. Matches `kernel/work.c` in v2.7.0 and v3.2.0. |
+| `0x1d464` | `cancel_async_locked` | Removes the queued work node and returns low work-state flags with the canceling bit; matches both pinned Zephyr sources. |
+| `0x1d564` | `k_work_cancel` | BASEPRI lock wrapper around `0x1d464`; the previous assignment put the helper's name on its public wrapper. Corrected in the 2026-12-03 work-cancellation follow-up below. |
+| `0x1d7ea` | `z_sched_wake` | Wait-queue wake helper: stores return data, unpends the thread, aborts its timeout, readies it, and returns whether one was woken; matches pinned Zephyr `kernel/sched.c` behavior and ABI. |
 | `0xf8fc` | `CLOCK_GetPLL0InClockRate` | Exact switch-case structure match against `fsl_clock.c`: case 0 returns a fixed constant (`CLK_FRO_12MHZ`), case 1 calls `CLOCK_GetExtClkFreq`, case 2 calls `CLOCK_GetFro1MFreq`, matching the candidate's switch arms exactly (including which already-named functions it calls). |
 | `0xf92c` | `CLOCK_SetPLL0Freq` | Exact field-by-field, bit-shift-exact match against `fsl_clock.c`'s first half: `SYSCON->PLL0CTRL = pllctrl`, `PLL0NDEC = pllndec \| (1<<NREQ_SHIFT)`, `PLL0PDEC = pllpdec \| (1<<PREQ_SHIFT)`, `PLL0SSCG0 = pllsscg[0]`, `PLL0SSCG1 = pllsscg[1] \| MD_REQ \| MREQ` — every constant (`0x100`, `0x20`, `0x4000002`) and field offset matches. |
 | `0x11a0c` | `lfs_fs_size_` | Exact call-shape match: `lfs_fs_traverse_(lfs, <counting callback>, &size, false)`, matching `lfs_fs_size_`'s only body line in `lfs.c`. |
@@ -44,3 +48,36 @@ mis-scored against `lfs_file_read`) was checked and explicitly rejected — it i
 150 → 157 named functions this pass (0xf604/0xf634/0xfb00 from the same candidate list turned out
 to already be named from the original 62-batch — `CANDIDATES.md` predates/wasn't regenerated
 after that application, so its "current name" column was stale for those three; no double-count).
+
+## 2026-12-03 follow-up: Zephyr work-cancellation helpers
+
+Corrected the prior address attribution: `0x1d564` is the BASEPRI-protected
+`k_work_cancel` wrapper, not the helper itself. It preserves the work pointer,
+calls `0x1d464`, restores BASEPRI, and returns the helper's status. The exact
+status calculation and queue unlink are in `cancel_async_locked` at `0x1d464`.
+Its body matches Zephyr `kernel/work.c` at both v2.7.0 and v3.2.0. The helper
+uses the `flag_test_and_clear` primitive at `0x1d422`, which also matches the
+same source's implementation. The observed `k_work_cancel` call sites pass
+work-item pointers; `0x3184` calls it on five distinct globals.
+
+`0x1d456` is `notify_queue_locked`: raw Thumb instructions null-check the queue,
+form `queue + 0xe0`, and call `0x1d7ea` with `(0, NULL)`, preserving its boolean
+result. Its raw caller at `0x14134` passes the queue after enqueueing work.
+`0x1d7ea` is `z_sched_wake`; its wait-queue selection, return-data stores,
+unpend, timeout abort, ready operation and boolean result match Zephyr
+`kernel/sched.c` at v2.7.0 and v3.2.0. The pinned queue structure places
+`notifyq` at the firmware-observed offset. Full byte-range hashes and source
+pins are recorded in `docs/ROUND8-ZEPHYR-WORK-CANCEL.md`.
+
+References were read from pinned Zephyr tags v2.7.0
+(`3f826560aaf81a444018293bd6acce3c339fe150`) and v3.2.0
+(`4256cd41df6c60f1832fd2deb14edc30ac7debab`). The exact `kernel/work.c`
+SHA-256 values are `498dd9705d55ab4e29304fd61dc69ca01b55b270185deb740de181e7430f9bcf`
+and `4cd07ae62b80ad5e8e56018a91f7658bd656be19ae47d55fb790451e3fe931fa`,
+respectively. These comparisons support the symbol identities, not the exact
+Zephyr revision used by the firmware.
+
+`0x1d59c` remains `FUN_0001d59c`: it composes timeout-abort and work-cancel
+behavior consistent with delayable-work cancellation, but its caller at
+`0x170e4` compares its returned low work-state flags against `-0x77`. That
+caller/result discrepancy is unresolved, so no upstream symbol is assigned.

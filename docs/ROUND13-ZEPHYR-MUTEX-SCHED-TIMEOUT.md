@@ -1,0 +1,27 @@
+# Round 13 — Zephyr mutex/scheduler/timeout cluster
+
+**Date:** 2026-12-04
+**Scope:** static/offline firmware analysis only; no device interaction.
+**Firmware:** `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+All six mappings below were independently checked against pinned Zephyr source (both v2.7.0 and
+v3.2.0, identical for these functions) before applying, using this binary's own already-established
+struct-field offsets (`thread+0xd`=state byte, `thread+0xe`=prio, `thread+0x8c`=`arch.swap_return_value`)
+as cross-checks, not accepted on delegated-audit claim alone.
+
+## Exact mappings
+
+| Firmware address | Name | Evidence |
+|---|---|---|
+| `0x0001401c` | `z_impl_k_mutex_unlock` | `owner==NULL → -EINVAL(-22)`; `owner!=_current → -EPERM(-1)`; `lock_count<2` branch does the real unlock (calls the still-unresolved `0x1d3e4` where `adjust_owner_prio` would sit, then `z_unpend_first_thread`); on a new owner, sets `mutex->owner_orig_prio = new_owner->prio` (`+0xe`, matching `z_impl_k_yield`'s identical field), zeroes `new_owner->arch.swap_return_value` (`+0x8c`, matching `arch_swap`/`z_impl_k_thread_abort`'s identical field — `arch_thread_return_value_set(new_owner, 0)`), then `z_ready_thread()` + `reschedule()`; else branch sets `lock_count=0`. Matches `kernel/mutex.c`'s `z_impl_k_mutex_unlock` exactly. Independently corroborated by 11 existing `thunk_FUN_0001401c` call sites across the VFS `fs_*` cluster (Round 10) that all unlock a mutex living at a fixed `+0xf0` offset inside the littlefs mount-context object after every file operation — exactly the VFS global-lock pattern this identification predicts. |
+| `0x0001473c` | `z_sched_lock` | Under the file's standard spinlock idiom, decrements-by-one a signed byte at `thread+0xf`. Matches `kernel/include/ksched.h`'s `static inline void z_sched_lock(void) { --_current->base.sched_locked; }` — the sign (decrement, not increment) uniquely distinguishes it from `k_sched_unlock`'s increment. |
+| `0x000149d8` | `z_data_copy` | Exactly two `memcpy`-shaped calls: `(DAT_000149f4, DAT_000149fc, DAT_000149f8-DAT_000149f4)` matching `memcpy(&__data_region_start, &__data_region_load_start, __data_region_end-__data_region_start)`, and a `CONFIG_ARCH_HAS_RAMFUNC_SUPPORT`-gated `(DAT_00014a08, DAT_00014a04, DAT_00014a00)` matching the `__ramfunc_*` copy. No CCM/ITCM/DTCM/CODE_DATA_RELOCATION/USERSPACE branches present, consistent with the rest of this build. Matches `kernel/xip.c`'s `z_data_copy()` exactly. This function is called directly from the newly-named `z_arm_prep_c` (`docs/ROUND12-CORTEXM-FAULT-BOOT-ISR.md`) immediately after a call to `0x13a3c` — exactly where `z_bss_zero()` sits in the pinned source, though `0x13a3c` itself is not independently verified or renamed this round. |
+| `0x00014a20` | `next_timeout` | `head==NULL → 0x7fffffff` (`MAX_WAIT`/`INT_MAX`); else `elapsed()`-clamped `dticks-ticks_elapsed` via the exact borrow/sign-compare idiom Ghidra produces for `CLAMP(x,0,MAX_WAIT)`. Matches `kernel/timeout.c`'s `next_timeout(void)` exactly (the `CONFIG_TIMESLICING` extra clamp is absent here and handled at the two call sites instead — see `sys_clock_announce` below). Both of this binary's two call sites (`module_00014000_00015fff.c:914,1015`) immediately follow with a call to `FUN_0000ed58(result, 0)`, matching `sys_clock_set_timeout(next_timeout(), false)` at both of `next_timeout`'s real call sites in the pinned source. |
+| `0x0001432c` | `sliceable` | Four conditions, in order: `prio < 0x80` (high bit clear → preemptible range, matches `is_preempt`); thread-state byte `&0x1f==0` (no blocking flags, matches `!z_is_thread_prevented_from_running`, same `+0xd` offset as `z_impl_k_yield`); `slice_max_prio <= prio` (matches `!z_is_prio_higher`); `thread != idle_thread_ptr` (matches `!z_is_idle_thread_object`). Matches `kernel/sched.c`'s `static inline int sliceable(struct k_thread *thread)` exactly, modulo an extra early `slice_time!=0` guard that in the pinned source lives in the *caller* (`z_time_slice`) rather than inside `sliceable` itself — likely compiler inlining/restructuring, not a different function. |
+| `0x00014b84` | `sys_clock_announce` | Stores the `ticks` argument into a global (`announce_remaining`); loops while the timeout-list head's 64-bit `dticks` field is `<=` the remaining-ticks counter, adding `dt` to a 64-bit `curr_tick` global, subtracting `dt` from `announce_remaining`, zeroing the node's `dticks`, calling the already-named `remove_timeout()`, then invoking the timeout's callback function pointer — matching `kernel/timeout.c`'s main `while (first() != NULL && first()->dticks <= announce_remaining)` loop field-for-field. After the loop, calls the newly-named `next_timeout()` then `FUN_0000ed58(ticks, 0)`, matching the tail `sys_clock_set_timeout(next_timeout(), false)` verbatim. One ordering discrepancy (a `sliceable`/`move_thread_to_end_of_prio_q`-shaped block appears *after* the main loop here, whereas pinned source calls `z_time_slice(ticks)` *before* the spinlock) was not fully resolved — likely compiler reordering — and does not change which upstream function this is. |
+
+## Verification boundary
+
+Six functions named this round. `python3 tools/progress.py` reports 262/916 (28.60%). Source and
+manifest reconcile exactly across all 916 addresses. The unit test suite passes (1/1) and `git diff
+--check` passes. No firmware was built or flashed; no device command, commit, or push occurred.

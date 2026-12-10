@@ -1,0 +1,31 @@
+# Round 66: keymap boundaries and copy helper
+
+**Date:** 2026-12-06  
+**Scope:** Static/offline analysis of the pinned firmware image (`cp-pro-mcu-0.6.2-362dfdd.bin`, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`). No device interaction, firmware build, flash, reset, commit, push, or network access.
+
+## Result
+
+Reconciled the previously tentative keymap ranges near `0x8e74` and `0x95e4` against bounded raw Thumb ranges, literal pools, and their direct call relationships. Added source/manifest entries for the independently verified bodies at `0x8e3c`, `0x8e5c`, `0x9474`, and `0x94b0`. Renamed the exact byte-copy routine at `0x1de88` and its four-byte tail-branch wrapper at `0x1d252`.
+
+The current progress generator reports **604/925 (65.3%)**, with **321** catalog entries still unnamed. The denominator remains provisional: source/manifest bookkeeping agreement does not establish a complete raw-function census.
+
+## Raw evidence
+
+- **`0x8e3c`, 24 bytes — `initialize_keymap_state_bytes`:** Writes zero to `0x20009bff` and `0x20009b87`, one to `0x20009b88` and `0x20009c00`, and `0xff` to `0x20009c01` and `0x20009c02`; returns. Exact code ends at `0x8e54`; following literal words are outside the range.
+- **`0x8e5c`, 16 bytes — `copy_keymap_template_3264_bytes`:** Calls `0x1de88` with destination `0x2000658c`, source `0x20020c74`, and length `0xcc0` (3264), then returns. The source/destination literals at `0x8e6c`/`0x8e70` match the arrays compared by `0x94b0`.
+- **`0x8e74`, 100 bytes — `update_indexed_flag_and_dispatch_if_changed`:** Rejects index values above 3 with `-22`; the `(index=0, flag=0)` case is a no-op. Otherwise sets or clears `1 << index` in the word at `0x2000735c`. If the word changes, obtains the helper result through `0x14c58`/`0x0a6c` and tail-branches to `0x95e4`. The literal at `0x8ed8` is not counted as code.
+- **`0x8edc`, 92 bytes — `parse_l_subpath_and_set_record_bit`:** Calls the string-prefix helper for `"l"`; for a matching nonempty suffix, parses two decimal values separated by `/`, requires the second parse to end at NUL, and sets the selected bit at `base + (u8(layer) * 9) + (u8(bit) >> 3)`. `base` arrives in the fifth stack argument. It returns `-22` for malformed separators/trailing text and zero for a nonmatch or successful update. The literal at `0x8f38` is outside the code span.
+- **`0x9474`, 48 bytes — `clear_keymap_layer_records_after_lookup`:** Calls `0x8e3c` and `0x8e5c`, then calls `0xb49c("keymap")`. A negative status returns without clearing. Otherwise it zeros the word at `0x20006588` and four 9-byte records beginning at `0x20009b8b` (two words and one byte per record), then returns the lookup status. Raw code ends at `0x94a4`; the following literal pool is not included in the function size.
+- **`0x94b0`, 152 bytes — `flush_dirty_keymap_entries_if_changed_then_reset_template`:** Writes `"keymap/layer_order"`, passes `"keymap"`, callback `0x8edc`, and a stack context at `sp+36` to `0xb4ec`. For each of four layers it formats/writes `"keymap/l_n/%d"`; then checks 68 entries at 12-byte strides, comparing 10 bytes between `0x2000658c + layer*816 + entry*12` and `0x20020c74 + ...`. It writes `"keymap/l/%d/%d"` only when the compared bytes differ and the corresponding bit in the layer's 9-byte context bitmap is set. Finally it calls `0x8e3c` and `0x8e5c`, returns zero, and has an alignment NOP before its literal pool.
+- **`0x95e4`, 40 bytes — `prepare_keyed_callback_context_and_scan_zero_index`:** Builds a six-word context containing `0x20001934`, zero, and its four register arguments; tail-calls the zero-index scanner at `0x16c38`. The literal at `0x960c` is outside the function extent.
+- **`0x1de88`, 26 bytes — `copy_bytes`:** Computes `source + length`; for a nonempty range copies bytes to the destination. `r0` remains the original destination and is returned. **`0x1d252`, 4 bytes — `thunk_copy_bytes`:** Raw Thumb is an unconditional branch to `0x1de88`; the source now represents it as a wrapper.
+- Rechecked the existing six-byte wrappers at `0x17364` and `0x1736a`: they set `r1` to 1 and 0, respectively, and branch to `0x8e74`. Raw callers at `0x17222`/`0x1722e` pass the index in `r0`; `0x1738e` calls the zero-flag wrapper for indices 3, 2, 1, 0, then the one-flag wrapper for its original input.
+- **LittleFS status propagation:** Exact raw ranges show `0x18466` (`littlefs_read`, 52 bytes), `0x1849a` (`littlefs_write`, 52), `0x184ce` (`littlefs_seek`, 54), `0x1852a` (`littlefs_truncate`, 48), `0x1855a` (`littlefs_sync`, 44), and `0x18586` (`littlefs_close`, 50) all tail-branch to `lfs_to_errno` after unlocking; `littlefs_close` also releases file data first. Their source signatures now return the mapped status instead of `void`; `littlefs_sync` now reflects the single incoming argument used by its raw body. The `littlefs_read` source size was corrected from 36 to the manifest/raw 52-byte extent.
+
+## Remaining audit leads and blockers
+
+A read-only audit of `0x18000–0x19fff` proposed `0x19dda` as `write_varint_then_advance_output`, but it also found conflicting spans at `0x183de`/`0x183f2` and `0x19cda`/`0x19d98`/`0x19d9e`. No proposal from those overlapping ranges was applied. The separate `0x14000–0x15fff` Claude audit was blocked by HTTP 429 (weekly limit; stated reset December 7, 2026 at 4 p.m. ET). One `0x16000–0x17fff` audit was blocked because its isolated scratch repository lacked the candidate packet; a second read-only audit succeeded and mostly reaffirmed already-labeled helpers. These audit outputs remain leads and are not substitutes for independent raw checks.
+
+## Validation
+
+After the edits, `tools/progress.py` reported 604/925, `tools/treemap.py` generated 21 modules, the repository unit test passed (1/1), and a full parser-based reconciliation matched all 925 manifest addresses, names, and byte sizes to exactly one source header. No address duplicates, missing headers, name/size mismatches, or extra source headers were found. `git diff --check` passed.

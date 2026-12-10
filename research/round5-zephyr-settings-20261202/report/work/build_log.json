@@ -1,0 +1,482 @@
+[
+ {
+  "unit": "refs/littlefs/lfs.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs_util.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs_util.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs_util.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/littlefs/lfs_util.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_clock.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_clock.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_clock.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_clock.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_power.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_power.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_power.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_power.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_reset.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_reset.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_reset.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/drivers/fsl_reset.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/system_LPC55S69_cm33_core0.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/system_LPC55S69_cm33_core0.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/system_LPC55S69_cm33_core0.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/devices/LPC55S69/system_LPC55S69_cm33_core0.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common_arm.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common_arm.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common_arm.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/common/fsl_common_arm.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/fsl_flexcomm.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/fsl_flexcomm.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/fsl_flexcomm.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/fsl_flexcomm.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/usart/fsl_usart.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/usart/fsl_usart.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/usart/fsl_usart.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/usart/fsl_usart.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/spi/fsl_spi.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/spi/fsl_spi.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/spi/fsl_spi.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/spi/fsl_spi.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/i2c/fsl_i2c.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/i2c/fsl_i2c.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/i2c/fsl_i2c.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flexcomm/i2c/fsl_i2c.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpc_gpio/fsl_gpio.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpc_gpio/fsl_gpio.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpc_gpio/fsl_gpio.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpc_gpio/fsl_gpio.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/sctimer/fsl_sctimer.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/sctimer/fsl_sctimer.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/sctimer/fsl_sctimer.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/sctimer/fsl_sctimer.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpadc/fsl_lpadc.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpadc/fsl_lpadc.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpadc/fsl_lpadc.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/lpadc/fsl_lpadc.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flashiap/fsl_flashiap.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flashiap/fsl_flashiap.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flashiap/fsl_flashiap.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/mcux-sdk/drivers/flashiap/fsl_flashiap.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/tasks.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/tasks.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/tasks.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/tasks.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/queue.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/queue.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/queue.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/queue.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/list.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/list.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/list.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/list.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/timers.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/timers.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/timers.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/timers.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/event_groups.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/event_groups.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/event_groups.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/event_groups.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/stream_buffer.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/stream_buffer.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/stream_buffer.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/stream_buffer.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/port.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/port.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/port.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/port.c",
+  "opt": "O2ni",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c",
+  "opt": "O1",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c",
+  "opt": "O2",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c",
+  "opt": "Os",
+  "ok": true
+ },
+ {
+  "unit": "refs/freertos-kernel/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c",
+  "opt": "O2ni",
+  "ok": true
+ }
+]

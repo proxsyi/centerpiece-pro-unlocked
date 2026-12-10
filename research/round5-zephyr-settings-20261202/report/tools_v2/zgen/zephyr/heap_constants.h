@@ -1,0 +1,1 @@
+#define K_HEAP_MEM_POOL_SIZE 0

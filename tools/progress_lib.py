@@ -28,11 +28,10 @@ def count_functions_in_text(text):
     on until 2026-12-02 — see CHANGELOG.md).
 
     Also handles Ghidra occasionally placing a long return type alone on its
-    own line immediately before the `name(params)` line (no parens on the
-    type line at all), which the plain per-line scan would otherwise skip
-    entirely -- dropping the function from BOTH the named and total counts,
-    not just miscategorizing it (an 11-function undercount across this
-    project found and fixed 2026-12-02; see CHANGELOG.md)."""
+    own line immediately before the function name, then placing the opening
+    parameter list on a third line. That shape must be joined before the
+    normal unbalanced-paren continuation scan; otherwise the function is
+    omitted from both the named and total counts."""
     total = fun_ = named = 0
     lines = text.splitlines(keepends=True)
     n = len(lines)
@@ -53,6 +52,19 @@ def count_functions_in_text(text):
             if nxt_stripped and "(" in nxt_stripped:
                 i += 1
                 combined = combined.strip() + " " + nxt_stripped
+            elif (
+                re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nxt_stripped)
+                and i + 2 < n
+                and lines[i + 2].strip().startswith("(")
+            ):
+                i += 2
+                combined = (
+                    combined.strip()
+                    + " "
+                    + nxt_stripped
+                    + " "
+                    + lines[i].strip()
+                )
         balance = combined.count("(") - combined.count(")")
         j = i
         cont = 0

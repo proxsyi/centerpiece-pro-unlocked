@@ -663,7 +663,7 @@ LAB_000002c0:
  * ======================================================================== */
 
 /* __aeabi_f2d: libgcc float -> double -- exact 66B byte match, same report */
-ulonglong __aeabi_f2d(uint param_1,undefined4 param_2,undefined4 param_3,uint param_4)
+ulonglong __aeabi_f2d(uint param_1)
 
 {
   uint uVar1;
@@ -675,6 +675,7 @@ ulonglong __aeabi_f2d(uint param_1,undefined4 param_2,undefined4 param_3,uint pa
   uint uVar7;
   uint uVar8;
   uint uVar9;
+  uint param_4;
   uint in_r12;
   bool bVar10;
   bool bVar11;
@@ -799,7 +800,7 @@ ulonglong __aeabi_dmul(undefined4 param_1,uint param_2,uint param_3,uint param_4
     bVar10 = unaff_r5 == 0x7ff;
   }
   if (bVar10) {
-    uVar13 = FUN_00000684();
+    uVar13 = handle_double_multiply_special_cases(param_1,param_2,param_3,param_4);
     param_3 = extraout_r2;
     param_4 = extraout_r3;
     uVar8 = extraout_r12;
@@ -920,13 +921,15 @@ ulonglong __aeabi_dmul(undefined4 param_1,uint param_2,uint param_3,uint param_4
 
 /* ============================================================================
  * address:  0x00000684
- * name:     FUN_00000684
- * size:     184 bytes
+ * name:     handle_double_multiply_special_cases
+ * size:     120 bytes
  * thunk:    false
  * status:   ok
+ * note:     internal helper; special-result paths unwind the caller frame;
+ *           subnormal operands use shared normalization code at 0x644.
  * ======================================================================== */
 
-ulonglong FUN_00000684(uint param_1,uint param_2,uint param_3,uint param_4)
+ulonglong handle_double_multiply_special_cases(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   bool bVar1;
@@ -1032,7 +1035,7 @@ ulonglong __aeabi_ddiv(undefined4 param_1,uint param_2,uint param_3,uint param_4
     bVar12 = unaff_r5 == 0x7ff;
   }
   if (bVar12) {
-    uVar15 = FUN_0000086a();
+    uVar15 = handle_double_divide_special_cases(param_1,param_2,param_3,param_4);
     param_3 = extraout_r2;
     param_4 = extraout_r3;
     uVar11 = extraout_r12;
@@ -1195,13 +1198,15 @@ LAB_0000081a:
 
 /* ============================================================================
  * address:  0x0000086a
- * name:     FUN_0000086a
+ * name:     handle_double_divide_special_cases
  * size:     98 bytes
  * thunk:    false
  * status:   ok
+ * note:     internal helper; special-result paths unwind the caller frame;
+ *           subnormal operands use shared normalization code at 0x644.
  * ======================================================================== */
 
-ulonglong FUN_0000086a(uint param_1,uint param_2,uint param_3,uint param_4)
+ulonglong handle_double_divide_special_cases(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   bool bVar1;
@@ -1320,106 +1325,133 @@ uint __cmpdf2(uint param_1,uint param_2,uint param_3,uint param_4)
  * ======================================================================== */
 
 /* __aeabi_cdrcmple: AAPCS reversed double compare helper -- exact 32B byte match, same report */
-void __aeabi_cdrcmple(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 __aeabi_cdrcmple(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_00000968(param_3,param_4,param_1,param_2);
-  return;
+  return double_compare_set_flags_preserve_r0(param_3,param_4,param_1,param_2);
 }
 
 /* ============================================================================
  * address:  0x00000968
- * name:     FUN_00000968
+ * name:     double_compare_set_flags_preserve_r0
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00000968(undefined4 param_1)
+undefined4 double_compare_set_flags_preserve_r0(undefined4 param_1,undefined4 param_2,
+                                                undefined4 param_3,undefined4 param_4)
 
 {
-  __cmpdf2();
+  /* Raw code passes r0-r3 to __cmpdf2, compares its r0 result, and leaves
+   * condition flags for its caller; pop restores the original r0. Portable C
+   * cannot model this APSR result, so this is an ABI/evidence abstraction. */
+  __cmpdf2(param_1,param_2,param_3,param_4);
   return param_1;
 }
 
 /* ============================================================================
  * address:  0x00000978
- * name:     FUN_00000978
+ * name:     __aeabi_dcmpeq
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_00000978(void)
+bool __aeabi_dcmpeq(undefined4 param_1,undefined4 param_2,
+                    undefined4 param_3,undefined4 param_4)
 
 {
   char in_ZR;
   
-  FUN_00000968();
+  double_compare_set_flags_preserve_r0(param_1,param_2,param_3,param_4);
   return in_ZR != '\0';
 }
 
 /* ============================================================================
  * address:  0x0000098c
- * name:     FUN_0000098c
+ * name:     __aeabi_dcmplt
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0000098c(void)
+bool __aeabi_dcmplt(undefined4 param_1,undefined4 param_2,
+                    undefined4 param_3,undefined4 param_4)
 
 {
   char in_CY;
   
-  FUN_00000968();
+  double_compare_set_flags_preserve_r0(param_1,param_2,param_3,param_4);
   return in_CY == '\0';
 }
 
 /* ============================================================================
  * address:  0x000009a0
- * name:     FUN_000009a0
+ * name:     __aeabi_dcmple
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_000009a0(void)
+bool __aeabi_dcmple(undefined4 param_1,undefined4 param_2,
+                    undefined4 param_3,undefined4 param_4)
 
 {
   undefined1 in_ZR;
   undefined1 in_CY;
   
-  FUN_00000968();
+  double_compare_set_flags_preserve_r0(param_1,param_2,param_3,param_4);
   return !(bool)in_CY || (bool)in_ZR;
 }
 
+/* Raw Thumb reconstruction of a function boundary omitted by Ghidra. */
 /* ============================================================================
- * address:  0x000009c8
- * name:     FUN_000009c8
+ * address:  0x000009b4
+ * name:     __aeabi_dcmpge
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_000009c8(void)
+bool __aeabi_dcmpge(undefined4 param_1,undefined4 param_2,
+                    undefined4 param_3,undefined4 param_4)
+
+{
+  undefined1 in_ZR;
+  undefined1 in_CY;
+
+  __aeabi_cdrcmple(param_1,param_2,param_3,param_4);
+  return !(bool)in_CY || (bool)in_ZR;
+}
+
+/* ============================================================================
+ * address:  0x000009c8
+ * name:     __aeabi_dcmpgt
+ * size:     18 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+bool __aeabi_dcmpgt(undefined4 param_1,undefined4 param_2,
+                    undefined4 param_3,undefined4 param_4)
 
 {
   char in_CY;
   
-  __aeabi_cdrcmple();
+  __aeabi_cdrcmple(param_1,param_2,param_3,param_4);
   return in_CY == '\0';
 }
 
 /* ============================================================================
  * address:  0x000009dc
- * name:     FUN_000009dc
+ * name:     double_to_i32_trunc_saturating
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_000009dc(uint param_1,uint param_2)
+int double_to_i32_trunc_saturating(uint param_1,uint param_2)
 
 {
   uint uVar1;
@@ -1453,13 +1485,13 @@ uint FUN_000009dc(uint param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x00000a2c
- * name:     FUN_00000a2c
+ * name:     double_to_u32_trunc_saturating
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00000a2c(uint param_1,uint param_2)
+uint double_to_u32_trunc_saturating(uint param_1,uint param_2)
 
 {
   int iVar1;
@@ -1487,7 +1519,7 @@ uint FUN_00000a2c(uint param_1,uint param_2)
 /* ============================================================================
  * address:  0x00000a6c
  * name:     FUN_00000a6c
- * size:     50 bytes
+ * size:     48 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
@@ -1510,39 +1542,51 @@ undefined8 FUN_00000a6c(int param_1,int param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x00000a9c
- * name:     FUN_00000a9c
+ * name:     float_bits_to_u64_trunc_saturating
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00000a9c(void)
+ulonglong float_bits_to_u64_trunc_saturating(uint param_1)
 
 {
   undefined4 uVar1;
+  undefined4 uVar4;
+  undefined4 uVar5;
   undefined8 uVar2;
   undefined8 uVar3;
   
-  uVar2 = __aeabi_f2d();
+  uVar2 = __aeabi_f2d(param_1);
   uVar1 = (undefined4)((ulonglong)uVar2 >> 0x20);
-  __aeabi_dmul((int)uVar2,uVar1,0,DAT_00000ad4);
-  FUN_00000a2c();
-  uVar3 = __aeabi_ui2d();
+  uVar3 = __aeabi_dmul((int)uVar2,uVar1,0,DAT_00000ad4);
+  uVar4 = double_to_u32_trunc_saturating((uint)uVar3,(uint)(uVar3 >> 0x20));
+  uVar3 = __aeabi_ui2d(uVar4);
   uVar3 = __aeabi_dmul((int)uVar3,(int)((ulonglong)uVar3 >> 0x20),0,DAT_00000ad8);
-  __aeabi_dsub((int)uVar2,uVar1,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20));
-  FUN_00000a2c();
-  return;
+  uVar3 = __aeabi_dsub((int)uVar2,uVar1,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20));
+  uVar5 = double_to_u32_trunc_saturating((uint)uVar3,(uint)(uVar3 >> 0x20));
+  return CONCAT44(uVar4,uVar5);
 }
 
 /* ============================================================================
  * address:  0x00000ae0
- * name:     FUN_00000ae0
+ * name:     lfs_popc
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00000ae0(uint param_1)
+/* lfs_popc: byte-for-byte match to the LFS_NO_INTRINSICS SWAR popcount
+ * fallback in refs/littlefs lfs_util.h (pinned 6cb4e86540eca0d9ba62500a2
+ * 98385c9d863c8be, confirmed identical across all 38 local LittleFS
+ * v2.0-alpha..v2.11.3 tags): a=a-((a>>1)&0x55555555);
+ * a=(a&0x33333333)+((a>>2)&0x33333333);
+ * return(((a+(a>>4))&0xf0f0f0f)*0x1010101)>>24. Sole caller
+ * (module_0001c000_0001dfff.c, lfs_ctz_index body) calls it twice with a
+ * single uint32_t argument and uses the result in the standard
+ * lfs_ctz_index off/0x1f-shift formula, consistent with lfs_popc's ABI
+ * and usage in lfs.c. */
+uint lfs_popc(uint param_1)
 
 {
   uint uVar1;
@@ -1772,13 +1816,13 @@ undefined8 FUN_00000b06(uint param_1,uint param_2,uint param_3,uint param_4,uint
 
 /* ============================================================================
  * address:  0x00000da2
- * name:     FUN_00000da2
+ * name:     compare_strings
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00000da2(byte *param_1,byte *param_2)
+int compare_strings(byte *param_1,byte *param_2)
 
 {
   byte bVar1;
@@ -1795,18 +1839,18 @@ int FUN_00000da2(byte *param_1,byte *param_2)
     param_1 = param_1 + 1;
     param_2 = param_2 + 1;
   } while (bVar3);
-  return uVar2 - bVar1;
+  return (int)uVar2 - (int)bVar1;
 }
 
 /* ============================================================================
  * address:  0x00000db6
- * name:     FUN_00000db6
+ * name:     string_length
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-char * FUN_00000db6(char *param_1)
+uint string_length(char *param_1)
 
 {
   char cVar1;
@@ -1819,7 +1863,7 @@ char * FUN_00000db6(char *param_1)
     cVar1 = *pcVar3;
     pcVar3 = pcVar2;
   } while (cVar1 != '\0');
-  return pcVar2 + (-1 - (int)param_1);
+  return (uint)(pcVar2 - param_1 - 1);
 }
 
 /* ============================================================================
@@ -1915,7 +1959,7 @@ FUN_00000ea8(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
     uVar2 = __aeabi_dsub(DAT_00000fc0,DAT_00000fc4,(int)uVar5,(int)((ulonglong)uVar5 >> 0x20));
     FUN_00000dc8(uVar2,extraout_s1,param_1,param_2,(int)uVar6,(int)(uVar6 >> 0x20));
     uVar7 = __aeabi_dsub((int)in_d0,extraout_s1,(int)in_d0,extraout_s1);
-    iVar3 = FUN_000009c8((undefined4)local_60,local_60._4_4_,(int)uVar7,
+    iVar3 = __aeabi_dcmpgt((undefined4)local_60,local_60._4_4_,(int)uVar7,
                          (uint)(uVar7 >> 0x20) & 0x7fffffff);
     if (iVar3 == 0) break;
     if (param_5 != (undefined8 *)0x0) {
@@ -1949,32 +1993,40 @@ FUN_00000fd0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4
   undefined4 uVar3;
   undefined8 uVar4;
   undefined4 uVar5;
+  undefined8 uVar6;
+  /* Raw callers provide VFP double inputs in d0 and d1; decompiler omitted
+   * them from the displayed prototype. */
+  undefined8 in_d0;
+  undefined8 in_d1;
   
-  __aeabi_dadd();
-  iVar1 = FUN_000009c8();
+  uVar4 = __aeabi_dadd((uint)in_d0,(uint)(in_d0 >> 0x20),0,0x407f4000);
+  iVar1 = __aeabi_dcmpgt((uint)uVar4,(uint)(uVar4 >> 0x20),
+                         (uint)in_d1,(uint)(in_d1 >> 0x20));
   uVar2 = DAT_000010f4;
   if (iVar1 == 0) {
-    iVar1 = FUN_000009a0();
+    iVar1 = __aeabi_dcmple((uint)in_d0,(uint)(in_d0 >> 0x20),0,0x4082c000);
     uVar2 = DAT_000010fc;
-    if ((iVar1 != 0) || (iVar1 = FUN_000009a0(), uVar2 = DAT_00001100, iVar1 != 0)) {
+    if ((iVar1 != 0) ||
+        (iVar1 = __aeabi_dcmple((uint)in_d1,(uint)(in_d1 >> 0x20),0,0x409db000),
+         uVar2 = DAT_00001100, iVar1 != 0)) {
       FUN_00014f24(uVar2);
       return 0xffffffff;
     }
-    FUN_00015bce();
+    call_0xa6c_with_0x14c58_result_and_10_return_u64();
     uVar5 = 2000;
     FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,10,2000,8000);
-    FUN_00015bce();
-    FUN_00015bce();
+    call_0xa6c_with_0x14c58_result_and_10_return_u64();
+    call_0xa6c_with_0x14c58_result_and_10_return_u64();
     uVar4 = __aeabi_dmul(param_1,param_2,0,DAT_00001104);
     uVar3 = (undefined4)((ulonglong)uVar4 >> 0x20);
-    __aeabi_dadd((int)uVar4,uVar3,0,DAT_00001104);
-    uVar2 = FUN_000009dc();
-    __aeabi_dsub((int)uVar4,uVar3,0,DAT_00001104,uVar5,uVar2);
-    uVar2 = FUN_000009dc();
+    uVar6 = __aeabi_dadd((int)uVar4,uVar3,0,DAT_00001104);
+    uVar2 = double_to_i32_trunc_saturating((uint)uVar6,(uint)(uVar6 >> 0x20));
+    uVar6 = __aeabi_dsub((int)uVar4,uVar3,0,DAT_00001104);
+    uVar2 = double_to_i32_trunc_saturating((uint)uVar6,(uint)(uVar6 >> 0x20));
     FUN_00000ea8(param_1,param_2,param_3,param_4,param_5,param_6,1,uVar2);
     *param_7 = CONCAT44(param_2,param_1);
-    FUN_00015bce();
-    iVar1 = FUN_00000978(*(undefined4 *)param_7,*(undefined4 *)((int)param_7 + 4),0,0);
+    call_0xa6c_with_0x14c58_result_and_10_return_u64();
+    iVar1 = __aeabi_dcmpeq(*(undefined4 *)param_7,*(undefined4 *)((int)param_7 + 4),0,0);
     uVar2 = DAT_00001108;
     if (iVar1 == 0) {
       return 0;
@@ -2016,10 +2068,10 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
     FUN_00014f24(DAT_00001278);
     return;
   }
-  uVar9 = FUN_0000098c(param_4,param_5,0,DAT_0000127c);
+  uVar9 = __aeabi_dcmplt(param_4,param_5,0,DAT_0000127c);
   uVar4 = (undefined4)((ulonglong)uVar9 >> 0x20);
   if (((int)uVar9 == 0) &&
-     (uVar9 = FUN_0000098c(param_2,param_3,0,DAT_0000127c),
+     (uVar9 = __aeabi_dcmplt(param_2,param_3,0,DAT_0000127c),
      uVar4 = (undefined4)((ulonglong)uVar9 >> 0x20), (int)uVar9 == 0)) {
     uVar9 = __aeabi_dmul(param_2,param_3,0,DAT_00001284);
     iVar7 = 0;
@@ -2045,8 +2097,8 @@ void FUN_00001110(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
       uVar10 = __aeabi_dmul((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),(int)uVar9,
                             (int)((ulonglong)uVar9 >> 0x20));
       uVar10 = __aeabi_dmul((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),DAT_00001270,DAT_00001274);
-      __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),param_4,param_5);
-      uVar1 = FUN_00000a2c();
+      uVar10 = __aeabi_dadd((int)uVar10,(int)((ulonglong)uVar10 >> 0x20),param_4,param_5);
+      uVar1 = (undefined2)double_to_u32_trunc_saturating((uint)uVar10,(uint)(uVar10 >> 0x20));
       *(undefined2 *)(param_6 + iVar7 * 2) = uVar1;
       iVar7 = iVar7 + 1;
     } while (iVar7 != 0x29);
@@ -2110,8 +2162,8 @@ void FUN_00001290(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
     uVar11 = __aeabi_dmul((int)uVar12,(int)((ulonglong)uVar12 >> 0x20),(int)uVar11,
                           (int)((ulonglong)uVar11 >> 0x20));
     uVar11 = __aeabi_dmul((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),DAT_000013a0,DAT_000013a4);
-    __aeabi_dadd((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),param_4,param_5);
-    iVar6 = FUN_000009dc();
+    uVar11 = __aeabi_dadd((int)uVar11,(int)((ulonglong)uVar11 >> 0x20),param_4,param_5);
+    iVar6 = double_to_i32_trunc_saturating((uint)uVar11,(uint)(uVar11 >> 0x20));
     *(short *)(param_6 + iVar9 * 2) = (short)((iVar6 << 0xf) / 0xce4);
     iVar9 = iVar9 + 1;
   } while (iVar9 != 0x29);
@@ -2146,7 +2198,7 @@ undefined4 FUN_000013b8(int param_1)
   
   pcVar2 = DAT_000014c8;
   if (*DAT_000014c8 == '\0') {
-    iVar8 = FUN_0000eb88();
+    iVar8 = is_pending_slot_transition_armed();
     iVar10 = DAT_000014e8;
     iVar7 = DAT_000014e4;
     uVar1 = DAT_000014c0;
@@ -2170,7 +2222,7 @@ undefined4 FUN_000013b8(int param_1)
       goto LAB_00001474;
     }
   }
-  FUN_0001ded6(local_138,0,0x110);
+  fill_bytes_with_value(local_138,0,0x110);
   iVar7 = DAT_000014dc;
   iVar10 = 0x80;
   while( true ) {
@@ -2184,7 +2236,7 @@ undefined4 FUN_000013b8(int param_1)
       pbVar11 = pbVar11 + 1;
     } while (iVar8 != 0x44);
     if (iVar10 == 1) break;
-    FUN_000148b0(2,0);
+    z_impl_k_sleep(2,0);
     iVar10 = iVar10 + -1;
   }
   iVar7 = 0;
@@ -2258,7 +2310,7 @@ FUN_000014f0(undefined4 param_1,undefined4 param_2,undefined2 *param_3,int param
   uVar3 = DAT_00001790;
   iVar7 = 0;
   uVar8 = 1;
-  FUN_00015bce();
+  call_0xa6c_with_0x14c58_result_and_10_return_u64();
   puVar10 = (ushort *)(param_4 + -2);
   local_50 = DAT_00001798;
   local_5c = DAT_0000179c;
@@ -2388,7 +2440,7 @@ LAB_000016b6:
     local_54 = local_54 + 2;
     local_50 = local_50 + 1;
     if (iVar7 == 0x44) {
-      FUN_00015bce();
+      call_0xa6c_with_0x14c58_result_and_10_return_u64();
       return uVar8;
     }
   } while( true );
@@ -2519,7 +2571,7 @@ void FUN_00001a50(uint param_1,int param_2,uint param_3,int param_4)
   if (param_4 == 0) {
     uVar3 = 0;
   }
-  FUN_0001ab50(DAT_00001b34,uVar3,0);
+  DMA_SetCallback(DAT_00001b34,uVar3,0);
   DMA_PrepareChannelTransfer(auStack_40,DAT_00001b30,param_2,uVar5,1,0,iVar7);
   DMA_SubmitChannelTransfer(DAT_00001b34,auStack_40);
   DMA_StartTransfer(DAT_00001b34);
@@ -2749,7 +2801,7 @@ undefined4 FUN_00001ed0(uint param_1,undefined4 param_2,undefined4 param_3,undef
       pcVar4 = *(code **)(*(int *)(iVar1 + 8) + 0xc);
     }
     (*pcVar4)(DAT_00001f98,0x1000000);
-    FUN_000148b0(1,0);
+    z_impl_k_sleep(1,0);
     return 0;
   }
   return 0xffffffea;
@@ -2794,7 +2846,7 @@ undefined4 FUN_00001fa4(int param_1)
     FUN_00001ed0(iVar7);
     iVar7 = iVar7 + 1;
     FUN_00005674(1);
-    FUN_000056bc();
+    set_then_clear_bit1_and_set_bit0_at_offset4();
   } while (iVar7 != 8);
   z_impl_k_sem_take(DAT_00002078,extraout_r1,0xffffffff,0xffffffff);
   FUN_000056dc();

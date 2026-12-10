@@ -1,0 +1,27 @@
+#ifndef __GEN_OFFSETS_H__
+#define __GEN_OFFSETS_H__
+#define _PM_DEVICE_STRUCT_FLAGS_OFFSET 0x00000000
+#define ___basic_sf_t_pc_OFFSET 0x00000018
+#define ___basic_sf_t_xpsr_OFFSET 0x0000001c
+#define ___callee_saved_t_SIZEOF 0x00000024
+#define ___cpu_t_arch_OFFSET 0x00000011
+#define ___cpu_t_current_OFFSET 0x00000008
+#define ___cpu_t_irq_stack_OFFSET 0x00000004
+#define ___cpu_t_nested_OFFSET 0x00000000
+#define ___esf_t_SIZEOF 0x00000020
+#define ___kernel_t_cpus_OFFSET 0x00000000
+#define ___kernel_t_ready_q_OFFSET 0x00000014
+#define ___ready_q_t_cache_OFFSET 0x00000000
+#define ___thread_arch_t_basepri_OFFSET 0x00000000
+#define ___thread_arch_t_mode_OFFSET 0x00000008
+#define ___thread_arch_t_mode_exc_return_OFFSET 0x00000009
+#define ___thread_arch_t_swap_return_value_OFFSET 0x00000004
+#define ___thread_base_t_user_options_OFFSET 0x0000000c
+#define ___thread_stack_info_t_start_OFFSET 0x00000000
+#define ___thread_t_arch_OFFSET 0x000000b0
+#define ___thread_t_base_OFFSET 0x00000000
+#define ___thread_t_callee_saved_OFFSET 0x00000030
+#define ___thread_t_stack_info_OFFSET 0x00000090
+#define __z_interrupt_all_stacks_SIZEOF 0x00000800
+#define __z_interrupt_stack_SIZEOF 0x00000800
+#endif

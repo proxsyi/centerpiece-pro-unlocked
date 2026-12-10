@@ -118,7 +118,8 @@ are `0x18f0d`, `0x18fad`, `0xdf09`, whose implementations:
   operation 6 (an MMIO-style wait/clear sequence against base `0x40034000`), then copies from the
   resulting pointer.
 - **Program** (`0x18fac`) / **erase** (`0xdf08`): acquire a lock, add the runtime base, and call
-  `0x10880` / `0x1084c`. Their selector `FUN_0001080c` is now resolved statically: it loads the byte at
+  `0x10880` / `0x1084c`. Their selector `is_0x130010f6_byte_equal_to_3` is now resolved
+  statically: it loads the byte at
   `0x130010f6` and returns true only when that byte equals `3`. If true, the wrappers load the
   flash-driver interface pointer from `0x13001100` (the value at `0x13001000 + 0x100`) and call slot
   `+0x0c` for program or `+0x08` for erase. NXP AN12949 Figure 2 places the `flashDriver` pointer at

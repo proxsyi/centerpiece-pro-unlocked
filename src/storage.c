@@ -1,3 +1,5 @@
+extern unsigned int atomic_load_word_and_test_bit(unsigned int *, unsigned int);
+
 /*
  * DECOMPILER OUTPUT -- NOT VENDOR SOURCE.
  *
@@ -86,7 +88,7 @@ undefined4 settings_registry_id2_read_verify(void)
       }
     }
 LAB_000039de:
-    FUN_00017ba8(local_220);
+    pass_through_r0_at_0x17ba8(local_220);
   }
   return 0;
 }
@@ -108,15 +110,15 @@ int settings_registry_id2_clear_on_erase_fail(undefined4 param_1,int param_2,und
   local_c = param_2;
   iVar1 = settings_registry_lookup_by_id(2,&local_c,param_3,param_4,param_1);
   if (-1 < iVar1) {
-    FUN_00004254();
+    BOARD_BootClockFROHF96M();
     iVar1 = storage_device_erase(local_c,0,*(undefined4 *)(local_c + 8));
     if (iVar1 < 0) {
-      FUN_00015c4a();
+      boot_clock_pll150m_then_update_core_clock();
     }
     else {
       iVar1 = 0;
-      FUN_00015c4a();
-      FUN_00017ba8(local_c);
+      boot_clock_pll150m_then_update_core_clock();
+      pass_through_r0_at_0x17ba8(local_c);
       *DAT_00003c08 = 0;
     }
   }
@@ -125,13 +127,13 @@ int settings_registry_id2_clear_on_erase_fail(undefined4 param_1,int param_2,und
 
 /* ============================================================================
  * address:  0x00003c0c
- * name:     FUN_00003c0c
+ * name:     return_global_word_after_call_0x14f54_if_zero
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_00003c0c(void)
+int return_global_word_after_call_0x14f54_if_zero(void)
 
 {
   int iVar1;
@@ -145,13 +147,13 @@ int FUN_00003c0c(void)
 
 /* ============================================================================
  * address:  0x00003c34
- * name:     FUN_00003c34
+ * name:     write_u8_to_0x200094b4
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003c34(undefined1 param_1)
+void write_u8_to_0x200094b4(undefined1 param_1)
 
 {
   *DAT_00003c3c = param_1;
@@ -160,13 +162,13 @@ void FUN_00003c34(undefined1 param_1)
 
 /* ============================================================================
  * address:  0x00003c40
- * name:     FUN_00003c40
+ * name:     check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_00003c40(void)
+bool check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero(void)
 
 {
   bool bVar1;
@@ -227,7 +229,7 @@ int lfs_dir_read(undefined4 param_1,int param_2,undefined1 *param_3)
   undefined1 uVar1;
   int iVar2;
   
-  FUN_0001ded6(param_3,0,0x108);
+  fill_bytes_with_value(param_3,0,0x108);
   if (*(int *)(param_2 + 0x28) == 0) {
     *param_3 = 2;
     *(undefined2 *)(param_3 + 8) = *DAT_00012fd4;
@@ -300,7 +302,7 @@ void FUN_00017b2e(int param_1)
   undefined8 uVar2;
   
   uVar2 = (**(code **)(param_1 + 0x3c))(*(undefined4 *)(param_1 + -0x30),0);
-  thunk_FUN_000140e4(param_1 + -0x2c,(int)((ulonglong)uVar2 >> 0x20),0xffffffff,0xffffffff);
+  thunk_z_impl_k_sem_take(param_1 + -0x2c,(int)((ulonglong)uVar2 >> 0x20),0xffffffff,0xffffffff);
   bVar1 = (int)uVar2 < 0;
   if (bVar1) {
     *(int *)(param_1 + -8) = *(int *)(param_1 + -8) + 1;
@@ -308,9 +310,9 @@ void FUN_00017b2e(int param_1)
   bVar1 = !bVar1;
   *(bool *)(param_1 + 0x38) = bVar1;
   FUN_0001dcb0(param_1 + -0x14,1 << (uint)bVar1);
-  thunk_FUN_00014098(param_1 + -0x2c);
+  thunk_z_impl_k_sem_give(param_1 + -0x2c);
   if (*(int *)(param_1 + 0x30) != 0) {
-    FUN_00017afc();
+    clear_flag_bit2_and_follow_chain_until_unset_or_check_fails(param_1);
     return;
   }
   return;
@@ -337,7 +339,7 @@ int FUN_00017b88(int param_1,undefined4 param_2,undefined4 param_3,undefined4 pa
   undefined8 uVar5;
   
   if ((*(int *)(param_1 + 0x14) == 0) ||
-     (iVar3 = FUN_00017ae8(*(int *)(param_1 + 0x14) + 100,8,param_3,param_1,param_4), iVar3 == 0)) {
+     (iVar3 = atomic_load_word_and_test_bit((uint *)(*(int *)(param_1 + 0x14) + 100),8), iVar3 == 0)) {
     return 0;
   }
   piVar4 = *(int **)(extraout_r3 + 0x14);
@@ -345,14 +347,14 @@ int FUN_00017b88(int param_1,undefined4 param_2,undefined4 param_3,undefined4 pa
     iVar3 = -0x86;
   }
   else {
-    uVar5 = FUN_00017ad8();
+    uVar5 = test_context_offset14_atomic_bit6(param_1,param_2);
     pcVar1 = DAT_0000a1ec;
     if ((int)uVar5 == 0) {
       if (*DAT_0000a1ec != '\0') {
-        thunk_FUN_000140e4(piVar4 + 1,(int)((ulonglong)uVar5 >> 0x20),0xffffffff,0xffffffff,param_4)
+        thunk_z_impl_k_sem_take(piVar4 + 1,(int)((ulonglong)uVar5 >> 0x20),0xffffffff,0xffffffff,param_4)
         ;
       }
-      iVar3 = FUN_00017ae8(piVar4 + 0x19,5);
+      iVar3 = atomic_load_word_and_test_bit((uint *)(piVar4 + 0x19),5);
       uVar2 = DAT_0000a1f0;
       if (iVar3 == 0) {
         if (*piVar4 == 0) {
@@ -375,7 +377,7 @@ LAB_0000a1b6:
         iVar3 = 0;
       }
       if (*pcVar1 != '\0') {
-        thunk_FUN_00014098(piVar4 + 1);
+        thunk_z_impl_k_sem_give(piVar4 + 1);
       }
     }
     else {
@@ -387,16 +389,16 @@ LAB_0000a1b6:
 
 /* ============================================================================
  * address:  0x00017ba8
- * name:     FUN_00017ba8
+ * name:     pass_through_r0_at_0x17ba8
  * size:     2 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00017ba8(void)
+uint pass_through_r0_at_0x17ba8(uint incoming_r0)
 
 {
-  return;
+  return incoming_r0;
 }
 
 /* ============================================================================
@@ -470,13 +472,13 @@ undefined4 storage_device_erase(int param_1,int param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001d21e
- * name:     FUN_0001d21e
+ * name:     no_op_return
  * size:     2 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d21e(void)
+void no_op_return(void)
 
 {
   return;

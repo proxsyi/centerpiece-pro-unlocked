@@ -45,28 +45,27 @@ void FUN_0000404c(void)
   undefined8 uVar4;
   undefined1 auStack_98 [136];
   
-  uVar4 = FUN_00003c40();
+  uVar4 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
   uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
   uVar3 = DAT_000040c8;
   if ((int)uVar4 != 0) {
-    uVar4 = FUN_0000eb88();
+    uVar4 = is_pending_slot_transition_armed();
     uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
     uVar3 = DAT_000040c8;
     if ((int)uVar4 != 0) {
-      uVar4 = FUN_00003c6c();
+      uVar4 = is_global_state_byte_nonzero();
       uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
       uVar3 = DAT_000040c8;
       if ((int)uVar4 == 0) {
-        uVar4 = FUN_0000ead8();
-        uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
+        iVar1 = test_u32_0x20007820_nonzero();
         uVar3 = DAT_000040c8;
-        if ((int)uVar4 == 0) {
-          uVar4 = FUN_0000eaec();
+        if (iVar1 == 0) {
+          uVar4 = scan_72_records_offset_0xc_return_first_nonzero_or_zero();
           uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
           uVar3 = DAT_000040c8;
           if ((int)uVar4 == 0) {
-            uVar4 = thunk_FUN_00014c58();
-            iVar1 = FUN_0000eb08();
+            uVar4 = thunk_sys_clock_tick_get();
+            iVar1 = read_u32_at_0x2000781c();
             uVar4 = FUN_00000a6c((int)uVar4,(int)((ulonglong)uVar4 >> 0x20),10,0);
             uVar2 = (undefined4)((ulonglong)uVar4 >> 0x20);
             uVar3 = DAT_000040c8;
@@ -86,25 +85,26 @@ void FUN_0000404c(void)
       }
     }
   }
-  FUN_000142b8(DAT_000040c4,uVar2,uVar3,0);
+  k_work_schedule(DAT_000040c4,uVar2,uVar3,0);
   return;
 }
 
 /* ============================================================================
  * address:  0x000040fc
- * name:     FUN_000040fc
+ * name:     copy_0x1710_bytes_from_0x4001680_to_0x20007d50
  * size:     16 bytes
  * thunk:    false
  * status:   ok
+ * note:     Copies 0x1710 bytes from the literal source 0x4001680 to the
+ *           literal destination 0x20007d50 through copy_bytes. Raw r0 remains
+ *           the destination pointer on return; the sole direct caller ignores it.
  * ======================================================================== */
 
-void FUN_000040fc(void)
+unsigned char *copy_0x1710_bytes_from_0x4001680_to_0x20007d50(void)
 
 {
-  undefined4 in_r3;
-  
-  FUN_0001de88(DAT_00004110,DAT_0000410c,0x1710,in_r3,in_r3);
-  return;
+  copy_bytes(DAT_00004110,DAT_0000410c,0x1710);
+  return (unsigned char *)0x20007d50;
 }
 
 /* ============================================================================
@@ -123,13 +123,13 @@ void FUN_00004114(void)
   
   uVar1 = DAT_00004130;
   k_work_init_delayable(DAT_00004130,DAT_00004134);
-  FUN_000142b8(uVar1,extraout_r1,DAT_00004138,0);
+  k_work_schedule(uVar1,extraout_r1,DAT_00004138,0);
   return;
 }
 
 /* ============================================================================
  * address:  0x0000413c
- * name:     FUN_0000413c
+ * name:     BOARD_BootClockPLL150M
  * size:     164 bytes
  * thunk:    false
  * status:   ok
@@ -137,7 +137,7 @@ void FUN_00004114(void)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0000413c(void)
+void BOARD_BootClockPLL150M(void)
 
 {
   int iVar1;
@@ -162,7 +162,7 @@ void FUN_0000413c(void)
   uVar2 = DAT_000041f0;
   _DAT_40000a18 = _DAT_40000a18 | 0x20;
   _DAT_40013020 = _DAT_40013020 | 0x1000000;
-  FUN_0000fc60(DAT_000041f0);
+  select_measured_clock_channel_and_relay_to_trim_selector(DAT_000041f0);
   CLOCK_SetFLASHAccessCyclesForFreq(uVar2);
   CLOCK_AttachClk(0x20c);
   *(undefined4 *)(iVar1 + 200) = 0x200;
@@ -183,13 +183,13 @@ void FUN_0000413c(void)
 
 /* ============================================================================
  * address:  0x00004200
- * name:     FUN_00004200
+ * name:     configure_clock_tree_and_store_frequency
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004200(undefined4 param_1)
+void configure_clock_tree_and_store_frequency(undefined4 param_1)
 
 {
   undefined4 uVar1;
@@ -199,7 +199,7 @@ void FUN_00004200(undefined4 param_1)
   CLOCK_SetupFROClocking(uVar1);
   CLOCK_AttachClk(DAT_00004248);
   CLOCK_SetupFROClocking(param_1);
-  FUN_0000fc60(param_1);
+  select_measured_clock_channel_and_relay_to_trim_selector(param_1);
   CLOCK_SetFLASHAccessCyclesForFreq(param_1);
   CLOCK_SetClkDiv(0x20,1,0);
   CLOCK_AttachClk(DAT_0000424c);
@@ -209,16 +209,16 @@ void FUN_00004200(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x00004254
- * name:     FUN_00004254
+ * name:     BOARD_BootClockFROHF96M
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004254(void)
+void BOARD_BootClockFROHF96M(void)
 
 {
-  FUN_00004200(DAT_00004264);
+  configure_clock_tree_and_store_frequency(DAT_00004264);
   SystemCoreClockUpdate();
   return;
 }
@@ -238,7 +238,7 @@ undefined4 FUN_00004268(void)
   
   uVar1 = DAT_000042a0;
   z_impl_k_thread_create(DAT_000042a0,DAT_000042a8,0x200,DAT_000042a4,0,0,0,0,0);
-  FUN_0001d3c2(uVar1,DAT_000042ac);
+  return_minus88(uVar1,DAT_000042ac);
   return 0;
 }
 
@@ -263,7 +263,7 @@ void FUN_000042b0(void)
   undefined4 local_54;
   undefined1 auStack_50 [68];
   
-  FUN_0001ded6(auStack_78,0,0x24);
+  fill_bytes_with_value(auStack_78,0,0x24);
   uVar2 = DAT_00004320;
   uVar1 = DAT_0000431c;
   local_6c._0_2_ = CONCAT11(8,(undefined1)local_6c);
@@ -283,13 +283,13 @@ void FUN_000042b0(void)
 
 /* ============================================================================
  * address:  0x00004b10
- * name:     FUN_00004b10
+ * name:     format_key_and_write_72_byte_record_slice
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004b10(undefined4 param_1)
+void format_key_and_write_72_byte_record_slice(undefined4 param_1)
 
 {
   undefined1 auStack_28 [32];
@@ -301,13 +301,13 @@ void FUN_00004b10(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x00004b44
- * name:     FUN_00004b44
+ * name:     write_two_72_byte_record_fields
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004b44(int param_1)
+void write_two_72_byte_record_fields(int param_1)
 
 {
   undefined1 *puVar1;
@@ -327,20 +327,20 @@ void FUN_00004b44(int param_1)
     *puVar1 = *puVar3;
     puVar1 = puVar1 + 1;
   } while (iVar2 != 0x48);
-  FUN_0001de88(auStack_58,DAT_00004b98 + param_1 * 0xfb + 0xb0);
+  copy_bytes(auStack_58,DAT_00004b98 + param_1 * 0xfb + 0xb0);
   storage_kv_write_dispatch(auStack_c0,auStack_a0,0x90);
   return;
 }
 
 /* ============================================================================
  * address:  0x00004b9c
- * name:     FUN_00004b9c
+ * name:     write_record_variable_length_field
  * size:     50 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004b9c(int param_1)
+void write_record_variable_length_field(int param_1)
 
 {
   int iVar1;
@@ -349,7 +349,7 @@ void FUN_00004b9c(int param_1)
   
   FUN_00014f94(auStack_28,0x20,DAT_00004bd0,param_1);
   iVar2 = param_1 * 0xfb + DAT_00004bd4;
-  iVar1 = FUN_00000db6(iVar2);
+  iVar1 = string_length(iVar2);
   storage_kv_write_dispatch(auStack_28,iVar2,iVar1 + 1);
   return;
 }
@@ -371,7 +371,7 @@ uint FUN_00004bd8(undefined4 param_1,int param_2,code *param_3,undefined4 param_
   undefined1 *extraout_r3;
   undefined1 *puVar4;
   
-  iVar1 = FUN_00000da2(param_1,DAT_00004c10);
+  iVar1 = compare_strings(param_1,DAT_00004c10);
   if (iVar1 == 0) {
     if (param_2 == 1) {
       uVar2 = (*param_3)(param_4,DAT_00004c14,1);
@@ -417,7 +417,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
   char local_a8 [72];
   undefined1 auStack_60 [72];
   
-  iVar3 = FUN_00000da2(param_1,DAT_00004f5c);
+  iVar3 = compare_strings(param_1,DAT_00004f5c);
   if (iVar3 == 0) {
     if (param_2 == 0x3ec) {
       uVar4 = (*param_3)(param_4,DAT_00004f64,0x3ec);
@@ -427,7 +427,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
     }
     else {
       if (param_2 != 0x3e0) {
-        FUN_00017e2a(DAT_00004f60);
+        tailcall_storage_kv_write_dispatch_with_r1_r2_zero(DAT_00004f60);
         return 0xffffffea;
       }
       uVar4 = (*param_3)(param_4,DAT_00004f6c,0x3e0);
@@ -438,7 +438,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
       iVar5 = DAT_00004f64;
       iVar7 = DAT_00004f6c;
       do {
-        iVar5 = FUN_0001de88(iVar5,iVar7,0xf8);
+        iVar5 = copy_bytes(iVar5,iVar7,0xf8);
         iVar3 = iVar3 + 1;
         *(undefined1 *)(iVar5 + 0xf8) = 0;
         *(undefined1 *)(iVar5 + 0xf9) = 0x48;
@@ -450,7 +450,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
     *DAT_00004f68 = 1;
     return 0;
   }
-  iVar3 = FUN_00000da2(param_1,DAT_00004f70);
+  iVar3 = compare_strings(param_1,DAT_00004f70);
   pbVar1 = DAT_00004f88;
   if (iVar3 == 0) {
     if (param_2 != 1) {
@@ -471,7 +471,7 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
   if (3 < uVar4) {
     return 0xffffffea;
   }
-  iVar3 = FUN_00000da2(auStack_c8,DAT_00004f78);
+  iVar3 = compare_strings(auStack_c8,DAT_00004f78);
   if (iVar3 == 0) {
     if (0x1f < param_2) {
       param_2 = 0x20;
@@ -479,9 +479,9 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
     iVar3 = DAT_00004f64 + uVar4 * 0xfb;
   }
   else {
-    iVar3 = FUN_00000da2(auStack_c8,DAT_00004f7c);
+    iVar3 = compare_strings(auStack_c8,DAT_00004f7c);
     if (iVar3 != 0) {
-      iVar3 = FUN_00000da2(auStack_c8,DAT_00004f80);
+      iVar3 = compare_strings(auStack_c8,DAT_00004f80);
       if (iVar3 == 0) {
         if (param_2 != 0x90) {
           return 0xffffffea;
@@ -498,11 +498,11 @@ uint FUN_00004d9c(undefined4 param_1,uint param_2,code *param_3,undefined4 param
             *(bool *)iVar5 = *pcVar6 != '\0';
             pcVar6 = pcVar6 + 1;
           } while (iVar7 != 0x48);
-          FUN_0001de88(iVar3 + (uint)local_c9 * 0xfb + 0xb0,auStack_60,0x48);
+          copy_bytes(iVar3 + (uint)local_c9 * 0xfb + 0xb0,auStack_60,0x48);
         }
       }
       else {
-        iVar3 = FUN_00000da2(auStack_c8,DAT_00004f84);
+        iVar3 = compare_strings(auStack_c8,DAT_00004f84);
         if (iVar3 != 0) {
           return 0xfffffffe;
         }
@@ -531,13 +531,13 @@ LAB_00004e92:
 
 /* ============================================================================
  * address:  0x00004f8c
- * name:     FUN_00004f8c
+ * name:     write_record_metadata_bytes
  * size:     64 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004f8c(int param_1)
+void write_record_metadata_bytes(int param_1)
 
 {
   int iVar1;
@@ -572,18 +572,18 @@ undefined4 FUN_0000500c(void)
   longlong lVar3;
   longlong lVar4;
   
-  uVar2 = thunk_FUN_00014c58();
+  uVar2 = thunk_sys_clock_tick_get();
   lVar3 = FUN_00000a6c((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0,in_r3);
   while( true ) {
-    iVar1 = FUN_0000eb88();
+    iVar1 = is_pending_slot_transition_armed();
     if (iVar1 == 0) {
       return 1;
     }
-    uVar2 = thunk_FUN_00014c58();
+    uVar2 = thunk_sys_clock_tick_get();
     lVar4 = FUN_00000a6c((int)uVar2,(int)((ulonglong)uVar2 >> 0x20),10,0);
     if ((int)(uint)((uint)(lVar4 - lVar3) < 0x65) <= (int)((ulonglong)(lVar4 - lVar3) >> 0x20))
     break;
-    FUN_000148b0(10,0);
+    z_impl_k_sleep(10,0);
   }
   FUN_00014f54(DAT_00005058);
   return 0;
@@ -613,25 +613,25 @@ uint FUN_0000505c(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
   uStack_10 = param_3;
   uStack_c = param_4;
   if (*DAT_00005084 == '\0') {
-    uVar2 = FUN_0000c9ac(DAT_00005088);
+    uVar2 = fs_mount(DAT_00005088);
     if ((int)uVar2 < 0) {
       return uVar2;
     }
     *pcVar1 = '\x01';
   }
-  uVar2 = FUN_0001831a(*(undefined4 *)(DAT_00005088 + 0xc),&uStack_18);
+  uVar2 = fs_statvfs(*(undefined4 *)(DAT_00005088 + 0xc),&uStack_18);
   return uVar2 & (int)uVar2 >> 0x1f;
 }
 
 /* ============================================================================
  * address:  0x0000508c
- * name:     FUN_0000508c
+ * name:     dispatch_record_storage_operation
  * size:     152 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000508c(int param_1)
+void dispatch_record_storage_operation(int param_1)
 
 {
   undefined1 uVar1;
@@ -640,9 +640,9 @@ void FUN_0000508c(int param_1)
   undefined4 uVar4;
   undefined1 *puVar5;
   
-  iVar2 = FUN_0000eb88();
+  iVar2 = is_pending_slot_transition_armed();
   if (iVar2 != 0) {
-    FUN_0000eb58();
+    process_pending_slot_transition_and_sleep();
     iVar3 = FUN_0000500c();
     if (iVar3 == 0) {
       FUN_00014f54(DAT_0000512c);
@@ -685,7 +685,7 @@ LAB_00005116:
     storage_kv_write_dispatch(uVar4,puVar5,1);
     break;
   case 8:
-    FUN_0000b528();
+    settings_save_subtree();
   }
 switchD_000050ce_default:
   if (iVar2 == 0) {
@@ -697,13 +697,13 @@ switchD_000050ce_default:
 
 /* ============================================================================
  * address:  0x000051d4
- * name:     FUN_000051d4
+ * name:     load_record_fields_into_runtime_state
  * size:     100 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000051d4(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void load_record_fields_into_runtime_state(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   int iVar1;
@@ -724,12 +724,12 @@ void FUN_000051d4(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
       puVar3 = puVar3 + 1;
     } while (iVar2 != 0x48);
     iVar4 = param_1 * 0xfb + iVar4;
-    FUN_0001de88(DAT_00005240,iVar4 + 0xb0,0x48,0xfb,param_4);
+    copy_bytes(DAT_00005240,iVar4 + 0xb0,0x48,0xfb,param_4);
     *DAT_00005244 = *(undefined1 *)(iVar4 + 0xf8);
     *DAT_00005248 = *(undefined1 *)(iVar4 + 0xf9);
     *DAT_0000524c = *(undefined1 *)(iVar4 + 0xfa);
-    FUN_0000347c();
-    FUN_000034d8();
+    populate_two_indexed_u16_outputs_for_72_records();
+    initialize_72_records_from_stride_41_u16_table();
     *DAT_00005250 = (char)param_1;
   }
   return;
@@ -737,13 +737,13 @@ void FUN_000051d4(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 
 
 /* ============================================================================
  * address:  0x00005254
- * name:     FUN_00005254
+ * name:     initialize_settings_and_restore_record_state
  * size:     240 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00005254(void)
+undefined4 initialize_settings_and_restore_record_state(void)
 
 {
   char *pcVar1;
@@ -755,7 +755,7 @@ undefined4 FUN_00005254(void)
   
   iVar3 = FUN_0000505c();
   if (((iVar3 < 0) || (*DAT_00005344 == '\0')) ||
-     (iVar4 = FUN_0000b6d0(), pcVar2 = DAT_0000535c, iVar6 = DAT_00005350, iVar3 = DAT_0000534c,
+     (iVar4 = settings_subsys_init(), pcVar2 = DAT_0000535c, iVar6 = DAT_00005350, iVar3 = DAT_0000534c,
      pcVar1 = DAT_00005348, iVar4 != 0)) {
     uVar5 = 0xffffffff;
   }
@@ -766,9 +766,9 @@ undefined4 FUN_00005254(void)
     do {
       FUN_0001dd66(iVar3,iVar6,0x1f);
       *(undefined1 *)(iVar3 + 0x1f) = 0;
-      FUN_0001de88(iVar3 + 0x20,iVar6 + 0x20,0x48);
-      FUN_0001de88(iVar3 + 0x68,iVar6 + 0x68,0x48);
-      FUN_0001de88(iVar3 + 0xb0,iVar6 + 0xb0,0x48);
+      copy_bytes(iVar3 + 0x20,iVar6 + 0x20,0x48);
+      copy_bytes(iVar3 + 0x68,iVar6 + 0x68,0x48);
+      copy_bytes(iVar3 + 0xb0,iVar6 + 0xb0,0x48);
       iVar4 = iVar4 + 1;
       *(undefined1 *)(iVar3 + 0xf8) = *(undefined1 *)(iVar6 + 0xf8);
       *(undefined1 *)(iVar3 + 0xf9) = *(undefined1 *)(iVar6 + 0xf9);
@@ -776,18 +776,18 @@ undefined4 FUN_00005254(void)
       iVar6 = iVar6 + 0xfb;
       iVar3 = iVar3 + 0xfb;
     } while (iVar4 != 4);
-    uVar5 = FUN_00017e24();
+    uVar5 = settings_load();
     if (*pcVar1 != '\0') {
-      iVar3 = FUN_0000eb88();
+      iVar3 = is_pending_slot_transition_armed();
       if (iVar3 != 0) {
-        FUN_0000eb58();
+        process_pending_slot_transition_and_sleep();
         FUN_0000500c();
       }
       FUN_00015d8e(0);
       FUN_00015d8e(1);
       FUN_00015d8e(2);
       FUN_00015d8e(3);
-      FUN_00017e2a(DAT_00005354);
+      tailcall_storage_kv_write_dispatch_with_r1_r2_zero(DAT_00005354);
       if (iVar3 != 0) {
         FUN_0000eb38();
       }
@@ -803,13 +803,13 @@ undefined4 FUN_00005254(void)
 
 /* ============================================================================
  * address:  0x00005360
- * name:     FUN_00005360
+ * name:     read_u8_at_0x200094fb
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined1 FUN_00005360(void)
+undefined1 read_u8_at_0x200094fb(void)
 
 {
   return *DAT_00005368;
@@ -817,13 +817,13 @@ undefined1 FUN_00005360(void)
 
 /* ============================================================================
  * address:  0x000055a8
- * name:     FUN_000055a8
+ * name:     read_u8_at_0x20001213
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined1 FUN_000055a8(void)
+undefined1 read_u8_at_0x20001213(void)
 
 {
   return *DAT_000055b0;
@@ -831,13 +831,13 @@ undefined1 FUN_000055a8(void)
 
 /* ============================================================================
  * address:  0x000055b4
- * name:     FUN_000055b4
+ * name:     clamp_3_to_100_store_byte_and_call_helper_7
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_000055b4(uint param_1)
+undefined4 clamp_3_to_100_store_byte_and_call_helper_7(uint param_1)
 
 {
   if (param_1 < 3) {
@@ -872,7 +872,7 @@ void FUN_00005674(undefined1 param_1)
   
   uVar1 = DAT_000056b8;
   CLOCK_AttachClk(0x104);
-  FUN_00017ffc(auStack_24);
+  zero_first_8_bytes_at_param(auStack_24);
   FUN_0000ba14(uVar1,auStack_24);
   local_18 = 1;
   local_1c = 0x96;
@@ -885,13 +885,13 @@ void FUN_00005674(undefined1 param_1)
 
 /* ============================================================================
  * address:  0x000056bc
- * name:     FUN_000056bc
+ * name:     set_then_clear_bit1_and_set_bit0_at_offset4
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000056bc(void)
+void set_then_clear_bit1_and_set_bit0_at_offset4(void)
 
 {
   int iVar1;
@@ -905,13 +905,13 @@ void FUN_000056bc(void)
 
 /* ============================================================================
  * address:  0x000056dc
- * name:     FUN_000056dc
+ * name:     clear_bit0_in_u32_at_0x40009004
  * size:     12 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000056dc(void)
+void clear_bit0_in_u32_at_0x40009004(void)
 
 {
   *(uint *)(DAT_000056e8 + 4) = *(uint *)(DAT_000056e8 + 4) & 0xfffffffe;
@@ -988,10 +988,11 @@ int FUN_00005ef4(undefined4 param_1,undefined4 param_2,undefined4 param_3)
   
   iVar1 = FUN_00013058();
   if (-1 < iVar1) {
-    iVar2 = FUN_00013080(iVar1,*DAT_00005f2c,DAT_00005f2c[1],DAT_00005f2c[2],DAT_00005f2c[3],
-                         DAT_00005f2c[4],param_3);
+    iVar2 = configure_indexed_context_slot(iVar1,*DAT_00005f2c,DAT_00005f2c[1],
+                                            DAT_00005f2c[2],DAT_00005f2c[3],
+                                            DAT_00005f2c[4]);
     if (iVar2 == 0) {
-      FUN_0001ce88(iVar1,DAT_00005f30);
+      enqueue_valid_node_in_indexed_queue(iVar1,DAT_00005f30);
       iVar1 = 0;
     }
     else {
@@ -1019,10 +1020,10 @@ void FUN_00005f70(int param_1,uint param_2,uint *param_3,int param_4,char param_
   
   iVar1 = DAT_00006094;
   puVar4 = param_3;
-  uVar2 = FUN_00010768(DAT_00006094);
+  uVar2 = read_u32_at_0x200079ec(DAT_00006094);
   param_1 = param_1 * 8;
   *(uint *)(param_1 + 0x40085300) = 1 << (uVar2 & 0xff) & 0xffffU | *(uint *)(param_1 + 0x40085300);
-  uVar2 = FUN_00010768(iVar1);
+  uVar2 = read_u32_at_0x200079ec(iVar1);
   *(uint *)(param_1 + 0x40085308) = 1 << (uVar2 & 0xff) & 0xffffU | *(uint *)(param_1 + 0x40085308);
   iVar3 = SCTIMER_CreateAndScheduleEvent(iVar1,0x2400,0,2,0,param_3,puVar4);
   if (iVar3 == 0) {

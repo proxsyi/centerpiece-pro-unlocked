@@ -121,9 +121,9 @@ uint lfs_ctz_index(int param_1,uint *param_2)
     uVar2 = 0;
   }
   else {
-    iVar1 = FUN_00000ae0(uVar3 / uVar4 - 1);
+    iVar1 = lfs_popc(uVar3 / uVar4 - 1);
     uVar2 = (uVar3 + (iVar1 + 2) * -4) / uVar4;
-    iVar1 = FUN_00000ae0(uVar2);
+    iVar1 = lfs_popc(uVar2);
     *param_2 = (uVar3 + iVar1 * -4) - uVar2 * uVar4;
   }
   return uVar2;
@@ -257,8 +257,8 @@ int lfs_dir_alloc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
   int iVar2;
   uint uVar3;
   
-  iVar1 = FUN_00011944(param_1,param_2 + 1,param_3,param_4,param_1,param_2,param_3,param_4);
-  if ((iVar1 == 0) && (iVar2 = FUN_00011944(param_1,param_2), iVar1 = iVar2, iVar2 == 0)) {
+  iVar1 = lfs_alloc(param_1,param_2 + 1,param_3,param_4,param_1,param_2,param_3,param_4);
+  if ((iVar1 == 0) && (iVar2 = lfs_alloc(param_1,param_2), iVar1 = iVar2, iVar2 == 0)) {
     param_2[2] = 0;
     iVar1 = lfs_bd_read(param_1,0,param_1,4,*param_2,0,param_2 + 2,4);
     if ((iVar1 == 0) || (iVar1 == -0x54)) {
@@ -280,19 +280,25 @@ int lfs_dir_alloc(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
 
 /* ============================================================================
  * address:  0x0001c2a0
- * name:     FUN_0001c2a0
+ * name:     tailcall_callback_from_r0_plus_0x0c_return_r0
  * size:     4 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001c2a0(int param_1)
+/* ABI/evidence abstraction: at callback entry, raw code has replaced r3 with
+ * [r0+0x0c] while leaving r0-r2 and SP unchanged. The three direct callers
+ * establish the stable callback inputs in r0/r1. r2 is caller-dependent
+ * (allocator residue at 0x11a46 and 0x1c570; 0xffffffff at 0x11b76), so
+ * target-specific use is unresolved and is not modeled as a common semantic
+ * third argument here. */
+int tailcall_callback_from_r0_plus_0x0c_return_r0(int param_1,undefined4 param_2)
 
 {
-                    /* WARNING: Could not recover jumptable at 0x0001c2a2. Too many branches */
-                    /* WARNING: Treating indirect jump as call */
-  (**(code **)(param_1 + 0xc))();
-  return;
+  int (*callback)(int,undefined4);
+
+  callback = *(int (**)(int,undefined4))(param_1 + 0xc);
+  return callback(param_1,param_2);
 }
 
 /* ============================================================================
@@ -306,7 +312,7 @@ void FUN_0001c2a0(int param_1)
 void lfs_cache_zero(int param_1,undefined4 *param_2)
 
 {
-  FUN_0001ded6(param_2[3],0xff,*(undefined4 *)(param_1 + 0x28));
+  fill_bytes_with_value(param_2[3],0xff,*(undefined4 *)(param_1 + 0x28));
   *param_2 = 0xffffffff;
   return;
 }
@@ -463,7 +469,7 @@ int lfs_bd_prog(int param_1,int *param_2,undefined4 param_3,undefined4 param_4,i
     if (param_8 <= uVar3) {
       uVar3 = param_8;
     }
-    FUN_0001de88((param_6 - uVar1) + param_2[3],param_7,uVar3,param_2[3],iVar4,uVar3,uVar5);
+    copy_bytes((param_6 - uVar1) + param_2[3],param_7,uVar3,param_2[3],iVar4,uVar3,uVar5);
     param_6 = param_6 + uVar3;
     param_7 = param_7 + uVar3;
     param_8 = param_8 - uVar3;
@@ -575,8 +581,8 @@ LAB_0001c548:
     *(undefined4 *)(param_1 + 0x60) = *(undefined4 *)(*(int *)(param_1 + 0x68) + 0x20);
     uVar11 = *(undefined4 *)(param_2 + 0x38);
     iVar10 = *(int *)(param_2 + 0x34);
-    while (uVar7 = FUN_00011944(param_1,&local_34), uVar5 = local_34, uVar7 == 0) {
-      uVar7 = FUN_0001c2a0(*(undefined4 *)(param_1 + 0x68),local_34);
+    while (uVar7 = lfs_alloc(param_1,&local_34), uVar5 = local_34, uVar7 == 0) {
+      uVar7 = tailcall_callback_from_r0_plus_0x0c_return_r0(*(undefined4 *)(param_1 + 0x68),local_34);
       if (uVar7 == 0) {
         if (iVar10 == 0) {
           *(undefined4 *)(param_2 + 0x38) = uVar5;
@@ -789,7 +795,7 @@ int lfs_file_flush(int *param_1,int param_2)
     uVar2 = *(uint *)(param_2 + 0x34);
     uVar3 = *(uint *)(param_2 + 0x2c);
     if ((*(uint *)(param_2 + 0x30) & 0x100000) == 0) {
-      FUN_0001ded6(auStack_6c,0,0x54);
+      fill_bytes_with_value(auStack_6c,0,0x54);
       local_44 = *(undefined4 *)(param_2 + 0x28);
       local_3c = 1;
       local_2c = *param_1;
@@ -1103,7 +1109,7 @@ uint lfs_file_seek_(uint param_1,uint param_2,uint param_3,int param_4)
 
 /* ============================================================================
  * address:  0x0001cc02
- * name:     FUN_0001cc02
+ * name:     lfs_dir_commit
  * size:     28 bytes
  * thunk:    false
  * status:   ok
@@ -1112,7 +1118,7 @@ uint lfs_file_seek_(uint param_1,uint param_2,uint param_3,int param_4)
 /* WARNING: Removing unreachable block (ram,0x00012468) */
 /* WARNING: Removing unreachable block (ram,0x00012478) */
 
-void FUN_0001cc02(int param_1)
+void lfs_dir_commit(int param_1)
 
 {
   undefined4 uVar1;
@@ -1145,7 +1151,7 @@ void FUN_0001cc02(int param_1)
   uVar4 = 0;
   uVar5 = DAT_00012540;
   do {
-    FUN_0001ded6(auStack_80,0,0x1c);
+    fill_bytes_with_value(auStack_80,0,0x1c);
     uStack_6c = CONCAT13(1,(undefined3)uStack_6c);
     iStack_64 = 1;
     do {
@@ -1261,7 +1267,7 @@ int lfs_file_sync_(undefined4 param_1,int param_2)
                    0x10200000;
         local_14 = *(undefined4 *)(*(int *)(param_2 + 0x50) + 4);
         puStack_1c = (undefined1 *)puVar4;
-        iVar1 = FUN_0001cc02(param_1,param_2 + 8,&local_20,2);
+        iVar1 = lfs_dir_commit(param_1,param_2 + 8,&local_20,2);
         if (iVar1 != 0) {
           *(uint *)(param_2 + 0x30) = *(uint *)(param_2 + 0x30) | 0x80000;
           return iVar1;
@@ -1312,13 +1318,13 @@ LAB_0001ccce:
 
 /* ============================================================================
  * address:  0x0001cce4
- * name:     thunk_FUN_0001bde0
+ * name:     thunk_lfs_deinit
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-undefined4 thunk_FUN_0001bde0(int param_1)
+undefined4 thunk_lfs_deinit(int param_1)
 
 {
   if (*(int *)(*(int *)(param_1 + 0x68) + 0x30) == 0) {
@@ -1335,13 +1341,13 @@ undefined4 thunk_FUN_0001bde0(int param_1)
 
 /* ============================================================================
  * address:  0x0001cce8
- * name:     FUN_0001cce8
+ * name:     lfs_stat_
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001cce8(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+int lfs_stat_(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   uint uVar1;
@@ -1351,20 +1357,20 @@ void FUN_0001cce8(undefined4 param_1,undefined4 param_2,undefined4 param_3)
   local_34 = param_2;
   uVar1 = lfs_dir_find(param_1,auStack_30,&local_34,0);
   if (-1 < (int)uVar1) {
-    lfs_dir_getinfo(param_1,auStack_30,(uVar1 & 0xfffff) >> 10,param_3);
+    uVar1 = lfs_dir_getinfo(param_1,auStack_30,(uVar1 & 0xfffff) >> 10,param_3);
   }
-  return;
+  return uVar1;
 }
 
 /* ============================================================================
  * address:  0x0001cd12
- * name:     thunk_FUN_000125e4
+ * name:     thunk_lfs_file_opencfg_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-uint thunk_FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint param_4,
+uint thunk_lfs_file_opencfg_(int param_1,undefined4 *param_2,undefined4 param_3,uint param_4,
                        undefined4 param_5)
 
 {
@@ -1382,7 +1388,7 @@ uint thunk_FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint 
   undefined4 uStack_24;
   
   uStack_3c = param_3;
-  if (((param_4 & 2) != 0) && (uVar2 = FUN_00012544(), uVar2 != 0)) {
+  if (((param_4 & 2) != 0) && (uVar2 = lfs_fs_forceconsistency(), uVar2 != 0)) {
     return uVar2;
   }
   puVar7 = param_2 + 2;
@@ -1399,7 +1405,7 @@ uint thunk_FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint 
     *param_2 = *(undefined4 *)(param_1 + 0x28);
     *(undefined4 **)(param_1 + 0x28) = param_2;
     if ((param_4 & 0x100) == 0) goto LAB_00012654;
-    uVar2 = FUN_00000db6(uStack_3c);
+    uVar2 = string_length(uStack_3c);
     uVar6 = DAT_00012818;
     if (uVar2 <= *(uint *)(param_1 + 0x6c)) {
       uVar4 = (uint)*(ushort *)(param_2 + 1);
@@ -1409,7 +1415,7 @@ uint thunk_FUN_000125e4(int param_1,undefined4 *param_2,undefined4 param_3,uint 
       uStack_2c = uVar1;
       auStack_38[1] = 0;
       uStack_24 = 0;
-      uVar2 = FUN_0001cc02(param_1,puVar7,auStack_38,3);
+      uVar2 = lfs_dir_commit(param_1,puVar7,auStack_38,3);
       if (uVar2 != 0xffffffe4) {
         if (uVar2 != 0) goto LAB_00012654;
         goto LAB_000126cc;
@@ -1495,13 +1501,13 @@ LAB_000126cc:
 
 /* ============================================================================
  * address:  0x0001cd16
- * name:     thunk_FUN_0001ccb2
+ * name:     thunk_lfs_file_close_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-undefined4 thunk_FUN_0001ccb2(int param_1,undefined4 *param_2)
+undefined4 thunk_lfs_file_close_(int param_1,undefined4 *param_2)
 
 {
   undefined4 *puVar1;
@@ -1532,13 +1538,13 @@ LAB_0001ccce:
 
 /* ============================================================================
  * address:  0x0001cd1a
- * name:     thunk_FUN_0001cc1e
+ * name:     thunk_lfs_file_sync_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-int thunk_FUN_0001cc1e(undefined4 param_1,int param_2)
+int thunk_lfs_file_sync_(undefined4 param_1,int param_2)
 
 {
   int iVar1;
@@ -1584,7 +1590,7 @@ int thunk_FUN_0001cc1e(undefined4 param_1,int param_2)
                     0x10200000;
         uStack_14 = *(undefined4 *)(*(int *)(param_2 + 0x50) + 4);
         puStack_1c = (undefined1 *)puVar4;
-        iVar1 = FUN_0001cc02(param_1,param_2 + 8,&uStack_20,2);
+        iVar1 = lfs_dir_commit(param_1,param_2 + 8,&uStack_20,2);
         if (iVar1 != 0) {
           *(uint *)(param_2 + 0x30) = *(uint *)(param_2 + 0x30) | 0x80000;
           return iVar1;
@@ -1618,13 +1624,13 @@ void lfs_file_read(undefined4 param_1,int param_2,undefined4 param_3,undefined4 
 
 /* ============================================================================
  * address:  0x0001cd4c
- * name:     thunk_FUN_0001c8aa
+ * name:     thunk_lfs_file_write_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-int thunk_FUN_0001c8aa(int param_1,uint param_2,undefined4 param_3,int param_4)
+int thunk_lfs_file_write_(int param_1,uint param_2,undefined4 param_3,int param_4)
 
 {
   int iVar1;
@@ -1665,13 +1671,13 @@ LAB_0001c8d6:
 
 /* ============================================================================
  * address:  0x0001cd50
- * name:     thunk_FUN_0001cb70
+ * name:     thunk_lfs_file_seek_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-uint thunk_FUN_0001cb70(uint param_1,uint param_2,uint param_3,int param_4)
+uint thunk_lfs_file_seek_(uint param_1,uint param_2,uint param_3,int param_4)
 
 {
   int iVar1;
@@ -1789,13 +1795,13 @@ uint lfs_file_truncate(undefined4 param_1,int param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001cdfe
- * name:     FUN_0001cdfe
+ * name:     lfs_file_tell_
  * size:     4 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001cdfe(undefined4 param_1,int param_2)
+undefined4 lfs_file_tell_(undefined4 param_1,int param_2)
 
 {
   return *(undefined4 *)(param_2 + 0x34);
@@ -1836,93 +1842,615 @@ undefined4 lfs_dir_close(int param_1,undefined4 *param_2)
 
 /* ============================================================================
  * address:  0x0001ce1c
- * name:     thunk_FUN_00011a0c
+ * name:     thunk_lfs_fs_size_
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-int thunk_FUN_00011a0c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+int thunk_lfs_fs_size_(int param_1)
 
 {
-  int iVar1;
-  int iStack_c;
-  undefined4 uStack_8;
-  
-  iStack_c = 0;
-  uStack_8 = param_3;
-  iVar1 = lfs_fs_traverse_(param_1,DAT_00011a24,&iStack_c,0,param_1);
-  if (iVar1 == 0) {
-    iVar1 = iStack_c;
+  return lfs_fs_size_(param_1);
+}
+
+/* ============================================================================
+ * address:  0x0001ce20
+ * name:     tailcall_1d164_when_byte12_at_most_1
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 tailcall_1d164_when_byte12_at_most_1(int param_1)
+
+{
+  if (*(byte *)(param_1 + 12) <= 1) {
+    return FUN_0001d164(param_1);
   }
-  return iVar1;
+  return (undefined4)param_1;
+}
+
+/* ============================================================================
+ * address:  0x0001ce2c
+ * name:     route_context_state_callback
+ * size:     92 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 route_context_state_callback(int param_1)
+
+{
+  byte bVar1;
+  byte bVar2;
+  int iVar3;
+  int iVar4;
+  undefined4 extraout_r1;
+  undefined4 extraout_r2;
+  undefined4 extraout_r1_00;
+  undefined4 extraout_r2_00;
+
+  iVar4 = param_1 - 0x48;
+  bVar1 = *(byte *)(param_1 - 0x3c);
+  if (bVar1 <= 1) {
+    load_field4_then_tailcall_1cfd2(iVar4,extraout_r1,extraout_r2);
+    iVar3 = FUN_0001d0d0(iVar4);
+    *(int *)(param_1 + 0x21c) = iVar3;
+  }
+  else if (bVar1 != 2) {
+    return (undefined4)param_1;
+  }
+  bVar2 = *(byte *)(param_1 - 0x3b);
+  if (bVar2 != 0) {
+    return FUN_00014098(param_1 - 0x18);
+  }
+  iVar3 = FUN_000132cc(iVar4);
+  if (iVar3 != 0) {
+    return tailcall_1d164_when_byte12_at_most_1(iVar4);
+  }
+  if (*(byte *)(param_1 - 0x3c) <= 1) {
+    return load_field4_then_tailcall_1cfb0(iVar4,extraout_r1_00,extraout_r2_00);
+  }
+  return 0;
 }
 
 /* ============================================================================
  * address:  0x0001ce88
- * name:     FUN_0001ce88
+ * name:     enqueue_valid_node_in_indexed_queue
  * size:     52 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001ce88(undefined1 param_1)
+undefined4 enqueue_valid_node_in_indexed_queue(uint param_1,int node)
 
 {
-  int iVar1;
-  undefined4 uVar2;
-  undefined4 *puVar3;
-  undefined8 uVar4;
-  
-  uVar4 = FUN_00013014(param_1);
-  puVar3 = (undefined4 *)((ulonglong)uVar4 >> 0x20);
-  iVar1 = (int)uVar4;
-  if ((puVar3 == (undefined4 *)0x0) || (*(char *)(puVar3 + 3) < '\0')) {
-    uVar2 = 0xffffffea;
+  int queue;
+  int tail;
+
+  queue = get_indexed_context_if_word18_bit0_set((undefined1)param_1);
+  if ((node == 0) || (*(char *)(node + 0xc) < 0)) {
+    return 0xffffffea;
+  }
+  *(undefined1 *)(node + 0xd) = 0;
+  *(int *)node = 0;
+  tail = *(int *)(queue + 0x278);
+  if (tail == 0) {
+    *(int *)(queue + 0x274) = node;
+    *(int *)(queue + 0x278) = node;
   }
   else {
-    *(undefined1 *)((int)puVar3 + 0xd) = 0;
-    *puVar3 = 0;
-    if (*(undefined4 **)(iVar1 + 0x278) == (undefined4 *)0x0) {
-      *(undefined4 **)(iVar1 + 0x274) = puVar3;
-      *(undefined4 **)(iVar1 + 0x278) = puVar3;
-    }
-    else {
-      **(undefined4 **)(iVar1 + 0x278) = puVar3;
-      *(undefined4 **)(iVar1 + 0x278) = puVar3;
-    }
-    uVar2 = 0;
+    *(int *)tail = node;
+    *(int *)(queue + 0x278) = node;
   }
-  return uVar2;
+  return 0;
 }
 
 /* ============================================================================
- * address:  0x0001d1f0
- * name:     FUN_0001d1f0
+ * address:  0x0001cebc
+ * name:     tailcall_nested_table_offset40_or_minus88
+ * size:     14 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 tailcall_nested_table_offset40_or_minus88(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+
+  iVar1 = *(int *)(*(int *)(param_1 + 8) + 0x40);
+  if (iVar1 != 0) {
+    return (*(undefined4 (**)(int,undefined4,undefined4))iVar1)(param_1,param_2,param_3);
+  }
+  return 0xffffffa8;
+}
+
+/* ============================================================================
+ * address:  0x0001ceca
+ * name:     tailcall_k_work_submit_for_field34_plus48
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 tailcall_k_work_submit_for_field34_plus48(int param_1)
+
+{
+  int iVar1;
+
+  iVar1 = *(int *)(param_1 + 0x34);
+  if (iVar1 == 0) {
+    return 0;
+  }
+  return k_work_submit(iVar1 + 0x48);
+}
+
+/* ============================================================================
+ * address:  0x0001cf0a
+ * name:     start_timer_then_update_fields_from_table18_result
+ * size:     88 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 start_timer_then_update_fields_from_table18_result(int param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  undefined8 uVar3;
+  int iVar4;
+  int iVar5;
+  int iVar6;
+  uint uVar7;
+  uint uVar8;
+  ushort uVar9;
+
+  uVar1 = *(uint *)(param_1 + 8);
+  uVar2 = uVar1 + 0x63;
+  uVar3 = FUN_00000a6c(uVar2,(uint)(uVar2 < uVar1),0x64,0);
+  z_impl_k_timer_start(param_1 + 0x18,0,(int)uVar3,(int)((ulonglong)uVar3 >> 0x20),0,0);
+  iVar4 = *(int *)(param_1 + 4);
+  uVar9 = *(ushort *)(param_1 + 0x50);
+  iVar5 = *(int *)(*(int *)(iVar4 + 8) + 0x18);
+  iVar6 = -88;
+  if (iVar5 != 0) {
+    iVar6 = (*(int (**)(int,int,int))iVar5)(iVar4,*(int *)(param_1 + 0xc),0x100 - (int)uVar9);
+  }
+  uVar7 = *(uint *)(param_1 + 0xc) + (uint)iVar6;
+  *(uint *)(param_1 + 0xc) = uVar7;
+  uVar8 = (uint)uVar9 + (uint)iVar6;
+  *(ushort *)(param_1 + 0x50) = (ushort)uVar8;
+  return (undefined4)uVar8;
+}
+
+/* ============================================================================
+ * address:  0x0001cf62
+ * name:     tailcall_nested_table_offset48_or_return_input
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 tailcall_nested_table_offset48_or_return_input(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+
+  iVar1 = *(int *)(*(int *)(param_1 + 8) + 0x48);
+  if (iVar1 != 0) {
+    return (*(undefined4 (**)(int,undefined4,undefined4))iVar1)(param_1,param_2,param_3);
+  }
+  return (undefined4)param_1;
+}
+
+/* ============================================================================
+ * address:  0x0001cf6e
+ * name:     tailcall_handler_selected_by_flag
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 tailcall_handler_selected_by_flag(int param_1,byte param_2,int param_3)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int iVar2;
+
+  uVar2 = param_2;
+  uVar1 = 0;
+  if (uVar2 < 0x20) {
+    uVar1 = 1U << uVar2;
+  }
+  iVar2 = *(int *)(*(int *)(param_1 + 0x10));
+  if ((uVar1 & iVar2) != 0) {
+    param_3 = param_3 ^ 1;
+  }
+  if (param_3 != 0) {
+    return (*(undefined4 (**)(int,uint,int))(*(int *)(param_1 + 8) + 0xc))
+             (param_1,uVar1,param_3);
+  }
+  return (*(undefined4 (**)(int,uint,int))(*(int *)(param_1 + 8) + 0x10))
+           (param_1,uVar1,param_3);
+}
+
+/* ============================================================================
+ * address:  0x0001cf8e
+ * name:     call_nested_table_offset20_then_optional_flag_dispatch
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 call_nested_table_offset20_then_optional_flag_dispatch(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+
+  iVar1 = *(int *)param_1;
+  iVar2 = *(int *)(*(int *)(iVar1 + 8) + 0x20);
+  uVar3 = (undefined4)iVar1;
+  if (iVar2 != 0) {
+    uVar3 = (*(undefined4 (**)(int,undefined4,undefined4))iVar2)(iVar1,param_2,param_3);
+  }
+  iVar2 = *(int *)(param_1 + 0x10);
+  if (iVar2 != 0) {
+    return tailcall_handler_selected_by_flag(*(int *)iVar2,*(byte *)(iVar2 + 4),0);
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x0001cfb0
+ * name:     dispatch_optional_flag_then_tailcall_offset40
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d1f0(int param_1,undefined1 param_2)
+undefined4 dispatch_optional_flag_then_tailcall_offset40(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
+  int iVar1;
+  int iVar2;
+  undefined4 extraout_r1;
+  undefined4 extraout_r2;
+
+  iVar1 = *(int *)(param_1 + 0x14);
+  if (iVar1 != 0) {
+    tailcall_handler_selected_by_flag(*(int *)iVar1,*(byte *)(iVar1 + 4),1);
+    param_2 = extraout_r1;
+    param_3 = extraout_r2;
+  }
+  iVar1 = *(int *)(param_1 + 4);
+  iVar2 = *(int *)(*(int *)(iVar1 + 8) + 0x28);
+  if (iVar2 != 0) {
+    return (*(undefined4 (**)(int,undefined4,undefined4))iVar2)(iVar1,param_2,param_3);
+  }
+  return (undefined4)iVar1;
+}
+
+/* ============================================================================
+ * address:  0x0001cfd2
+ * name:     call_offset44_handler_then_optional_flag_dispatch
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 call_offset44_handler_then_optional_flag_dispatch(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+
+  iVar1 = *(int *)(param_1 + 4);
+  uVar3 = (undefined4)iVar1;
+  iVar2 = *(int *)(*(int *)(*(int *)iVar1 + 8) + 0x2c);
+  if (iVar2 != 0) {
+    uVar3 = (*(undefined4 (**)(int,undefined4,undefined4))iVar2)(iVar1,param_2,param_3);
+  }
+  iVar2 = *(int *)(param_1 + 0x14);
+  if (iVar2 != 0) {
+    return tailcall_handler_selected_by_flag(*(int *)iVar2,*(byte *)(iVar2 + 4),0);
+  }
+  return uVar3;
+}
+
+/* ============================================================================
+ * address:  0x0001cff4
+ * name:     dispatch_table44_then_table40_table34_or_1cf0a
+ * size:     58 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 dispatch_table44_then_table40_table34_or_1cf0a(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int iVar3;
+  undefined4 uVar4;
+
+  if (param_2 == 0) {
+    return param_1;
+  }
+  iVar1 = *(int *)(param_2 + 4);
+  iVar2 = *(int *)(iVar1 + 4);
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x44);
+  if (iVar3 != 0) {
+    uVar4 = (*(undefined4 (**)(int,int,undefined4))iVar3)(iVar2,param_2,param_3);
+    if (uVar4 == 0) {
+      return uVar4;
+    }
+  }
+  uVar4 = tailcall_nested_table_offset40_or_minus88(iVar2,param_2,param_3);
+  if (uVar4 == 0) {
+    return uVar4;
+  }
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x34);
+  if (iVar3 != 0) {
+    uVar4 = (*(undefined4 (**)(int,int,undefined4))iVar3)(iVar2,param_2,param_3);
+    if (uVar4 == 0) {
+      return uVar4;
+    }
+  }
+  return start_timer_then_update_fields_from_table18_result(iVar1);
+}
+
+/* ============================================================================
+ * address:  0x0001d02e
+ * name:     dispatch_nested_callbacks_and_update_fields
+ * size:     150 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 dispatch_nested_callbacks_and_update_fields(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int iVar3;
+  int iVar4;
+  ushort uVar5;
+  uint uVar6;
+  undefined4 uVar7;
+  undefined4 extraout_r1;
+  undefined4 extraout_r2;
+  undefined4 extraout_r1_00;
+  undefined4 extraout_r2_00;
+  undefined4 extraout_r1_01;
+  undefined4 extraout_r2_01;
+  undefined4 extraout_r1_02;
+  undefined4 extraout_r2_02;
+  undefined4 extraout_r1_03;
+  undefined4 extraout_r2_03;
+  undefined4 extraout_r1_04;
+  undefined4 extraout_r2_04;
+  undefined4 extraout_r1_05;
+  undefined4 extraout_r2_05;
+  int saved_descriptor;
+
+  if (param_2 == 0) {
+    return param_1;
+  }
+  saved_descriptor = param_2;
+  iVar1 = *(int *)(saved_descriptor + 4);
+  iVar2 = *(int *)iVar1;
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x44);
+  if (iVar3 != 0) {
+    uVar5 = (*(undefined4 (**)(int,int,undefined4))iVar3)(iVar2,param_2,param_3);
+    if (uVar5 == 0) {
+      return uVar5;
+    }
+    param_2 = (int)extraout_r1;
+    param_3 = extraout_r2;
+  }
+  uVar5 = tailcall_nested_table_offset40_or_minus88(iVar2,param_2,param_3);
+  param_2 = (int)extraout_r1_00;
+  param_3 = extraout_r2_00;
+  if (uVar5 == 0) {
+    return uVar5;
+  }
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x34);
+  if (iVar3 != 0) {
+    uVar7 = (*(undefined4 (**)(int,int,undefined4))iVar3)(iVar2,param_2,param_3);
+    param_2 = (int)extraout_r1_01;
+    param_3 = extraout_r2_01;
+    if (uVar7 == 0) {
+      goto LAB_0001d056;
+    }
+  }
+  start_timer_then_update_fields_from_table18_result(iVar1);
+  param_2 = (int)extraout_r1_02;
+  param_3 = extraout_r2_02;
+LAB_0001d056:
+  iVar2 = *(int *)iVar1;
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x24);
+  if (iVar3 != 0) {
+    uVar5 = (*(undefined4 (**)(int,undefined4,undefined4))iVar3)(iVar2,param_2,param_3);
+    if (uVar5 == 0) {
+      return uVar5;
+    }
+    param_2 = (int)extraout_r1_03;
+    param_3 = extraout_r2_03;
+  }
+  iVar4 = *(int *)(saved_descriptor + 4);
+  iVar2 = *(int *)iVar4;
+  uVar4 = *(ushort *)(iVar4 + 0x50);
+  if (uVar4 != 0) {
+    iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x14);
+    iVar1 = *(int *)(iVar4 + 0xc);
+    if (iVar3 == 0) {
+      uVar5 = 0xffffffa8;
+    }
+    else {
+      uVar5 = (*(undefined4 (**)(int,int,uint))iVar3)(iVar2,iVar1,(uint)uVar4);
+    }
+    uVar6 = (uint)uVar4 - (uint)uVar5;
+    *(ushort *)(iVar4 + 0x50) = (ushort)uVar6;
+    uVar6 = *(uint *)(iVar4 + 0xc) + (uint)uVar5;
+    *(uint *)(iVar4 + 0xc) = uVar6;
+    return uVar5;
+  }
+  param_3 = 0;
+  iVar3 = *(int *)(*(int *)(iVar2 + 8) + 0x30);
+  if (iVar3 != 0) {
+    uVar5 = (*(undefined4 (**)(int,int,int))iVar3)(iVar2,param_2,0);
+    if (uVar5 == 0) {
+      return uVar5;
+    }
+    param_2 = (int)extraout_r1_04;
+    param_3 = extraout_r2_04;
+  }
+  *(int *)(iVar4 + 0xc) = iVar4 + 0x52;
+  call_nested_table_offset20_then_optional_flag_dispatch(iVar4,param_2,param_3);
+  return dispatch_optional_flag_then_tailcall_offset40(iVar4,extraout_r1_05,extraout_r2_05);
+}
+
+/* ============================================================================
+ * address:  0x0001d0c4
+ * name:     load_field4_then_tailcall_1cfd2
+ * size:     6 bytes
+ * thunk:    true
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 load_field4_then_tailcall_1cfd2(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  return call_offset44_handler_then_optional_flag_dispatch(*(int *)(param_1 + 4),param_2,param_3);
+}
+
+/* ============================================================================
+ * address:  0x0001d0ca
+ * name:     load_field4_then_tailcall_1cfb0
+ * size:     6 bytes
+ * thunk:    true
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 load_field4_then_tailcall_1cfb0(int param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  return dispatch_optional_flag_then_tailcall_offset40(*(int *)(param_1 + 4),param_2,param_3);
+}
+
+/* ============================================================================
+ * address:  0x0001d164
+ * name:     copy_payload_append_crc16_and_notify
+ * size:     140 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 copy_payload_append_crc16_and_notify(int param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  ushort uVar3;
+  ushort uVar4;
+  undefined4 extraout_r1;
+  undefined4 extraout_r2;
+
+  if (*(byte *)(param_1 + 12) != 0) {
+    return 0xffffff7a;
+  }
+  iVar1 = *(int *)(param_1 + 4);
+  *(byte *)(iVar1 + 0x52) = *(byte *)(param_1 + 0x164);
+  *(byte *)(iVar1 + 0x53) = *(byte *)(param_1 + 0x165);
+  uVar3 = *(ushort *)(param_1 + 0x162);
+  copy_bytes(iVar1 + 0x54,(undefined1 *)(param_1 + 0x166),uVar3);
+  uVar4 = crc16_reflect(0xa001,0xffff,(byte *)(iVar1 + 0x52),uVar3 + 2);
+  *(ushort *)(param_1 + 0x262) = uVar4;
+  *(byte *)(iVar1 + uVar3 + 0x54) = (byte)uVar4;
+  *(byte *)(iVar1 + uVar3 + 0x55) = (byte)(uVar4 >> 8);
+  *(ushort *)(iVar1 + 0x50) = uVar3 + 4;
+  *(int *)(iVar1 + 12) = iVar1 + 0x52;
+  call_offset44_handler_then_optional_flag_dispatch(iVar1,extraout_r1,extraout_r2);
+  iVar1 = *(int *)(param_1 + 4);
+  iVar2 = *(int *)(iVar1 + 16);
+  if (iVar2 != 0) {
+    tailcall_handler_selected_by_flag(*(int *)iVar2,*(byte *)(iVar2 + 4),1);
+  }
+  iVar2 = *(int *)(*(int *)(*(int *)iVar1 + 8) + 28);
+  if (iVar2 != 0) {
+    ((void (*)(void))iVar2)();
+  }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x0001d1f0
+ * name:     write_context_fields_and_increment_counter
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 write_context_fields_and_increment_counter(int param_1,undefined1 param_2)
+
+{
+  ushort uVar1;
+
   *(undefined1 *)(param_1 + 0x166) = param_2;
-  *(short *)(param_1 + 0x26c) = *(short *)(param_1 + 0x26c) + 1;
+  uVar1 = *(ushort *)(param_1 + 0x26c);
+  *(ushort *)(param_1 + 0x26c) = uVar1 + 1U;
   *(byte *)(param_1 + 0x165) = *(byte *)(param_1 + 0x165) | 0x80;
   *(undefined2 *)(param_1 + 0x162) = 1;
-  return;
+  /* Raw code leaves r0 unchanged; preserve the incoming context pointer. */
+  return param_1;
+}
+
+/* ============================================================================
+ * address:  0x0001d212
+ * name:     zero_context_fields_268_26c_270
+ * size:     12 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 zero_context_fields_268_26c_270(int param_1)
+
+{
+  *(undefined4 *)(param_1 + 0x268) = 0;
+  *(undefined4 *)(param_1 + 0x26c) = 0;
+  *(undefined2 *)(param_1 + 0x270) = 0;
+  /* Raw code leaves r0 unchanged; preserve the incoming context pointer. */
+  return param_1;
 }
 
 /* ============================================================================
  * address:  0x0001d236
- * name:     FUN_0001d236
+ * name:     arch_system_halt
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d236(void)
+/* arch_system_halt: raw Thumb is byte-exact for Zephyr's weak default
+ * arch_system_halt(reason) (kernel/fatal.c) = inlined arch_irq_lock()
+ * (mov r2,#32; mrs r3,BASEPRI; msr BASEPRI_MAX,r2; isb) followed by an
+ * infinite self-branch loop, confirmed identical in both pinned Zephyr
+ * tags (v2.7.0 3f826560.../v3.2.0 4256cd41...). Constant 0x20 is
+ * Z_EXC_PRIO(_IRQ_PRIO_OFFSET) for a 3-priority-bit Cortex-M, not a free
+ * parameter. The `reason` argument is unused (matches upstream: the body
+ * never references it). Function never returns (FUNC_NORETURN); its sole
+ * caller invoke_arch_system_halt_noreturn is a thin forwarding stub whose decompiled tail
+ * (the pointer-copy loop Ghidra renders after this call) is a noreturn/
+ * tail-call boundary artifact, not real control flow -- disregarded per
+ * project precedent. */
+void arch_system_halt(void)
 
 {
   bool bVar1;
@@ -1944,37 +2472,27 @@ void FUN_0001d236(void)
 
 /* ============================================================================
  * address:  0x0001d248
- * name:     FUN_0001d248
+ * name:     invoke_arch_system_halt_noreturn
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d248(void)
+void invoke_arch_system_halt_noreturn(void)
 
 {
-  undefined1 *puVar1;
-  undefined1 extraout_r1;
-  int extraout_r2;
-  undefined1 *puVar2;
-  
-  puVar1 = (undefined1 *)FUN_0001d236();
-  puVar2 = puVar1 + extraout_r2;
-  for (; puVar1 != puVar2; puVar1 = puVar1 + 1) {
-    *puVar1 = extraout_r1;
-  }
-  return;
+  arch_system_halt();
 }
 
 /* ============================================================================
  * address:  0x0001d24e
- * name:     thunk_FUN_0001ded6
+ * name:     thunk_fill_bytes_with_value
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-void thunk_FUN_0001ded6(undefined1 *param_1,undefined1 param_2,int param_3)
+void thunk_fill_bytes_with_value(undefined1 *param_1,undefined1 param_2,int param_3)
 
 {
   undefined1 *puVar1;
@@ -1988,42 +2506,27 @@ void thunk_FUN_0001ded6(undefined1 *param_1,undefined1 param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001d252
- * name:     thunk_FUN_0001de88
+ * name:     thunk_copy_bytes
  * size:     4 bytes
  * thunk:    true
  * status:   ok
  * ======================================================================== */
 
-void thunk_FUN_0001de88(int param_1,undefined1 *param_2,int param_3)
+int thunk_copy_bytes(int param_1,undefined1 *param_2,int param_3)
 
 {
-  undefined1 *puVar1;
-  undefined1 *puVar2;
-  undefined1 *puVar3;
-  
-  puVar2 = param_2 + param_3;
-  puVar3 = (undefined1 *)(param_1 + -1);
-  if (param_2 != puVar2) {
-    do {
-      puVar1 = param_2 + 1;
-      puVar3 = puVar3 + 1;
-      *puVar3 = *param_2;
-      param_2 = puVar1;
-    } while (puVar1 != puVar2);
-    return;
-  }
-  return;
+  return copy_bytes(param_1,param_2,param_3);
 }
 
 /* ============================================================================
  * address:  0x0001d256
- * name:     FUN_0001d256
+ * name:     sys_heap_init
  * size:     140 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d256(undefined4 *param_1,int param_2,int param_3)
+void sys_heap_init(undefined4 *param_1,int param_2,int param_3)
 
 {
   short sVar1;
@@ -2041,7 +2544,7 @@ void FUN_0001d256(undefined4 *param_1,int param_2,int param_3)
   *param_1 = puVar2;
   *(uint *)(puVar2 + 4) = uVar5;
   *(undefined4 *)(puVar2 + 6) = 0;
-  FUN_0001ded6(puVar2 + 8,0,(0x20 - LZCOUNT(uVar5)) * 4);
+  fill_bytes_with_value(puVar2 + 8,0,(0x20 - LZCOUNT(uVar5)) * 4);
   puVar2[1] = (ushort)(uVar3 << 1) | 1;
   sVar1 = (short)uVar5 - (short)uVar3;
   *puVar2 = 0;
@@ -2050,20 +2553,20 @@ void FUN_0001d256(undefined4 *param_1,int param_2,int param_3)
   *(undefined2 *)((int)puVar2 + uVar4 + 2) = 0;
   *(short *)((int)puVar2 + uVar4) = sVar1;
   puVar2[uVar5 * 4 + 1] = puVar2[uVar5 * 4 + 1] | 1;
-  FUN_0001759a(puVar2,uVar3);
+  free_list_add(puVar2,uVar3);
   return;
 }
 
 /* ============================================================================
  * address:  0x0001d268
- * name:     FUN_0001d268
+ * name:     k_heap_aligned_alloc
  * size:     134 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d268(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int param_5,
-                 int param_6)
+void k_heap_aligned_alloc(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,int param_5,
+                int param_6)
 
 {
   bool bVar1;
@@ -2088,7 +2591,7 @@ void FUN_0001d268(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  while ((uVar6 = FUN_000177dc(param_1,param_2,param_3), (int)uVar6 == 0 &&
+  while ((uVar6 = sys_heap_aligned_alloc(param_1,param_2,param_3), (int)uVar6 == 0 &&
          (param_5 != 0 || param_6 != 0))) {
     FUN_0001d8f8(&local_30,(int)((ulonglong)uVar6 >> 0x20),iVar3,iVar4);
     param_6 = iStack_2c;
@@ -2115,28 +2618,28 @@ void FUN_0001d268(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
 
 /* ============================================================================
  * address:  0x0001d2ee
- * name:     FUN_0001d2ee
+ * name:     k_heap_alloc
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d2ee(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void k_heap_alloc(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_0001d268(param_1,4,param_2,param_4,param_3,param_4,param_3);
+  k_heap_aligned_alloc(param_1,4,param_2,param_4,param_3,param_4,param_3);
   return;
 }
 
 /* ============================================================================
  * address:  0x0001d302
- * name:     FUN_0001d302
+ * name:     k_heap_free
  * size:     58 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d302(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void k_heap_free(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   bool bVar1;
@@ -2155,8 +2658,8 @@ void FUN_0001d302(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_0001776c();
-  iVar3 = FUN_0001d7a8(param_1 + 0xc);
+  sys_heap_free();
+  iVar3 = z_unpend_all(param_1 + 0xc);
   if (iVar3 == 0) {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -2171,13 +2674,13 @@ void FUN_0001d302(int param_1,undefined4 param_2,undefined4 param_3,undefined4 p
 
 /* ============================================================================
  * address:  0x0001d368
- * name:     FUN_0001d368
+ * name:     k_mem_slab_free
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d368(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
+void k_mem_slab_free(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 param_4)
 
 {
   bool bVar1;
@@ -2216,13 +2719,13 @@ void FUN_0001d368(int param_1,undefined4 *param_2,undefined4 param_3,undefined4 
 
 /* ============================================================================
  * address:  0x0001d3b6
- * name:     FUN_0001d3b6
+ * name:     arch_is_in_isr
  * size:     12 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001d3b6(void)
+bool arch_is_in_isr(void)
 
 {
   bool bVar1;
@@ -2239,13 +2742,13 @@ bool FUN_0001d3b6(void)
 
 /* ============================================================================
  * address:  0x0001d3c2
- * name:     FUN_0001d3c2
+ * name:     return_minus88
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001d3c2(void)
+undefined4 return_minus88(void)
 
 {
   return 0xffffffa8;
@@ -2253,13 +2756,13 @@ undefined4 FUN_0001d3c2(void)
 
 /* ============================================================================
  * address:  0x0001d3cc
- * name:     FUN_0001d3cc
+ * name:     idle
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d3cc(void)
+void idle(void)
 
 {
   bool bVar1;
@@ -2275,7 +2778,7 @@ void FUN_0001d3cc(void)
       setBasePriority(0x20);
     }
     InstructionSynchronizationBarrier(0xf);
-    FUN_0000c17c();
+    arch_cpu_idle();
   } while( true );
 }
 
@@ -2317,7 +2820,7 @@ undefined4 FUN_0001d3e4(int *param_1,int param_2)
   InstructionSynchronizationBarrier(0xf);
   if (((*(byte *)((int)param_1 + 0xd) & 0x1f) == 0) && (param_1[6] == 0)) {
     *(byte *)((int)param_1 + 0xd) = *(byte *)((int)param_1 + 0xd) & 0x7f;
-    uVar11 = FUN_0001d5c4();
+    uVar11 = sys_dlist_remove();
     iVar3 = DAT_00014674;
     iVar7 = (int)((ulonglong)uVar11 >> 0x20);
     iVar4 = (int)uVar11;
@@ -2362,13 +2865,13 @@ LAB_00014660:
 
 /* ============================================================================
  * address:  0x0001d3f4
- * name:     FUN_0001d3f4
+ * name:     z_impl_k_mutex_init
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d3f4(int param_1)
+void z_impl_k_mutex_init(int param_1)
 
 {
   *(int *)param_1 = param_1;
@@ -2380,13 +2883,13 @@ void FUN_0001d3f4(int param_1)
 
 /* ============================================================================
  * address:  0x0001d402
- * name:     FUN_0001d402
+ * name:     z_impl_k_sem_init
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001d402(int param_1,uint param_2,uint param_3)
+undefined4 z_impl_k_sem_init(int param_1,uint param_2,uint param_3)
 
 {
   if ((param_3 != 0) && (param_2 <= param_3)) {
@@ -2403,13 +2906,13 @@ undefined4 FUN_0001d402(int param_1,uint param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001d422
- * name:     FUN_0001d422
+ * name:     flag_test_and_clear
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001d422(uint *param_1,uint param_2)
+uint flag_test_and_clear(uint *param_1,uint param_2)
 
 {
   uint uVar1;
@@ -2421,22 +2924,22 @@ uint FUN_0001d422(uint *param_1,uint param_2)
 
 /* ============================================================================
  * address:  0x0001d438
- * name:     FUN_0001d438
+ * name:     unschedule_locked
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_0001d438(int param_1)
+bool unschedule_locked(int param_1)
 
 {
   bool bVar1;
   int iVar2;
   
-  iVar2 = FUN_0001d422(param_1 + 0xc,3);
+  iVar2 = flag_test_and_clear(param_1 + 0xc,3);
   bVar1 = false;
   if (iVar2 != 0) {
-    iVar2 = FUN_0001d878(param_1 + 0x10);
+    iVar2 = z_abort_timeout(param_1 + 0x10);
     bVar1 = iVar2 == 0;
   }
   return bVar1;
@@ -2444,31 +2947,30 @@ bool FUN_0001d438(int param_1)
 
 /* ============================================================================
  * address:  0x0001d456
- * name:     FUN_0001d456
+ * name:     notify_queue_locked
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d456(int param_1)
+bool notify_queue_locked(int param_1)
 
 {
   if (param_1 != 0) {
-    FUN_0001d7ea(param_1 + 0xe0,0);
-    return;
+    return z_sched_wake((int *)(param_1 + 0xe0),0,0);
   }
-  return;
+  return false;
 }
 
 /* ============================================================================
  * address:  0x0001d464
- * name:     FUN_0001d464
+ * name:     cancel_async_locked
  * size:     102 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001d464(undefined4 *param_1)
+uint cancel_async_locked(undefined4 *param_1)
 
 {
   undefined4 *puVar1;
@@ -2483,7 +2985,7 @@ uint FUN_0001d464(undefined4 *param_1)
   uVar6 = param_1[3];
   if (-1 < (int)(uVar6 << 0x1e)) {
     iVar7 = param_1[2];
-    iVar2 = FUN_0001d422(param_1 + 3,2);
+    iVar2 = flag_test_and_clear(param_1 + 3,2);
     if (iVar2 != 0) {
       puVar1 = *(undefined4 **)(iVar7 + 0xd8);
       puVar8 = (undefined4 *)((uVar6 & 3) >> 1);
@@ -2521,13 +3023,13 @@ uint FUN_0001d464(undefined4 *param_1)
 
 /* ============================================================================
  * address:  0x0001d4ca
- * name:     FUN_0001d4ca
+ * name:     work_timeout
  * size:     62 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d4ca(int param_1,undefined4 param_2,undefined4 param_3)
+void work_timeout(int param_1,undefined4 param_2,undefined4 param_3)
 
 {
   bool bVar1;
@@ -2547,7 +3049,7 @@ void FUN_0001d4ca(int param_1,undefined4 param_2,undefined4 param_3)
   }
   InstructionSynchronizationBarrier(0xf);
   local_14 = 0;
-  iVar3 = FUN_0001d422(param_1 + -4,3,param_3,0,param_1);
+  iVar3 = flag_test_and_clear(param_1 + -4,3);
   if (iVar3 != 0) {
     local_14 = *(undefined4 *)(param_1 + 0x18);
     submit_to_queue_locked(param_1 + -0x10,&local_14);
@@ -2562,34 +3064,35 @@ void FUN_0001d4ca(int param_1,undefined4 param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x0001d508
- * name:     FUN_0001d508
+ * name:     k_work_init
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d508(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void k_work_init(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_0001ded6(param_1,0,0x10,param_4,param_4);
+  fill_bytes_with_value(param_1,0,0x10,param_4,param_4);
   *(undefined4 *)(param_1 + 4) = param_2;
   return;
 }
 
 /* ============================================================================
  * address:  0x0001d51a
- * name:     FUN_0001d51a
+ * name:     z_work_submit_to_queue
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d51a(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+int z_work_submit_to_queue(undefined4 param_1,undefined4 param_2)
 
 {
   bool bVar1;
   uint uVar2;
   undefined4 uVar3;
+  uint uVar5;
   undefined4 local_c;
   
   uVar3 = 0;
@@ -2603,24 +3106,24 @@ void FUN_0001d51a(undefined4 param_1,undefined4 param_2,undefined4 param_3)
   }
   InstructionSynchronizationBarrier(0xf);
   local_c = param_1;
-  submit_to_queue_locked(param_2,&local_c,param_3,0x20,param_1);
+  uVar5 = submit_to_queue_locked((undefined4 *)param_2,(int *)&local_c);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar3);
   }
   InstructionSynchronizationBarrier(0xf);
-  return;
+  return (int)uVar5;
 }
 
 /* ============================================================================
  * address:  0x0001d542
- * name:     FUN_0001d542
+ * name:     k_work_submit_to_queue
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001d542(void)
+int k_work_submit_to_queue(undefined4 param_1,undefined4 param_2)
 
 {
   bool bVar1;
@@ -2628,7 +3131,7 @@ int FUN_0001d542(void)
   int iVar3;
   undefined4 uVar4;
   
-  iVar3 = FUN_0001d51a();
+  iVar3 = z_work_submit_to_queue(param_1,param_2);
   if (0 < iVar3) {
     uVar4 = 0;
     bVar1 = (bool)isCurrentModePrivileged();
@@ -2640,25 +3143,26 @@ int FUN_0001d542(void)
       setBasePriority(0x20);
     }
     InstructionSynchronizationBarrier(0xf);
-    FUN_0001d77c(uVar4);
+    arch_irq_unlock(uVar4);
   }
   return iVar3;
 }
 
 /* ============================================================================
  * address:  0x0001d564
- * name:     cancel_async_locked
+ * name:     k_work_cancel
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void cancel_async_locked(void)
+uint k_work_cancel(undefined4 *param_1)
 
 {
   bool bVar1;
   uint uVar2;
   undefined4 uVar3;
+  uint result;
   
   uVar3 = 0;
   bVar1 = (bool)isCurrentModePrivileged();
@@ -2670,13 +3174,13 @@ void cancel_async_locked(void)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_0001d464();
+  result = cancel_async_locked(param_1);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar3);
   }
   InstructionSynchronizationBarrier(0xf);
-  return;
+  return result;
 }
 
 /* ============================================================================
@@ -2690,7 +3194,7 @@ void cancel_async_locked(void)
 void k_work_init_delayable(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
-  FUN_0001ded6(param_1,0,0x30,param_4,param_4);
+  fill_bytes_with_value(param_1,0,0x30,param_4,param_4);
   *(undefined4 *)(param_1 + 4) = param_2;
   *(undefined4 *)(param_1 + 0xc) = 0x100;
   return;
@@ -2698,13 +3202,13 @@ void k_work_init_delayable(int param_1,undefined4 param_2,undefined4 param_3,und
 
 /* ============================================================================
  * address:  0x0001d59c
- * name:     FUN_0001d59c
+ * name:     cancel_delayable_async_locked
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d59c(undefined4 param_1)
+uint cancel_delayable_async_locked(undefined4 param_1)
 
 {
   bool bVar1;
@@ -2721,25 +3225,25 @@ void FUN_0001d59c(undefined4 param_1)
     setBasePriority(0x20);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_0001d438();
-  FUN_0001d464(param_1);
+  unschedule_locked((int)param_1);
+  uVar2 = cancel_async_locked((undefined4 *)param_1);
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar3);
   }
   InstructionSynchronizationBarrier(0xf);
-  return;
+  return uVar2;
 }
 
 /* ============================================================================
  * address:  0x0001d5c4
- * name:     FUN_0001d5c4
+ * name:     sys_dlist_remove
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d5c4(int *param_1)
+void sys_dlist_remove(int *param_1)
 
 {
   int *piVar1;
@@ -2756,18 +3260,18 @@ void FUN_0001d5c4(int *param_1)
 
 /* ============================================================================
  * address:  0x0001d5d4
- * name:     FUN_0001d5d4
+ * name:     unpend_thread_no_timeout
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001d5d4(void)
+void unpend_thread_no_timeout(void)
 
 {
   int iVar1;
   
-  iVar1 = FUN_0001d5c4();
+  iVar1 = sys_dlist_remove();
   *(byte *)(iVar1 + 0xd) = *(byte *)(iVar1 + 0xd) & 0xfd;
   *(undefined4 *)(iVar1 + 8) = 0;
   return;
@@ -2775,13 +3279,13 @@ void FUN_0001d5d4(void)
 
 /* ============================================================================
  * address:  0x0001d5e8
- * name:     FUN_0001d5e8
+ * name:     z_sched_prio_cmp
  * size:     18 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001d5e8(int param_1,int param_2)
+int z_sched_prio_cmp(int param_1,int param_2)
 
 {
   int iVar1;
@@ -2862,7 +3366,7 @@ undefined4 FUN_0001dc80(int param_1,int *param_2)
   *(undefined1 *)(param_1 + 0x70) = 1;
   *(int *)(param_1 + 100) = *param_2;
   *param_2 = param_1;
-  FUN_0001d878(param_1 + 0x18);
+  z_abort_timeout(param_1 + 0x18);
   return 0;
 }
 
@@ -2919,31 +3423,31 @@ undefined4 FUN_0001dcb0(int param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x0001dcb8
- * name:     FUN_0001dcb8
+ * name:     shift_r2_left_once_then_tailcall_k_event_wait_internal
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001dcb8(undefined4 param_1,undefined4 param_2,int param_3)
+uint shift_r2_left_once_then_tailcall_k_event_wait_internal(int param_1,uint param_2,uint param_3,
+                 undefined4 param_4,uint param_5,uint param_6)
 
 {
-  FUN_0001dbfc(param_1,param_2,param_3 << 1);
-  return;
+  return k_event_wait_internal(param_1,param_2,param_3 << 1,param_4,param_5,param_6);
 }
 
 /* ============================================================================
  * address:  0x0001dcbe
- * name:     FUN_0001dcbe
+ * name:     return_r0_unchanged
  * size:     2 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001dcbe(void)
+uint return_r0_unchanged(uint incoming_r0)
 
 {
-  return;
+  return incoming_r0;
 }
 
 /* ============================================================================
@@ -2966,7 +3470,7 @@ void FUN_0001dcc0(undefined4 param_1,undefined4 param_2,uint param_3,uint param_
   if (param_3 <= param_4) goto LAB_0001dcca;
 LAB_0001dcc6:
   do {
-    uVar3 = FUN_00018094();
+    uVar3 = set_base_priority_zero_then_software_interrupt_2();
     param_3 = extraout_r2;
 LAB_0001dcca:
     uVar2 = (uint)((ulonglong)uVar3 >> 0x20);
@@ -2977,7 +3481,7 @@ LAB_0001dcca:
     }
     if (uVar1 + param_3 <= uVar2) {
 LAB_0001dcde:
-      FUN_0001de88();
+      copy_bytes();
       return;
     }
   } while( true );
@@ -2985,13 +3489,13 @@ LAB_0001dcde:
 
 /* ============================================================================
  * address:  0x0001dce6
- * name:     FUN_0001dce6
+ * name:     compare_byte_ranges
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001dce6(byte *param_1,int param_2,int param_3)
+int compare_byte_ranges(byte *param_1,int param_2,int param_3)
 
 {
   byte *pbVar1;
@@ -3012,13 +3516,13 @@ int FUN_0001dce6(byte *param_1,int param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001dd06
- * name:     FUN_0001dd06
+ * name:     find_character_in_string
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-char * FUN_0001dd06(char *param_1,char param_2)
+char * find_character_in_string(char *param_1,char param_2)
 
 {
   char *pcVar1;
@@ -3038,13 +3542,13 @@ char * FUN_0001dd06(char *param_1,char param_2)
 
 /* ============================================================================
  * address:  0x0001dd20
- * name:     FUN_0001dd20
+ * name:     count_initial_chars_present_in_set
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001dd20(char *param_1,int param_2)
+int count_initial_chars_present_in_set(char *param_1,int param_2)
 
 {
   char *pcVar1;
@@ -3069,13 +3573,13 @@ LAB_0001dd3e:
 
 /* ============================================================================
  * address:  0x0001dd42
- * name:     FUN_0001dd42
+ * name:     compare_strings_with_limit
  * size:     36 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001dd42(byte *param_1,int param_2,int param_3)
+int compare_strings_with_limit(byte *param_1,int param_2,int param_3)
 
 {
   byte *pbVar1;
@@ -3102,13 +3606,13 @@ int FUN_0001dd42(byte *param_1,int param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001dd66
- * name:     FUN_0001dd66
+ * name:     copy_string_and_zero_fill_remaining
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-char * FUN_0001dd66(char *param_1,int param_2,int param_3)
+char * copy_string_and_zero_fill_remaining(char *param_1,int param_2,int param_3)
 
 {
   char cVar1;
@@ -3128,19 +3632,19 @@ char * FUN_0001dd66(char *param_1,int param_2,int param_3)
     *pcVar2 = cVar1;
     pcVar2 = pcVar3;
   } while (cVar1 != '\0');
-  FUN_0001ded6(pcVar3,0);
+  fill_bytes_with_value(pcVar3,0);
   return param_1;
 }
 
 /* ============================================================================
  * address:  0x0001dd86
- * name:     FUN_0001dd86
+ * name:     count_initial_chars_absent_from_set
  * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001dd86(char *param_1,int param_2)
+int count_initial_chars_absent_from_set(char *param_1,int param_2)
 
 {
   char *pcVar1;
@@ -3164,13 +3668,13 @@ LAB_0001dda2:
 
 /* ============================================================================
  * address:  0x0001dda6
- * name:     FUN_0001dda6
+ * name:     call_optional_callback_at_offset0c
  * size:     10 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001dda6(int param_1)
+undefined4 call_optional_callback_at_offset0c(int param_1)
 
 {
   undefined4 uVar1;
@@ -3223,22 +3727,20 @@ void FUN_0001ddb0(uint param_1,char *param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001dde8
- * name:     FUN_0001dde8
+ * name:     call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001dde8(undefined4 param_1,int *param_2)
+int call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status(void *param_1,int *param_2)
 
 {
   int iVar1;
   
-  iVar1 = FUN_0001defe();
-  if (-1 < iVar1) {
-    *param_2 = *param_2 + 1;
-  }
-  return;
+  iVar1 = FUN_0001defe((ushort *)param_1);
+  if (iVar1 >= 0) *param_2 = *param_2 + 1;
+  return iVar1;
 }
 
 /* ============================================================================
@@ -3274,18 +3776,22 @@ void FUN_0001ddfc(undefined4 *param_1,undefined4 param_2,undefined4 param_3,unde
 
 /* ============================================================================
  * address:  0x0001de2c
- * name:     FUN_0001de2c
+ * name:     release_slot_and_decrement_counter_if_claim_succeeded
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001de2c(undefined4 param_1,undefined4 param_2,int *param_3)
+/* Raw: mov r4,r2 (saves param_3 pointer); bl 0x1df80 (passes param_1/param_2
+ * through unchanged in r0/r1); if result >= 0, decrement *param_3. */
+
+void release_slot_and_decrement_counter_if_claim_succeeded
+               (undefined4 param_1,undefined4 param_2,int *param_3)
 
 {
   int iVar1;
   
-  iVar1 = FUN_0001df80();
+  iVar1 = atomic_claim_counter_slot_if_flag_bit0_set(param_1,param_2);
   if (-1 < iVar1) {
     *param_3 = *param_3 + -1;
   }
@@ -3306,12 +3812,12 @@ int FUN_0001de42(undefined4 param_1,undefined4 param_2)
   int iVar1;
   
   do {
-    iVar1 = FUN_0001dde8(param_1,param_2);
+    iVar1 = call_0x1defe_and_increment_u32_at_r1_if_nonnegative_return_status(param_1,param_2);
     if (iVar1 < 0) {
       return iVar1;
     }
   } while ((iVar1 - 9U < 5) || (iVar1 == 0x20));
-  FUN_0001de2c(iVar1,param_1,param_2);
+  release_slot_and_decrement_counter_if_claim_succeeded(iVar1,param_1,param_2);
   return iVar1;
 }
 
@@ -3342,33 +3848,58 @@ char * FUN_0001de6c(char *param_1,char param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001df80
- * name:     FUN_0001df80
- * size:     18 bytes
+ * name:     atomic_claim_counter_slot_if_flag_bit0_set
+ * size:     50 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
+/* Round 178: fixed a decompiler misrecognition of ldaexh/stlexh (load/
+ * store-exclusive half-word with acquire/release semantics), the same bug
+ * class fixed for the word-sized LDAEX/STLEX forms in Round 162. The old
+ * 18-byte claim cut off mid-instruction, right at the first ldaexh, and
+ * Ghidra emitted a bogus halt_baddata() for the undecoded remainder.
+ * Real extent is 50 bytes, ending cleanly with bx lr immediately before
+ * the already-cataloged get_fpscr_rounding_mode_bits at 0x1dfb2. */
 
-undefined4 FUN_0001df80(int param_1,int param_2)
+undefined4 atomic_claim_counter_slot_if_flag_bit0_set(uint param_1,int param_2)
 
 {
-  if (((int)((uint)*(byte *)(param_2 + 2) << 0x1f) < 0) && (param_1 != -1)) {
-                    /* WARNING: Bad instruction - Truncating control flow here */
-    halt_baddata();
+  byte bVar1;
+  ushort uVar2;
+  uint uVar3;
+  undefined4 uVar4;
+
+  bVar1 = *(byte *)(param_2 + 2);
+  if ((bVar1 & 1) == 0) {
+    return 0xffffffff;
   }
-  return 0xffffffff;
+  uVar3 = param_1 + 1;
+  if (uVar3 == 0) {
+    return 0xffffffff;
+  }
+  do {
+    uVar2 = __ldaex((ushort *)param_2);
+    if (uVar2 != 0) {
+      return 0xffffffff;
+    }
+    uVar4 = __stlex((ushort)uVar3, (ushort *)param_2);
+  } while (uVar4 != 0);
+  bVar1 = *(byte *)(param_2 + 2);
+  bVar1 = bVar1 & ~8;
+  *(byte *)(param_2 + 2) = bVar1;
+  return param_1 & 0xff;
 }
 
 /* ============================================================================
  * address:  0x0001dfb2
- * name:     FUN_0001dfb2
+ * name:     get_fpscr_rounding_mode_bits
  * size:     10 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001dfb2(void)
+uint get_fpscr_rounding_mode_bits(void)
 
 {
   uint in_fpscr;
@@ -3378,13 +3909,13 @@ uint FUN_0001dfb2(void)
 
 /* ============================================================================
  * address:  0x0001dfbc
- * name:     FUN_0001dfbc
+ * name:     read_u32_at_0x20007588
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001dfbc(void)
+undefined4 read_u32_at_0x20007588(void)
 
 {
   return *DAT_0001dfc4;

@@ -35,8 +35,8 @@
  * builder its address-range label above already said it was: it clamps
  * the payload length to 0x3c, writes a fixed 4-byte HID output-report
  * header (report ID 4, marker 0xf1, length+2, echoed command byte), copies
- * an optional payload via FUN_0001de88, and hands the assembled buffer to
- * FUN_00004324 (the generic report sender, also in this file). This is a
+ * an optional payload via copy_bytes, and hands the assembled buffer to
+ * report_queue_submit (the generic report sender, also in this file). This is
  * disassembly/decompilation result only -- it does not change what is
  * already known about who calls dispatch_command9 or what every case does
  * with its opaque callees; see docs/KNOWN-UNKNOWNS.md section 4.
@@ -56,13 +56,13 @@
 
 /* ============================================================================
  * address:  0x00004324
- * name:     FUN_00004324
+ * name:     report_queue_submit
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00004324(int param_1)
+void report_queue_submit(int param_1)
 
 {
   undefined4 uVar1;
@@ -77,26 +77,25 @@ void FUN_00004324(int param_1)
 
 /* ============================================================================
  * address:  0x00004344
- * name:     FUN_00004344
+ * name:     readiness_bit_if_scaled_counter_below_limit
  * size:     40 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_00004344(void)
+unsigned int readiness_bit_if_scaled_counter_below_limit(void)
 
 {
   int iVar1;
-  undefined4 in_r3;
   uint uVar2;
   uint uVar3;
   bool bVar4;
   undefined8 uVar5;
   
-  uVar5 = thunk_FUN_00014c58();
+  uVar5 = thunk_sys_clock_tick_get();
   uVar2 = *DAT_0000436c;
   uVar3 = DAT_0000436c[1];
-  uVar5 = FUN_00000a6c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0,in_r3);
+  uVar5 = FUN_00000a6c((int)uVar5,(int)((ulonglong)uVar5 >> 0x20),10,0);
   iVar1 = (int)((ulonglong)uVar5 >> 0x20);
   bVar4 = (uint)uVar5 < uVar2;
   if ((int)((iVar1 - uVar3) - (uint)bVar4) < 0 ==
@@ -104,7 +103,7 @@ uint FUN_00004344(void)
     uVar2 = 0;
   }
   else {
-    uVar2 = FUN_0000eb88();
+    uVar2 = is_pending_slot_transition_armed();
   }
   return uVar2 & 1;
 }
@@ -156,18 +155,34 @@ undefined4 FUN_00015c32(void)
 
 /* ============================================================================
  * address:  0x00015c4a
- * name:     FUN_00015c4a
+ * name:     boot_clock_pll150m_then_update_core_clock
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00015c4a(void)
+void boot_clock_pll150m_then_update_core_clock(void)
 
 {
-  FUN_0000413c();
+  BOARD_BootClockPLL150M();
   SystemCoreClockUpdate();
   return;
+}
+
+/* ============================================================================
+ * address:  0x00015c58
+ * name:     tailcall_z_impl_k_sleep
+ * size:     4 bytes
+ * thunk:    true
+ * status:   ok
+ * note:     unconditional tail branch to z_impl_k_sleep at 0x148b0;
+ *           forwards r0/r1 and propagates its r0 return.
+ * ======================================================================== */
+
+undefined4 tailcall_z_impl_k_sleep(int param_1,int param_2)
+
+{
+  return z_impl_k_sleep(param_1,param_2);
 }
 
 /* ============================================================================
@@ -200,9 +215,9 @@ void FUN_00015c5c(undefined1 param_1,int param_2,uint param_3)
   cStack_47 = (char)param_3 + '\x02';
   uStack_45 = param_1;
   if (param_2 != 0) {
-    FUN_0001de88(auStack_44);
+    copy_bytes(auStack_44);
   }
-  FUN_00004324(&uStack_48);
+  report_queue_submit(&uStack_48);
   return;
 }
 
@@ -242,7 +257,7 @@ void FUN_00015c90(int param_1,undefined1 param_2,undefined1 param_3,undefined1 p
   local_4d = param_2;
   local_4c = param_3;
   local_4b = param_4;
-  FUN_00004324(&local_50);
+  report_queue_submit(&local_50);
   return;
 }
 
@@ -263,13 +278,13 @@ void FUN_00015cf2(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x0001de88
- * name:     FUN_0001de88
+ * name:     copy_bytes
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001de88(int param_1,undefined1 *param_2,int param_3)
+int copy_bytes(int param_1,undefined1 *param_2,int param_3)
 
 {
   undefined1 *puVar1;
@@ -285,20 +300,54 @@ void FUN_0001de88(int param_1,undefined1 *param_2,int param_3)
       *puVar3 = *param_2;
       param_2 = puVar1;
     } while (puVar1 != puVar2);
-    return;
+    return param_1;
   }
-  return;
+  return param_1;
+}
+
+/* ============================================================================
+ * address:  0x0001dea2
+ * name:     move_bytes_with_overlap_safety_return_destination
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * note:     copies backward only when destination lies inside the source
+ *           range from above; otherwise copies forward and returns r0.
+ * ======================================================================== */
+
+undefined4 move_bytes_with_overlap_safety_return_destination(uint dest,uint src,uint length)
+
+{
+  uint offset;
+  uint src_end;
+
+  src_end = src + length;
+  if ((dest > src) && (src_end > dest)) {
+    offset = length;
+    while (offset != 0) {
+      offset = offset - 1;
+      *(undefined1 *)(dest + offset) = *(undefined1 *)(src + offset);
+    }
+  }
+  else {
+    offset = 0;
+    while (offset != length) {
+      *(undefined1 *)(dest + offset) = *(undefined1 *)(src + offset);
+      offset = offset + 1;
+    }
+  }
+  return dest;
 }
 
 /* ============================================================================
  * address:  0x0001ded6
- * name:     FUN_0001ded6
+ * name:     fill_bytes_with_value
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ded6(undefined1 *param_1,undefined1 param_2,int param_3)
+void fill_bytes_with_value(undefined1 *param_1,undefined1 param_2,int param_3)
 
 {
   undefined1 *puVar1;
@@ -312,13 +361,13 @@ void FUN_0001ded6(undefined1 *param_1,undefined1 param_2,int param_3)
 
 /* ============================================================================
  * address:  0x0001dee6
- * name:     FUN_0001dee6
+ * name:     bounded_strlen
  * size:     24 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-int FUN_0001dee6(char *param_1,int param_2)
+int bounded_strlen(char *param_1,int param_2)
 
 {
   char *pcVar1;
@@ -341,7 +390,7 @@ int FUN_0001dee6(char *param_1,int param_2)
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001defe(ushort *param_1)
+int FUN_0001defe(ushort *param_1)
 
 {
   ushort uVar1;
@@ -378,6 +427,6 @@ uint FUN_0001defe(ushort *param_1)
 LAB_0001df38:
     uVar3 = 0xffffffff;
   }
-  return uVar3;
+  return (int)uVar3;
 }
 

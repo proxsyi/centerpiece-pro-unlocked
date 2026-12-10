@@ -1,0 +1,170 @@
+[
+  {
+    "unit": "subsys/settings/src/settings.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_file.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_file.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_file.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_file.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_line.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_line.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_line.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_line.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_store.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_store.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_store.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_store.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_init.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_init.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_init.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_init.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_runtime.c",
+    "lib": "zephyr_settings",
+    "opt": "O1",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_runtime.c",
+    "lib": "zephyr_settings",
+    "opt": "O2",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_runtime.c",
+    "lib": "zephyr_settings",
+    "opt": "Os",
+    "ok": true,
+    "err": ""
+  },
+  {
+    "unit": "subsys/settings/src/settings_runtime.c",
+    "lib": "zephyr_settings",
+    "opt": "O2ni",
+    "ok": true,
+    "err": ""
+  }
+]

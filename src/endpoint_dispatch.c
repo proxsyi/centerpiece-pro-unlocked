@@ -41,13 +41,13 @@
 
 /* ============================================================================
  * address:  0x0000d298
- * name:     FUN_0000d298
+ * name:     usb_mcux_thread_main
  * size:     408 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000d298(void)
+void usb_mcux_thread_main(void)
 
 {
   byte bVar1;
@@ -155,30 +155,27 @@ switchD_0000d2bc_caseD_13:
 
 /* ============================================================================
  * address:  0x0000d444
- * name:     FUN_0000d444
+ * name:     usb_dc_attach
  * size:     80 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d444(void)
+undefined4 usb_dc_attach(void)
 
 {
   int iVar1;
-  undefined4 uVar2;
   int iVar3;
-  undefined4 in_r3;
   
   iVar1 = DAT_0000d494;
   *(undefined4 *)(DAT_0000d494 + 0xb4) = DAT_0000d498;
-  uVar2 = DAT_0000d49c;
   if (*(char *)(iVar1 + 0xb8) == '\0') {
     *(undefined4 *)(iVar1 + 0xc) = DAT_0000d49c;
-    iVar3 = FUN_00010aa0(6,iVar1,iVar1 + 8,uVar2,in_r3);
+    iVar3 = initialize_usb_device_context_for_mode_4_or_6(6,iVar1,iVar1 + 8);
     if (iVar3 != 0) {
       return 0xfffffffb;
     }
-    FUN_00018014(0x2f,2,0);
+    write_irq_priority_from_value_plus_one_by_signed_index(0x2f,2);
     arm_irq_enable(0x2f);
     *(undefined1 *)(iVar1 + 0xb8) = 1;
     (**(code **)(*(int *)(iVar1 + 0xc) + 0x14))(*(undefined4 *)(iVar1 + 8),0,0);
@@ -188,13 +185,13 @@ undefined4 FUN_0000d444(void)
 
 /* ============================================================================
  * address:  0x0000d4a0
- * name:     FUN_0000d4a0
+ * name:     usb_dc_set_address
  * size:     34 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d4a0(undefined1 param_1)
+undefined4 usb_dc_set_address(undefined1 param_1)
 
 {
   int *piVar1;
@@ -216,13 +213,13 @@ undefined4 FUN_0000d4a0(undefined1 param_1)
 
 /* ============================================================================
  * address:  0x0000d4c8
- * name:     FUN_0000d4c8
+ * name:     usb_dc_ep_configure
  * size:     222 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d4c8(byte *param_1,undefined3 param_2,undefined4 param_3,uint param_4)
+undefined4 usb_dc_ep_configure(byte *param_1,undefined3 param_2,undefined4 param_3,uint param_4)
 
 {
   byte bVar1;
@@ -253,15 +250,15 @@ undefined4 FUN_0000d4c8(byte *param_1,undefined3 param_2,undefined4 param_3,uint
                 CONCAT13(bVar1,param_2));
       if (-1 < (char)*param_1) {
         if (*(int *)(iVar7 + 0xc) != 0) {
-          FUN_0001d302(DAT_0000d5ac);
+          k_heap_free(DAT_0000d5ac);
           *(uint *)(iVar7 + 0xc) = bVar5 & 1;
         }
-        iVar3 = FUN_0001d2ee(DAT_0000d5ac,*(undefined2 *)(param_1 + 2),0,0);
+        iVar3 = k_heap_alloc(DAT_0000d5ac,*(undefined2 *)(param_1 + 2),0,0);
         *(int *)(iVar7 + 0xc) = iVar3;
         if (iVar3 == 0) {
           return 0xfffffff4;
         }
-        FUN_0001ded6(iVar3,0,*(undefined2 *)(param_1 + 2));
+        fill_bytes_with_value(iVar3,0,*(undefined2 *)(param_1 + 2));
       }
       *(undefined2 *)(*(int *)(iVar2 + 0xb4) + iVar8 + 0x14) = *(undefined2 *)(param_1 + 2);
       iVar7 = (**(code **)(*(int *)(iVar2 + 0xc) + 0x14))(*(undefined4 *)(iVar2 + 8),2,&local_20);
@@ -285,13 +282,13 @@ undefined4 FUN_0000d4c8(byte *param_1,undefined3 param_2,undefined4 param_3,uint
 
 /* ============================================================================
  * address:  0x0000d5b0
- * name:     FUN_0000d5b0
+ * name:     usb_dc_ep_set_stall
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d5b0(uint param_1,undefined3 param_2)
+undefined4 usb_dc_ep_set_stall(uint param_1,undefined3 param_2)
 
 {
   int iVar1;
@@ -316,13 +313,13 @@ undefined4 FUN_0000d5b0(uint param_1,undefined3 param_2)
 
 /* ============================================================================
  * address:  0x0000d6ac
- * name:     FUN_0000d6ac
+ * name:     usb_dc_ep_enable
  * size:     110 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d6ac(uint param_1)
+undefined4 usb_dc_ep_enable(uint param_1)
 
 {
   int iVar1;
@@ -358,13 +355,13 @@ undefined4 FUN_0000d6ac(uint param_1)
 
 /* ============================================================================
  * address:  0x0000d720
- * name:     FUN_0000d720
+ * name:     usb_dc_ep_disable
  * size:     86 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d720(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 usb_dc_ep_disable(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uVar1;
@@ -397,13 +394,13 @@ undefined4 FUN_0000d720(uint param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x0000d77c
- * name:     FUN_0000d77c
+ * name:     usb_dc_ep_write
  * size:     62 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d77c(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 *param_4)
+undefined4 usb_dc_ep_write(uint param_1,undefined4 param_2,undefined4 param_3,undefined4 *param_4)
 
 {
   int iVar1;
@@ -430,13 +427,13 @@ undefined4 FUN_0000d77c(uint param_1,undefined4 param_2,undefined4 param_3,undef
 
 /* ============================================================================
  * address:  0x0000d7e0
- * name:     FUN_0000d7e0
+ * name:     usb_dc_ep_read_wait
  * size:     192 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d7e0(uint param_1,int param_2,uint param_3,uint *param_4)
+undefined4 usb_dc_ep_read_wait(uint param_1,int param_2,uint param_3,uint *param_4)
 
 {
   int iVar1;
@@ -520,13 +517,13 @@ LAB_0000d866:
 
 /* ============================================================================
  * address:  0x0000d8a4
- * name:     FUN_0000d8a4
+ * name:     usb_dc_ep_read_continue
  * size:     110 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d8a4(uint param_1)
+undefined4 usb_dc_ep_read_continue(uint param_1)
 
 {
   int iVar1;
@@ -563,13 +560,13 @@ undefined4 FUN_0000d8a4(uint param_1)
 
 /* ============================================================================
  * address:  0x0000d918
- * name:     FUN_0000d918
+ * name:     usb_dc_ep_set_callback
  * size:     46 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d918(uint param_1,undefined4 param_2)
+undefined4 usb_dc_ep_set_callback(uint param_1,undefined4 param_2)
 
 {
   uint uVar1;
@@ -584,13 +581,13 @@ undefined4 FUN_0000d918(uint param_1,undefined4 param_2)
 
 /* ============================================================================
  * address:  0x0000d94c
- * name:     FUN_0000d94c
+ * name:     usb_dc_set_status_callback
  * size:     8 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000d94c(undefined4 param_1)
+void usb_dc_set_status_callback(undefined4 param_1)
 
 {
   *(undefined4 *)(DAT_0000d954 + 0xb0) = param_1;
@@ -599,13 +596,13 @@ void FUN_0000d94c(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0000d958
- * name:     FUN_0000d958
+ * name:     usb_dc_ep_mps
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0000d958(uint param_1)
+uint usb_dc_ep_mps(uint param_1)
 
 {
   uint uVar1;
@@ -622,13 +619,13 @@ uint FUN_0000d958(uint param_1)
 
 /* ============================================================================
  * address:  0x0000d984
- * name:     FUN_0000d984
+ * name:     USB_DeviceNotificationTrigger
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0000d984(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 USB_DeviceNotificationTrigger(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   z_impl_k_msgq_put(DAT_0000d994,param_2,0,0,param_4);
@@ -684,13 +681,13 @@ uint DMA_SetChannelXferConfig(int param_1,int param_2,uint param_3,uint param_4,
 
 /* ============================================================================
  * address:  0x0001880c
- * name:     FUN_0001880c
+ * name:     usb_dc_ep_check_cap
  * size:     38 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001880c(byte *param_1)
+undefined4 usb_dc_ep_check_cap(byte *param_1)
 
 {
   byte bVar1;
@@ -709,20 +706,20 @@ undefined4 FUN_0001880c(byte *param_1)
 
 /* ============================================================================
  * address:  0x00018832
- * name:     FUN_00018832
+ * name:     usb_dc_ep_read
  * size:     30 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00018832(undefined4 param_1,int param_2,int param_3)
+void usb_dc_ep_read(undefined4 param_1,int param_2,int param_3,uint *param_4)
 
 {
   int iVar1;
   
-  iVar1 = FUN_0000d7e0();
+  iVar1 = usb_dc_ep_read_wait(param_1,param_2,param_3,param_4);
   if ((iVar1 == 0) && ((param_2 != 0 || (param_3 != 0)))) {
-    FUN_0000d8a4(param_1);
+    usb_dc_ep_read_continue(param_1);
     return;
   }
   return;
@@ -772,7 +769,7 @@ void FUN_00018850(int param_1)
   if (iVar4 == 0) {
     bVar5 = 0xff;
   }
-  FUN_0001a8be(local_20);
+  LPADC_GetDefaultConvTriggerConfig(local_20);
   local_20[0] = bVar5 + 1;
   LPADC_SetConvTriggerConfig(*piVar6,0,local_20);
   *(undefined4 *)(*piVar6 + 0x34) = 1;
@@ -804,7 +801,7 @@ undefined4 FUN_0001889e(int param_1,char *param_2)
     return 0xffffffea;
   }
   bVar1 = param_2[5];
-  FUN_0001a94a(uVar4 * 0x24 + 0xb4 + iVar3);
+  zero_36_bytes_at_pointer_return_pointer_plus_1(uVar4 * 0x24 + 0xb4 + iVar3);
   if ((int)((uint)(byte)param_2[4] << 0x1a) < 0) {
     if (((param_2[5] ^ param_2[6]) & 0x1fU) != 0) {
       return 0xffffff7a;

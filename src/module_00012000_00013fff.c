@@ -268,13 +268,13 @@ LAB_00012358:
 
 /* ============================================================================
  * address:  0x00012544
- * name:     FUN_00012544
+ * name:     lfs_fs_forceconsistency
  * size:     416 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00012544(int param_1)
+void lfs_fs_forceconsistency(int param_1)
 
 {
   undefined4 uVar1;
@@ -310,7 +310,7 @@ void FUN_00012544(int param_1)
       *(uint *)(param_1 + 0x30) = uVar5 & *(uint *)(param_1 + 0x30);
       *(undefined4 *)(param_1 + 0x34) = 0;
       local_30 = DAT_000125a4 | *(uint *)(param_1 + 0x3c) & 0xffc00;
-      iVar2 = FUN_0001cc02(param_1,auStack_28,&local_30,1);
+      iVar2 = lfs_dir_commit(param_1,auStack_28,&local_30,1);
       if (iVar2 == 0) goto LAB_000123e8;
     }
     return;
@@ -323,7 +323,7 @@ LAB_000123e8:
   uVar5 = 0;
   uVar6 = DAT_00012540;
   do {
-    FUN_0001ded6(local_80,0,0x1c);
+    fill_bytes_with_value(local_80,0,0x1c);
     uStack_6c = CONCAT13(1,(undefined3)uStack_6c);
     local_64 = 1;
     do {
@@ -415,7 +415,7 @@ void lfs_dir_drop(uint param_1,undefined4 param_2,int param_3)
   if (iVar1 == 0) {
     local_18 = DAT_000125e0 | (*(byte *)(param_3 + 0x17) + 0x600) * 0x100000;
     local_14 = param_3 + 0x18;
-    FUN_0001cc02(param_1,param_2,&local_18,1);
+    lfs_dir_commit(param_1,param_2,&local_18,1);
   }
   return;
 }
@@ -446,7 +446,7 @@ uint lfs_file_opencfg_(int param_1,undefined4 *param_2,undefined4 param_3,uint p
   undefined4 uStack_24;
   
   local_3c = param_3;
-  if (((param_4 & 2) != 0) && (uVar2 = FUN_00012544(), uVar2 != 0)) {
+  if (((param_4 & 2) != 0) && (uVar2 = lfs_fs_forceconsistency(), uVar2 != 0)) {
     return uVar2;
   }
   puVar7 = param_2 + 2;
@@ -463,7 +463,7 @@ uint lfs_file_opencfg_(int param_1,undefined4 *param_2,undefined4 param_3,uint p
     *param_2 = *(undefined4 *)(param_1 + 0x28);
     *(undefined4 **)(param_1 + 0x28) = param_2;
     if ((param_4 & 0x100) == 0) goto LAB_00012654;
-    uVar2 = FUN_00000db6(local_3c);
+    uVar2 = string_length(local_3c);
     uVar6 = DAT_00012818;
     if (uVar2 <= *(uint *)(param_1 + 0x6c)) {
       uVar4 = (uint)*(ushort *)(param_2 + 1);
@@ -473,7 +473,7 @@ uint lfs_file_opencfg_(int param_1,undefined4 *param_2,undefined4 param_3,uint p
       uStack_2c = uVar1;
       local_38[1] = 0;
       uStack_24 = 0;
-      uVar2 = FUN_0001cc02(param_1,puVar7,local_38,3);
+      uVar2 = lfs_dir_commit(param_1,puVar7,local_38,3);
       if (uVar2 != 0xffffffe4) {
         if (uVar2 != 0) goto LAB_00012654;
         goto LAB_000126cc;
@@ -587,7 +587,7 @@ int lfs_format(int param_1)
   
   iVar1 = lfs_init();
   if (iVar1 == 0) {
-    FUN_0001ded6(*(undefined4 *)(param_1 + 100),0,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x2c));
+    fill_bytes_with_value(*(undefined4 *)(param_1 + 100),0,*(undefined4 *)(*(int *)(param_1 + 0x68) + 0x2c));
     iVar1 = *(int *)(param_1 + 0x68);
     *(undefined4 *)(param_1 + 0x54) = 0;
     uVar2 = *(uint *)(iVar1 + 0x20);
@@ -614,10 +614,10 @@ int lfs_format(int param_1)
       local_38 = DAT_000128e4;
       local_34 = local_68 + 2;
       iStack_44 = iVar1;
-      iVar1 = FUN_0001cc02(param_1,auStack_30,&local_48,3);
+      iVar1 = lfs_dir_commit(param_1,auStack_30,&local_48,3);
       if (iVar1 == 0) {
         local_1a = 0;
-        iVar1 = FUN_0001cc02(param_1,auStack_30,0,0);
+        iVar1 = lfs_dir_commit(param_1,auStack_30,0,0);
         if (iVar1 == 0) {
           local_68[1] = 1;
           local_68[0] = iVar1;
@@ -663,7 +663,7 @@ int lfs_mount(int param_1)
   
   iVar5 = lfs_init();
   if (iVar5 == 0) {
-    FUN_0001ded6(&local_40,0,0x1c);
+    fill_bytes_with_value(&local_40,0,0x1c);
     uVar4 = DAT_00012a38;
     uVar3 = DAT_00012a34;
     uVar1 = DAT_00012a28;
@@ -728,7 +728,7 @@ LAB_00012a08:
     }
     iVar5 = -0x16;
 LAB_000129c6:
-    thunk_FUN_0001bde0(param_1);
+    thunk_lfs_deinit(param_1);
   }
   return iVar5;
 }
@@ -757,7 +757,7 @@ uint lfs_remove(int param_1,undefined4 param_2)
   uint local_24;
   
   local_6c = param_2;
-  uVar1 = FUN_00012544();
+  uVar1 = lfs_fs_forceconsistency();
   if ((uVar1 == 0) && (uVar1 = lfs_dir_find(param_1,auStack_60,&local_6c,0), -1 < (int)uVar1)) {
     uVar2 = (uVar1 & 0xfffff) >> 10;
     if (uVar2 == 0x3ff) {
@@ -789,7 +789,7 @@ uint lfs_remove(int param_1,undefined4 param_2)
       }
       local_68[1] = 0;
       local_68[0] = uVar2 | 0x4ff00000;
-      uVar1 = FUN_0001cc02(param_1,auStack_60,local_68,1);
+      uVar1 = lfs_dir_commit(param_1,auStack_60,local_68,1);
       *(undefined4 *)(param_1 + 0x28) = local_40;
       if ((((uVar1 == 0) && (uVar3 == 2)) && (uVar1 = lfs_fs_preporphans(param_1,0xffffffff), uVar1 == 0))
          && (uVar1 = lfs_fs_pred(param_1,auStack_38,auStack_60), uVar1 == 0)) {
@@ -845,7 +845,7 @@ uint lfs_rename(int param_1,undefined4 param_2,undefined4 param_3)
   
   local_c8 = param_2;
   local_c4 = param_3;
-  uVar4 = FUN_00012544();
+  uVar4 = lfs_fs_forceconsistency();
   if (uVar4 != 0) {
     return uVar4;
   }
@@ -869,7 +869,7 @@ uint lfs_rename(int param_1,undefined4 param_2,undefined4 param_3)
     }
     iVar6 = lfs_pair_cmp(&local_b8,auStack_98);
     local_78 = *(undefined4 *)(param_1 + 0x28);
-    uVar10 = FUN_00000db6(local_c4);
+    uVar10 = string_length(local_c4);
     if (*(uint *)(param_1 + 0x6c) < uVar10) {
       return 0xffffffdc;
     }
@@ -945,7 +945,7 @@ LAB_00012c5c:
   local_50[2] = DAT_00012d68 | (uint)local_ca << 10;
   uStack_44 = 0;
   local_50[1] = 0;
-  local_40 = FUN_00000db6(local_c4);
+  local_40 = string_length(local_c4);
   local_3c = uVar1;
   local_40 = uVar4 & 0xfff00000 | uVar10 | local_40;
   local_38 = uVar10 | uVar9 | 0x10100000;
@@ -955,7 +955,7 @@ LAB_00012c5c:
   local_2c = 0;
   puStack_34 = &local_b8;
   local_30 = uVar7;
-  uVar8 = FUN_0001cc02(param_1,auStack_98,local_50,5);
+  uVar8 = lfs_dir_commit(param_1,auStack_98,local_50,5);
   uVar4 = DAT_00012d58;
   if (uVar8 != 0) {
 LAB_00012cce:
@@ -968,7 +968,7 @@ LAB_00012cce:
     *(undefined4 *)(param_1 + 0x34) = 0;
     local_c0 = DAT_00012d64 | uVar9 << 10;
     uStack_bc = uVar8;
-    uVar8 = FUN_0001cc02(param_1,&local_b8,&local_c0,1);
+    uVar8 = lfs_dir_commit(param_1,&local_b8,&local_c0,1);
     if (uVar8 != 0) goto LAB_00012cce;
   }
   *(undefined4 *)(param_1 + 0x28) = local_78;
@@ -1037,7 +1037,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
   undefined4 uStack_24;
   
   local_b4 = param_2;
-  iVar3 = FUN_00012544();
+  iVar3 = lfs_fs_forceconsistency();
   if (iVar3 == 0) {
     local_48 = *(undefined4 *)(param_1 + 0x28);
     iVar3 = lfs_dir_find(param_1,&local_40,&local_b4,&local_b6);
@@ -1045,7 +1045,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
     if (iVar3 == -2) {
       uVar5 = (uint)local_b6;
       if (uVar5 != 0x3ff) {
-        uVar4 = FUN_00000db6(local_b4);
+        uVar4 = string_length(local_b4);
         if (*(uint *)(param_1 + 0x6c) < uVar4) {
           iVar3 = -0x24;
         }
@@ -1066,7 +1066,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
               if (uStack_74._3_1_ == '\0') {
                 local_b0 = DAT_00012eb4;
                 puStack_ac = &uStack_70;
-                iVar3 = FUN_0001cc02(param_1,auStack_a8,&local_b0,1);
+                iVar3 = lfs_dir_commit(param_1,auStack_a8,&local_b0,1);
                 if (iVar3 != 0) {
                   return iVar3;
                 }
@@ -1080,7 +1080,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
                   *(undefined4 **)(param_1 + 0x28) = &local_48;
                   local_68 = uVar1;
                   local_64 = auStack_a8;
-                  iVar3 = FUN_0001cc02(param_1,&local_88,&local_68,1);
+                  iVar3 = lfs_dir_commit(param_1,&local_88,&local_68,1);
                   *(undefined4 *)(param_1 + 0x28) = local_48;
                   if (iVar3 != 0) {
                     return iVar3;
@@ -1101,7 +1101,7 @@ int lfs_mkdir(int param_1,undefined4 param_2)
                 uStack_5c = uVar2;
                 puStack_54 = auStack_a8;
                 puStack_4c = auStack_a8;
-                iVar3 = FUN_0001cc02(param_1,&local_40,&local_68,4);
+                iVar3 = lfs_dir_commit(param_1,&local_40,&local_68,4);
                 return iVar3;
               }
               iVar3 = lfs_dir_fetch(param_1,&local_88,&uStack_70);
@@ -1170,22 +1170,48 @@ uint lfs_dir_open(int param_1,undefined4 *param_2,undefined4 param_3)
 
 /* ============================================================================
  * address:  0x00013014
- * name:     FUN_00013014
- * size:     22 bytes
+ * name:     get_indexed_context_if_word18_bit0_set
+ * size:     32 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
-
-undefined4 FUN_00013014(uint param_1)
+undefined4 get_indexed_context_if_word18_bit0_set(uint param_1)
 
 {
-  if (1 < param_1) {
+  uint context_base;
+  uint marker;
+
+  if (param_1 > 1) {
     return 0;
   }
-                    /* WARNING: Bad instruction - Truncating control flow here */
-  halt_baddata();
+  context_base = 0x20000d00 + param_1 * 0x280;
+  /* The raw instruction is an acquire-load (LDA); preserve its ordering here. */
+  marker = *(volatile uint *)(context_base + 0x18);
+  if ((marker & 1) == 0) {
+    return 0;
+  }
+  return context_base;
+}
+
+/* ============================================================================
+ * address:  0x00013038
+ * name:     map_indexed_context_base_to_index_or_minus19
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int map_indexed_context_base_to_index_or_minus19(uint param_1)
+
+{
+  if (param_1 == 0x20000d00) {
+    return 0;
+  }
+  if (param_1 == 0x20000f80) {
+    return 1;
+  }
+  return -19;
 }
 
 /* ============================================================================
@@ -1204,10 +1230,10 @@ undefined4 FUN_00013058(undefined4 param_1,undefined4 param_2,undefined4 param_3
   undefined4 uVar3;
   
   puVar1 = DAT_0001307c;
-  iVar2 = FUN_00000da2(param_1,*DAT_0001307c,param_3,param_4,param_4);
+  iVar2 = compare_strings((byte *)param_1,*DAT_0001307c);
   uVar3 = 0;
   if (iVar2 != 0) {
-    iVar2 = FUN_00000da2(param_1,puVar1[0xa0]);
+    iVar2 = compare_strings(param_1,puVar1[0xa0]);
     if (iVar2 == 0) {
       uVar3 = 1;
     }
@@ -1220,33 +1246,75 @@ undefined4 FUN_00013058(undefined4 param_1,undefined4 param_2,undefined4 param_3
 
 /* ============================================================================
  * address:  0x00013080
- * name:     FUN_00013080
- * size:     74 bytes
+ * name:     configure_indexed_context_slot
+ * size:     236 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
-
-undefined4 FUN_00013080(byte param_1,undefined4 param_2,int param_3)
+/* Raw-boundary reconstruction; exclusive-load/store retry loops are summarized
+ * in comments rather than represented as portable C atomics. */
+int configure_indexed_context_slot(byte param_1,undefined4 param_2,
+                                   undefined4 param_3,undefined4 param_4,
+                                   undefined4 param_5,undefined4 param_6)
 
 {
-  if ((param_3 != 0) && (param_1 < 2)) {
-                    /* WARNING: Bad instruction - Truncating control flow here */
-    halt_baddata();
+  byte *pbVar1;
+  uint uVar2;
+  int iVar4;
+  byte bVar6;
+
+  bVar6 = (byte)param_1;
+  if (param_3 == 0) {
+    return -22;
   }
-  return 0xffffffea;
+  if (bVar6 > 1) {
+    return -22;
+  }
+  pbVar1 = (byte *)(0x20000d00 + (uint)bVar6 * 0x280);
+  /* Pseudocode-only abstraction (not a firmware call): the LDAEX/STLEX loop
+   * at 0x130ca-0x130d8 atomically sets bit 0 at +0x18 and retries failed
+   * stores; the returned word is the pre-update value in r8. */
+  uVar2 = exclusive_set_bit0_previous_word((uint *)(pbVar1 + 0x18));
+  if ((uVar2 & 1) != 0) {
+    return -22;
+  }
+  FUN_0001d3f4(pbVar1 + 0x1c);
+  FUN_0001d402(pbVar1 + 0x30,0,1);
+  FUN_0001d508(pbVar1 + 0x48,0x0001ce2d);
+  *(uint *)(pbVar1 + 0x274) = 0;
+  *(uint *)(pbVar1 + 0x278) = 0;
+  pbVar1[0x0d] = 0;
+  if ((uint)param_2 <= 1) {
+    iVar4 = FUN_0001316c(pbVar1,param_2,param_3,param_4,param_5,param_6);
+    if (iVar4 != 0) {
+      /* Pseudocode-only abstraction (not a firmware call): the LDAEX/STLEX
+       * loop at 0x1311a-0x1312a clears bit 0 and retries failed stores. */
+      exclusive_clear_bit0((uint *)(pbVar1 + 0x18));
+      return -22;
+    }
+  }
+  else if ((uint)param_2 != 2) {
+    /* Pseudocode-only abstraction (not a firmware call): the LDAEX/STLEX
+     * loop at 0x1311a-0x1312a clears bit 0 and retries failed stores. */
+    exclusive_clear_bit0((uint *)(pbVar1 + 0x18));
+    return -134;
+  }
+  pbVar1[0x27c] = (byte)param_4;
+  *(undefined4 *)(pbVar1 + 0x14) = param_3;
+  zero_context_fields_268_26c_270(pbVar1);
+  return 0;
 }
 
 /* ============================================================================
  * address:  0x00013920
- * name:     FUN_00013920
+ * name:     device_get_binding
  * size:     76 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 * FUN_00013920(char *param_1)
+undefined4 * device_get_binding(char *param_1)
 
 {
   undefined4 *puVar1;
@@ -1264,7 +1332,7 @@ undefined4 * FUN_00013920(char *param_1)
     }
     for (; puVar4 < puVar1; puVar4 = puVar4 + 6) {
       iVar2 = storage_device_pointer_valid(puVar4);
-      if ((iVar2 != 0) && (iVar2 = FUN_00000da2(param_1,*puVar4), iVar2 == 0)) {
+      if ((iVar2 != 0) && (iVar2 = compare_strings(param_1,*puVar4), iVar2 == 0)) {
         return puVar4;
       }
     }
@@ -1302,13 +1370,13 @@ void FUN_00013974(void)
   }
   InstructionSynchronizationBarrier(0xf);
   uVar3 = *(undefined4 *)(DAT_000139a0 + 8);
-  FUN_0001d248();
+  invoke_arch_system_halt_noreturn();
   bVar1 = (bool)isCurrentModePrivileged();
   if (bVar1) {
     setBasePriority(uVar4);
   }
   InstructionSynchronizationBarrier(0xf);
-  FUN_0000bee0(uVar3,extraout_r1,extraout_r2,in_r3);
+  z_impl_k_thread_abort(uVar3,extraout_r1,extraout_r2,in_r3);
   return;
 }
 
@@ -1370,18 +1438,16 @@ LAB_000139fc:
 
 /* ============================================================================
  * address:  0x00013a3c
- * name:     FUN_00013a3c
+ * name:     zero_ram_region
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00013a3c(void)
+void zero_ram_region(void)
 
 {
-  undefined4 in_r3;
-  
-  thunk_FUN_0001ded6(DAT_00013a4c,0,DAT_00013a50 - DAT_00013a4c,in_r3,in_r3);
+  thunk_fill_bytes_with_value(DAT_00013a4c,0,DAT_00013a50 - DAT_00013a4c);
   return;
 }
 
@@ -1452,8 +1518,8 @@ int FUN_00013ad0(void)
   DAT_e000ed1a = 0;
   DAT_e000ed20 = 0;
   _DAT_e000ed24 = _DAT_e000ed24 | 0x70000;
-  FUN_0000be50();
-  FUN_0000c170();
+  z_arm_fault_init();
+  write_u32_0x10_to_0xe000ed10();
   _DAT_e000ed28 = 0xffffffff;
   _DAT_e000ed2c = 0xffffffff;
   FUN_0000c470();
@@ -1461,12 +1527,12 @@ int FUN_00013ad0(void)
   local_d4 = 0x101;
   local_6c = 0;
   uStack_68 = 0;
-  FUN_00014ee4(auStack_e0);
+  store_0x200014e8_at_param_offset_0x80(auStack_e0);
   _DAT_20007d18 = auStack_e0;
-  FUN_0001d21e();
+  no_op_return();
   FUN_000139a4(1);
   FUN_000139a4(2);
-  FUN_0001479c();
+  z_sched_init();
   _DAT_20007d28 = 0x20005110;
   uVar2 = z_setup_new_thread(0x20005110,0x2000e058,0x800,&LAB_00013a08_1,0,0,0,1,1,&DAT_00023ba6);
   DAT_2000511d = DAT_2000511d & 0xfb;
@@ -1562,7 +1628,7 @@ int k_mem_slab_alloc(int param_1,undefined4 *param_2,int param_3,int param_4)
  * status:   ok
  * ======================================================================== */
 
-undefined4 z_impl_k_mutex_lock(int *param_1,undefined4 param_2,int param_3,int param_4)
+int z_impl_k_mutex_lock(int *param_1, long long timeout)
 
 {
   bool bVar1;
@@ -1572,7 +1638,13 @@ undefined4 z_impl_k_mutex_lock(int *param_1,undefined4 param_2,int param_3,int p
   int extraout_r3;
   int *piVar5;
   undefined4 uVar6;
+  unsigned long long timeout_bits;
+  int timeout_low;
+  int timeout_high;
   
+  timeout_bits = (unsigned long long)timeout;
+  timeout_low = (int)(uint)timeout_bits;
+  timeout_high = (int)(uint)(timeout_bits >> 32);
   iVar3 = DAT_00014014;
   uVar6 = 0;
   bVar1 = (bool)isCurrentModePrivileged();
@@ -1602,7 +1674,7 @@ LAB_00013f6e:
     iVar4 = param_1[4];
     goto LAB_00013f6e;
   }
-  if (param_3 == 0 && param_4 == 0) {
+  if (timeout_low == 0 && timeout_high == 0) {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
       setBasePriority(uVar6);
@@ -1625,7 +1697,7 @@ LAB_00013f6e:
   else {
     iVar3 = 0;
   }
-  iVar4 = z_pend_curr(DAT_00014018,uVar6,param_1,iVar4,param_3,param_4);
+  iVar4 = z_pend_curr(DAT_00014018,uVar6,param_1,iVar4,timeout_low,timeout_high);
   if (iVar4 == 0) {
     return 0;
   }

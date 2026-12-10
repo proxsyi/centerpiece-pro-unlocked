@@ -23,10 +23,14 @@ conclusion from the decompiled function and local reference source; no runtime b
 
 ## Not applied from Round 4
 
-`0x0001d3e4` remains `FUN_0001d3e4`. Its ready-thread priority update and scheduler-cache refresh
-closely resemble `z_thread_prio_set`, but the available Zephyr reference is newer than the firmware
-and the proposed Round-4 match is only tier B. It is excluded from the named-function count until
-an older matching source or stronger independent evidence is found.
+`0x0001d3e4` remains `FUN_0001d3e4`. Additional static work confirms a two-argument
+priority-update helper whose ready-thread path reorders the ready list, refreshes the scheduler
+cache, and returns a reschedule-needed boolean. Official Zephyr v2.7.0 and v3.2.0 sources contain
+a close `z_set_prio` implementation, but the firmware has an early equal-priority return absent
+from both. Because that branch changes queue behavior and the exact firmware revision is unknown,
+the upstream identity is still not established and the name remains unapplied. See
+[`ROUND6-ZEPHYR-PRIORITY-CANDIDATE.md`](ROUND6-ZEPHYR-PRIORITY-CANDIDATE.md) for the
+instruction-level comparison and pinned evidence.
 
 The other timeout/scheduler leads from Round 4 remain unrenamed. In particular, `0x0001d5d4` does
 not visibly unlink a wait-queue entry, so it is not `unpend_thread_no_timeout` based on the current

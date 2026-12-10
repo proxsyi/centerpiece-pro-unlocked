@@ -1,0 +1,7 @@
+address,proposed_name,tier,source,basis
+0x00017e32,settings_name_steq,A,refs/zephyr/subsys/settings/src/settings.c:75-112,Exact name/key bounded comparison and NUL/= / separator handling; HIGH Dice 0.660 evidence 14.3 margin 0.20; rejected tied false hit 0x17e24
+0x00017e7a,settings_call_set_handler,A,refs/zephyr/subsys/settings/src/settings.c:201-239,Subtree filter then optional callback or resolved handler set callback; HIGH Dice 0.928 margin 0.40
+0x00017f04,settings_next_line_ctx,A,refs/zephyr/subsys/settings/src/settings_line.c:123-147,Advances seek by prior length reads uint16 length and returns ESPIPE on short field; HIGH Dice 0.987 evidence 2.1 margin 0.57
+0x00017f44,settings_line_read_cb,A,refs/zephyr/subsys/settings/src/settings_line.c:398-413,Uses callback context offset to read value and returns bytes read or -1; HIGH Dice 0.933 evidence 2.5 margin 0.32
+0x00017f62,settings_line_name_read,A,refs/zephyr/subsys/settings/src/settings_line.c:265-272,Wraps generic line reader at offset zero with '=' delimiter and is called for record-name extraction; HIGH Dice 1.000 evidence 5.0 margin 0.33
+0x00017f82,settings_line_dup_check_cb,A,refs/zephyr/subsys/settings/src/settings_line.c:371-396,Name and value-length checks followed by chunked value compare and duplicate-flag write; HIGH Dice 0.968 margin 0.44

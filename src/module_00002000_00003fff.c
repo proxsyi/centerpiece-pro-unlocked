@@ -76,12 +76,12 @@ undefined4 FUN_00002368(int param_1,int param_2,int param_3)
       FUN_00001ed0(iVar7);
       iVar7 = iVar7 + 1;
       FUN_00005674(1);
-      FUN_000056bc();
+      set_then_clear_bit1_and_set_bit0_at_offset4();
       uVar3 = extraout_r1_00;
     } while (param_3 != iVar7);
   }
   z_impl_k_sem_take(DAT_0000244c,uVar3,0xffffffff,0xffffffff);
-  FUN_000056dc();
+  clear_bit0_in_u32_at_0x40009004();
   if (param_2 != 0) {
     piVar1 = (int *)(param_1 + -4);
     piVar4 = piVar1 + param_2;
@@ -128,10 +128,10 @@ void FUN_0000245c(undefined4 param_1)
     FUN_00001ed0(iVar3);
     iVar3 = iVar3 + 1;
     FUN_00005674(1);
-    FUN_000056bc();
+    set_then_clear_bit1_and_set_bit0_at_offset4();
   } while (iVar3 != 8);
   z_impl_k_sem_take(DAT_00002500,extraout_r1,0xffffffff,0xffffffff);
-  FUN_000056dc();
+  clear_bit0_in_u32_at_0x40009004();
   return;
 }
 
@@ -179,15 +179,15 @@ void FUN_00002504(int param_1)
   
   uVar21 = (uint)*(byte *)(DAT_000027d0 + param_1);
   local_14c = param_1;
-  iVar2 = FUN_0000eb88();
+  iVar2 = is_pending_slot_transition_armed();
   uVar6 = DAT_00002b1c;
   if ((iVar2 != 0) ||
-     (iVar3 = FUN_00003c6c(), iVar2 = DAT_000027d4, uVar6 = DAT_00002b18, iVar3 != 0)) {
+     (iVar3 = is_global_state_byte_nonzero(), iVar2 = DAT_000027d4, uVar6 = DAT_00002b18, iVar3 != 0)) {
     FUN_00014f54(uVar6);
     return;
   }
   FUN_0000245c(local_148);
-  FUN_0001ded6(DAT_000027d8,0,0x120);
+  fill_bytes_with_value(DAT_000027d8,0,0x120);
   iVar3 = iVar2;
   do {
     *(undefined4 *)(iVar3 + 4) = 0;
@@ -327,7 +327,7 @@ void FUN_00002504(int param_1)
       FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                    uVar26,uVar26 * -10 + (uVar25 & 0xff),iVar9,uVar16,
                    *(undefined4 *)(iVar22 + uVar17 * 4));
-      FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+      call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
     }
     if (puVar19[3] == uVar21) {
       uVar16 = (int)puVar19[5] / 2 - 9;
@@ -336,7 +336,7 @@ void FUN_00002504(int param_1)
         FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                      uVar17,uVar17 * -10 + (uVar25 & 0xff),iVar9,puVar19[5],
                      *(undefined4 *)(iVar22 + uVar16 * 4));
-        FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+        call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
       }
     }
     if (puVar19[6] == uVar21) {
@@ -346,7 +346,7 @@ void FUN_00002504(int param_1)
         FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                      uVar17,uVar17 * -10 + (uVar25 & 0xff),iVar9,puVar19[8],
                      *(undefined4 *)(iVar22 + uVar16 * 4));
-        FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+        call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
       }
     }
     if (puVar19[9] == uVar21) {
@@ -356,7 +356,7 @@ void FUN_00002504(int param_1)
         FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                      uVar17,uVar17 * -10 + (uVar25 & 0xff),iVar9,puVar19[0xb],
                      *(undefined4 *)(iVar22 + uVar16 * 4));
-        FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+        call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
       }
     }
     if (puVar19[0xc] == uVar21) {
@@ -366,7 +366,7 @@ void FUN_00002504(int param_1)
         FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                      uVar17,uVar17 * -10 + (uVar25 & 0xff),iVar9,puVar19[0xe],
                      *(undefined4 *)(iVar22 + uVar16 * 4));
-        FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+        call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
       }
     }
     if (puVar19[0xf] == uVar21) {
@@ -376,7 +376,7 @@ void FUN_00002504(int param_1)
         FUN_00014f24(DAT_00002b00,iVar3,*(int *)(iVar2 + iVar14 + 4) * 0xce4 >> 0xf,*pbVar24 + 1,
                      uVar13,uVar13 * -10 + (uVar25 & 0xff),iVar9,puVar19[0x11],
                      *(undefined4 *)(iVar22 + uVar16 * 4));
-        FUN_0001dda6(*(undefined4 *)PTR_DAT_00002b04);
+        call_optional_callback_at_offset0c(*(undefined4 *)PTR_DAT_00002b04);
       }
     }
     puVar19 = puVar19 + 0x12;
@@ -459,13 +459,13 @@ LAB_00002794:
 
 /* ============================================================================
  * address:  0x00002ee4
- * name:     FUN_00002ee4
+ * name:     read_nine_scaled_lpadc_samples
  * size:     232 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00002ee4(undefined4 param_1,int *param_2)
+undefined4 read_nine_scaled_lpadc_samples(undefined4 param_1,int *param_2)
 
 {
   int iVar1;
@@ -487,9 +487,9 @@ undefined4 FUN_00002ee4(undefined4 param_1,int *param_2)
   FUN_00015e2c(iVar1,1,0);
   FUN_00001ed0(param_1);
   FUN_00005674(1);
-  FUN_000056bc();
+  set_then_clear_bit1_and_set_bit0_at_offset4();
   z_impl_k_sem_take(DAT_00002fd8,extraout_r1,0xffffffff,0xffffffff);
-  FUN_000056dc();
+  clear_bit0_in_u32_at_0x40009004();
   *param_2 = (int)((uint)*puVar2 * 0xce4) >> 0xf;
   param_2[1] = (int)((uint)puVar2[2] * 0xce4) >> 0xf;
   param_2[2] = (int)((uint)puVar2[4] * 0xce4) >> 0xf;
@@ -522,10 +522,10 @@ void FUN_00002fdc(void)
   
   uVar3 = *DAT_00003048;
   iVar4 = *DAT_0000304c;
-  iVar1 = FUN_0000eb88();
+  iVar1 = is_pending_slot_transition_armed();
   uVar2 = DAT_0000305c;
-  if ((iVar1 == 0) && (iVar1 = FUN_00003c6c(), uVar2 = DAT_00003060, iVar1 == 0)) {
-    iVar1 = FUN_00002ee4(uVar3,auStack_2c);
+  if ((iVar1 == 0) && (iVar1 = is_global_state_byte_nonzero(), uVar2 = DAT_00003060, iVar1 == 0)) {
+    iVar1 = read_nine_scaled_lpadc_samples(uVar3,auStack_2c);
     if ((iVar1 == 0) && (iVar1 = FUN_00014fec(auStack_40,DAT_00003054,auStack_2c[iVar4]), 0 < iVar1)
        ) {
       FUN_00014f24(DAT_00003058,auStack_40);
@@ -534,8 +534,8 @@ void FUN_00002fdc(void)
   else {
     FUN_00014f54(uVar2);
   }
-  FUN_000148b0(1000,0);
-  FUN_000141e8(DAT_00003050);
+  z_impl_k_sleep(1000,0);
+  k_work_submit(DAT_00003050);
   return;
 }
 
@@ -565,10 +565,10 @@ void FUN_00003064(void)
   uint auStack_34 [10];
   
   uVar6 = *DAT_00003120;
-  iVar2 = FUN_0000eb88();
+  iVar2 = is_pending_slot_transition_armed();
   uVar3 = DAT_00003144;
-  if ((iVar2 == 0) && (iVar2 = FUN_00003c6c(), uVar3 = DAT_00003148, iVar2 == 0)) {
-    iVar2 = FUN_00002ee4(uVar6,auStack_34);
+  if ((iVar2 == 0) && (iVar2 = is_global_state_byte_nonzero(), uVar3 = DAT_00003148, iVar2 == 0)) {
+    iVar2 = read_nine_scaled_lpadc_samples(uVar6,auStack_34);
     puVar1 = DAT_0000312c;
     if (iVar2 == 0) {
       uVar4 = auStack_34[*DAT_00003124];
@@ -603,9 +603,31 @@ LAB_000030de:
   else {
     FUN_00014f54(uVar3);
   }
-  FUN_000148b0(1000,0);
-  FUN_000141e8(DAT_00003140);
+  z_impl_k_sleep(1000,0);
+  k_work_submit(DAT_00003140);
   return;
+}
+
+/* ============================================================================
+ * address:  0x0000314c
+ * name:     read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle
+ * size:     56 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int read_nine_scaled_lpadc_samples_when_kscan_and_calibration_idle(undefined4 param_1,int *param_2)
+
+{
+  if (is_pending_slot_transition_armed()) {
+    write_c_string_and_lf_via_callback((char *)0x0001ea40);
+    return -22;
+  }
+  if (is_global_state_byte_nonzero()) {
+    write_c_string_and_lf_via_callback((char *)0x0001ea6c);
+    return -22;
+  }
+  return read_nine_scaled_lpadc_samples(param_1,param_2);
 }
 
 /* ============================================================================
@@ -621,15 +643,15 @@ void FUN_00003184(void)
 {
   undefined4 uVar1;
 
-  cancel_async_locked(_DAT_000031bc);
-  cancel_async_locked(_DAT_000031c0);
-  cancel_async_locked(_DAT_000031c4);
-  cancel_async_locked(_DAT_000031c8);
-  cancel_async_locked(_DAT_000031cc);
-  FUN_0001d59c(_DAT_000031d0);
+  k_work_cancel(_DAT_000031bc);
+  k_work_cancel(_DAT_000031c0);
+  k_work_cancel(_DAT_000031c4);
+  k_work_cancel(_DAT_000031c8);
+  k_work_cancel(_DAT_000031cc);
+  cancel_delayable_async_locked(_DAT_000031d0);
   uVar1 = _DAT_000031d8;
   *_DAT_000031d4 = 0;
-  FUN_0001d59c(uVar1);
+  cancel_delayable_async_locked(uVar1);
   *_DAT_000031dc = 0;
   return;
 }
@@ -660,8 +682,8 @@ void FUN_000031e0(undefined4 param_1)
   iVar1 = DAT_00003264;
   *(uint *)(DAT_00003264 + 0x20) = *(uint *)(DAT_00003264 + 0x20) | 2;
   DMA_CreateHandle(uVar2,iVar1,1);
-  FUN_0001abf8(uVar3);
-  FUN_0001ac06(uVar3,1,DAT_00003270);
+  write_word_0x800_to_0x40000220(uVar3);
+  store_masked_low20_value_with_high12_byte_offset_at_indexed_word(uVar3,1,DAT_00003270);
   uVar5 = DAT_0000327c;
   uVar4 = DAT_00003278;
   uVar3 = DAT_00003274;
@@ -789,13 +811,13 @@ void FUN_00003324(void)
 
 /* ============================================================================
  * address:  0x00003458
- * name:     FUN_00003458
+ * name:     clear_bit0_field_and_store_0x80000
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003458(void)
+void clear_bit0_field_and_store_0x80000(void)
 
 {
   int iVar1;
@@ -809,13 +831,13 @@ void FUN_00003458(void)
 
 /* ============================================================================
  * address:  0x0000347c
- * name:     FUN_0000347c
+ * name:     populate_two_indexed_u16_outputs_for_72_records
  * size:     78 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000347c(void)
+void populate_two_indexed_u16_outputs_for_72_records(void)
 
 {
   int iVar1;
@@ -854,13 +876,13 @@ void FUN_0000347c(void)
 
 /* ============================================================================
  * address:  0x000034d8
- * name:     FUN_000034d8
+ * name:     initialize_72_records_from_stride_41_u16_table
  * size:     46 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000034d8(void)
+void initialize_72_records_from_stride_41_u16_table(void)
 
 {
   ushort uVar1;
@@ -906,21 +928,21 @@ uint FUN_000035e4(undefined4 param_1,int param_2,uint param_3,undefined4 param_4
     uVar1 = 0;
     uVar2 = 0;
     do {
-      FUN_00002ee4(param_1,aiStack_4c);
+      read_nine_scaled_lpadc_samples(param_1,aiStack_4c);
       uVar2 = uVar2 + 1;
       uVar1 = uVar1 + aiStack_4c[param_2];
-      FUN_000148b0(param_5,param_6);
+      z_impl_k_sleep(param_5,param_6);
     } while (uVar2 != param_3);
   }
   else {
     uVar2 = 0;
     uVar1 = 0;
     do {
-      FUN_00002ee4(param_1,aiStack_4c);
+      read_nine_scaled_lpadc_samples(param_1,aiStack_4c);
       uVar2 = uVar2 + 1;
       uVar1 = uVar1 + aiStack_4c[param_2];
       FUN_00014f24(DAT_0000366c,uVar2,param_3,aiStack_4c[param_2],uVar1 / uVar2);
-      FUN_000148b0(param_5,param_6);
+      z_impl_k_sleep(param_5,param_6);
     } while (uVar2 != param_3);
   }
   return uVar1 / param_3;
@@ -928,20 +950,20 @@ uint FUN_000035e4(undefined4 param_1,int param_2,uint param_3,undefined4 param_4
 
 /* ============================================================================
  * address:  0x00003670
- * name:     FUN_00003670
+ * name:     submit_work_if_precheck_nonzero
  * size:     42 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00003670(void)
+undefined4 submit_work_if_precheck_nonzero(void)
 
 {
   int iVar1;
 
-  iVar1 = FUN_00003c0c();
+  iVar1 = return_global_word_after_call_0x14f54_if_zero();
   if (iVar1 != 0) {
-    FUN_000141e8(_DAT_00003688);
+    k_work_submit(_DAT_00003688);
     return 0;
   }
   return 0xffffffea;
@@ -993,13 +1015,13 @@ void FUN_000036d4(void)
 
 /* ============================================================================
  * address:  0x00003738
- * name:     FUN_00003738
+ * name:     scale_41_u16_values_and_call_15c12
  * size:     54 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003738(int param_1)
+void scale_41_u16_values_and_call_15c12(int param_1)
 
 {
   int iVar1;
@@ -1022,13 +1044,13 @@ void FUN_00003738(int param_1)
 
 /* ============================================================================
  * address:  0x0000377c
- * name:     FUN_0000377c
+ * name:     process_68_indices_via_03738
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000377c(void)
+void process_68_indices_via_03738(void)
 
 {
   int iVar1;
@@ -1038,7 +1060,7 @@ void FUN_0000377c(void)
   puVar2 = DAT_00003794;
   do {
     iVar1 = iVar1 + 1;
-    FUN_00003738(*puVar2);
+    scale_41_u16_values_and_call_15c12(*puVar2);
     puVar2 = puVar2 + 1;
   } while (iVar1 != 0x44);
   return;
@@ -1103,13 +1125,13 @@ undefined4 FUN_00003798(void)
 
 /* ============================================================================
  * address:  0x00003884
- * name:     FUN_00003884
+ * name:     set_state2_zero_region_0x88_clear_status_byte
  * size:     26 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_00003884(void)
+void set_state2_zero_region_0x88_clear_status_byte(void)
 
 {
   undefined1 *puVar1;
@@ -1117,27 +1139,27 @@ void FUN_00003884(void)
   
   puVar1 = DAT_000038a0;
   *DAT_000038a0 = 2;
-  FUN_0001ded6(DAT_000038a4,0,0x88,puVar1,in_r3);
+  fill_bytes_with_value(DAT_000038a4,0,0x88,puVar1,in_r3);
   *DAT_000038a8 = 0;
   return;
 }
 
 /* ============================================================================
  * address:  0x000038ac
- * name:     FUN_000038ac
+ * name:     initialize_work_items_and_zero_three_regions
  * size:     56 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_000038ac(void)
+void initialize_work_items_and_zero_three_regions(void)
 
 {
   k_work_init_delayable(DAT_000038e8,DAT_000038e4);
-  FUN_0001d508(DAT_000038f0,DAT_000038ec);
-  FUN_0001ded6(DAT_000038f4,0,0x88);
-  FUN_0001ded6(DAT_000038f8,0,0x88);
-  FUN_0001ded6(DAT_000038fc,0,0x558);
+  k_work_init(DAT_000038f0,DAT_000038ec);
+  fill_bytes_with_value(DAT_000038f4,0,0x88);
+  fill_bytes_with_value(DAT_000038f8,0,0x88);
+  fill_bytes_with_value(DAT_000038fc,0,0x558);
   return;
 }
 
@@ -1181,7 +1203,7 @@ void FUN_00003900(void)
     if (iVar4 == 0) {
       FUN_000014f0(DAT_00003958,DAT_00003954,DAT_00003950,1);
       FUN_000036d4();
-      FUN_0000377c();
+      process_68_indices_via_03738();
       *DAT_0000395c = 1;
     }
     *pcVar3 = '\0';
@@ -1191,13 +1213,13 @@ void FUN_00003900(void)
 
 /* ============================================================================
  * address:  0x00003c28
- * name:     FUN_00003c28
+ * name:     read_u32_at_0x20005e88
  * size:     8 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_00003c28(void)
+undefined4 read_u32_at_0x20005e88(void)
 
 {
   return *_DAT_00003c30;
@@ -1205,13 +1227,13 @@ undefined4 FUN_00003c28(void)
 
 /* ============================================================================
  * address:  0x00003c6c
- * name:     FUN_00003c6c
+ * name:     is_global_state_byte_nonzero
  * size:     12 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-bool FUN_00003c6c(void)
+bool is_global_state_byte_nonzero(void)
 
 {
   return *DAT_00003c78 != '\0';
@@ -1241,10 +1263,10 @@ uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
   case 0:
     goto switchD_00003c94_caseD_0;
   default:
-    uVar7 = FUN_0000eb88();
+    uVar7 = is_pending_slot_transition_armed();
     uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
     if ((int)uVar7 != 0) {
-      FUN_0000eb58();
+      process_pending_slot_transition_and_sleep();
       uVar7 = FUN_00015bde();
       uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
       if ((int)uVar7 == 0) {
@@ -1256,13 +1278,13 @@ uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
   case 4:
     goto switchD_00003c94_caseD_4;
   case 7:
-    uVar3 = FUN_00003c40();
+    uVar3 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
     return uVar3;
   case 8:
   case 9:
   case 10:
   case 0xb:
-    uVar7 = FUN_0000eb88();
+    uVar7 = is_pending_slot_transition_armed();
     uVar4 = (undefined4)((ulonglong)uVar7 >> 0x20);
     if ((int)uVar7 == 0) {
       kscan_adc_init();
@@ -1274,8 +1296,8 @@ uint dispatch_command11_cal(undefined4 param_1,short *param_2,uint param_3)
   case 0:
 switchD_00003c94_caseD_0:
     pbVar1 = DAT_00003e58;
-    if ((*DAT_00003e58 == 0) && (iVar2 = FUN_0000ead8(), iVar2 != 0)) {
-      FUN_0000eac0();
+    if ((*DAT_00003e58 == 0) && (iVar2 = test_u32_0x20007820_nonzero(), iVar2 != 0)) {
+      atomic_store_u32_0_to_0x20007820_retry_until_success();
       *DAT_00003e5c = 0;
     }
     return (uint)*pbVar1;
@@ -1288,7 +1310,7 @@ switchD_00003c94_caseD_0:
   case 2:
     if (*DAT_00003e58 == 0) {
       if (*DAT_00003e60 != '\0') {
-        FUN_00003884();
+        set_state2_zero_region_0x88_clear_status_byte();
         return 0;
       }
       return 0xfe;
@@ -1304,7 +1326,7 @@ switchD_00003c94_caseD_4:
         return 0xfe;
       }
       if (*DAT_00003e60 != '\0') {
-        FUN_000141e8(DAT_00003e6c);
+        k_work_submit(DAT_00003e6c);
         return 0;
       }
       return 0xfd;
@@ -1344,7 +1366,7 @@ switchD_00003c94_caseD_4:
       return 0xff;
     }
     *DAT_00003e5c = 1;
-    FUN_0000eaa8();
+    atomic_store_u32_1_to_0x20007820_retry_until_success();
     bVar5 = 8;
     goto LAB_00003dea;
   case 9:
@@ -1355,11 +1377,11 @@ switchD_00003c94_caseD_4:
       return 0xfe;
     }
     *DAT_00003e5c = 1;
-    iVar2 = FUN_0000ead8();
+    iVar2 = test_u32_0x20007820_nonzero();
     if (iVar2 == 0) {
-      FUN_0000eaa8();
+      atomic_store_u32_1_to_0x20007820_retry_until_success();
     }
-    FUN_00003884();
+    set_state2_zero_region_0x88_clear_status_byte();
     bVar5 = 9;
 LAB_00003dea:
     *pbVar1 = bVar5;
@@ -1369,7 +1391,7 @@ LAB_00003dea:
 LAB_00003d4e:
     if (bVar6) {
       if (*DAT_00003e60 != '\0') {
-        FUN_000142b8(DAT_00003e64,uVar4,1000,0);
+        k_work_schedule(DAT_00003e64,uVar4,1000,0);
         return 0;
       }
       return 0xfe;
@@ -1377,18 +1399,18 @@ LAB_00003d4e:
     break;
   case 0xb:
     if (*DAT_00003e58 == 0) {
-      iVar2 = FUN_00003c40();
+      iVar2 = check_u8_0x200094b4_nonzero_and_u8_0x200094b6_zero();
       if (iVar2 == 0) {
         return 0xfe;
       }
-      iVar2 = FUN_0000eb88();
+      iVar2 = is_pending_slot_transition_armed();
       if (iVar2 != 0) {
-        FUN_0000eaa8();
-        FUN_000148b0(5,0);
+        atomic_store_u32_1_to_0x20007820_retry_until_success();
+        z_impl_k_sleep(5,0);
         FUN_00015c32();
-        FUN_0000377c();
-        FUN_0000347c();
-        FUN_0000eac0();
+        process_68_indices_via_03738();
+        populate_two_indexed_u16_outputs_for_72_records();
+        atomic_store_u32_0_to_0x20007820_retry_until_success();
         return 0;
       }
       return 0xfd;
@@ -1482,7 +1504,7 @@ int FUN_00003f0c(int param_1)
   uint *local_150;
   uint local_144 [72];
   
-  FUN_0001ded6(local_144 + 3,0,0x110);
+  fill_bytes_with_value(local_144 + 3,0,0x110);
   iVar10 = DAT_0000402c;
   iVar11 = 0x80;
   while( true ) {
@@ -1497,7 +1519,7 @@ int FUN_00003f0c(int param_1)
       pbVar14 = pbVar14 + 1;
     } while (iVar9 != 0x44);
     if (iVar11 == 1) break;
-    FUN_000148b0(2,0);
+    z_impl_k_sleep(2,0);
     iVar11 = iVar11 + -1;
   }
   iVar10 = 0;

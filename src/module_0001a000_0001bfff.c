@@ -74,13 +74,19 @@ void RESET_SetPeripheralReset(uint param_1)
 
 /* ============================================================================
  * address:  0x0001a77a
- * name:     FUN_0001a77a
+ * name:     RESET_PeripheralReset
  * size:     44 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a77a(void)
+/* RESET_PeripheralReset: calls RESET_SetPeripheralReset then performs the
+ * PRESETCTRLCLR (offset 0x140) clear-and-poll sequence inlined from
+ * RESET_ClearPeripheralReset, matching refs/mcux-sdk devices/LPC55S69/
+ * drivers/fsl_reset.c's RESET_PeripheralReset(peripheral) wrapper exactly
+ * (SetPeripheralReset(p); ClearPeripheralReset(p);). Single-arg ABI
+ * (reset_ip_name_t) confirmed by all 7 direct callers across src/. */
+void RESET_PeripheralReset(void)
 
 {
   uint uVar1;
@@ -98,16 +104,16 @@ void FUN_0001a77a(void)
 
 /* ============================================================================
  * address:  0x0001a788
- * name:     FUN_0001a788
+ * name:     pass_through_r0
  * size:     2 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a788(void)
+uint pass_through_r0(uint incoming_r0)
 
 {
-  return;
+  return incoming_r0;
 }
 
 /* ============================================================================
@@ -155,16 +161,16 @@ void LPADC_Init(int param_1,char *param_2)
 
 /* ============================================================================
  * address:  0x0001a83e
- * name:     FUN_0001a83e
+ * name:     lpadc_config_set_defaults
  * size:     28 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a83e(undefined2 *param_1)
+void lpadc_config_set_defaults(undefined2 *param_1)
 
 {
-  FUN_0001ded6((int)param_1 + 3,0,0x15);
+  fill_bytes_with_value((int)param_1 + 3,0,0x15);
   *param_1 = 1;
   *(undefined1 *)(param_1 + 1) = 0;
   *(undefined4 *)(param_1 + 2) = 0x80;
@@ -218,13 +224,13 @@ void LPADC_SetConvTriggerConfig(int param_1,int param_2,uint *param_3)
 
 /* ============================================================================
  * address:  0x0001a8be
- * name:     FUN_0001a8be
+ * name:     LPADC_GetDefaultConvTriggerConfig
  * size:     16 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a8be(undefined4 *param_1)
+void LPADC_GetDefaultConvTriggerConfig(undefined4 *param_1)
 
 {
   *param_1 = 0;
@@ -271,46 +277,40 @@ void LPADC_SetConvCommandConfig(int param_1,int param_2,byte *param_3)
 
 /* ============================================================================
  * address:  0x0001a94a
- * name:     FUN_0001a94a
+ * name:     zero_36_bytes_at_pointer_return_pointer_plus_1
  * size:     20 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a94a(undefined1 *param_1)
+uint zero_36_bytes_at_pointer_return_pointer_plus_1(uint param_1)
 
 {
-  FUN_0001ded6(param_1 + 1,0,0x23);
-  *param_1 = 0;
-  return;
+  fill_bytes_with_value((undefined1 *)(param_1 + 1U),0,0x23);
+  *(undefined1 *)param_1 = 0;
+  return param_1 + 1U;
 }
 
 /* ============================================================================
  * address:  0x0001a95e
- * name:     FUN_0001a95e
- * size:     22 bytes
+ * name:     set_flag_bit3_at_offset16_then_tailcall_0x10004
+ * size:     12 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001a95e(int param_1)
+/* Round 180: boundary correction. Real raw extent is 12 bytes
+ * (`ldr r2,[r0,#16]; orr.w r2,r2,#8; str r2,[r0,#16]; b.w 0x10004`).
+ * The old 22-byte claim had the tail-call target's body
+ * (wait_for_control_bits_then_write_two_division_results, 0x10004,
+ * already separately named) duplicated/inlined underneath it — the
+ * same decompiler bug class fixed in Rounds 163/173/174/177/179. */
+
+void set_flag_bit3_at_offset16_then_tailcall_0x10004(int param_1)
 
 {
-  uint uVar1;
-  
   *(uint *)(param_1 + 0x10) = *(uint *)(param_1 + 0x10) | 8;
-  do {
-    do {
-    } while (-1 < *(int *)(param_1 + 0xf0) << 7);
-  } while (-1 < *(int *)(param_1 + 0xf4) << 7);
-  uVar1 = DAT_0001005c - (*(uint *)(param_1 + 0xf4) & 0xffff);
-  *(uint *)(param_1 + 0xf8) =
-       (*(uint *)(param_1 + 0xf0) << 0x10) / (DAT_0001005c - (*(uint *)(param_1 + 0xf0) & 0xffff));
-  *(uint *)(param_1 + 0xfc) = (*(uint *)(param_1 + 0xf4) << 0x10) / uVar1;
-  *(uint *)(param_1 + 0xf8) = *(uint *)(param_1 + 0xf8) | 0x1000000;
-  *(uint *)(param_1 + 0xfc) = *(uint *)(param_1 + 0xfc) | 0x1000000;
-  do {
-  } while (-1 < *(int *)(param_1 + 0x14) << 0x15);
+  wait_for_control_bits_then_write_two_division_results(param_1);
   return;
 }
 
@@ -482,13 +482,18 @@ void DMA_AbortTransfer(int param_1)
 
 /* ============================================================================
  * address:  0x0001ab50
- * name:     FUN_0001ab50
+ * name:     DMA_SetCallback
  * size:     6 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ab50(undefined4 *param_1,undefined4 param_2,undefined4 param_3)
+/* DMA_SetCallback: *handle=callback; handle[1]=userData -- exact match to
+ * refs/mcux-sdk drivers/lpc_dma/fsl_dma.c's DMA_SetCallback(handle,
+ * callback, userData) body (sets dma_handle_t.callback/.userData at
+ * offsets 0/4). One caller passes a real function-pointer symbol as the
+ * 2nd argument, confirming the callback-typed parameter. */
+void DMA_SetCallback(undefined4 *param_1,undefined4 param_2,undefined4 param_3)
 
 {
   *param_1 = param_2;
@@ -573,27 +578,27 @@ void DMA_StartTransfer(int param_1)
 
 /* ============================================================================
  * address:  0x0001abe2
- * name:     FUN_0001abe2
+ * name:     write_1u_shifted_by_r1_to_offset_0x24_when_base_bit_clear_and_offset_bit_set_return_base
  * size:     22 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001abe2(uint *param_1,uint param_2)
+uint write_1u_shifted_by_r1_to_offset_0x24_when_base_bit_clear_and_offset_bit_set_return_base(uint *param_1,uint param_2)
 
 {
   uint uVar1;
   
-  uVar1 = 1 << (param_2 & 0xff);
+  uVar1 = ((param_2 & 0xffU) < 32U) ? (1U << (param_2 & 0xffU)) : 0U;
   if (((*param_1 & uVar1) == 0) && ((uVar1 & param_1[9]) != 0)) {
     param_1[9] = uVar1;
   }
-  return;
+  return (uint)param_1;
 }
 
 /* ============================================================================
  * address:  0x0001abf8
- * name:     FUN_0001abf8
+ * name:     write_word_0x800_to_0x40000220
  * size:     14 bytes
  * thunk:    false
  * status:   ok
@@ -601,7 +606,7 @@ void FUN_0001abe2(uint *param_1,uint param_2)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0001abf8(void)
+void write_word_0x800_to_0x40000220(void)
 
 {
   _DAT_40000220 = 0x800;
@@ -610,13 +615,13 @@ void FUN_0001abf8(void)
 
 /* ============================================================================
  * address:  0x0001ac06
- * name:     FUN_0001ac06
+ * name:     store_masked_low20_value_with_high12_byte_offset_at_indexed_word
  * size:     14 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001ac06(int param_1,int param_2,uint param_3)
+void store_masked_low20_value_with_high12_byte_offset_at_indexed_word(int param_1,int param_2,uint param_3)
 
 {
   *(uint *)(param_1 + param_2 * 4 + (param_3 >> 0x14)) = param_3 & 0xfffff;
@@ -625,7 +630,7 @@ void FUN_0001ac06(int param_1,int param_2,uint param_3)
 
 /* ============================================================================
  * address:  0x0001ac14
- * name:     FUN_0001ac14
+ * name:     write_word_0x800_to_0x40000240
  * size:     14 bytes
  * thunk:    false
  * status:   ok
@@ -633,7 +638,7 @@ void FUN_0001ac06(int param_1,int param_2,uint param_3)
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_0001ac14(void)
+void write_word_0x800_to_0x40000240(void)
 
 {
   _DAT_40000240 = 0x800;
@@ -922,17 +927,16 @@ void USART_Enable9bitMode(uint *param_1,int param_2)
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001af54(undefined4 param_1)
+undefined4 FUN_0001af54(undefined4 param_1,undefined4 param_2,byte *param_3)
 
 {
   undefined4 *puVar1;
   undefined4 uVar2;
   int iVar3;
-  byte *extraout_r2;
-  undefined8 uVar4;
+  uint uVar4;
   
-  uVar4 = FUN_00010988(param_1,param_1);
-  iVar3 = (int)((ulonglong)uVar4 >> 0x20);
+  uVar4 = select_0x40038000_for_u32_low_byte_2_6_or_10_else_zero(param_1);
+  iVar3 = (int)param_1;
   puVar1 = (undefined4 *)uVar4;
   if (puVar1 == (undefined4 *)0x0) {
     uVar2 = 1;
@@ -945,8 +949,8 @@ undefined4 FUN_0001af54(undefined4 param_1)
       puVar1[0xd] = 0x80000;
       puVar1[0xd] = 0x100000;
     }
-    if (extraout_r2 != (byte *)0x0) {
-      puVar1[4] = (extraout_r2[1] & 0xf) << 0x10 | (extraout_r2[2] & 0xf) << 8 | *extraout_r2 & 0xf
+    if (param_3 != (byte *)0x0) {
+      puVar1[4] = (param_3[1] & 0xf) << 0x10 | (param_3[2] & 0xf) << 8 | *param_3 & 0xf
                   | puVar1[4] & 0xfff0f0f0;
     }
     uVar2 = 0;
@@ -956,13 +960,31 @@ undefined4 FUN_0001af54(undefined4 param_1)
 
 /* ============================================================================
  * address:  0x0001afc0
- * name:     FUN_0001afc0
+ * name:     USB_DeviceLpc3511IpEndpointPrime
  * size:     192 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001afc0(int param_1,int param_2,uint param_3,uint param_4,int param_5)
+/* USB_DeviceLpc3511IpEndpointPrime: matches NXP usb_device_lpcip3511.c
+ * (refs/mcux-usb, github nxp-mcuxpresso/mcux-sdk-middleware-usb commit
+ * b330ba1) field-for-field: epState->stateUnion.stateBitField.
+ * transferring=1 is byte(param_2+0x15)|=0x20 (bit13 of the bitfield);
+ * epState->transferPrimedLength+=length is *(int*)(param_2+0xc)+=
+ * param_5; the double-buffer producerOdd/doubleBufferBusy update for
+ * non-control endpoints matches the param_3>>1!=0 branch exactly;
+ * epBufferStatusUnion[odd].transactionLength=length matches the write
+ * at (param_2+(odd+0xc)*2); the inlined USB_LPC3511IP_ENDPOINT_SET_
+ * ENDPOINT macro reproduces the FS/HS buffer-address shift (>>0x10 vs
+ * >>0xb, keyed on the controllerSpeed byte at param_1+0x16b),
+ * USB_LPC3511IP_ENDPOINT_CONFIGURE_BITS_SHIFT (0x1a=26) and
+ * USB_LPC3511IP_ENDPOINT_ACTIVE_MASK (0x80000000) exactly, and the
+ * command/status list index (param_1+0x164 | endpointIndex<<3 |
+ * odd<<2) matches epCommandStatusList[endpointIndex*2+odd]. The
+ * trailing TOGGLE_RESET_MASK clear-if-set block matches the source's
+ * epControlDefault bit-3 clear. ABI (lpc3511IpState, epState,
+ * endpointIndex, buffer, length) confirmed by all 3 in-file callers. */
+undefined4 USB_DeviceLpc3511IpEndpointPrime(int param_1,int param_2,uint param_3,uint param_4,int param_5)
 
 {
   byte bVar1;
@@ -1050,13 +1072,31 @@ void FUN_0001b080(int param_1,int param_2,int param_3,int param_4)
 
 /* ============================================================================
  * address:  0x0001b0da
- * name:     FUN_0001b0da
+ * name:     USB_DeviceLpc3511IpSetDefaultState
  * size:     130 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0001b0da(int param_1)
+/* USB_DeviceLpc3511IpSetDefaultState: matches refs/mcux-usb
+ * usb_device_lpcip3511.c field-for-field: zeroes epCommandStatusList[0..3]
+ * then fills entries 4..23 (offsets 0x10..0x5c) with
+ * USB_LPC3511IP_ENDPOINT_DISABLE_MASK (1<<30 = 0x40000000) exactly
+ * matching the source's two for-loops. The `**(param_1+0x160)&=
+ * 0xffffff80` statement is the compiler-inlined, constant-folded
+ * USB_DeviceLpc3511IpControlPreSetDeviceAddress(lpc3511IpState,
+ * &usbAddress=0) call (source: tmp32=DEVCMDSTAT;
+ * tmp32&=~(W1C_MASK|DEV_ADDR_MASK); tmp32|=0; DEVCMDSTAT=tmp32 -- the
+ * OR-with-0 term is eliminated by the compiler since usbAddress is a
+ * local constant 0, collapsing the whole call to a single AND).
+ * registerBase->EPLISTSTART/DATABUFSTART/EPINUSE/EPSKIP/EPBUFCFG
+ * writes at param_1+0x160 offsets +8/+0xc/+0x18/+0x14 match in the
+ * same order, and the INTSTAT/INTEN writes 0xffff/0x4000ffff/
+ * 0x8000ffff match USB_LPC3511IP_MAX_PHY_ENDPOINT_MASK combined with
+ * FRAME_INT_MASK/DEV_INT_MASK exactly. Single-arg (lpc3511IpState) ABI
+ * confirmed by both callers (module_00010000_00011fff.c,
+ * queue_scheduler.c). */
+void USB_DeviceLpc3511IpSetDefaultState(int param_1)
 
 {
   int iVar1;
@@ -1086,13 +1126,25 @@ void FUN_0001b0da(int param_1)
 
 /* ============================================================================
  * address:  0x0001b15c
- * name:     FUN_0001b15c
+ * name:     USB_DeviceLpc3511IpGetActualBufferAndPrime
  * size:     228 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-undefined4 FUN_0001b15c(int param_1,int *param_2,uint param_3,int param_4)
+/* USB_DeviceLpc3511IpGetActualBufferAndPrime: matches refs/mcux-usb
+ * usb_device_lpcip3511.c field-for-field: actualBuffer=transferBuffer+
+ * transferPrimedLength (param_2[0]+param_2[3]), length=min(
+ * transferLength-transferPrimedLength, maxPacketSize) (maxPacketSize
+ * read as the low-12-bit field of the stateUnion word at +0x14); the
+ * 64-byte alignment test `(actualBuffer&0x3f)==0` and the
+ * DATABUFSTART-4MB-range test `(DATABUFSTART^actualBuffer)<0x400000`
+ * reproduce the source's copy-buffer decision exactly; destBuffer=
+ * odd*ROUNDUP64(maxPacketSize)+epPacketBuffer matches byte-for-byte;
+ * calls USB_DeviceLpc3511IpEndpointPrime exactly where the source
+ * calls it. ABI (lpc3511IpState, epState, endpointIndex, isPrime)
+ * confirmed by callers in USB_DeviceLpc3511IpTransaction. */
+undefined4 USB_DeviceLpc3511IpGetActualBufferAndPrime(int param_1,int *param_2,uint param_3,int param_4)
 
 {
   int iVar1;
@@ -1132,11 +1184,11 @@ undefined4 FUN_0001b15c(int param_1,int *param_2,uint param_3,int param_4)
   *(byte *)((int)param_2 + iVar1 * 2 + 1) = *(byte *)((int)param_2 + iVar1 * 2 + 1) | 0x80;
   uVar4 = uVar5 * (uVar6 + 0x3f & 0xffffffc0) + param_2[4];
   if ((param_3 & 1) != 0) {
-    uVar4 = FUN_0001de88(uVar4,uVar3,uVar7,uVar4,param_1,param_2,param_3);
+    uVar4 = copy_bytes(uVar4,uVar3,uVar7,uVar4,param_1,param_2,param_3);
   }
 LAB_0001b1f2:
   if (*(char *)(param_1 + 0x169) == '\0') {
-    uVar2 = FUN_0001afc0(param_1,param_2,param_3,uVar4,uVar7);
+    uVar2 = USB_DeviceLpc3511IpEndpointPrime(param_1,param_2,param_3,uVar4,uVar7);
   }
   else {
     uVar2 = 1;
@@ -1146,13 +1198,24 @@ LAB_0001b1f2:
 
 /* ============================================================================
  * address:  0x0001b240
- * name:     FUN_0001b240
+ * name:     USB_DeviceLpc3511IpTransaction
  * size:     170 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-uint FUN_0001b240(undefined4 param_1,int param_2,uint param_3)
+/* USB_DeviceLpc3511IpTransaction: matches refs/mcux-usb
+ * usb_device_lpcip3511.c. stalled-bit check at bitfield byte+0x15
+ * bit4 (bit12 overall = stalled); stallPrimed set via |0x10/|0x80
+ * (bit12/bit15 of stateUnion) mirrors the stalled/stallPrimed guard;
+ * entry condition `(transferPrimedLength<transferLength) ||
+ * (transferLength==0)` matches param_2+0xc<param_2+4 || *4==0; control
+ * endpoints (param_3>>1==0) call GetActualBufferAndPrime once,
+ * non-control endpoints loop it while doubleBufferBusy (bits 6-7 of
+ * byte+0x16) < 2 -- exact structural and bit match to the confirmed
+ * USB_DeviceLpc3511IpGetActualBufferAndPrime. ABI (lpc3511IpState,
+ * epState, endpointIndex) confirmed by caller in queue_scheduler.c. */
+uint USB_DeviceLpc3511IpTransaction(undefined4 param_1,int param_2,uint param_3)
 
 {
   byte bVar1;
@@ -1180,7 +1243,7 @@ uint FUN_0001b240(undefined4 param_1,int param_2,uint param_3)
     InstructionSynchronizationBarrier(0xf);
     if ((*(uint *)(param_2 + 0xc) < *(uint *)(param_2 + 4)) || (*(uint *)(param_2 + 4) == 0)) {
       if (param_3 >> 1 == 0) {
-        uVar3 = FUN_0001b15c(param_1,param_2,param_3);
+        uVar3 = USB_DeviceLpc3511IpGetActualBufferAndPrime(param_1,param_2,param_3);
         return uVar3;
       }
       uVar4 = 0;
@@ -1195,12 +1258,12 @@ uint FUN_0001b240(undefined4 param_1,int param_2,uint param_3)
       InstructionSynchronizationBarrier(0xf);
       if ((int)(param_3 << 0x1f) < 0) {
         do {
-          uVar3 = FUN_0001b15c(param_1,param_2,param_3,1);
+          uVar3 = USB_DeviceLpc3511IpGetActualBufferAndPrime(param_1,param_2,param_3,1);
           if ((uVar3 != 0) || (*(uint *)(param_2 + 4) <= *(uint *)(param_2 + 0xc))) break;
         } while (*(byte *)(param_2 + 0x16) < 0x80);
       }
       else {
-        uVar3 = FUN_0001b15c(param_1,param_2,param_3,1);
+        uVar3 = USB_DeviceLpc3511IpGetActualBufferAndPrime(param_1,param_2,param_3,1);
       }
       bVar2 = (bool)isCurrentModePrivileged();
       if (bVar2) {
@@ -1231,6 +1294,12 @@ uint FUN_0001b240(undefined4 param_1,int param_2,uint param_3)
  * status:   ok
  * ======================================================================== */
 
+/* This resembles USB_DeviceLpc3511IpDoPreviousTransactionMemcpy's
+ * control-buffer copy branch, but the pinned source ABI is five args
+ * (lpc3511IpState, epState, length, endpointIndex, odd), while this
+ * firmware body consumes r0-r3 as (epState, length, endpointIndex, odd)
+ * and has no matching hidden lpc3511IpState argument. With that ABI
+ * mismatch, keep the firmware-local name unresolved. */
 void FUN_0001b2ea(int *param_1,int param_2,int param_3,int param_4)
 
 {
@@ -1238,7 +1307,7 @@ void FUN_0001b2ea(int *param_1,int param_2,int param_3,int param_4)
     if ((*(char *)((int)param_1 + 0x19) < '\0') && (param_2 != 0)) {
       param_4 = 0;
 LAB_0001b310:
-      FUN_0001de88((param_1[2] - param_2) + *param_1,
+      copy_bytes((param_1[2] - param_2) + *param_1,
                    param_4 * ((*(ushort *)(param_1 + 5) & 0xfff) + 0x3f & 0xffffffc0) + param_1[4],
                    param_2);
       return;
@@ -1312,7 +1381,7 @@ LAB_0001b9a6:
     local_34 = 0;
     local_30 = 0;
     local_2c = 0x10;
-    uVar1 = FUN_0000d984(*(undefined4 *)(iVar11 + 0x15c),&local_34);
+    uVar1 = USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
   }
   if ((int)(uVar12 << 6) < 0) {
     if ((**(uint **)(iVar11 + 0x160) & 0x20000) == 0) {
@@ -1323,7 +1392,7 @@ LAB_0001b9a6:
     }
     local_30 = 0;
     local_34 = local_30;
-    uVar1 = FUN_0000d984(*(undefined4 *)(iVar11 + 0x15c),&local_34);
+    uVar1 = USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
   }
 LAB_0001b9ee:
   local_40 = (short)uVar5;
@@ -1358,7 +1427,7 @@ LAB_0001b9ee:
       **(uint **)(iVar11 + 0x160) = **(uint **)(iVar11 + 0x160) | 0x100;
       local_2c = 0x100;
       FUN_0001b2ea(iVar11 + 0xc,0,0,(*(byte *)(iVar11 + 0x23) & 3) >> 1 ^ 1);
-      FUN_0000d984(*(undefined4 *)(iVar11 + 0x15c),&local_34);
+      USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
     }
     iVar13 = uVar12 * 0x1c + iVar11;
 LAB_0001bb04:
@@ -1405,12 +1474,12 @@ LAB_0001bca4:
           }
           if (uVar10 != uVar6) {
             if (uVar1 != 0) {
-              FUN_0001b240(iVar11,iVar14,uVar15);
+              USB_DeviceLpc3511IpTransaction(iVar11,iVar14,uVar15);
               uVar1 = FUN_0001b2ea(iVar14,uVar3,uVar15,(*(byte *)(iVar9 + 0x23) & 3) >> 1 ^ 1);
               goto LAB_0001bc30;
             }
             FUN_0001b2ea(iVar14,uVar3);
-            FUN_0001b240(iVar11,iVar14,uVar15);
+            USB_DeviceLpc3511IpTransaction(iVar11,iVar14,uVar15);
 LAB_0001bbe6:
             iVar13 = iVar13 + 0x1c;
             uVar12 = uVar12 + 1;
@@ -1422,19 +1491,19 @@ LAB_0001bbe6:
           if ((uVar12 & 1) != 0) {
             if (uVar1 == 0) {
               if (uVar10 < *(ushort *)(*(int *)(iVar11 + 4) + 6)) {
-                FUN_0001afc0(iVar11,iVar14,1,0,0);
+                USB_DeviceLpc3511IpEndpointPrime(iVar11,iVar14,1,0,0);
                 goto LAB_0001bbe6;
               }
             }
             else if ((int)((uint)*(byte *)(iVar9 + 0x21) << 0x19) < 0) {
-              uVar1 = FUN_0001afc0(iVar11,iVar14,uVar15,0,0);
+              uVar1 = USB_DeviceLpc3511IpEndpointPrime(iVar11,iVar14,uVar15,0,0);
               goto LAB_0001bc30;
             }
           }
         }
         local_2c = (ushort)(byte)((byte)uVar1 | (byte)(uVar15 << 7));
         FUN_0001b2ea(iVar14,uVar3,uVar15,(*(byte *)(uVar12 * 0x1c + iVar11 + 0x23) & 3) >> 1 ^ 1);
-        uVar1 = FUN_0000d984(*(undefined4 *)(iVar11 + 0x15c),&local_34);
+        uVar1 = USB_DeviceNotificationTrigger(*(undefined4 *)(iVar11 + 0x15c),&local_34);
       }
 LAB_0001bc30:
       uVar12 = uVar12 + 1;
@@ -1655,7 +1724,7 @@ LAB_0001be3c:
         if (param_8 <= uVar5) {
           uVar5 = param_8;
         }
-        FUN_0001de88(param_7,param_2[3] + (param_6 - uVar4),uVar5);
+        copy_bytes(param_7,param_2[3] + (param_6 - uVar4),uVar5);
         param_8 = param_8 - uVar5;
         param_7 = param_7 + uVar5;
         param_6 = param_6 + uVar5;
@@ -1672,7 +1741,7 @@ LAB_0001be3c:
           if (uVar2 <= uVar5) {
             uVar5 = uVar2;
           }
-          FUN_0001de88(param_7,(param_6 - uVar4) + param_3[3],uVar5);
+          copy_bytes(param_7,(param_6 - uVar4) + param_3[3],uVar5);
           param_7 = param_7 + uVar5;
           param_6 = param_6 + uVar5;
           param_8 = param_8 - uVar5;

@@ -6,3 +6,7 @@
 
 # Rust build output
 /offline-model/target/
+
+# Python bytecode cache
+__pycache__/
+*.pyc

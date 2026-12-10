@@ -180,7 +180,7 @@ enumeration... dangerous."
   request/event identifiers 1 through 68 in order. The event builder creates an internal 10-byte
   category-3 message and attempts to enqueue it to `0x20001560`. A whole-image candidate Thumb-2 scan
   found one direct `BL` to `0xe9dc`, at `0x6eea` inside `FUN_00006d88`; that loop requires
-  `FUN_0000eb88()!=0`, a modulo-10 counter of zero, and `FUN_00004344()!=0` before the call. This
+  `is_pending_slot_transition_armed()!=0`, a modulo-10 counter of zero, and `FUN_00004344()!=0` before the call. This
   narrows the candidate-static caller/cadence but does not establish runtime execution. A separate
   candidate setup chain assigns entry `0x13a08` (which calls `0x6d88`) task object `0x20005110` and
   stack region `[0x2000e058,0x2000e858)`; its initializer prepares PSP `0x2000e848` but clears only
