@@ -124,6 +124,47 @@ LAB_0000a0ca:
 }
 
 /* ============================================================================
+ * address:  0x0000a1f4
+ * name:     settings_registry_lookup_by_id
+ * size:     72 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int settings_registry_lookup_by_id(uint param_1,int *param_2)
+
+{
+  int iVar1;
+  byte *pbVar2;
+  byte *pbVar3;
+  byte bVar4;
+
+  pbVar3 = *(byte **)DAT_0000a23c;
+  if (pbVar3 == (byte *)0x0) {
+    return -0xd;
+  }
+  iVar1 = *(int *)DAT_0000a240;
+  for (int i = 0; i < iVar1; i = i + 1) {
+    pbVar2 = pbVar3;
+    bVar4 = *pbVar2;
+    pbVar2 = pbVar2 + 0x10;
+    if ((uint)bVar4 == param_1) {
+      if (*(int *)(pbVar3 + 0xc) == 0) {
+        return -0x13;
+      }
+      iVar1 = FUN_0001d220(*(int *)(pbVar3 + 0xc));
+      if (iVar1 == 0) {
+        return -0x13;
+      }
+      *param_2 = (int)pbVar3;
+      return 0;
+    }
+    pbVar3 = pbVar2;
+  }
+  return -2;
+}
+
+/* ============================================================================
  * address:  0x0000a284
  * name:     custom_handler
  * size:     84 bytes
@@ -703,13 +744,13 @@ byte * find_transfer_slot_by_endpoint_nonzero_status(uint param_1)
 
 /* ============================================================================
  * address:  0x0000ad78
- * name:     FUN_0000ad78
- * size:     230 bytes
+ * name:     usb_transfer_work
+ * size:     256 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
 
-void FUN_0000ad78(int param_1,uint param_2)
+void usb_transfer_work(int param_1,uint param_2)
 
 {
   undefined1 uVar1;
@@ -773,6 +814,43 @@ LAB_0000adac:
     }
     else {
       FUN_0001d542(DAT_0000ae78,param_1);
+    }
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000ae7c
+ * name:     route_endpoint_transfer_or_drain_unmatched_reads
+ * size:     88 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void route_endpoint_transfer_or_drain_unmatched_reads(int param_1,uint param_2)
+
+{
+  int iVar1;
+  int iVar2;
+  byte local_5;
+  uint local_4;
+
+  if (param_2 - 1 < 2) {
+    iVar1 = find_transfer_slot_by_endpoint_nonzero_status(param_1);
+    if (iVar1 != 0) {
+      iVar2 = FUN_0001d3b6();
+      if ((iVar2 == 0) || (param_2 == 1)) {
+        usb_transfer_work(iVar1 + 0x34,0);
+        return;
+      }
+      FUN_0001d542(DAT_0000aed4,iVar1 + 0x34);
+      return;
+    }
+    if (param_2 == 1) {
+      do {
+        local_4 = 1;
+        FUN_0000d7e0(param_1,&local_5,1,&local_4);
+      } while (local_4 != 0);
     }
   }
   return;
@@ -867,6 +945,32 @@ LAB_0000af3a:
 }
 
 /* ============================================================================
+ * address:  0x0000afbc
+ * name:     mark_matching_transfer_minus_140_and_submit_work
+ * size:     56 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void mark_matching_transfer_minus_140_and_submit_work(int param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+
+  uVar2 = getBasePriority();
+  setBasePriority(0x20);
+  iVar1 = find_transfer_slot_by_endpoint_nonzero_status(param_1);
+  if ((iVar1 != 0) && (*(int *)(iVar1 + 4) == -0x10)) {
+    *(int *)(iVar1 + 4) = -140;
+    FUN_0001d542(DAT_0000aff4,iVar1 + 0x34);
+  }
+  setBasePriority(uVar2);
+  InstructionSynchronizationBarrier(0xf);
+  return;
+}
+
+/* ============================================================================
  * address:  0x0000aff8
  * name:     usb_cancel_transfers
  * size:     62 bytes
@@ -941,6 +1045,173 @@ undefined4 usb_transfer_init(void)
 }
 
 /* ============================================================================
+ * address:  0x0000b074
+ * name:     set_byte_minus_7_on_usb_endpoint_lookup_result
+ * size:     20 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void set_byte_minus_7_on_usb_endpoint_lookup_result(undefined4 param_1)
+
+{
+  byte *pbVar1;
+
+  pbVar1 = (byte *)FUN_00017cac(DAT_0000b088,param_1);
+  if (pbVar1 != (byte *)0x0) {
+    pbVar1[-7] = 1;
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b08c
+ * name:     set_context_byte_75_and_submit_work_if_ready
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void set_context_byte_75_and_submit_work_if_ready(int *param_1)
+
+{
+  int *piVar1;
+
+  piVar1 = (int *)param_1[4];
+  *(undefined1 *)((int)piVar1 + 0x4b) = 1;
+  if ((*piVar1 != 0) && (*(byte *)((int)piVar1 + 0x49) != 0)) {
+    FUN_0001d542(DAT_0000b0a8,(int)piVar1 + 8);
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b0ac
+ * name:     set_context_byte_74_and_submit_work_if_ready
+ * size:     28 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void set_context_byte_74_and_submit_work_if_ready(int *param_1)
+
+{
+  int *piVar1;
+
+  piVar1 = (int *)param_1[4];
+  *(undefined1 *)((int)piVar1 + 0x4a) = 1;
+  if ((*piVar1 != 0) && (*(byte *)((int)piVar1 + 0x48) != 0)) {
+    FUN_0001d542(DAT_0000b0c8,(int)piVar1 + 8);
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b0cc
+ * name:     clear_context_byte_72_put_forwarded_bytes_and_schedule_work
+ * size:     52 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+undefined4 clear_context_byte_72_put_forwarded_bytes_and_schedule_work(int *param_1)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+
+  piVar1 = (int *)param_1[4];
+  if ((*(char *)((int)piVar1 + 0x25e) == '\0') || (*(char *)((int)piVar1 + 0x25f) != '\0')) {
+    return 0;
+  }
+  *(undefined1 *)((int)piVar1 + 0x48) = 0;
+  uVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250));
+  FUN_00014264(DAT_0000b100,(int)piVar1 + 24,0,0);
+  return uVar2;
+}
+
+/* ============================================================================
+ * address:  0x0000b104
+ * name:     buffer_context_byte_and_schedule_work_if_needed
+ * size:     94 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void buffer_context_byte_and_schedule_work_if_needed(int *param_1,undefined1 param_2)
+
+{
+  int *piVar1;
+  undefined1 local_9;
+  int iVar2;
+
+  piVar1 = (int *)param_1[4];
+  local_9 = param_2;
+  if ((*(char *)((int)piVar1 + 0x25e) == '\0') || (*(char *)((int)piVar1 + 0x25f) != '\0')) {
+    return;
+  }
+  *(undefined1 *)((int)piVar1 + 0x48) = 0;
+  iVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
+  if (iVar2 == 0) {
+    iVar2 = FUN_00017a2a(*(undefined4 *)((int)piVar1 + 0x250),1);
+    if (iVar2 == 0) {
+      return;
+    }
+    iVar2 = FUN_0001798a(*(undefined4 *)((int)piVar1 + 0x250),&local_9,1);
+    if (iVar2 == 0) {
+      return;
+    }
+  }
+  FUN_00014264(DAT_0000b164,(int)piVar1 + 24,10,0);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b168
+ * name:     claim_context_ring_buffer_and_submit_transfer
+ * size:     92 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* The two stack-passed arguments to usb_transfer (a literal-pool callback
+ * pointer and param_1-24) could not be named further from raw bytes alone. */
+
+int claim_context_ring_buffer_and_submit_transfer(int param_1)
+
+{
+  byte bVar1;
+  undefined1 uVar2;
+  int iVar3;
+  int iVar4;
+  uint uVar5;
+  undefined4 local_14;
+  undefined4 local_10;
+  int local_c;
+
+  iVar3 = *(int *)(*(int *)(param_1 + 0x24c) + 4);
+  bVar1 = *(byte *)(*(int *)(iVar3 + 0x20) + 20);
+  uVar2 = FUN_00017cd8(bVar1);
+  if (uVar2 != 0) {
+    return uVar2;
+  }
+  iVar4 = FUN_000179c8(*(undefined4 *)(param_1 + 0x238),&local_14,0x400);
+  if (iVar4 == 0) {
+    return 0;
+  }
+  uVar5 = (uint)iVar4 & 0x1ff;
+  *(undefined1 *)(param_1 + 0x30) = uVar2;
+  if (uVar5 == 0) {
+    iVar4 = iVar4 - 1;
+  }
+  local_c = param_1 - 24;
+  local_10 = DAT_0000b1c4;
+  usb_transfer(bVar1,local_14,iVar4,2,local_10,local_c);
+  FUN_00017a00(*(undefined4 *)(param_1 + 0x238),iVar4);
+  return 0;
+}
+
+/* ============================================================================
  * address:  0x0000b1c8
  * name:     cdc_acm_class_handle_req
  * size:     94 bytes
@@ -979,6 +1250,88 @@ undefined4 cdc_acm_class_handle_req(char *param_1,undefined4 *param_2,int *param
     }
     *(char *)(iVar2 + -9) = (char)*(undefined2 *)(param_1 + 2);
   }
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x0000b22c
+ * name:     initialize_cdc_context_fields_and_clear_512_bytes
+ * size:     56 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void initialize_cdc_context_fields_and_clear_512_bytes(undefined4 *param_1)
+
+{
+  undefined4 *puVar1;
+
+  puVar1 = (undefined4 *)DAT_0000b264;
+  *(undefined2 *)((int)param_1 + 0x48) = 0;
+  *(undefined1 *)((int)param_1 + 0x25c) = 0;
+  *(undefined4 *)((int)param_1 + 0x254) = *puVar1;
+  *(undefined2 *)((int)param_1 + 0x258) = *(undefined2 *)((int)puVar1 + 4);
+  *(undefined1 *)((int)param_1 + 0x25a) = *(undefined1 *)((int)puVar1 + 6);
+  *(undefined1 *)((int)param_1 + 0x25b) = 0;
+  *(undefined2 *)((int)param_1 + 0x25e) = 0;
+  *(undefined1 *)((int)param_1 + 0x260) = 0;
+  fill_bytes_with_value((undefined1 *)((int)param_1 + 0x4c),0,0x200);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b268
+ * name:     set_context_byte_72_and_submit_or_schedule_work
+ * size:     64 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+void set_context_byte_72_and_submit_or_schedule_work
+          (undefined4 param_1,undefined4 param_2,int *param_3)
+
+{
+  int *piVar1;
+
+  *(undefined1 *)((int)param_3 + 0x48) = 1;
+  if ((*param_3 != 0) && (*(byte *)((int)param_3 + 0x4a) != 0)) {
+    FUN_0001d542(DAT_0000b2a8,(int)param_3 + 8);
+  }
+  piVar1 = *(int **)((int)param_3 + 0x250);
+  if (piVar1[2] != piVar1[4]) {
+    FUN_00014264(DAT_0000b2a8,(int)param_3 + 24,0,0);
+  }
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000b2ac
+ * name:     initialize_context_work_items_and_link_state
+ * size:     60 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int initialize_context_work_items_and_link_state(int param_1)
+
+{
+  int *piVar1;
+  int *piVar2;
+
+  piVar1 = *(int **)(param_1 + 0x10);
+  piVar1[0x9a] = 0;
+  piVar2 = (int *)DAT_0000b2e8;
+  piVar1[0x99] = param_1;
+  if (piVar2[1] == 0) {
+    piVar2[0] = (int)(piVar1 + 0x9a);
+    piVar2[1] = (int)(piVar1 + 0x9a);
+  }
+  else {
+    *(int *)piVar2[1] = (int)(piVar1 + 0x9a);
+    piVar2[1] = (int)(piVar1 + 0x9a);
+  }
+  k_work_init((void *)((int)piVar1 + 8),(void *)DAT_0000b2ec);
+  FUN_0001d584((int)piVar1 + 24,DAT_0000b2f0);
   return 0;
 }
 
@@ -2142,6 +2495,143 @@ void z_arm_interrupt_init(void)
     iVar3 = iVar3 + 1;
     *(undefined1 *)(iVar2 + 0x300) = 0x20;
   } while (iVar3 != 0x3c);
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000bf0c
+ * name:     arch_swap
+ * size:     44 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+int arch_swap(int param_1)
+
+{
+  int iVar1;
+  int iVar2;
+
+  iVar1 = *(int *)(DAT_0000bf38 + 8);
+  iVar2 = *(int *)DAT_0000bf3c;
+  *(int *)(iVar1 + 0x88) = param_1;
+  *(int *)(iVar1 + 0x8c) = iVar2;
+  *(uint *)(DAT_0000bf40 + 4) = *(uint *)(DAT_0000bf40 + 4) | 0x10000000;
+  setBasePriority(0);
+  InstructionSynchronizationBarrier(0xf);
+  iVar1 = *(int *)(DAT_0000bf38 + 8);
+  return *(int *)(iVar1 + 0x8c);
+}
+
+/* ============================================================================
+ * address:  0x0000bf44
+ * name:     z_arm_pendsv
+ * size:     140 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* ARM Cortex-M PendSV context-switch trampoline. The register-list
+ * save/restore (stmia/ldmia r4-r9,sl,fp,ip and the conditional
+ * vstmia/vldmia s16-s31 FPU block) has no direct C expression and is
+ * described in comments rather than translated line-for-line. */
+
+void z_arm_pendsv(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  undefined4 uVar3;
+
+  iVar1 = *(int *)(DAT_0000bfd0 + 8);
+  *(undefined1 *)(iVar1 + 0xd1) = (undefined1)in_lr;
+  /* stmia.w [iVar1+0x30], {r4,r5,r6,r7,r8,r9,sl,fp,ip} -- save PSP and
+   * callee-saved registers into the outgoing thread's stack-save area. */
+  if ((in_lr & 0x10) == 0) {
+    /* vstmia [iVar1+0x90], {s16-s31} -- save FP callee-saved registers. */
+  }
+  setBasePriority(0x20);
+  InstructionSynchronizationBarrier(0xf);
+  iVar1 = *(int *)(DAT_0000bfd0 + 0x18);
+  *(int *)(DAT_0000bfd0 + 8) = iVar1;
+  *(undefined4 *)DAT_0000bfd4 = 0x8000000;
+  uVar2 = *(uint *)(iVar1 + 0x84);
+  *(uint *)DAT_0000bfd8 = uVar2;
+  in_lr = *(char *)(iVar1 + 0xd1);
+  uVar3 = *(undefined4 *)(iVar1 + 0x88);
+  *(undefined4 *)(iVar1 + 0x88) = 0;
+  setBasePriority(uVar3);
+  if ((in_lr & 0x10) == 0) {
+    /* vmsr fpscr,#0 -- clear FPSCR for the incoming thread. */
+  }
+  else {
+    /* vldmia [iVar1+0x90], {s16-s31} -- restore FP callee-saved registers. */
+  }
+  /* bic CONTROL,#4; msr CONTROL; isb -- switch to the incoming thread's
+   * FP/stack mode. */
+  InstructionSynchronizationBarrier(0xf);
+  /* ldmia.w [iVar1+0x30], {r4,r5,r6,r7,r8,r9,sl,fp,ip}; msr PSP,ip --
+   * restore callee-saved registers and the incoming thread's PSP. */
+  return;
+}
+
+/* ============================================================================
+ * address:  0x0000bfdc
+ * name:     z_arm_svc
+ * size:     32 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* SVC exception trampoline. The raw beq.n at 0xbff2 branches to the same
+ * address as its own fallthrough, so the apparent SVC #2 special case
+ * (bVar1 == 2) has no observable distinct handling here -- see the open
+ * SVC #2 ABI question recorded in docs/ROUND169. */
+
+undefined4 z_arm_svc(void)
+
+{
+  int iVar1;
+  byte bVar1;
+  undefined4 uVar2;
+
+  if ((in_lr & 4) == 0) {
+    iVar1 = getMainStackPointer();
+  }
+  else {
+    iVar1 = getProcessStackPointer();
+  }
+  bVar1 = *(byte *)(*(int *)(iVar1 + 24) - 2);
+  uVar2 = FUN_0001800c(iVar1);
+  return uVar2;
+}
+
+/* ============================================================================
+ * address:  0x0000bffc
+ * name:     write_irq_priority_byte_by_signed_index
+ * size:     34 bytes
+ * thunk:    false
+ * status:   ok
+ * ======================================================================== */
+
+/* Negative indices address a small lookup table at DAT_0000c020;
+ * non-negative indices write directly into the NVIC IPR byte array at
+ * 0xe000e100 (after being rebased by -0x20000000 to drop the alias
+ * window and masked to 0xff), matching Zephyr's z_arm_irq_priority_set
+ * shape for system-exception vs. external-IRQ priority bytes. */
+
+void write_irq_priority_byte_by_signed_index(int param_1,byte param_2)
+
+{
+  byte bVar1;
+
+  bVar1 = (byte)(param_2 << 5);
+  if (param_1 < 0) {
+    *(byte *)(DAT_0000c020 + (param_1 & 0xf)) = bVar1;
+  }
+  else {
+    *(byte *)(param_1 + -0x1fffdf00) = bVar1;
+  }
   return;
 }
 
