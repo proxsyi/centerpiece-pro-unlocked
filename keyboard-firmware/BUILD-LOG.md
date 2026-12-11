@@ -1509,3 +1509,48 @@ Verification from the repository root and `keyboard-firmware` workspace:
 No device was connected or operated during this audit; no write, erase,
 reset, or flash occurred. These static correlations and host/build checks
 are not physical scan, USB, or parity evidence.
+
+---
+
+## Candidate PINTSEL path characterization (2026-12-11)
+
+Added bounded static characterization for candidate entry `0xd140`. It accepts
+an unsigned selector from 0 through 64, and constructs the packed writer input
+`selector + 0x0c000000` for helper `0x1ac06` at base `0x40006000`. Exact-part
+`INPUTMUX.PINTSEL[]` has offset `0xc0`, eight entries, stride four, and a
+7-bit `INTPIN` field; when the runtime slot is 0–7, the resulting write is
+`PINTSEL[slot] = selector`. The new-allocation branch scans slots 0–7, but an
+existing mapping is loaded from a runtime table whose complete writer/range
+invariant is not audited. The generated `configure_sctimer_output_channel`
+label is not treated as a verified semantic name, and no physical pin mapping
+or runtime reachability is claimed. Adjacent helper `0x1ac14` ignores its
+arguments and stores `0x800` to exact-part `SYSCON.AHBCLKCTRLCLR[0]` at
+`0x40000240`; this is not the ADC DMA request-enable path.
+
+Verification:
+
+- `python3 -m unittest discover -s tests -p test_pintsel_inputmux_round199.py -v`:
+  **2 passed**.
+- `python3 -m unittest discover -s tests -p test_fixed_word_writers_round166.py -v`:
+  **7 passed**.
+- `python3 -m unittest discover -s tests -v`: **242 passed, 0 failed**.
+- `cargo test -p kb-core`: **120 passed, 0 failed** (95 unit, 25 integration,
+  0 doc tests).
+- `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- `cargo build --release` from `crates/kb-mcu`: passed for
+  `thumbv8m.main-none-eabihf`; ELF is ARM EABI5 / `armv8-m.main`, with
+  7,868 bytes text, 4 bytes data, and 8 bytes BSS.
+- `git diff --check`: passed.
+
+A separate diagnostic build was mistakenly invoked from the workspace root
+with an explicit `--target`, rather than from `crates/kb-mcu` where the
+package-local `.cargo/config.toml` supplies `-Tlink.x`. Cargo exited zero, but
+the resulting ELF had no allocated code/data sections (size reported 0/0/0 and
+entry point 0); it is rejected as build evidence. Rebuilding from
+`crates/kb-mcu` with the documented `cargo build --release` command produced
+the verified 7,868/4/8 ELF above. The invalid artifact is not counted as a
+successful target build.
+
+No hardware access, reset, write, erase, or flash occurred. This remains a
+candidate-static characterization, not board pin mapping, target behavior, or
+firmware parity.

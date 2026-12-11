@@ -46,7 +46,14 @@ calls cannot set the exact-part ADC0 FIFO0 request-enable bit 21 even if a
 runtime destination is `INPUTMUX+0x748`. This does not rule out a separate candidate writer or indirect path. A
 bounded literal scan found no absolute `0x40006740`/`0x40006748` word; one
 nearby `0x40006000` reference resolves to a fixed SYSCON write, not an
-INPUTMUX write. Computed and indirect writer paths remain unreviewed. A strict
+INPUTMUX write. Computed and indirect writer paths remain unreviewed.
+A separate candidate entry at `0xd140` calculates a PINTSEL write for
+selectors 0–64; it is not an ADC request route. The new-allocation branch
+selects slots 0–7, but existing-map table contents/range and complete writer
+coverage remain unverified. Its generated `configure_sctimer_output_channel`
+label is unresolved; execution and physical pin mapping are also unknown. See
+[the candidate comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md).
+A strict
 candidate-image scan found no complete
 configuration-descriptor chain, which does not prove descriptors are absent.
 The new allocation-free validator accepts complete blobs but is tested only

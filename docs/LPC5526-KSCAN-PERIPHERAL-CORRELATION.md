@@ -33,6 +33,12 @@ The candidate also uses DMA0 base `0x40082000`, enables DMA common bit 21, and p
 
 The byte match and static register correspondence do not prove that this path executes at runtime or that any command/channel selects a particular physical sensor. Board pin mux, analog channel selection, scan timing, trigger polarity, calibration, and the eight-by-nine software-slot to physical-key mapping remain unknown. The protected flash tail is also outside the backup.
 
+### Separate candidate PINTSEL path (static only)
+
+Candidate entry `0xd140` accepts an unsigned selector value through 64 inclusive and calls the packed writer `0x1ac06` with base `0x40006000`, a slot index in `r1`, and `selector + 0x0c000000` in `r2`. The writer's high-12-bit offset and low-20-bit payload, combined with exact-part `PINTSEL[]` offset `0xc0`, count 8, stride 4, and `INTPIN` mask `0x7f`, correspond to `PINTSEL[slot] = selector` when the runtime slot is 0–7. The new-allocation branch selects among slots 0–7; the existing-map branch loads a runtime table byte whose complete writer/range invariant is not yet audited. No physical port/pin is inferred.
+
+The generated label `configure_sctimer_output_channel` is not treated as validated: this traced path performs the PINTSEL write and then calls `0x10384`. The adjacent `0x1ac14` helper ignores its arguments and writes `0x800` to `SYSCON.AHBCLKCTRLCLR[0]` at `0x40000240`, not to the ADC request-enable register. Static entry reachability, table state, and device behavior remain unknown. Host characterization is in `tests/test_pintsel_inputmux_round199.py`.
+
 ## Next evidence needed before board scanner code
 
 1. Reconcile the candidate's DMA request helper/MMIO routing instruction-by-instruction against LPC5526 `INPUTMUX` and DMA definitions; numeric selector 21 alone is insufficient.
