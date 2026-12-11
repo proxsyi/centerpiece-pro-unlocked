@@ -155,6 +155,92 @@ impl<const CAP: usize> HidSink for FixedHidSink<CAP> {
     }
 }
 
+/// Anything that can accept a complete, already-framed NKRO keyboard
+/// report (report ID 1's verified real shape). Mirrors [`HidSink`]
+/// exactly, just fixed to [`NKRO_FRAME_LEN`] instead of
+/// [`KEYBOARD_FRAME_LEN`] -- this is the trait `pipeline::Matrix`
+/// actually submits its keyboard report through as of `BUILD-LOG.md`
+/// module 12; `HidSink` stays as the separate, correctly-implemented
+/// generic boot-protocol trait it always was.
+pub trait NkroSink {
+    /// Submit one complete frame. Returns `true` if accepted -- see
+    /// [`HidSink::submit`]'s doc comment; the same caller contract
+    /// applies here.
+    fn submit(&mut self, frame: &[u8; NKRO_FRAME_LEN]) -> bool;
+}
+
+/// Discards every frame. The NKRO counterpart to [`NullSink`].
+#[derive(Debug, Default, Clone, Copy)]
+pub struct NullNkroSink;
+
+impl NkroSink for NullNkroSink {
+    fn submit(&mut self, _frame: &[u8; NKRO_FRAME_LEN]) -> bool {
+        true
+    }
+}
+
+/// Fixed-capacity, no-alloc recording sink for NKRO frames. The NKRO
+/// counterpart to [`FixedHidSink`] -- same ring-buffer-on-overflow
+/// semantics, just sized for [`NKRO_FRAME_LEN`]-byte frames.
+pub struct FixedNkroSink<const CAP: usize> {
+    frames: [[u8; NKRO_FRAME_LEN]; CAP],
+    len: usize,
+    next: usize,
+}
+
+impl<const CAP: usize> FixedNkroSink<CAP> {
+    pub const fn new() -> Self {
+        Self {
+            frames: [[0u8; NKRO_FRAME_LEN]; CAP],
+            len: 0,
+            next: 0,
+        }
+    }
+
+    pub const fn len(&self) -> usize {
+        self.len
+    }
+
+    pub const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// The most recently submitted frame, if any.
+    pub fn last(&self) -> Option<&[u8; NKRO_FRAME_LEN]> {
+        if self.len == 0 {
+            return None;
+        }
+        let idx = (self.next + CAP - 1) % CAP;
+        Some(&self.frames[idx])
+    }
+
+    /// All recorded frames, oldest first.
+    pub fn iter(&self) -> impl Iterator<Item = &[u8; NKRO_FRAME_LEN]> {
+        let start = if self.len < CAP { 0 } else { self.next };
+        (0..self.len).map(move |i| &self.frames[(start + i) % CAP])
+    }
+}
+
+impl<const CAP: usize> Default for FixedNkroSink<CAP> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<const CAP: usize> NkroSink for FixedNkroSink<CAP> {
+    fn submit(&mut self, frame: &[u8; NKRO_FRAME_LEN]) -> bool {
+        if CAP == 0 {
+            return false;
+        }
+        self.frames[self.next] = *frame;
+        self.next = (self.next + 1) % CAP;
+        if self.len < CAP {
+            self.len += 1;
+        }
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +309,48 @@ mod tests {
     fn zero_capacity_sink_rejects_every_submission() {
         let mut sink: FixedHidSink<0> = FixedHidSink::new();
         let frame = [0u8; KEYBOARD_FRAME_LEN];
+        assert!(!sink.submit(&frame));
+        assert_eq!(sink.len(), 0);
+    }
+
+    #[test]
+    fn nkro_frame_layout_prepends_report_id_to_exact_report_bytes() {
+        use crate::nkro::NkroKeyboardReport;
+        let report = NkroKeyboardReport::build([Keycode::LEFT_SHIFT, Keycode::A]);
+        let frame = frame_nkro_keyboard_report(&report);
+        assert_eq!(frame[0], KEYBOARD_REPORT_ID);
+        assert_eq!(&frame[1..], &report.as_bytes());
+        assert_eq!(frame.len(), NKRO_FRAME_LEN);
+    }
+
+    #[test]
+    fn nkro_null_sink_always_accepts() {
+        let mut sink = NullNkroSink;
+        let frame = [0u8; NKRO_FRAME_LEN];
+        assert!(sink.submit(&frame));
+        assert!(sink.submit(&frame));
+    }
+
+    #[test]
+    fn nkro_fixed_sink_drops_oldest_once_full() {
+        let mut sink: FixedNkroSink<2> = FixedNkroSink::new();
+        let mut frame = [0u8; NKRO_FRAME_LEN];
+        for i in 0..4u8 {
+            frame[1] = i;
+            sink.submit(&frame);
+        }
+        assert_eq!(sink.len(), 2);
+        let modifiers: [u8; 2] = core::array::from_fn(|i| {
+            sink.iter().nth(i).map(|f| f[1]).unwrap()
+        });
+        assert_eq!(modifiers, [2, 3]);
+        assert_eq!(sink.last().unwrap()[1], 3);
+    }
+
+    #[test]
+    fn nkro_zero_capacity_sink_rejects_every_submission() {
+        let mut sink: FixedNkroSink<0> = FixedNkroSink::new();
+        let frame = [0u8; NKRO_FRAME_LEN];
         assert!(!sink.submit(&frame));
         assert_eq!(sink.len(), 0);
     }

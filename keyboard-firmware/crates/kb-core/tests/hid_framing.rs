@@ -1,14 +1,16 @@
 //! Host simulation test for mock USB HID framing: drives
 //! [`kb_core::Matrix::step_and_submit`] across a multi-tick typing
 //! sequence and asserts the *exact sequence of frames submitted* to a
-//! mock [`kb_core::HidSink`] -- not just the per-tick reports (covered
+//! mock [`kb_core::NkroSink`] -- not just the per-tick reports (covered
 //! separately in `simulation.rs`). This is the "mock USB HID framing"
 //! deliverable: no real USB peripheral/endpoint code exists yet (see
-//! `BUILD-LOG.md` module 4), but the framing + change-detection logic
-//! that will eventually feed one is fully exercised here.
+//! `BUILD-LOG.md` module 4), and the keyboard report shape it frames is
+//! [`kb_core::NkroKeyboardReport`], the verified real shape of report
+//! ID 1 (`BUILD-LOG.md` modules 10/12) -- not the boot-protocol array
+//! this test originally assumed.
 
-use kb_core::hid::{frame_boot_keyboard_report, FixedHidSink};
-use kb_core::{ActuationConfig, BootKeyboardReport, KeyLut, Keycode, Keymap, Matrix};
+use kb_core::hid::{frame_nkro_keyboard_report, FixedNkroSink};
+use kb_core::{ActuationConfig, KeyLut, Keycode, Keymap, Matrix, NkroKeyboardReport};
 
 fn flat_lut() -> KeyLut<2> {
     KeyLut::new([0, 4095], [0, 4095]).unwrap()
@@ -27,7 +29,7 @@ fn simulated_typing_sequence_submits_exactly_one_frame_per_report_change() {
         [cfg, cfg],
         Keymap::flat([Keycode::LEFT_SHIFT, Keycode::A]),
     );
-    let mut sink: FixedHidSink<16> = FixedHidSink::new();
+    let mut sink: FixedNkroSink<16> = FixedNkroSink::new();
 
     // Same scenario shape as simulation.rs's two-key test (shift+A,
     // ramping press/hold/release), but here we care about exactly when a
@@ -61,23 +63,23 @@ fn simulated_typing_sequence_submits_exactly_one_frame_per_report_change() {
     // the sink actually recorded them in order, byte for byte -- not
     // just "four somethings were submitted."
     let shift_bit = Keycode::LEFT_SHIFT.modifier_bit();
-    let expected_frames: [[u8; 9]; 4] = [
+    let expected_frames: [[u8; 16]; 4] = [
         // frame 1 (tick2): A actuated, shift not yet.
-        frame_boot_keyboard_report(&BootKeyboardReport::build([Keycode::A])),
+        frame_nkro_keyboard_report(&NkroKeyboardReport::build([Keycode::A])),
         // frame 2 (tick4): shift actuated too, A still held.
-        frame_boot_keyboard_report(&{
-            let mut r = BootKeyboardReport::build([Keycode::A]);
+        frame_nkro_keyboard_report(&{
+            let mut r = NkroKeyboardReport::build([Keycode::A]);
             r.modifier = shift_bit;
             r
         }),
         // frame 3 (tick6): A released, shift alone.
-        frame_boot_keyboard_report(&{
-            let mut r = BootKeyboardReport::EMPTY;
+        frame_nkro_keyboard_report(&{
+            let mut r = NkroKeyboardReport::EMPTY;
             r.modifier = shift_bit;
             r
         }),
         // frame 4 (tick7): shift released too -- fully empty again.
-        frame_boot_keyboard_report(&BootKeyboardReport::EMPTY),
+        frame_nkro_keyboard_report(&NkroKeyboardReport::EMPTY),
     ];
 
     for (recorded, expected) in sink.iter().zip(expected_frames.iter()) {
@@ -92,7 +94,7 @@ fn simulated_typing_sequence_submits_exactly_one_frame_per_report_change() {
 
 #[test]
 fn null_sink_accepts_every_frame_but_change_detection_still_applies() {
-    use kb_core::hid::NullSink;
+    use kb_core::hid::NullNkroSink;
 
     let cfg = ActuationConfig {
         actuation_point: 1200,
@@ -101,26 +103,26 @@ fn null_sink_accepts_every_frame_but_change_detection_still_applies() {
         rt_sensitivity: 0,
     };
     let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [cfg], Keymap::flat([Keycode::A]));
-    let mut sink = NullSink;
+    let mut sink = NullNkroSink;
 
     let (_, submitted0) = matrix.step_and_submit(&[0], &mut sink);
     assert!(!submitted0);
     let (_, submitted1) = matrix.step_and_submit(&[1500], &mut sink);
     assert!(submitted1);
     let (_, submitted2) = matrix.step_and_submit(&[1500], &mut sink);
-    assert!(!submitted2, "held at the same depth -- no second submission even though NullSink would accept it");
+    assert!(!submitted2, "held at the same depth -- no second submission even though NullNkroSink would accept it");
 }
 
 #[test]
 fn retries_release_after_busy_sink_without_resending_accepted_report() {
     struct BusySink {
         busy: bool,
-        accepted: Option<[u8; kb_core::KEYBOARD_FRAME_LEN]>,
+        accepted: Option<[u8; kb_core::hid::NKRO_FRAME_LEN]>,
         attempts: usize,
     }
 
-    impl kb_core::HidSink for BusySink {
-        fn submit(&mut self, frame: &[u8; kb_core::KEYBOARD_FRAME_LEN]) -> bool {
+    impl kb_core::hid::NkroSink for BusySink {
+        fn submit(&mut self, frame: &[u8; kb_core::hid::NKRO_FRAME_LEN]) -> bool {
             self.attempts += 1;
             if self.busy {
                 return false;
@@ -143,18 +145,20 @@ fn retries_release_after_busy_sink_without_resending_accepted_report() {
         attempts: 0,
     };
 
+    // Keycode::A (0x04) lands in bitmap byte 0, bit 4 -> frame index
+    // 3 (report_id, modifier, reserved, then the 13-byte bitmap).
     assert!(matrix.step_and_submit(&[2000], &mut sink).1);
-    assert_eq!(sink.accepted.unwrap()[3], Keycode::A.0);
+    assert_eq!(sink.accepted.unwrap()[3], 1 << (Keycode::A.0 % 8));
     sink.busy = true;
     for _ in 0..2 {
         assert!(!matrix.step_and_submit(&[0], &mut sink).1);
-        assert_eq!(sink.accepted.unwrap()[3], Keycode::A.0);
+        assert_eq!(sink.accepted.unwrap()[3], 1 << (Keycode::A.0 % 8));
     }
     sink.busy = false;
     assert!(matrix.step_and_submit(&[0], &mut sink).1);
     assert_eq!(
         sink.accepted,
-        Some(frame_boot_keyboard_report(&BootKeyboardReport::EMPTY))
+        Some(frame_nkro_keyboard_report(&NkroKeyboardReport::EMPTY))
     );
     assert!(!matrix.step_and_submit(&[0], &mut sink).1);
     assert_eq!(sink.attempts, 4);

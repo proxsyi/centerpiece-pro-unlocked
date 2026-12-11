@@ -4,9 +4,11 @@
 //! report stream matches hand-computed expectations tick by tick. This is
 //! the "host simulation tests" deliverable for the key-actuation-to-report
 //! slice: no hardware, no vendor data, just this crate's public API driven
-//! the same way `kb-mcu`'s scan-tick ISR will drive it.
+//! the same way `kb-mcu`'s scan-tick ISR will drive it. The report type
+//! is [`kb_core::NkroKeyboardReport`], the verified real shape of report
+//! ID 1 (`BUILD-LOG.md` modules 10/12).
 
-use kb_core::{ActuationConfig, Binding, BootKeyboardReport, KeyLut, Keycode, Keymap, Matrix};
+use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, NkroKeyboardReport};
 
 fn flat_lut() -> KeyLut<2> {
     // Identity curve (sample == distance) keeps the arithmetic in this
@@ -45,31 +47,31 @@ fn simulated_two_key_press_release_sequence_matches_expected_reports() {
         (0, 0),       // fully released
     ];
 
-    let mut reports = [BootKeyboardReport::EMPTY; 9];
+    let mut reports = [NkroKeyboardReport::EMPTY; 9];
     for (i, &(shift_sample, a_sample)) in ticks.iter().enumerate() {
         reports[i] = matrix.step(&[shift_sample, a_sample]);
     }
 
     let shift_bit = Keycode::LEFT_SHIFT.modifier_bit();
 
-    assert_eq!(reports[0], BootKeyboardReport::EMPTY, "tick 0: nothing pressed");
-    assert_eq!(reports[1], BootKeyboardReport::EMPTY, "tick 1: below actuation");
-    assert_eq!(reports[2], BootKeyboardReport::EMPTY, "tick 2: still below actuation");
+    assert_eq!(reports[0], NkroKeyboardReport::EMPTY, "tick 0: nothing pressed");
+    assert_eq!(reports[1], NkroKeyboardReport::EMPTY, "tick 1: below actuation");
+    assert_eq!(reports[2], NkroKeyboardReport::EMPTY, "tick 2: still below actuation");
 
     assert_eq!(reports[3].modifier, 0, "tick 3: shift not yet actuated");
-    assert!(reports[3].keys.contains(&Keycode::A.0), "tick 3: A actuated");
+    assert!(reports[3].is_pressed(Keycode::A), "tick 3: A actuated");
 
     assert_eq!(reports[4].modifier, shift_bit, "tick 4: shift now actuated");
-    assert!(reports[4].keys.contains(&Keycode::A.0), "tick 4: A still held");
+    assert!(reports[4].is_pressed(Keycode::A), "tick 4: A still held");
 
     assert_eq!(reports[5].modifier, shift_bit, "tick 5: shift still held");
-    assert!(reports[5].keys.contains(&Keycode::A.0), "tick 5: A still above release point");
+    assert!(reports[5].is_pressed(Keycode::A), "tick 5: A still above release point");
 
     assert_eq!(reports[6].modifier, shift_bit, "tick 6: shift still held");
-    assert!(!reports[6].keys.contains(&Keycode::A.0), "tick 6: A released");
+    assert!(!reports[6].is_pressed(Keycode::A), "tick 6: A released");
 
-    assert_eq!(reports[7], BootKeyboardReport::EMPTY, "tick 7: shift released too");
-    assert_eq!(reports[8], BootKeyboardReport::EMPTY, "tick 8: fully released");
+    assert_eq!(reports[7], NkroKeyboardReport::EMPTY, "tick 7: shift released too");
+    assert_eq!(reports[8], NkroKeyboardReport::EMPTY, "tick 8: fully released");
 }
 
 #[test]
@@ -90,7 +92,7 @@ fn simulated_rapid_trigger_key_fires_multiple_times_without_full_release() {
     let mut pressed_history = [false; 10];
     for (i, &sample) in ticks.iter().enumerate() {
         let report = matrix.step(&[sample]);
-        pressed_history[i] = report.keys.contains(&Keycode::SPACE.0);
+        pressed_history[i] = report.is_pressed(Keycode::SPACE);
     }
 
     // Expected, hand-traced against actuation.rs's own state machine.
@@ -160,34 +162,34 @@ fn simulated_fn_layer_hold_sequence_matches_expected_reports_per_tick() {
         (0, 0, 0),       // tick8: everything released
     ];
 
-    let mut reports = [BootKeyboardReport::EMPTY; 9];
+    let mut reports = [NkroKeyboardReport::EMPTY; 9];
     for (i, &(fn_sample, a_f1_sample, b_sample)) in ticks.iter().enumerate() {
         reports[i] = matrix.step(&[fn_sample, a_f1_sample, b_sample]);
     }
 
-    assert_eq!(reports[0], BootKeyboardReport::EMPTY, "tick0: nothing pressed");
-    assert!(reports[1].keys.contains(&Keycode::A.0), "tick1: base layer A");
-    assert_eq!(reports[2], BootKeyboardReport::EMPTY, "tick2: released");
-    assert_eq!(reports[3], BootKeyboardReport::EMPTY, "tick3: only Fn held, no keycode");
+    assert_eq!(reports[0], NkroKeyboardReport::EMPTY, "tick0: nothing pressed");
+    assert!(reports[1].is_pressed(Keycode::A), "tick1: base layer A");
+    assert_eq!(reports[2], NkroKeyboardReport::EMPTY, "tick2: released");
+    assert_eq!(reports[3], NkroKeyboardReport::EMPTY, "tick3: only Fn held, no keycode");
     assert!(
-        reports[4].keys.contains(&Keycode::F1.0),
+        reports[4].is_pressed(Keycode::F1),
         "tick4: Fn layer shadows key1 to F1"
     );
-    assert!(!reports[4].keys.contains(&Keycode::A.0), "tick4: must not also report A");
+    assert!(!reports[4].is_pressed(Keycode::A), "tick4: must not also report A");
 
-    assert!(reports[5].keys.contains(&Keycode::F1.0), "tick5: F1 still held");
+    assert!(reports[5].is_pressed(Keycode::F1), "tick5: F1 still held");
     assert!(
-        reports[5].keys.contains(&Keycode::B.0),
+        reports[5].is_pressed(Keycode::B),
         "tick5: key2's Transparent binding falls through to base layer's B even under Fn"
     );
 
-    assert!(!reports[6].keys.contains(&Keycode::F1.0), "tick6: key1 released");
-    assert!(reports[6].keys.contains(&Keycode::B.0), "tick6: B still held");
+    assert!(!reports[6].is_pressed(Keycode::F1), "tick6: key1 released");
+    assert!(reports[6].is_pressed(Keycode::B), "tick6: B still held");
 
     assert!(
-        reports[7].keys.contains(&Keycode::B.0),
+        reports[7].is_pressed(Keycode::B),
         "tick7: releasing Fn must not affect key2's independent B binding"
     );
 
-    assert_eq!(reports[8], BootKeyboardReport::EMPTY, "tick8: fully released");
+    assert_eq!(reports[8], NkroKeyboardReport::EMPTY, "tick8: fully released");
 }

@@ -706,34 +706,23 @@ Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 
-1. **Migrate the keyboard-report pipeline to the verified NKRO-bitmap
-   shape (offline, unblocked)** — `pipeline::Matrix`'s keyboard-report
-   path and `hid::HidSink` currently emit the unverified 6-key boot-
-   protocol array module 10 found does not match report ID 1's real
-   104-bit bitmap; module 11 added the corrected `NkroKeyboardReport`
-   type and `frame_nkro_keyboard_report` alongside the old ones, but
-   left `Matrix` unchanged. Re-point `Matrix`'s keyboard-report path at
-   `NkroKeyboardReport`/`NKRO_FRAME_LEN`, and rewrite every test across
-   `pipeline.rs`/`hid_framing.rs`/`media_binding.rs`/`simulation.rs`/
-   `scan_source.rs` that currently asserts on the boot-array shape, with
-   the same host-test + cross-build rigor as every other module. The
-   existing `BootKeyboardReport`/`frame_boot_keyboard_report` can stay as
-   a correctly-implemented *generic* boot-protocol type (it's not wrong
-   in the abstract, just not what this device's report ID 1 is) rather
-   than being deleted outright.
-2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
    where "board-supported C where it makes sense" applies. Blocked on
    confirming the exact part/revision (milestone 1's open item).
-3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
    loopback/mock test, and is intentionally last before bring-up.
-4. **USB device stack bring-up** — on Rita, once the keyboard is
+3. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again, and only with separate authorization for
    any device write/flash.
+
+(Module 12, completed: the keyboard-report pipeline migration to the
+verified NKRO-bitmap shape that used to be item 1 here. See module 12's
+writeup above.)
 
 ## Addendum: hardware identity re-confirmed via Rita (2026-12-11)
 
@@ -944,3 +933,94 @@ $ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
 
 Text grew from 7428 to 7548 bytes, still `armv8-m.main`, zero clippy
 warnings.
+
+---
+
+## Module 12: `kb-core`/`kb-mcu` — migrate the pipeline to the verified NKRO report
+
+**Scope:** `pipeline::Matrix`'s keyboard-report path (`step`/
+`step_and_submit`/`step_and_submit_all`/`scan_and_submit`/
+`scan_and_submit_all`) and `StepOutcome.keyboard` now build and submit
+[`NkroKeyboardReport`] via the new `hid::NkroSink` trait (and its
+`NullNkroSink`/`FixedNkroSink<CAP>` mocks, added alongside the existing
+`HidSink`/`NullSink`/`FixedHidSink` rather than replacing them) instead
+of [`BootKeyboardReport`]/`HidSink`. This closes the gap module 10 found
+and module 11 built the fix for: report ID 1's real, verified shape is
+now what actually ships through the pipeline, not an assumption.
+
+`BootKeyboardReport`, `HidSink`, `NullSink`, `FixedHidSink`,
+`frame_boot_keyboard_report`, and `KEYBOARD_FRAME_LEN` are all still
+present, unchanged, and still tested -- exactly as planned, they remain
+a correctly-implemented *generic* boot-protocol type/trait/framing
+function, just no longer what `Matrix` itself emits.
+
+Every test across `pipeline.rs`, `tests/hid_framing.rs`, `tests/
+media_binding.rs`, `tests/simulation.rs`, and `tests/scan_source.rs` that
+asserted on the boot-array shape (`.keys[i]`, `.keys.contains(...)`,
+`BootKeyboardReport::EMPTY`, `FixedHidSink`) was rewritten against
+`NkroKeyboardReport`'s API (`.is_pressed(code)`, `NkroKeyboardReport::
+EMPTY`, `FixedNkroSink`/`NkroSink`) with the same assertions, same
+scenarios, same intent -- the retry-bug regression test
+(`retries_release_after_busy_sink_without_resending_accepted_report`)
+now checks the correct bitmap byte/bit (`frame[3] == 1 <<
+(Keycode::A.0 % 8)`) instead of the old boot-array's `frame[3] ==
+Keycode::A.0`. One new test was added rather than just migrated
+(`many_simultaneous_keys_beyond_a_6_slot_array_all_report_at_once`,
+in `pipeline.rs`) to prove the migration actually gained true NKRO
+behavior end to end through `Matrix`, not just a type rename: 7
+simultaneous non-modifier keys, more than a 6-key array could ever
+represent, all read back pressed from one `Matrix::step` call.
+
+`kb-mcu`'s `main()` now uses `NullNkroSink` (not `NullSink`) for its
+keyboard sink, since `scan_and_submit_all` requires `impl NkroSink`.
+The standalone NKRO demo snippet module 11 added (building/framing an
+`NkroKeyboardReport` independently of `Matrix`, to prove linkage before
+the migration existed) was removed as redundant -- `Matrix`'s own path
+now exercises the exact same code for real every tick.
+
+**Host unit tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+96/96 total host tests (87 unit, up from 82 -- the one new
+many-simultaneous-keys test in `pipeline.rs`; `tests/hid_framing.rs` 3,
+`tests/media_binding.rs` 1, `tests/scan_source.rs` 2, `tests/
+simulation.rs` 3, all migrated and passing with zero scenario changes
+beyond the API surface).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 12 cross-build: `kb-mcu`
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.57s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   7356	      0	      0	   7356	   1cbc	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text is 7356 bytes, down slightly from 7548 (the redundant standalone
+NKRO demo snippet was removed as `Matrix`'s own path now covers the
+same ground for real every tick). Disassembly of
+`__cortex_m_rt_main` (723 instructions) contains 32 shift/OR
+instructions (`lsl`/`lsr`/`orr`), consistent with real per-bit bitmap-
+building logic actually linked in, not folded away as dead code.

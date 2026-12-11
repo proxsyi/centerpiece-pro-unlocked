@@ -45,7 +45,7 @@ pub mod storage;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
 pub use consumer::{ConsumerReport, ConsumerSink};
-pub use hid::{HidSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID, NKRO_FRAME_LEN};
+pub use hid::{HidSink, NkroSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID, NKRO_FRAME_LEN};
 pub use keycode::Keycode;
 pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;

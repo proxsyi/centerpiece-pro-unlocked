@@ -1,17 +1,25 @@
 //! Ties [`crate::KeyLut`] + [`crate::actuation`] + [`crate::keymap`] +
-//! [`crate::report`] together into one fixed-size, no-alloc "scan one
-//! matrix tick" step: raw ADC samples in, a boot keyboard report out.
+//! [`crate::nkro`] together into one fixed-size, no-alloc "scan one
+//! matrix tick" step: raw ADC samples in, an NKRO keyboard report out.
 //! This is the "key-actuation-to-report slice" itself; `kb-mcu` calls
 //! [`Matrix::step`] once per scan tick and submits the resulting report
 //! bytes to the USB HID endpoint (not yet implemented -- device bring-up
 //! is explicitly out of scope until the hardware is available).
+//!
+//! The keyboard report type is [`crate::NkroKeyboardReport`], the shape
+//! `crate::descriptor` verified report ID 1 actually is (104-bit
+//! keyboard-usage bitmap, true N-key rollover) -- not
+//! [`crate::BootKeyboardReport`], the generic 6-key boot-protocol shape
+//! this module originally (and incorrectly, per `BUILD-LOG.md` module
+//! 10) assumed before the device's own descriptor had been decoded
+//! byte-by-byte. See `BUILD-LOG.md` module 12 for the migration.
 
 use crate::actuation::{ActuationConfig, KeyEvent, KeyState};
 use crate::consumer::{ConsumerReport, ConsumerSink};
-use crate::hid::{frame_boot_keyboard_report, HidSink};
+use crate::hid::{frame_nkro_keyboard_report, NkroSink};
 use crate::keymap::{Binding, Keymap};
 use crate::lut::KeyLut;
-use crate::report::BootKeyboardReport;
+use crate::nkro::NkroKeyboardReport;
 use crate::scan::ScanSource;
 
 /// A fixed `N`-key matrix: one calibration curve, one actuation config,
@@ -30,7 +38,7 @@ pub struct Matrix<const N: usize, const C: usize, const L: usize> {
     held_layer: [Option<u8>; N],
     /// The most recent report accepted by the keyboard sink, or empty
     /// before any report is accepted. A busy endpoint must not advance it.
-    last_accepted_report: BootKeyboardReport,
+    last_accepted_report: NkroKeyboardReport,
     /// Same idea as `last_accepted_report`, for the consumer-control
     /// report (`step_and_submit_all`/`scan_and_submit_all` only).
     last_accepted_consumer: ConsumerReport,
@@ -41,7 +49,7 @@ pub struct Matrix<const N: usize, const C: usize, const L: usize> {
 /// [`Matrix::step_and_submit_all`]/[`Matrix::scan_and_submit_all`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StepOutcome {
-    pub keyboard: BootKeyboardReport,
+    pub keyboard: NkroKeyboardReport,
     pub keyboard_submitted: bool,
     pub consumer: ConsumerReport,
     pub consumer_submitted: bool,
@@ -59,7 +67,7 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             states: [KeyState::new(); N],
             keymap,
             held_layer: [None; N],
-            last_accepted_report: BootKeyboardReport::EMPTY,
+            last_accepted_report: NkroKeyboardReport::EMPTY,
             last_accepted_consumer: ConsumerReport::EMPTY,
         }
     }
@@ -82,12 +90,12 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         }
     }
 
-    /// The boot keyboard report for the current (already-advanced) key
+    /// The NKRO keyboard report for the current (already-advanced) key
     /// state: every pressed key whose resolved binding is `Binding::Key`.
-    fn keyboard_report(&self) -> BootKeyboardReport {
+    fn keyboard_report(&self) -> NkroKeyboardReport {
         let keymap = &self.keymap;
         let states = &self.states;
-        BootKeyboardReport::build((0..N).filter(|&i| states[i].is_pressed()).filter_map(|i| {
+        NkroKeyboardReport::build((0..N).filter(|&i| states[i].is_pressed()).filter_map(|i| {
             match keymap.resolve(i) {
                 Binding::Key(code) => Some(code),
                 _ => None,
@@ -110,13 +118,13 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         }))
     }
 
-    /// Feed one raw ADC sample per key and produce the resulting boot
+    /// Feed one raw ADC sample per key and produce the resulting NKRO
     /// keyboard report for this tick. Pure function of (previous
     /// debounce and layer state, this tick's samples) -- no I/O, so it
     /// is identical whether called from a host test loop or the real
     /// scan-timer ISR. Does not look at or build a consumer report; use
     /// `step_and_submit_all` for both at once.
-    pub fn step(&mut self, raw_samples: &[u16; N]) -> BootKeyboardReport {
+    pub fn step(&mut self, raw_samples: &[u16; N]) -> NkroKeyboardReport {
         self.advance(raw_samples);
         self.keyboard_report()
     }
@@ -150,8 +158,8 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
     pub fn scan_and_submit<S: ScanSource<N>>(
         &mut self,
         source: &mut S,
-        sink: &mut impl HidSink,
-    ) -> Result<(BootKeyboardReport, bool), S::Error> {
+        sink: &mut impl NkroSink,
+    ) -> Result<(NkroKeyboardReport, bool), S::Error> {
         let samples = source.read_frame()?;
         Ok(self.step_and_submit(&samples, sink))
     }
@@ -165,11 +173,11 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
     pub fn step_and_submit(
         &mut self,
         raw_samples: &[u16; N],
-        sink: &mut impl HidSink,
-    ) -> (BootKeyboardReport, bool) {
+        sink: &mut impl NkroSink,
+    ) -> (NkroKeyboardReport, bool) {
         let report = self.step(raw_samples);
         let submitted = report != self.last_accepted_report
-            && sink.submit(&frame_boot_keyboard_report(&report));
+            && sink.submit(&frame_nkro_keyboard_report(&report));
         if submitted {
             self.last_accepted_report = report;
         }
@@ -186,14 +194,14 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
     pub fn step_and_submit_all(
         &mut self,
         raw_samples: &[u16; N],
-        keyboard_sink: &mut impl HidSink,
+        keyboard_sink: &mut impl NkroSink,
         consumer_sink: &mut impl ConsumerSink,
     ) -> StepOutcome {
         self.advance(raw_samples);
 
         let keyboard = self.keyboard_report();
         let keyboard_submitted = keyboard != self.last_accepted_report
-            && keyboard_sink.submit(&frame_boot_keyboard_report(&keyboard));
+            && keyboard_sink.submit(&frame_nkro_keyboard_report(&keyboard));
         if keyboard_submitted {
             self.last_accepted_report = keyboard;
         }
@@ -220,7 +228,7 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
     pub fn scan_and_submit_all<S: ScanSource<N>>(
         &mut self,
         source: &mut S,
-        keyboard_sink: &mut impl HidSink,
+        keyboard_sink: &mut impl NkroSink,
         consumer_sink: &mut impl ConsumerSink,
     ) -> Result<StepOutcome, S::Error> {
         let samples = source.read_frame()?;
@@ -256,19 +264,19 @@ mod tests {
         );
 
         let report = matrix.step(&[0, 0]);
-        assert_eq!(report, BootKeyboardReport::EMPTY);
+        assert_eq!(report, NkroKeyboardReport::EMPTY);
 
         let report = matrix.step(&[2500, 0]);
-        assert_eq!(report.keys[0], Keycode::A.0);
-        assert_eq!(report.keys[1], 0);
+        assert!(report.is_pressed(Keycode::A));
+        assert!(!report.is_pressed(Keycode::B));
 
         let report = matrix.step(&[2500, 2500]);
-        assert!(report.keys.contains(&Keycode::A.0));
-        assert!(report.keys.contains(&Keycode::B.0));
+        assert!(report.is_pressed(Keycode::A));
+        assert!(report.is_pressed(Keycode::B));
 
         let report = matrix.step(&[1000, 2500]);
-        assert!(!report.keys.contains(&Keycode::A.0));
-        assert!(report.keys.contains(&Keycode::B.0));
+        assert!(!report.is_pressed(Keycode::A));
+        assert!(report.is_pressed(Keycode::B));
     }
 
     #[test]
@@ -284,19 +292,19 @@ mod tests {
 
         // Key 1 alone, base layer: reports A.
         let report = matrix.step(&[0, 2500]);
-        assert!(report.keys.contains(&Keycode::A.0));
-        assert!(!report.keys.contains(&Keycode::B.0));
+        assert!(report.is_pressed(Keycode::A));
+        assert!(!report.is_pressed(Keycode::B));
 
         // Hold key 0 (activates layer 1) while key 1 is still held: now B.
         let report = matrix.step(&[2500, 2500]);
-        assert!(report.keys.contains(&Keycode::B.0));
-        assert!(!report.keys.contains(&Keycode::A.0));
+        assert!(report.is_pressed(Keycode::B));
+        assert!(!report.is_pressed(Keycode::A));
 
         // Release key 0: layer 1 deactivates, key 1 (still held) goes
         // back to reporting A.
         let report = matrix.step(&[1000, 2500]);
-        assert!(report.keys.contains(&Keycode::A.0));
-        assert!(!report.keys.contains(&Keycode::B.0));
+        assert!(report.is_pressed(Keycode::A));
+        assert!(!report.is_pressed(Keycode::B));
     }
 
     #[test]
@@ -316,8 +324,8 @@ mod tests {
         // because LayerToggle (unlike LayerHold) doesn't tie layer state
         // to the key remaining held.
         let report = matrix.step(&[0, 2500]);
-        assert!(report.keys.contains(&Keycode::B.0));
-        assert!(!report.keys.contains(&Keycode::A.0));
+        assert!(report.is_pressed(Keycode::B));
+        assert!(!report.is_pressed(Keycode::A));
     }
 
     #[test]
@@ -335,27 +343,27 @@ mod tests {
         let mut matrix =
             Matrix::<2, 2, 2>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap);
         let report = matrix.step(&[2500, 0]);
-        assert_eq!(report, BootKeyboardReport::EMPTY);
+        assert_eq!(report, NkroKeyboardReport::EMPTY);
     }
 
     #[test]
     fn step_and_submit_only_submits_frames_on_change() {
-        use crate::hid::{frame_boot_keyboard_report, FixedHidSink};
+        use crate::hid::{frame_nkro_keyboard_report, FixedNkroSink};
 
         let keymap = Keymap::flat([Keycode::A]);
         let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
-        let mut sink: FixedHidSink<8> = FixedHidSink::new();
+        let mut sink: FixedNkroSink<8> = FixedNkroSink::new();
 
         let (report0, submitted0) = matrix.step_and_submit(&[0], &mut sink);
-        assert_eq!(report0, BootKeyboardReport::EMPTY);
+        assert_eq!(report0, NkroKeyboardReport::EMPTY);
         assert!(!submitted0, "no change from the implicit initial EMPTY state -- no submission");
         assert!(sink.is_empty());
 
         let (report1, submitted1) = matrix.step_and_submit(&[2500], &mut sink);
-        assert!(report1.keys.contains(&Keycode::A.0));
+        assert!(report1.is_pressed(Keycode::A));
         assert!(submitted1, "A actuating is a real change -- must submit");
         assert_eq!(sink.len(), 1);
-        assert_eq!(sink.last().unwrap(), &frame_boot_keyboard_report(&report1));
+        assert_eq!(sink.last().unwrap(), &frame_nkro_keyboard_report(&report1));
 
         // Holding at the same depth produces the same report tick after
         // tick; none of those repeats should generate a new submission.
@@ -366,16 +374,16 @@ mod tests {
         assert_eq!(sink.len(), 1, "still only the one submission from the actual edge");
 
         let (report2, submitted2) = matrix.step_and_submit(&[0], &mut sink);
-        assert_eq!(report2, BootKeyboardReport::EMPTY);
+        assert_eq!(report2, NkroKeyboardReport::EMPTY);
         assert!(submitted2, "release is a real change -- must submit");
         assert_eq!(sink.len(), 2);
-        assert_eq!(sink.last().unwrap(), &frame_boot_keyboard_report(&BootKeyboardReport::EMPTY));
+        assert_eq!(sink.last().unwrap(), &frame_nkro_keyboard_report(&NkroKeyboardReport::EMPTY));
     }
 
     #[test]
     fn step_and_submit_all_wires_consumer_bindings_independently_of_keyboard_bindings() {
         use crate::consumer::{usage, ConsumerReport, FixedConsumerSink};
-        use crate::hid::FixedHidSink;
+        use crate::hid::FixedNkroSink;
 
         // Key 0: a regular keyboard key (A). Key 1: a media key (volume
         // up). Pressing one must not perturb the other's report/sink.
@@ -385,11 +393,11 @@ mod tests {
         ]]);
         let mut matrix =
             Matrix::<2, 2, 1>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap);
-        let mut kbd_sink: FixedHidSink<8> = FixedHidSink::new();
+        let mut kbd_sink: FixedNkroSink<8> = FixedNkroSink::new();
         let mut consumer_sink: FixedConsumerSink<8> = FixedConsumerSink::new();
 
         let outcome = matrix.step_and_submit_all(&[0, 0], &mut kbd_sink, &mut consumer_sink);
-        assert_eq!(outcome.keyboard, BootKeyboardReport::EMPTY);
+        assert_eq!(outcome.keyboard, NkroKeyboardReport::EMPTY);
         assert!(!outcome.keyboard_submitted);
         assert_eq!(outcome.consumer, ConsumerReport::EMPTY);
         assert!(!outcome.consumer_submitted);
@@ -397,7 +405,7 @@ mod tests {
         // Press only the media key: consumer report/sink changes, the
         // keyboard report/sink must not.
         let outcome = matrix.step_and_submit_all(&[0, 2500], &mut kbd_sink, &mut consumer_sink);
-        assert_eq!(outcome.keyboard, BootKeyboardReport::EMPTY);
+        assert_eq!(outcome.keyboard, NkroKeyboardReport::EMPTY);
         assert!(!outcome.keyboard_submitted, "media key must not emit a keyboard report");
         assert_eq!(
             outcome.consumer,
@@ -410,7 +418,7 @@ mod tests {
         // Also press the keyboard key: keyboard report/sink changes, the
         // (unchanged) consumer report must not resubmit.
         let outcome = matrix.step_and_submit_all(&[2500, 2500], &mut kbd_sink, &mut consumer_sink);
-        assert!(outcome.keyboard.keys.contains(&Keycode::A.0));
+        assert!(outcome.keyboard.is_pressed(Keycode::A));
         assert!(outcome.keyboard_submitted);
         assert!(!outcome.consumer_submitted, "unchanged consumer report must not resubmit");
         assert_eq!(kbd_sink.len(), 1);
@@ -419,11 +427,38 @@ mod tests {
         // Release the media key only: consumer report goes back to EMPTY
         // and resubmits; keyboard key (still held) is unaffected.
         let outcome = matrix.step_and_submit_all(&[2500, 1000], &mut kbd_sink, &mut consumer_sink);
-        assert!(outcome.keyboard.keys.contains(&Keycode::A.0));
+        assert!(outcome.keyboard.is_pressed(Keycode::A));
         assert!(!outcome.keyboard_submitted);
         assert_eq!(outcome.consumer, ConsumerReport::EMPTY);
         assert!(outcome.consumer_submitted);
         assert_eq!(consumer_sink.len(), 2);
         assert_eq!(consumer_sink.last().unwrap(), &ConsumerReport::EMPTY.frame());
+    }
+
+    #[test]
+    fn many_simultaneous_keys_beyond_a_6_slot_array_all_report_at_once() {
+        // Proves the migration actually gained true NKRO behavior, not
+        // just a type rename: 7 simultaneous non-modifier keys -- more
+        // than a 6-key boot array could ever represent -- must all read
+        // back pressed from a single Matrix tick.
+        let keys = [
+            Keycode::A,
+            Keycode::B,
+            Keycode::C,
+            Keycode::D,
+            Keycode::E,
+            Keycode::F,
+            Keycode::G,
+        ];
+        let keymap = Keymap::flat(keys);
+        let mut matrix = Matrix::<7, 2, 1>::new(
+            core::array::from_fn(|_| flat_lut()),
+            core::array::from_fn(|_| normal_cfg()),
+            keymap,
+        );
+        let report = matrix.step(&[2500; 7]);
+        for code in keys {
+            assert!(report.is_pressed(code), "{code:?} must be pressed");
+        }
     }
 }

@@ -1,6 +1,6 @@
 //! Minimal Cortex-M33 entry point proving `kb-core`'s full key-actuation-
 //! to-report pipeline (multi-layer keymap resolution, complete-frame scan
-//! acquisition, mock USB HID keyboard + consumer-control frame
+//! acquisition, mock USB HID NKRO-keyboard + consumer-control frame
 //! submission, and the offline multi-profile persistence fixture)
 //! cross-compiles and links for the real target architecture.
 //! Deliberately does **no** hardware I/O (no ADC, no GPIO, no real USB
@@ -14,7 +14,7 @@
 
 use cortex_m_rt::entry;
 use kb_core::consumer::{usage, NullConsumerSink};
-use kb_core::hid::NullSink;
+use kb_core::hid::NullNkroSink;
 use kb_core::{
     ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ProfileBank, ScanSource,
 };
@@ -90,22 +90,12 @@ fn main() -> ! {
     // stays enforced by a real linked check, not just a doc comment.
     core::hint::black_box(kb_core::descriptor::verify_known_report_shapes()).ok();
 
-    // NKRO report fixture (`kb_core::nkro`): proves the verified
-    // report-ID-1 bitmap type and its framing link into the cross-build
-    // too, even though `Matrix` doesn't emit it yet (see BUILD-LOG.md
-    // module 10/11 -- that migration is a separate, tracked step, not
-    // bundled into this proof-of-linkage exercise).
-    let nkro_report = kb_core::NkroKeyboardReport::build(core::hint::black_box([
-        Keycode::A,
-        Keycode::LEFT_SHIFT,
-    ]));
-    core::hint::black_box(kb_core::hid::frame_nkro_keyboard_report(&nkro_report));
-
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both
-    // report streams) still runs for real every tick; only the final
-    // "hand the bytes to hardware" step is a stand-in.
-    let mut keyboard_sink = NullSink;
+    // report streams, now building the verified NKRO keyboard report
+    // type per BUILD-LOG.md module 12) still runs for real every tick;
+    // only the final "hand the bytes to hardware" step is a stand-in.
+    let mut keyboard_sink = NullNkroSink;
     let mut consumer_sink = NullConsumerSink;
     let mut source = SyntheticScan;
 

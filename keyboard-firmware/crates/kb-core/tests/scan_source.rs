@@ -1,6 +1,6 @@
 use kb_core::{
-    ActuationConfig, Binding, BootKeyboardReport, HidSink, KeyLut, Keycode, Keymap, Matrix,
-    ScanSource, KEYBOARD_FRAME_LEN,
+    ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, NkroKeyboardReport, NkroSink,
+    ScanSource, hid::NKRO_FRAME_LEN,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,12 +18,12 @@ impl ScanSource<2> for ScriptedScan {
 
 #[derive(Default)]
 struct AcceptedReports {
-    attempts: Vec<[u8; KEYBOARD_FRAME_LEN]>,
+    attempts: Vec<[u8; NKRO_FRAME_LEN]>,
     busy: bool,
 }
 
-impl HidSink for AcceptedReports {
-    fn submit(&mut self, frame: &[u8; KEYBOARD_FRAME_LEN]) -> bool {
+impl NkroSink for AcceptedReports {
+    fn submit(&mut self, frame: &[u8; NKRO_FRAME_LEN]) -> bool {
         self.attempts.push(*frame);
         !self.busy
     }
@@ -60,7 +60,7 @@ fn failed_scan_does_not_release_a_held_layer_or_send_an_empty_report() {
     let mut sink = AcceptedReports::default();
 
     let (held, submitted) = matrix.scan_and_submit(&mut source, &mut sink).unwrap();
-    assert_eq!(held.keys[0], Keycode::B.0);
+    assert!(held.is_pressed(Keycode::B));
     assert!(submitted);
     assert_eq!(
         matrix.scan_and_submit(&mut source, &mut sink),
@@ -73,7 +73,7 @@ fn failed_scan_does_not_release_a_held_layer_or_send_an_empty_report() {
     );
 
     let (released, submitted) = matrix.scan_and_submit(&mut source, &mut sink).unwrap();
-    assert_eq!(released.keys[0], Keycode::A.0);
+    assert!(released.is_pressed(Keycode::A));
     assert!(submitted);
     assert_eq!(sink.attempts.len(), 2);
 }
@@ -89,7 +89,7 @@ fn rejected_release_retries_after_failed_acquisition_only_on_next_valid_scan() {
     sink.busy = true;
     assert_eq!(
         matrix.scan_and_submit(&mut source, &mut sink),
-        Ok((BootKeyboardReport::EMPTY, false))
+        Ok((NkroKeyboardReport::EMPTY, false))
     );
     sink.busy = false;
     assert_eq!(
@@ -99,7 +99,7 @@ fn rejected_release_retries_after_failed_acquisition_only_on_next_valid_scan() {
     assert_eq!(sink.attempts.len(), 2);
     assert_eq!(
         matrix.scan_and_submit(&mut source, &mut sink),
-        Ok((BootKeyboardReport::EMPTY, true))
+        Ok((NkroKeyboardReport::EMPTY, true))
     );
     assert_eq!(sink.attempts.len(), 3);
     assert_eq!(sink.attempts[1], sink.attempts[2]);

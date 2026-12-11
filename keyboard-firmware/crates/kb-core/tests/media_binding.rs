@@ -9,8 +9,8 @@
 //! end to end exactly as `kb-mcu` calls it.
 
 use kb_core::consumer::{usage, ConsumerReport, FixedConsumerSink};
-use kb_core::hid::FixedHidSink;
-use kb_core::{ActuationConfig, Binding, BootKeyboardReport, KeyLut, Keycode, Keymap, Matrix};
+use kb_core::hid::FixedNkroSink;
+use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, NkroKeyboardReport};
 
 fn flat_lut() -> KeyLut<2> {
     KeyLut::new([0, 4095], [0, 4095]).unwrap()
@@ -35,7 +35,7 @@ fn simulated_mixed_keyboard_and_media_sequence_drives_both_endpoints_independent
         [cfg, cfg, cfg],
         keymap,
     );
-    let mut kbd_sink: FixedHidSink<16> = FixedHidSink::new();
+    let mut kbd_sink: FixedNkroSink<16> = FixedNkroSink::new();
     let mut consumer_sink: FixedConsumerSink<16> = FixedConsumerSink::new();
 
     // Samples per tick: (A key, volume-up key, play/pause key).
@@ -70,7 +70,7 @@ fn simulated_mixed_keyboard_and_media_sequence_drives_both_endpoints_independent
 
     // Keyboard sink saw exactly A pressed, then released.
     assert_eq!(kbd_sink.len(), 2);
-    assert!(BootKeyboardReport::build([Keycode::A])
+    assert!(NkroKeyboardReport::build([Keycode::A])
         .as_bytes()
         .iter()
         .zip(&kbd_sink.iter().next().unwrap()[1..])
@@ -78,7 +78,7 @@ fn simulated_mixed_keyboard_and_media_sequence_drives_both_endpoints_independent
     assert_eq!(
         kbd_sink.last().unwrap(),
         &{
-            let mut f = [0u8; 9];
+            let mut f = [0u8; 16];
             f[0] = kb_core::KEYBOARD_REPORT_ID;
             f
         }
