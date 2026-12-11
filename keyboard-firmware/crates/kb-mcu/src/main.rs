@@ -90,6 +90,17 @@ fn main() -> ! {
     // stays enforced by a real linked check, not just a doc comment.
     core::hint::black_box(kb_core::descriptor::verify_known_report_shapes()).ok();
 
+    // NKRO report fixture (`kb_core::nkro`): proves the verified
+    // report-ID-1 bitmap type and its framing link into the cross-build
+    // too, even though `Matrix` doesn't emit it yet (see BUILD-LOG.md
+    // module 10/11 -- that migration is a separate, tracked step, not
+    // bundled into this proof-of-linkage exercise).
+    let nkro_report = kb_core::NkroKeyboardReport::build(core::hint::black_box([
+        Keycode::A,
+        Keycode::LEFT_SHIFT,
+    ]));
+    core::hint::black_box(kb_core::hid::frame_nkro_keyboard_report(&nkro_report));
+
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both
     // report streams) still runs for real every tick; only the final

@@ -15,7 +15,12 @@
 //! keymap protocol. `hid.rs`'s report framing uses the one live-confirmed
 //! Report ID number for the boot keyboard report; the `HidSink` trait and
 //! its mock implementations have no real USB peripheral code behind them
-//! yet (see `BUILD-LOG.md` module 4).
+//! yet (see `BUILD-LOG.md` module 4). `nkro.rs`'s report shape (1
+//! modifier byte + 1 reserved byte + a 104-bit keyboard-usage bitmap) is
+//! not an assumption like the boot-protocol shape was -- it is decoded
+//! byte-by-byte from the device's own live HID report descriptor
+//! (`descriptor.rs`, `BUILD-LOG.md` module 10), which is the one real
+//! shape of report ID 1 on this device.
 //!
 //! `#![no_std]` with no heap allocation, so the exact same logic that is
 //! unit- and simulation-tested on the host in `cargo test` is what gets
@@ -31,6 +36,7 @@ pub mod hid;
 pub mod keycode;
 pub mod keymap;
 pub mod lut;
+pub mod nkro;
 pub mod pipeline;
 pub mod profiles;
 pub mod report;
@@ -39,10 +45,11 @@ pub mod storage;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
 pub use consumer::{ConsumerReport, ConsumerSink};
-pub use hid::{HidSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID};
+pub use hid::{HidSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID, NKRO_FRAME_LEN};
 pub use keycode::Keycode;
 pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;
+pub use nkro::NkroKeyboardReport;
 pub use pipeline::{Matrix, StepOutcome};
 pub use profiles::{ActiveProfileStore, ProfileBank};
 pub use report::BootKeyboardReport;

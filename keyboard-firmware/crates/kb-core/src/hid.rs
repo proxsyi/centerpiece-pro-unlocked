@@ -1,17 +1,32 @@
 //! Mock USB HID report framing.
 //!
-//! Wraps [`crate::BootKeyboardReport`]'s raw 8-byte body with the leading
-//! Report ID byte the USB HID transport layer prepends when a device's
-//! report descriptor declares multiple Report IDs -- which this device
-//! does (`docs/HARDWARE-SOFTWARE-MAP.md` §3.1: six declared report IDs,
-//! ID 1 = "Generic Desktop / Keyboard ... modifier + 1 reserved + 6
-//! keycodes"). `KEYBOARD_REPORT_ID` is the one live-confirmed, publicly
-//! documented number this module uses; everything else here (the
-//! `HidSink` trait, change-detection, the mock sinks) is original and has
-//! no real USB peripheral/endpoint code behind it yet -- see
-//! `BUILD-LOG.md` module 4 and `kb-mcu`'s `main.rs` for what's still a
-//! placeholder versus board-connected.
+//! Wraps a keyboard report's body with the leading Report ID byte the
+//! USB HID transport layer prepends when a device's report descriptor
+//! declares multiple Report IDs -- which this device does
+//! (`crate::descriptor`: six declared report IDs). `KEYBOARD_REPORT_ID`
+//! is the one live-confirmed, publicly documented number this module
+//! uses; everything else here (the `HidSink` trait, change-detection,
+//! the mock sinks) is original and has no real USB peripheral/endpoint
+//! code behind it yet -- see `BUILD-LOG.md` module 4 and `kb-mcu`'s
+//! `main.rs` for what's still a placeholder versus board-connected.
+//!
+//! **Two keyboard framing functions exist on purpose.**
+//! [`frame_boot_keyboard_report`] frames the generic, extremely common
+//! USB HID boot-protocol shape ([`crate::BootKeyboardReport`]) -- this
+//! was an unverified assumption about report ID 1, made before the
+//! device's own descriptor had been decoded byte-by-byte.
+//! [`frame_nkro_keyboard_report`] frames the shape [`crate::descriptor`]
+//! later proved report ID 1 *actually* is: a 104-bit keyboard-usage
+//! bitmap (true N-key rollover), not a 6-key array. See `BUILD-LOG.md`
+//! module 10 for the full story and `BUILD-LOG.md`'s dependency-order
+//! list for migrating `pipeline::Matrix` to use the correct one.
+//!
+//! `KEYBOARD_FRAME_LEN`/`frame_boot_keyboard_report` are **not** deleted
+//! by this correction -- the boot-protocol shape is still a real,
+//! generically useful one (and still what `pipeline::Matrix` emits as of
+//! this module), just not a match for this device's real report ID 1.
 
+use crate::nkro::NkroKeyboardReport;
 use crate::report::BootKeyboardReport;
 
 /// Report ID for the boot-protocol keyboard input report, live-confirmed
@@ -27,6 +42,22 @@ pub const KEYBOARD_FRAME_LEN: usize = 9;
 pub fn frame_boot_keyboard_report(report: &BootKeyboardReport) -> [u8; KEYBOARD_FRAME_LEN] {
     let body = report.as_bytes();
     let mut frame = [0u8; KEYBOARD_FRAME_LEN];
+    frame[0] = KEYBOARD_REPORT_ID;
+    frame[1..].copy_from_slice(&body);
+    frame
+}
+
+/// Report ID byte + 15-byte NKRO body (1 modifier + 1 reserved + 13-byte
+/// bitmap) = 16 bytes total -- the verified real shape of report ID 1,
+/// decoded from the device's own descriptor (`crate::descriptor`).
+pub const NKRO_FRAME_LEN: usize = 16;
+
+/// Frame an [`NkroKeyboardReport`] as the exact bytes a real USB HID
+/// interrupt-IN transfer would carry for report ID 1 on this device:
+/// `[report_id, modifier, reserved, bitmap[0..13]]`.
+pub fn frame_nkro_keyboard_report(report: &NkroKeyboardReport) -> [u8; NKRO_FRAME_LEN] {
+    let body = report.as_bytes();
+    let mut frame = [0u8; NKRO_FRAME_LEN];
     frame[0] = KEYBOARD_REPORT_ID;
     frame[1..].copy_from_slice(&body);
     frame

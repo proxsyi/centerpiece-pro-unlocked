@@ -710,14 +710,17 @@ moving on, per `REBUILD-ROADMAP.md`'s milestone table:
    shape (offline, unblocked)** — `pipeline::Matrix`'s keyboard-report
    path and `hid::HidSink` currently emit the unverified 6-key boot-
    protocol array module 10 found does not match report ID 1's real
-   104-bit bitmap. Add the correct report type (modifier byte + reserved
-   byte + 13-byte usage-ID bitmap), re-point `Matrix` at it, and update
-   `HidSink`'s frame length accordingly, with the same host-test +
-   cross-build rigor as every other module. The existing
-   `BootKeyboardReport`/`frame_boot_keyboard_report` can stay as a
-   correctly-implemented *generic* boot-protocol type (it's not wrong in
-   the abstract, just not what this device's report ID 1 is) rather than
-   being deleted outright.
+   104-bit bitmap; module 11 added the corrected `NkroKeyboardReport`
+   type and `frame_nkro_keyboard_report` alongside the old ones, but
+   left `Matrix` unchanged. Re-point `Matrix`'s keyboard-report path at
+   `NkroKeyboardReport`/`NKRO_FRAME_LEN`, and rewrite every test across
+   `pipeline.rs`/`hid_framing.rs`/`media_binding.rs`/`simulation.rs`/
+   `scan_source.rs` that currently asserts on the boot-array shape, with
+   the same host-test + cross-build rigor as every other module. The
+   existing `BootKeyboardReport`/`frame_boot_keyboard_report` can stay as
+   a correctly-implemented *generic* boot-protocol type (it's not wrong
+   in the abstract, just not what this device's report ID 1 is) rather
+   than being deleted outright.
 2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
@@ -846,3 +849,98 @@ $ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
 
 Text grew from 6724 to 7428 bytes (the 152-byte descriptor constant plus
 the walker logic), still `armv8-m.main`, zero clippy warnings.
+
+---
+
+## Module 11: `kb-core` — the verified NKRO keyboard report type
+
+**Scope:** `nkro.rs` adds `NkroKeyboardReport`: the report shape module
+10 found report ID 1 *actually* is -- 1 modifier byte (usages `0xE0..=
+0xE7`, same bit scheme as `BootKeyboardReport`) + 1 reserved byte + a
+13-byte/104-bit array covering keyboard-page usages `0..=103` (true
+N-key rollover, not a 6-slot array). `hid.rs` gains the matching
+`NKRO_FRAME_LEN = 16` and `frame_nkro_keyboard_report`, additive next to
+the existing boot-protocol framing (neither `BootKeyboardReport` nor
+`frame_boot_keyboard_report` is touched or deleted).
+
+**Caught issue (a real bug in this module's own first draft, caught by
+its own tests, not the stock-device finding above):** the first version
+of `NkroKeyboardReport::build` had no special case for `Keycode::NONE`
+(`0x00`) -- since `0` is itself a valid representable bitmap index (byte
+0, bit 0), every `NONE` passed through the iterator set that bit, so a
+report built from `[Keycode::NONE]` alone incorrectly came back with bit
+0 "pressed." `none_keycode_is_a_no_op`'s equality check against a
+hand-built `Keycode::A`-only report caught this immediately (`bitmap[0]
+== 17` instead of the expected `16`). Fixed by explicitly skipping
+`Keycode::NONE` before the bitmap-index check, with a dedicated
+regression test (`none_keycode_alone_never_sets_bitmap_bit_zero`) added
+on top of the fix, not just the original comparison test.
+
+**Still explicitly not done in this module:** `pipeline::Matrix` is
+unchanged -- it still builds/emits `BootKeyboardReport` via `hid::
+HidSink`'s 9-byte frame, not this verified NKRO shape. That migration
+(updating `Matrix`'s keyboard-report path and `HidSink`'s frame length,
+and rewriting every test across `pipeline.rs`/`hid_framing.rs`/
+`media_binding.rs`/`simulation.rs`/`scan_source.rs` that currently
+asserts on `BootKeyboardReport`'s shape) is a materially larger,
+test-rewriting change than adding the new type alongside the old one,
+and remains the explicit next dependency-order item below -- not bundled
+into this module to avoid leaving a half-finished breaking refactor
+mid-change.
+
+**Host unit tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+91/91 total host tests (82 unit -- 9 new in `nkro.rs`: empty report is
+all-zero; a single non-modifier key sets exactly one bitmap bit at the
+expected byte/bit position; a modifier key sets only the modifier byte,
+never a bitmap bit; seven simultaneous non-modifier keys -- more than a
+6-key boot array could ever hold -- all read back pressed simultaneously
+with no rollover concept; modifiers and bitmap keys combine
+independently; a keycode above `MAX_REPRESENTABLE_USAGE` is silently
+dropped without disturbing other bits; `Keycode::NONE` is a no-op
+(including the dedicated regression test for the caught bug above);
+repeating the same key is idempotent; and the highest representable
+usage (103) sets the very last bit of the 13-byte bitmap. All
+pre-existing tests across every other module unchanged and still
+passing).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 11 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now also builds an `NkroKeyboardReport` from two
+black-boxed keycodes and frames it via `frame_nkro_keyboard_report`,
+proving the new type and its framing link into the cross-build --
+independently of (and in addition to) `Matrix`'s still-unchanged
+boot-protocol output path.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.75s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   7548	      0	      0	   7548	   1d7c	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 7428 to 7548 bytes, still `armv8-m.main`, zero clippy
+warnings.
