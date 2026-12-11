@@ -55,6 +55,12 @@ The separate candidate setup range `[0x31e0,0x3260)` also calls `0x1ac06` with I
 
 Other call sites include a candidate PINTSEL path and a generic DMA input/output-trigger configuration path whose encoded runtime records have not been fully followed to their source. LPC5526 distinguishes `DMA0_ITRIG_INMUX[]` at `INPUTMUX+0xe0` and `DMA0_REQ_ENA(_SET)` at `INPUTMUX+0x740/+0x748`; these are distinct from SCT inputs and from each other. The presence of generic INPUTMUX code does not yet establish that candidate ADC DMA enables request bit 21. See the exact-part register definitions in `PERI_INPUTMUX.h` and the candidate function boundaries/source crosswalk for `0x6154`, `0x31e0`, and `0xdae4`.
 
+### Bounded trace of the generic DMA configuration path
+
+The cataloged candidate function at `0xdae4` (current source label `dma_mcux_lpc_configure`, manifest extent 952 bytes) contains two calls to helper `0x1ac06`, at `0xdd52` and `0xdd64`. Both use a literal-resolved base of `0x40006000` (the word at `0xdeb0`). Their indexes and encoded values are derived from the runtime DMA configuration/context; they are not constants in this function. Since `0x1ac06` computes its byte offset from the encoded value's high 12 bits and writes its low 20 bits, this function establishes that a generic candidate DMA-configuration path can write indexed INPUTMUX registers. It does **not** establish whether either value selects `DMA0_ITRIG_INMUX[]`, `DMA0_REQ_ENA_SET`, another INPUTMUX register, or what selector/enable payload is used. In particular, no evidence here shows a write to `INPUTMUX+0x748` or request-enable bit 21.
+
+A raw little-endian word scan found one occurrence of Thumb-tagged value `0x0000dae5`, at candidate file offset `0x223ec`. This is a static reference-shaped value only; the enclosing data object's role, caller path, and runtime invocation were not established. The deeper REA procedure/caller query was unavailable in this environment, so this pass used the pinned image's bounded forced-Thumb disassembly and literal decoding only. Keep the route unresolved; do not infer runtime use or copy any candidate setting into replacement firmware.
+
 The candidate source snippets and descriptor arithmetic can be reproduced from the candidate image with:
 
 ```sh

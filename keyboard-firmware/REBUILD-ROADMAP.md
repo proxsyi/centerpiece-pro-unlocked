@@ -39,10 +39,11 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 | Board layout and safe recovery | MCU part `LPC5526JBD100` is confirmed from physical marking; carrier silkscreen says `179311-PCB-REV-05`. Live bootloader flash geometry and read-only backup coverage are recorded. Exact silicon revision, electrical schematic/netlist, debug-port state and proven recovery path are not established. | `memory.x` uses NXP's confirmed part-specific memory layout. The NXP SDK compiles/links, and a read-only clock query is callable from Rust; this is SDK integration evidence, not hardware clock or pin-mux bring-up. Exact-part LPADC/DMA/SCT compatibility is compared in [the peripheral note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). Sensor/scan pin map and hardware recovery evidence remain open. |
 
 Immediate offline work: reconcile the candidate's DMA request helper and
-input-mux effects against the exact-part LPC5526 definitions, then trace
-ADC command/channel selectors. The candidate's FCTRL0/RESFIFO0 register
-fields and 72-transfer descriptor shape now correlate with the exact-part
-SDK; this does not identify physical sensor nets or prove runtime DMA.
+input-mux effects against the exact-part LPC5526 definitions, including the
+two dynamic INPUTMUX writes in the cataloged `dma_mcux_lpc_configure` path,
+then trace ADC command/channel selectors. The candidate's FCTRL0/RESFIFO0
+register fields and 72-transfer descriptor shape now correlate with the
+exact-part SDK; this does not identify physical sensor nets or prove runtime DMA.
 Keep candidate-derived facts separate from live observations in the
 [peripheral-correlation note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md).
 Do not invent board pin mapping from the SDK's generic template. Any

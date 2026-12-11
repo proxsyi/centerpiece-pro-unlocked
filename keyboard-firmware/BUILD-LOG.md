@@ -1306,6 +1306,32 @@ request path is still unresolved. The expanded offline evidence is in
 and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. No device connection,
 reset, write, erase, or programming was done in this pass.
 
+### 2026-12-11 bounded trace of candidate generic DMA INPUTMUX writes
+
+The cataloged candidate function at `0xdae4` (`dma_mcux_lpc_configure`,
+952-byte manifest extent) was inspected offline with forced-Thumb objdump
+over `[0xdae4,0xde9c)`. The literal word at `0xdeb0` decodes little-endian
+to `0x40006000`. The bounded function calls generic writer `0x1ac06` at
+`0xdd52` and `0xdd64` with that base. Both indexes and encoded values are
+derived from runtime configuration/context rather than fixed immediates.
+Because `0x1ac06` uses the encoded value's high 12 bits as a register byte
+offset and writes its low 20 bits, these calls show a generic candidate
+DMA-configuration path can write indexed INPUTMUX registers. They do not
+identify the selected INPUTMUX register or payload; in particular, this
+pass does not establish a write to `DMA0_REQ_ENA_SET` at `+0x748` or bit
+21. A raw word scan found one `0x0000dae5` occurrence at file offset
+`0x223ec`; this reference-shaped word does not establish dispatch or
+runtime reachability.
+
+The REA binary-open step confirmed the raw artifact hash, but the provider
+procedure/caller query returned `provider_unavailable` (Ghidra was not
+configured in its diagnostics). The trace therefore remains limited to
+the pinned binary's bounded raw disassembly, literal decoding, and existing
+candidate source; no new runtime or board inference is made. No hardware
+connection, reset, write, erase, or programming occurred. Follow-up is to
+resolve the runtime configuration records and their encoded register
+offsets, without reproducing the candidate settings on hardware.
+
 ---
 
 ## Verification checkpoint: documentation reconciliation and build (2026-12-11)
