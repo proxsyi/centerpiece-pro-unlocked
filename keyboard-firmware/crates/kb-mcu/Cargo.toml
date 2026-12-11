@@ -17,3 +17,6 @@ kb-core = { path = "../kb-core" }
 cortex-m = "0.7"
 cortex-m-rt = "0.7"
 panic-halt = "0.2"
+
+[build-dependencies]
+cc = "1"

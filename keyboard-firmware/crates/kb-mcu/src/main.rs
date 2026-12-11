@@ -12,6 +12,8 @@
 #![no_std]
 #![no_main]
 
+mod nxp_clock;
+
 use cortex_m_rt::entry;
 use kb_core::consumer::{usage, NullConsumerSink};
 use kb_core::hid::NullNkroSink;
@@ -89,6 +91,16 @@ fn main() -> ! {
     // report-ID-1 bitmap-vs-boot-array discrepancy this module caught
     // stays enforced by a real linked check, not just a doc comment.
     core::hint::black_box(kb_core::descriptor::verify_known_report_shapes()).ok();
+
+    // Board-supported C bring-up (`nxp_clock.rs`, `vendor/README.md`):
+    // calls the vendored NXP `CLOCK_GetCoreSysClkFreq` for the now-
+    // confirmed exact part `LPC5526JBD100`. Read-only -- queries
+    // current clock-select/divider register state, reconfigures
+    // nothing, and invents no board-specific pin/clock-tree values.
+    // Proves real vendor C compiles, links, and is callable from Rust
+    // for this cross-build; real clock-tree bring-up still needs
+    // schematic-level board facts not yet available.
+    core::hint::black_box(nxp_clock::core_sys_clk_freq_hz());
 
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both

@@ -706,17 +706,16 @@ Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 
-1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
-   MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
-   `cc`-crate-built static library linked into `kb-mcu`, since this is
-   exactly the kind of boilerplate vendor SDKs already solve correctly and
-   where "board-supported C where it makes sense" applies. **Unblocked
-   (2026-12-11):** exact part confirmed as `LPC5526JBD100` via direct
-   chip-marking photo (`docs/HARDWARE-SOFTWARE-MAP.md` §2.1) — the
-   correct MCUXpresso SDK device pack and linker/startup files can now
-   be pulled for this exact part rather than guessed at family level.
-   Still requires the device physically present for anything beyond a
-   compile-only placeholder linker script.
+1. **Board-supported C bring-up (clock/pin-mux init) — done (module
+   13).** Vendored NXP's `LPC5526_DFP` CMSIS pack + ARM CMSIS-Core
+   (license-checked per file), compiled `fsl_clock.c` via a `cc`-crate
+   static library linked into `kb-mcu`, and called the real
+   `CLOCK_GetCoreSysClkFreq` from Rust -- read-only, no board-specific
+   clock/pin values invented. `memory.x` updated from an unverified
+   placeholder to NXP's own confirmed values for this exact part. Real
+   clock-tree/pin-mux *configuration* (not just read-only query) still
+   needs schematic-level board facts not yet available, and is folded
+   into item 2 below rather than attempted here without evidence.
 2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
@@ -1029,3 +1028,114 @@ same ground for real every tick). Disassembly of
 `__cortex_m_rt_main` (723 instructions) contains 32 shift/OR
 instructions (`lsl`/`lsr`/`orr`), consistent with real per-bit bitmap-
 building logic actually linked in, not folded away as dead code.
+
+---
+
+## Module 13: `kb-mcu` — board-supported C bring-up (`nxp_clock.rs`)
+
+**Scope:** the dependency-order list's item 1, unblocked once the
+exact MCU part (`LPC5526JBD100`) was confirmed via direct chip-marking
+photo (`docs/HARDWARE-SOFTWARE-MAP.md` §2.1). Vendors a minimal,
+hand-picked, license-checked-per-file subset of the official NXP
+`LPC5526_DFP` CMSIS pack (26.6.0) and ARM's CMSIS-Core
+(`crates/kb-mcu/vendor/`, full provenance in `vendor/README.md`):
+CMSIS peripheral-access-layer device headers, the `fsl_clock`/
+`fsl_common`/`fsl_common_arm`/`fsl_power`/`fsl_iocon` driver headers
+(declarations only), and exactly one compiled driver source file,
+`fsl_clock.c` -- every vendored file was checked individually for
+`SPDX-License-Identifier: BSD-3-Clause` (NXP files) or `Apache-2.0`
+(ARM CMSIS-Core files) before copying, not assumed from an umbrella
+license. `build.rs` compiles `fsl_clock.c` via the `cc` crate into a
+static library linked into `kb-mcu`.
+
+**`src/nxp_clock.rs`** is a minimal `extern "C"` FFI binding to a
+single function, NXP's own `CLOCK_GetCoreSysClkFreq`, deliberately
+chosen because it is **read-only**: it queries the current SYSCON
+clock-select/divider register state and computes a frequency, with no
+side effects and no board-specific pin/clock-tree values to invent.
+Calling it from `kb-mcu`'s `main()` (black-boxed, same discipline as
+every other module) proves the vendor C code actually compiles, links,
+and is callable from Rust for this exact confirmed part. Real
+clock-tree/pin-mux bring-up (`CLOCK_AttachClk`/`POWER_...` calls that
+actually reconfigure the PLL, plus a real pin-mux table) remains
+explicitly out of scope until real schematic-level facts about the
+Centerpiece Pro carrier board are available -- not bundled into this
+module to avoid inventing board-specific register values with no
+evidence behind them.
+
+**Toolchain wrinkle (caught and fixed, not just documented):** this
+project's existing Homebrew `arm-none-eabi-gcc` (used for the Rust
+cross-build's own linking step throughout every prior module) turned
+out to be **compiler-only** -- `arm-none-eabi-gcc -print-search-dirs`
+lists no `arm-none-eabi/include` path with libc headers at all, so
+compiling real NXP C against it failed immediately on `#include
+<assert.h>`, before anything device-specific was even reached. Fixed
+by fetching a *second*, newlib-bundling toolchain (the xPack ARM GNU
+Toolchain release, a relocatable tarball, no system installer) to a
+fixed local path (`~/.local/share/xpack-arm-none-eabi-gcc`, not
+committed to the repo) and pointing `build.rs`'s `cc::Build` at it
+specifically for this one static library -- the Homebrew compiler
+used for linking the final Rust binary is untouched. `build.rs` panics
+with the exact fetch/install instructions if neither this path nor the
+`CPRO_ARM_GCC_WITH_NEWLIB` env-var override exists, rather than
+silently falling back to a compiler that would fail the same way.
+
+Two more header-chase iterations followed the same pattern (compile,
+read the next missing `#include`, add exactly that file after
+confirming its license) until the link succeeded: NXP's device header
+chain needed `periph/*.h` on a dedicated include path,
+`system_LPC5526.h` (header only -- its corresponding `.c`'s
+`SystemInit` is deliberately NOT vendored, since `cortex-m-rt` already
+owns the reset vector/early init in this project), and
+`fsl_common_arm.h`/`fsl_reset.h`/the remaining driver headers
+(declarations only, pulled in transitively by `fsl_common.h`'s own
+`#include` chain, not because this module calls anything in them).
+
+**`memory.x` updated from placeholder to confirmed real values:** RAM
+origin/length (`0x20000000`, 96 KiB) is now taken directly from NXP's
+own official GCC linker script for this exact part
+(`vendor/nxp-lpc5526-sdk/gcc/LPC5526_flash.ld`'s `m_data` region), not
+re-derived or guessed, replacing the prior unverified-conservative 128
+KiB placeholder. FLASH (256 KiB) was already correct and is now
+independently confirmed twice (live `GetProperty(4)` readout from
+2026-12-01, and NXP's datasheet for this exact part number).
+
+**Build verification (no host tests affected -- this module is
+`kb-mcu`-only, `kb-core`'s 96/96 unchanged):**
+
+```
+$ cargo build --release   # from crates/kb-mcu, after `touch build.rs`
+   Compiling kb-mcu v0.1.0 (...)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.91s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   7660	      4	      8	   7672	   1df8	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 7356 to 7660 bytes (the compiled NXP clock driver),
+with a small nonzero `data`/`bss` for the first time (4/8 bytes --
+vendor C static state, not a regression in this project's own Rust
+code). Zero clippy warnings, zero compiler warnings from the vendor C
+compile itself. Disassembly confirms `CLOCK_GetCoreSysClkFreq` is
+linked at a real address with real SYSCON MMIO register reads
+(`0x40000000`-based) and a genuine jump-table dispatch -- not a dead-
+stripped stub:
+
+```
+$ arm-none-eabi-nm target/thumbv8m.main-none-eabihf/release/kb-mcu | grep CLOCK_GetCoreSysClkFreq
+0000166c T CLOCK_GetCoreSysClkFreq
+
+$ arm-none-eabi-objdump -d target/thumbv8m.main-none-eabihf/release/kb-mcu --disassemble=CLOCK_GetCoreSysClkFreq
+0000166c <CLOCK_GetCoreSysClkFreq>:
+    166c:	f04f 4380 	mov.w	r3, #1073741824	@ 0x40000000
+    1670:	f8d3 0284 	ldr.w	r0, [r3, #644]	@ 0x284
+    ...
+    167c:	e8df f000 	tbb	[pc, r0]
+```
