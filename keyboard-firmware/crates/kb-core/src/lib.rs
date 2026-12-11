@@ -8,7 +8,11 @@
 //! and a standard USB HID boot-protocol keyboard report) and by the public
 //! USB HID Usage Tables specification. It contains no code derived from the
 //! decompiled vendor pseudocode in `src/` and reuses no vendor binary
-//! constants beyond publicly documented HID usage IDs.
+//! constants beyond publicly documented HID usage IDs. The multi-layer
+//! keymap model (`keymap.rs`) is likewise a generic, widely-used design
+//! (momentary layer-hold / toggle / transparent fallthrough), not a
+//! reproduction of the vendor's unreconstructed ZMK-Studio-compatible
+//! keymap protocol.
 //!
 //! `#![no_std]` with no heap allocation, so the exact same logic that is
 //! unit- and simulation-tested on the host in `cargo test` is what gets
@@ -19,12 +23,14 @@
 
 pub mod actuation;
 pub mod keycode;
+pub mod keymap;
 pub mod lut;
 pub mod pipeline;
 pub mod report;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
 pub use keycode::Keycode;
+pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;
 pub use pipeline::Matrix;
 pub use report::BootKeyboardReport;

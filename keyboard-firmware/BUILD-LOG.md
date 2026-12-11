@@ -148,27 +148,126 @@ Zero warnings.
 
 ---
 
-## Dependency order for remaining modules (not yet started)
+## Module 3: `kb-core` — multi-layer keymap
+
+**Scope:** `keymap.rs` adds `Binding` (`Key`/`Transparent`/`LayerHold`/
+`LayerToggle`/`NoOp`) and `Keymap<N, L>`, resolving each key index by
+walking active layers from highest to the base layer (0, always active,
+cannot be toggled off) and returning the first non-`Transparent` binding.
+`pipeline::Matrix` now takes a `Keymap<N, L>` instead of a flat
+`[Keycode; N]` (with a `Keymap::flat([Keycode; N])` convenience
+constructor for the no-layers case), and on each press/release edge
+applies the resolved binding's layer action (`LayerHold` activates while
+held, deactivating on release of that *same* physical key regardless of
+other state changes in between; `LayerToggle` flips on press only).
+Original design (momentary-hold / toggle / transparent-fallthrough is the
+generic, widely-used mechanical-keyboard-firmware model), not a
+reproduction of the vendor's unreconstructed ZMK-Studio-compatible keymap
+protocol -- `docs/HARDWARE-SOFTWARE-MAP.md` explicitly flags that protocol
+as "never exercised live at all."
+
+**Host unit + simulation tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/simulation.rs
+running 3 tests
+test simulated_fn_layer_hold_sequence_matches_expected_reports_per_tick ... ok
+test simulated_two_key_press_release_sequence_matches_expected_reports ... ok
+test simulated_rapid_trigger_key_fires_multiple_times_without_full_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+37/37 passing (34 unit tests -- 9 new in `keymap.rs` covering base-layer
+immutability, transparent fallthrough, layer shadowing/toggling, and
+out-of-range-index safety, plus updated `pipeline.rs` tests for
+layer-hold/toggle behavior and the "layer-action keys never themselves
+appear in the report" invariant; 3 host simulation tests, the new one a
+9-tick realistic Fn-layer-hold sequence: base-layer typing, a layer-hold
+key shadowing a second key's binding only while held, a third key's
+`Transparent` binding on the held layer correctly falling through to its
+base binding, and confirming releasing the layer-hold key doesn't disturb
+an unrelated already-held key).
+
+**Caught issue:** the first draft of `layer_action_keys_never_themselves_
+appear_in_the_report` used a 1-key keymap where the *same* key index had
+a `Key(A)` binding on the layer its own `LayerHold` action had just
+activated -- so the test's own fixture made the key legitimately resolve
+to `Key(A)` after activation, failing with `left: [4, 0, 0, 0, 0, 0],
+right: [0, 0, 0, 0, 0, 0]` (`4` = `Keycode::A`). This wasn't a pipeline
+bug; it was the test asserting a scenario its own fixture didn't actually
+set up. Fixed by using two keys and keeping the layer-hold key's binding
+`NoOp` on every layer it's reachable from, isolating "does a layer-action
+key ever emit a keycode itself" from "does activating a layer change a
+*different* key's binding" (already covered by a separate test).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings (after rewording one doc comment whose line started with
+`+`, which `clippy::doc_lazy_continuation` parses as an unindented
+markdown list continuation).
+
+## Module 3 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now builds a 2-key, 2-layer `Keymap` (a `LayerHold`
+key shadowing a second key's binding to `F1`) instead of a flat keymap,
+exercising the new keymap-resolution code path in the same
+`black_box`-guarded loop as before.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.56s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ file target/thumbv8m.main-none-eabihf/release/kb-mcu
+... ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, with debug_info, not stripped
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   2872	      0	      0	   2872	    b38	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 2204 to 2872 bytes (the added keymap/layer logic), still
+`armv8-m.main`, zero clippy warnings. Disassembly of
+`kb_mcu::__cortex_m_rt_main` confirms the real hardcoded constants are
+present (`movw r0, #1200` / `movt r0, #900` -- the actuation/release
+points -- plus indexed-load/compare sequences for the LUT and layer
+lookups), not a folded-away stub.
+
+---
+
+## Dependency order for remaining modules
 
 Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on:
 
-1. **Keymap/layers** — multi-layer binding table on top of the existing
-   flat `[Keycode; N]` keymap in `pipeline::Matrix`, host-testable with no
-   new hardware dependency.
-2. **USB HID report framing** — wrap `BootKeyboardReport::as_bytes()` in
-   the actual HID descriptor/endpoint submission shape; still host-
-   simulatable against a mock USB stack before any real USB peripheral
-   code.
-3. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+1. **Mock USB HID framing** (in progress) — wrap `BootKeyboardReport::
+   as_bytes()` in the actual HID descriptor/endpoint submission shape;
+   still host-simulatable against a mock USB stack before any real USB
+   peripheral code.
+2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
    where "board-supported C where it makes sense" applies.
-4. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
    loopback/mock test, and is intentionally last before bring-up.
-5. **USB device stack bring-up** — on Rita, once the keyboard is
+4. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again.

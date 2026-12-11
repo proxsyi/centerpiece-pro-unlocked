@@ -6,7 +6,7 @@
 //! slice: no hardware, no vendor data, just this crate's public API driven
 //! the same way `kb-mcu`'s scan-tick ISR will drive it.
 
-use kb_core::{ActuationConfig, BootKeyboardReport, KeyLut, Keycode, Matrix};
+use kb_core::{ActuationConfig, Binding, BootKeyboardReport, KeyLut, Keycode, Keymap, Matrix};
 
 fn flat_lut() -> KeyLut<2> {
     // Identity curve (sample == distance) keeps the arithmetic in this
@@ -24,10 +24,10 @@ fn simulated_two_key_press_release_sequence_matches_expected_reports() {
         rt_sensitivity: 0,
     };
 
-    let mut matrix = Matrix::<2, 2>::new(
+    let mut matrix = Matrix::<2, 2, 1>::new(
         [flat_lut(), flat_lut()],
         [normal, normal],
-        [Keycode::LEFT_SHIFT, Keycode::A],
+        Keymap::flat([Keycode::LEFT_SHIFT, Keycode::A]),
     );
 
     // Simulated raw ADC samples per tick: (shift_key, a_key). A realistic
@@ -84,7 +84,7 @@ fn simulated_rapid_trigger_key_fires_multiple_times_without_full_release() {
         rt_sensitivity: 250,
     };
 
-    let mut matrix = Matrix::<1, 2>::new([flat_lut()], [rt], [Keycode::SPACE]);
+    let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [rt], Keymap::flat([Keycode::SPACE]));
 
     let ticks: &[u16] = &[0, 300, 600, 900, 700, 500, 800, 1100, 850, 1150];
     let mut pressed_history = [false; 10];
@@ -121,4 +121,73 @@ fn simulated_rapid_trigger_key_fires_multiple_times_without_full_release() {
         .filter(|&i| expected[i] && !expected[i - 1])
         .count();
     assert_eq!(press_count, 3, "expected three distinct press edges");
+}
+
+#[test]
+fn simulated_fn_layer_hold_sequence_matches_expected_reports_per_tick() {
+    // A realistic three-key layout: key 0 is a momentary "Fn" layer-hold
+    // key, key 1 emits `A` on the base layer and `F1` on the Fn layer,
+    // key 2 always emits `B` (Transparent on the Fn layer, so it falls
+    // through to the base layer's binding even while Fn is held).
+    let keymap = Keymap::<3, 2>::new([
+        [
+            Binding::LayerHold(1),
+            Binding::Key(Keycode::A),
+            Binding::Key(Keycode::B),
+        ],
+        [Binding::NoOp, Binding::Key(Keycode::F1), Binding::Transparent],
+    ]);
+
+    let cfg = ActuationConfig {
+        actuation_point: 1200,
+        release_point: 900,
+        rapid_trigger: false,
+        rt_sensitivity: 0,
+    };
+    let mut matrix =
+        Matrix::<3, 2, 2>::new([flat_lut(), flat_lut(), flat_lut()], [cfg, cfg, cfg], keymap);
+
+    // Samples per tick: (fn_key, a_f1_key, b_key).
+    let ticks: &[(u16, u16, u16)] = &[
+        (0, 0, 0),       // tick0: nothing pressed
+        (0, 1300, 0),    // tick1: key1 actuates on base layer -> A
+        (0, 0, 0),       // tick2: key1 released -> empty again
+        (1300, 0, 0),    // tick3: Fn held, nothing else -> empty (Fn itself emits nothing)
+        (1300, 1300, 0), // tick4: key1 actuates under Fn -> F1, not A
+        (1300, 1300, 1300), // tick5: key2 also pressed -> B falls through Transparent, alongside F1
+        (1300, 0, 1300), // tick6: key1 released, Fn+key2 held -> just B
+        (0, 0, 1300),    // tick7: Fn released too, key2 still held -> still B (unaffected by layer)
+        (0, 0, 0),       // tick8: everything released
+    ];
+
+    let mut reports = [BootKeyboardReport::EMPTY; 9];
+    for (i, &(fn_sample, a_f1_sample, b_sample)) in ticks.iter().enumerate() {
+        reports[i] = matrix.step(&[fn_sample, a_f1_sample, b_sample]);
+    }
+
+    assert_eq!(reports[0], BootKeyboardReport::EMPTY, "tick0: nothing pressed");
+    assert!(reports[1].keys.contains(&Keycode::A.0), "tick1: base layer A");
+    assert_eq!(reports[2], BootKeyboardReport::EMPTY, "tick2: released");
+    assert_eq!(reports[3], BootKeyboardReport::EMPTY, "tick3: only Fn held, no keycode");
+    assert!(
+        reports[4].keys.contains(&Keycode::F1.0),
+        "tick4: Fn layer shadows key1 to F1"
+    );
+    assert!(!reports[4].keys.contains(&Keycode::A.0), "tick4: must not also report A");
+
+    assert!(reports[5].keys.contains(&Keycode::F1.0), "tick5: F1 still held");
+    assert!(
+        reports[5].keys.contains(&Keycode::B.0),
+        "tick5: key2's Transparent binding falls through to base layer's B even under Fn"
+    );
+
+    assert!(!reports[6].keys.contains(&Keycode::F1.0), "tick6: key1 released");
+    assert!(reports[6].keys.contains(&Keycode::B.0), "tick6: B still held");
+
+    assert!(
+        reports[7].keys.contains(&Keycode::B.0),
+        "tick7: releasing Fn must not affect key2's independent B binding"
+    );
+
+    assert_eq!(reports[8], BootKeyboardReport::EMPTY, "tick8: fully released");
 }
