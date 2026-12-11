@@ -25,6 +25,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actuation;
+pub mod consumer;
 pub mod hid;
 pub mod keycode;
 pub mod keymap;
