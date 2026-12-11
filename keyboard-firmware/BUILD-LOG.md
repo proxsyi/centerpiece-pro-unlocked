@@ -710,8 +710,13 @@ moving on, per `REBUILD-ROADMAP.md`'s milestone table:
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
-   where "board-supported C where it makes sense" applies. Blocked on
-   confirming the exact part/revision (milestone 1's open item).
+   where "board-supported C where it makes sense" applies. **Unblocked
+   (2026-12-11):** exact part confirmed as `LPC5526JBD100` via direct
+   chip-marking photo (`docs/HARDWARE-SOFTWARE-MAP.md` §2.1) — the
+   correct MCUXpresso SDK device pack and linker/startup files can now
+   be pulled for this exact part rather than guessed at family level.
+   Still requires the device physically present for anything beyond a
+   compile-only placeholder linker script.
 2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a

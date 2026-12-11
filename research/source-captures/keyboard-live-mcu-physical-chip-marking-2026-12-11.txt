@@ -1,0 +1,98 @@
+SOURCE: User-supplied photographs of the physically disassembled
+Centerpiece Pro keyboard, taken by the user and reviewed via
+mcp__vision_analyze, 2026-12-11. Three photos (local filenames
+IMG_3600.HEIC, IMG_3601.HEIC, IMG_3602.HEIC) of the open enclosure,
+showing two distinct PCBs connected by a ribbon cable.
+
+METHOD: Read-only visual inspection of physical chip/board markings.
+No electrical contact, probing, flashing, or write of any kind was
+made or requested. This is the first evidence in this project that
+comes from direct human inspection of the physical hardware rather
+than USB enumeration, static firmware analysis, or live protocol
+queries.
+
+---
+
+PHOTO 1 (IMG_3600.HEIC):
+Shows a PCB with a large BGA-style chip and an adjacent RAM module
+slot (SO-DIMM style, orange gold-finger contacts visible). Silkscreen
+text near the slot reads:
+
+    CORE-i3JD4
+    CORE-3566JD4
+    V1.0 2021.08.31
+
+This is consistent with a Rockchip RK3566/RK3568-family "Core" System
+on Module (SOM) board -- a display/compute module, not the keyboard
+MCU. Smaller chips on this same board include a "Rockchip" branded
+part and others not legible at this resolution.
+
+PHOTO 2 (IMG_3601.HEIC):
+Shows the same assembly from a different angle, with a black ribbon
+cable connecting the SOM board (PHOTO 1's board, partially visible at
+left edge, same "CORE-i3JD4 / CORE-3566JD4 V1.0 2021.08.31" silkscreen
+visible) to a second board via a connector. Board silkscreen near the
+connector reads "SOM_RST" and "SOM_RCVR" -- i.e. this second board is
+the SOM's *carrier*, not the SOM itself.
+
+On this second (carrier) board, a QFP chip bearing the NXP logo sits
+directly below/adjacent to a silkscreened "LPC_RST" test-point label.
+Zoomed inspection of the chip's top-side laser marking reads, line by
+line:
+
+    LPC5526JBD100
+    TR7C23Q2.000 15
+    SD25251B
+
+(First line = exact part number; second line = date/lot code in NXP's
+standard format; third line = additional lot/trace code.)
+
+PHOTO 3 (IMG_3602.HEIC):
+Shows the carrier board more fully, with a printed label sticker
+reading:
+
+    179311FN-R
+    2548000575
+
+and silkscreen text directly on the PCB reading:
+
+    179311-PCBA-02_REV-05
+    Finalmouse Centerpiece Pro Carrier
+    2/21/2025
+    179311-PCB-REV-05
+
+This explicitly identifies the board as the genuine Finalmouse
+Centerpiece Pro carrier board (board revision 05), confirming the
+chip read in PHOTO 2 is the actual keyboard MCU on the actual stock
+board, not a different device or a development/eval board.
+
+---
+
+CROSS-CHECK AGAINST NXP'S OWN LPC55S2x/LPC552x PRODUCT DATA SHEET:
+
+    LPC5526JBD100: HLQFP100 package (14 x 14 x 0.5mm pitch, SOT1570-3)
+    Cortex-M33 core (r0p3), up to 150 MHz
+    256 KiB on-chip program flash
+    96 KiB SRAM (System Bus) + 32 KiB SRAMX (Code Bus) + 16 KiB USB RAM
+    Non-secure variant: no CASPER crypto/FFT co-processor, no PRINCE
+      on-the-fly flash encryption (distinct from the LPC55S26/LPC55S28
+      "S"-suffix secure variants, which share otherwise-identical
+      package/pinout codes)
+
+This independently cross-verifies against two already-confirmed live
+facts from keyboard-live-flash-backup-2026-12-01.txt and
+keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt:
+
+  - GetProperty(4) (flash size) returned 0x00040000 = 262,144 bytes =
+    256 KiB, exactly matching LPC5526's declared flash size.
+  - GetProperty(0x11) (FlashSecurityState) returned 0x5AA55AA5, NXP's
+    standard "unsecure" magic value -- consistent with LPC5526 being
+    the non-secure (non-"S") family member, which has no secure-boot
+    enforcement path to misconfigure in the first place.
+
+RESOLVES: docs/UPDATE-READINESS.md gate 1's previously-open "exact MCU
+part and silicon revision" item. Still NOT resolved by this: exact
+board revision beyond the carrier's own silkscreened identity above,
+debug-protection state, or write/erase-command acceptance -- no
+ReadMemory/WriteMemory/FlashEraseRegion/FlashEraseAll command has been
+sent, and none was requested or authorized here.

@@ -82,7 +82,7 @@ public CDN image — is flagged as open, not explained.
 | Serial number | `7F8689969E752ABE` | live, same file |
 | Bootloader manufacturer string | **"NXP SEMICONDUCTOR INC."**, product "USB COMPOSITE DEVICE" | live, `keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt` |
 | MCU vendor/family | **NXP, LPC55-family** — register-address/errata/image-header match in static analysis, now **self-confirmed** via the bootloader's own USB string | `docs/NXP-LPC55-CONTROLLER-CORRELATION.md`, `docs/MCU-FAMILY-IDENTIFICATION-LEAD.md`, live confirmation above |
-| Exact MCU part number / silicon revision | **Still unknown** — family-level only | `docs/UPDATE-READINESS.md` gate 1 |
+| Exact MCU part number / silicon | **`LPC5526JBD100`** — read directly off the chip package in a user-supplied photo of the physically disassembled board, HLQFP100, next to a `LPC_RST` test point on a board silkscreened `179311-PCB-REV-05 Finalmouse Centerpiece Pro Carrier` | `research/source-captures/keyboard-live-mcu-physical-chip-marking-2026-12-11.txt`; cross-checked against NXP LPC55S2x/LPC552x datasheet: 256 KiB flash matches live `GetProperty(4)` exactly; non-secure variant (no CASPER/PRINCE) matches the live `0x5AA55AA5` unsecure flash-security-state readout |
 | Bootloader version (raw GetProperty value) | `0x00004B03` | `keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`; exact major.minor.bugfix decode not independently re-derived |
 | Flash start address | `0x00000000` | `GetProperty(3)`, live, `keyboard-live-flash-backup-2026-12-01.txt` |
 | Flash size (declared) | `0x00040000` = 262,144 bytes (256 KiB) | `GetProperty(4)`, live, same file |
@@ -97,9 +97,52 @@ public CDN image — is flagged as open, not explained.
 | Image format | NXP AN13183 LPC55(S)1x/LPC551x type-0 (non-CRC, normal unsecure-boot) image header; candidate fields at `0x20/0x24/0x28/0x34` all zero, matching that layout | `docs/NXP-LPC55-CONTROLLER-CORRELATION.md`, `docs/MCU-FAMILY-IDENTIFICATION-LEAD.md` |
 
 Board revision, debug-protection state, and write/erase-command acceptance are explicitly **not**
-established by anything above (`docs/UPDATE-READINESS.md` gate 1 and gate 4).
+established by anything above except where §2.1 below resolves part of it
+(`docs/UPDATE-READINESS.md` gate 1 and gate 4).
 
-### 2.1 Key sensing mechanism — patent evidence (2026-12-11)
+### 2.1 Exact MCU part — physical chip-marking confirmation (2026-12-11)
+
+The user physically disassembled the board and supplied photographs
+(transcribed in `research/source-captures/
+keyboard-live-mcu-physical-chip-marking-2026-12-11.txt`). One shows the
+carrier board explicitly silkscreened **"179311-PCB-REV-05 Finalmouse Centerpiece Pro
+Carrier"** (sticker `179311FN-R 2548000575`), confirming it is the genuine Centerpiece
+Pro board, not a different device. A second photo of the same carrier board shows the
+keyboard MCU itself — an HLQFP100 package bearing the NXP logo, positioned directly next
+to a `LPC_RST` test-point silkscreen label — with top-marking text read directly off the
+package:
+
+```
+LPC5526JBD100
+TR7C23Q2.000 15
+SD25251B
+```
+
+Cross-checked against NXP's own LPC55S2x/LPC552x product datasheet: `LPC5526JBD100` is
+an HLQFP100 (14×14×0.5mm pitch), Cortex-M33 (r0p3) @ up to 150 MHz, with 256 KiB
+on-chip flash, 96 KiB SRAM + 32 KiB SRAMX + 16 KiB USB RAM — the **non-secure** member
+of the family (no CASPER crypto co-processor, no PRINCE on-the-fly flash encryption),
+distinct from the `LPC55S26`/`LPC55S28` "S"-suffix secure variants that share the same
+package code pattern.
+
+This is a direct physical read of the silicon package, not an inference from register
+addresses, errata matching, or USB string self-report, and it independently
+cross-verifies against two already-confirmed live facts rather than merely asserting a
+new one: the datasheet's 256 KiB flash figure matches `GetProperty(4)`'s live readout
+(`0x00040000` = 262,144 bytes) from 2026-12-01 exactly, and the non-secure part
+explains the already-confirmed `0x5AA55AA5` ("unsecure") `GetProperty(0x11)`
+FlashSecurityState readout. The third supplied photo additionally shows a separate
+Rockchip RK3566/RK3568-family SOM ("CORE-3566JD4 V1.0 2021.08.31") connected to the same
+carrier via ribbon cable through `SOM_RST`/`SOM_RCVR` test points — almost certainly the
+hardware behind the "Centerpiece-Pro-GPU" sibling USB device (§2 above, PID `0x0202`)
+and the display described in the Hall-effect patent (§2.2 below), not a substitute for
+or a second copy of the keyboard MCU.
+
+Still **not** established by this: board revision beyond the carrier's own silkscreened
+`179311-PCB-REV-05`/`PCBA-02` identity, debug-protection state, or write/erase-command
+acceptance (`docs/UPDATE-READINESS.md` gate 1 remaining items, gate 4).
+
+### 2.2 Key sensing mechanism — patent evidence (2026-12-11)
 
 **US Patent 12,316,314 B1**, "Hall effect keyboard"
 (https://patents.google.com/patent/US12316314B1/en), assigned to
