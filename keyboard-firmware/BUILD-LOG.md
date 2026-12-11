@@ -250,24 +250,103 @@ lookups), not a folded-away stub.
 
 ---
 
+## Module 4: `kb-core` — mock USB HID report framing
+
+**Scope:** `hid.rs` adds `frame_boot_keyboard_report` (prepends the
+live-confirmed `KEYBOARD_REPORT_ID = 1` byte to `BootKeyboardReport::
+as_bytes()`, per `docs/HARDWARE-SOFTWARE-MAP.md` §3.1's six declared
+report IDs), the `HidSink` trait (`submit(&mut self, &[u8; 9]) -> bool`),
+`NullSink` (discards every frame -- what `kb-mcu`'s placeholder `main()`
+uses, since no real USB endpoint exists yet), and `FixedHidSink<CAP>` (a
+no-alloc ring-buffer recorder, for host tests and later an on-device
+debug log). `pipeline::Matrix::step_and_submit` wraps `step` with
+change-detection: a frame is only submitted when the resulting report
+differs from the last one submitted, matching how a real USB HID
+keyboard avoids flooding the host with identical reports every scan
+tick. Everything past `KEYBOARD_REPORT_ID` itself is original design;
+there is still no real USB peripheral/endpoint code behind `HidSink` --
+that's deliberately deferred along with the rest of hardware bring-up.
+
+**Host unit + simulation tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hid_framing.rs
+running 2 tests
+test null_sink_accepts_every_frame_but_change_detection_still_applies ... ok
+test simulated_typing_sequence_submits_exactly_one_frame_per_report_change ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/simulation.rs
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+46/46 passing (41 unit -- 7 new in `hid.rs` covering frame layout, the
+empty-report case, `NullSink`, and `FixedHidSink`'s recording/eviction/
+zero-capacity behavior, plus one new `pipeline.rs` test for `step_and_
+submit`'s change-detection; 2 new `hid_framing.rs` host simulation tests
+driving a 9-tick shift+A typing sequence through `step_and_submit` and
+asserting both *which* ticks submit a frame and the exact byte-for-byte
+contents of each submitted frame against hand-built expected reports;
+plus the 3 existing `simulation.rs` tests, unchanged).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 4 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now calls `step_and_submit` with a `NullSink` instead
+of bare `step`, so change-detection and frame-building run for real every
+tick -- only the final "hand bytes to a USB endpoint" step is a
+stand-in, since no endpoint exists yet.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.39s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   2948	      0	      0	   2948	    b84	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 2872 to 2948 bytes (framing + change-detection logic),
+still `armv8-m.main`, zero clippy warnings. Disassembly again shows real
+indexed LUT/layer-table load-compare sequences for the matrix scan, not a
+folded-away stub.
+
+---
+
 ## Dependency order for remaining modules
 
 Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on:
 
-1. **Mock USB HID framing** (in progress) — wrap `BootKeyboardReport::
-   as_bytes()` in the actual HID descriptor/endpoint submission shape;
-   still host-simulatable against a mock USB stack before any real USB
-   peripheral code.
-2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
    where "board-supported C where it makes sense" applies.
-3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
    loopback/mock test, and is intentionally last before bring-up.
-4. **USB device stack bring-up** — on Rita, once the keyboard is
+3. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again.

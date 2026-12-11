@@ -12,7 +12,10 @@
 //! keymap model (`keymap.rs`) is likewise a generic, widely-used design
 //! (momentary layer-hold / toggle / transparent fallthrough), not a
 //! reproduction of the vendor's unreconstructed ZMK-Studio-compatible
-//! keymap protocol.
+//! keymap protocol. `hid.rs`'s report framing uses the one live-confirmed
+//! Report ID number for the boot keyboard report; the `HidSink` trait and
+//! its mock implementations have no real USB peripheral code behind them
+//! yet (see `BUILD-LOG.md` module 4).
 //!
 //! `#![no_std]` with no heap allocation, so the exact same logic that is
 //! unit- and simulation-tested on the host in `cargo test` is what gets
@@ -22,6 +25,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actuation;
+pub mod hid;
 pub mod keycode;
 pub mod keymap;
 pub mod lut;
@@ -29,6 +33,7 @@ pub mod pipeline;
 pub mod report;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
+pub use hid::{HidSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID};
 pub use keycode::Keycode;
 pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;

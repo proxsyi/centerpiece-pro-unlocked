@@ -7,6 +7,7 @@
 //! is explicitly out of scope until the hardware is available).
 
 use crate::actuation::{ActuationConfig, KeyEvent, KeyState};
+use crate::hid::{frame_boot_keyboard_report, HidSink};
 use crate::keymap::{Binding, Keymap};
 use crate::lut::KeyLut;
 use crate::report::BootKeyboardReport;
@@ -25,6 +26,9 @@ pub struct Matrix<const N: usize, const C: usize, const L: usize> {
     /// exactly what that specific press activated, independent of
     /// whatever else changes layer state while it's held.
     held_layer: [Option<u8>; N],
+    /// The last report produced by [`Matrix::step_and_submit`], used to
+    /// only submit a new HID frame when the report actually changed.
+    last_report: BootKeyboardReport,
 }
 
 impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
@@ -39,6 +43,7 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             states: [KeyState::new(); N],
             keymap,
             held_layer: [None; N],
+            last_report: BootKeyboardReport::EMPTY,
         }
     }
 
@@ -92,6 +97,29 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
                 }
             }
         }
+    }
+
+    /// Like [`Matrix::step`], but also frames the resulting report as a
+    /// mock USB HID interrupt-IN transfer (`crate::hid`) and submits it
+    /// to `sink` -- but only when the report actually changed since the
+    /// last call, matching how a real USB HID keyboard avoids flooding
+    /// the host with identical reports every scan tick. Returns the
+    /// report either way; returns whether a frame was submitted this
+    /// tick (`false` both when nothing changed and when `sink` rejected
+    /// the frame).
+    pub fn step_and_submit(
+        &mut self,
+        raw_samples: &[u16; N],
+        sink: &mut impl HidSink,
+    ) -> (BootKeyboardReport, bool) {
+        let report = self.step(raw_samples);
+        let mut submitted = false;
+        if report != self.last_report {
+            let frame = frame_boot_keyboard_report(&report);
+            submitted = sink.submit(&frame);
+            self.last_report = report;
+        }
+        (report, submitted)
     }
 }
 
@@ -203,5 +231,39 @@ mod tests {
             Matrix::<2, 2, 2>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap);
         let report = matrix.step(&[2500, 0]);
         assert_eq!(report, BootKeyboardReport::EMPTY);
+    }
+
+    #[test]
+    fn step_and_submit_only_submits_frames_on_change() {
+        use crate::hid::{frame_boot_keyboard_report, FixedHidSink};
+
+        let keymap = Keymap::flat([Keycode::A]);
+        let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+        let mut sink: FixedHidSink<8> = FixedHidSink::new();
+
+        let (report0, submitted0) = matrix.step_and_submit(&[0], &mut sink);
+        assert_eq!(report0, BootKeyboardReport::EMPTY);
+        assert!(!submitted0, "no change from the implicit initial EMPTY state -- no submission");
+        assert!(sink.is_empty());
+
+        let (report1, submitted1) = matrix.step_and_submit(&[2500], &mut sink);
+        assert!(report1.keys.contains(&Keycode::A.0));
+        assert!(submitted1, "A actuating is a real change -- must submit");
+        assert_eq!(sink.len(), 1);
+        assert_eq!(sink.last().unwrap(), &frame_boot_keyboard_report(&report1));
+
+        // Holding at the same depth produces the same report tick after
+        // tick; none of those repeats should generate a new submission.
+        for _ in 0..5 {
+            let (_, submitted) = matrix.step_and_submit(&[2500], &mut sink);
+            assert!(!submitted, "unchanged report must not resubmit");
+        }
+        assert_eq!(sink.len(), 1, "still only the one submission from the actual edge");
+
+        let (report2, submitted2) = matrix.step_and_submit(&[0], &mut sink);
+        assert_eq!(report2, BootKeyboardReport::EMPTY);
+        assert!(submitted2, "release is a real change -- must submit");
+        assert_eq!(sink.len(), 2);
+        assert_eq!(sink.last().unwrap(), &frame_boot_keyboard_report(&BootKeyboardReport::EMPTY));
     }
 }
