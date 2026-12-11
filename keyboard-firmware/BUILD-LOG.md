@@ -1423,3 +1423,55 @@ then plan the NXP USB device-controller driver integration the same way
 `nxp_clock.rs` integrated the clock driver -- against confirmed hardware
 facts, host-tested first, Cortex-M33-built second, and kept off the wire
 until a separate on-device authorization.
+
+---
+
+## Milestone 3 follow-up: configuration parser and target descriptor decoder (2026-12-11)
+
+Added `crates/kb-core/src/usb_configuration.rs`, an allocation-free,
+protocol-generic structural validator for USB configuration descriptor blobs,
+and exported it from `kb-core`. It validates the configuration header and
+total length; walks subordinate descriptors by their declared lengths;
+checks interface and endpoint descriptor shapes/counts; tracks distinct
+interface numbers across alternate settings; and rejects endpoints without
+an interface. Its 41-byte fixture is explicitly synthetic and is not a
+captured Centerpiece Pro descriptor. This parser is host-tested only and is
+not wired to target USB enumeration. The actual CPro configuration,
+interface, endpoint, and HID class descriptor bytes remain unknown; a strict
+candidate-image scan previously found no complete descriptor chain, which
+does not prove such descriptors are absent.
+
+Added a characterization test that changes VID/PID in a runtime-supplied
+device descriptor and verifies the decoder returns those values. During
+release-artifact review, the initial target call that decoded only a fixed
+constant was found to be optimized away by LTO (the raw descriptor sequence
+was absent from loadable `.rodata`). The target entry now black-boxes both
+the embedded descriptor reference and decode result. The rebuilt ELF's
+`.rodata` contains the byte-confirmed 18-byte descriptor, and disassembly of
+`kb_mcu::__cortex_m_rt_main` loads the first two bytes and branches on
+`bLength == 18` and `bDescriptorType == 1`. This verifies decoder code is
+linked, not USB hardware I/O or enumeration.
+
+Verification from the `keyboard-firmware` workspace:
+
+- `cargo test -p kb-core`: **120 passed, 0 failed** (95 unit tests, 25
+  integration tests, 0 doc tests).
+- `cargo clippy -p kb-core --all-targets -- -D warnings`: passed with no
+  warnings.
+- `rustfmt --edition 2021 --check` passed for the touched Rust files;
+  `git diff --check` passed. Workspace-wide `cargo fmt --all -- --check`
+  remains non-clean due formatting differences in unchanged core modules,
+  integration tests, and `kb-mcu/build.rs`; no broad reformat was applied.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`. `file` and `arm-none-eabi-objdump -f`
+  identify an ARM EABI5 ELF with architecture `armv8-m.main`;
+  `arm-none-eabi-size` reports 7,868 bytes text, 4 bytes data, and 8 bytes
+  BSS. `arm-none-eabi-nm -C` finds `CLOCK_GetCoreSysClkFreq` at `0x1728`.
+- No hardware was connected, reset, written, erased, or flashed. The target
+  ELF remains an incomplete demonstration binary and must not be flashed.
+
+Next work: obtain actual configuration/interface/endpoint descriptor bytes
+through an authorized passive read-only capture path before implementing
+CPro-specific descriptors or USB enumeration. Continue offline candidate
+analysis without guessing board pins, channels, or DMA routing; any device
+write or flash still requires separate user approval.

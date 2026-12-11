@@ -17,9 +17,7 @@ mod nxp_clock;
 use cortex_m_rt::entry;
 use kb_core::consumer::{usage, NullConsumerSink};
 use kb_core::hid::NullNkroSink;
-use kb_core::{
-    ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ProfileBank, ScanSource,
-};
+use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ProfileBank, ScanSource};
 use panic_halt as _;
 
 /// Link the same complete-frame scanner path without touching an ADC.
@@ -54,7 +52,11 @@ fn main() -> ! {
             Binding::Key(Keycode::A),
             Binding::Consumer(usage::VOLUME_INCREMENT),
         ],
-        [Binding::NoOp, Binding::Key(Keycode::F1), Binding::Transparent],
+        [
+            Binding::NoOp,
+            Binding::Key(Keycode::F1),
+            Binding::Transparent,
+        ],
     ]);
     let mut matrix = Matrix::<3, 2, 2>::new([lut, lut, lut], [cfg, cfg, cfg], keymap);
 
@@ -75,7 +77,11 @@ fn main() -> ! {
             Binding::Key(Keycode::A),
             Binding::Consumer(usage::VOLUME_INCREMENT),
         ],
-        [Binding::NoOp, Binding::Key(Keycode::F1), Binding::Transparent],
+        [
+            Binding::NoOp,
+            Binding::Key(Keycode::F1),
+            Binding::Transparent,
+        ],
     ]);
     bank.save_profile(0, &boot_configs, &boot_layers);
     core::hint::black_box(bank.select_profile(1));
@@ -91,6 +97,19 @@ fn main() -> ! {
     // report-ID-1 bitmap-vs-boot-array discrepancy this module caught
     // stays enforced by a real linked check, not just a doc comment.
     core::hint::black_box(kb_core::descriptor::verify_known_report_shapes()).ok();
+
+    // Device-descriptor decoder (`kb_core::usb_device`): feed the
+    // byte-confirmed 18-byte descriptor through the same structural
+    // decoder exercised by host tests. Black-box both sides so LTO cannot
+    // fold the fixed input/result into a constant; the parser must remain
+    // in the target ELF. This is still not device I/O: no descriptor is
+    // sent or read from USB, and the bytes never leave the binary.
+    let device_descriptor_bytes =
+        core::hint::black_box(&kb_core::usb_device::RAW_DEVICE_DESCRIPTOR);
+    core::hint::black_box(kb_core::usb_device::decode_device_descriptor(
+        device_descriptor_bytes,
+    ))
+    .ok();
 
     // Board-supported C bring-up (`nxp_clock.rs`, `vendor/README.md`):
     // calls the vendored NXP `CLOCK_GetCoreSysClkFreq` for the now-

@@ -42,6 +42,7 @@ pub mod profiles;
 pub mod report;
 pub mod scan;
 pub mod storage;
+pub mod usb_configuration;
 pub mod usb_device;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};

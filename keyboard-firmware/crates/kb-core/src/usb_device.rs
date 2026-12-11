@@ -163,12 +163,26 @@ mod tests {
         assert_eq!(decoded.bcd_usb, 0x0200);
         assert_eq!(decoded.device_class, 0xEF, "Miscellaneous/composite");
         assert_eq!(decoded.device_sub_class, 0x02);
-        assert_eq!(decoded.device_protocol, 0x01, "Interface Association Descriptor");
+        assert_eq!(
+            decoded.device_protocol, 0x01,
+            "Interface Association Descriptor"
+        );
         assert_eq!(decoded.max_packet_size0, 64);
         assert_eq!(decoded.id_vendor, 0x361D);
         assert_eq!(decoded.id_product, 0x0200);
         assert_eq!(decoded.bcd_device, 0x0305);
         assert_eq!(decoded.num_configurations, 1);
+    }
+
+    #[test]
+    fn decoder_reads_changed_identity_fields_from_runtime_bytes() {
+        let mut descriptor = RAW_DEVICE_DESCRIPTOR;
+        descriptor[8..10].copy_from_slice(&[0x34, 0x12]);
+        descriptor[10..12].copy_from_slice(&[0x78, 0x56]);
+
+        let decoded = decode_device_descriptor(&descriptor).unwrap();
+        assert_eq!(decoded.id_vendor, 0x1234);
+        assert_eq!(decoded.id_product, 0x5678);
     }
 
     #[test]
@@ -189,14 +203,20 @@ mod tests {
     fn oversized_bytes_are_rejected_not_silently_truncated() {
         let mut too_long = RAW_DEVICE_DESCRIPTOR.to_vec();
         too_long.push(0x00);
-        assert_eq!(decode_device_descriptor(&too_long), Err(DecodeError::TooLong));
+        assert_eq!(
+            decode_device_descriptor(&too_long),
+            Err(DecodeError::TooLong)
+        );
     }
 
     #[test]
     fn wrong_blength_byte_is_rejected() {
         let mut bad = RAW_DEVICE_DESCRIPTOR;
         bad[0] = 17;
-        assert_eq!(decode_device_descriptor(&bad), Err(DecodeError::WrongLength));
+        assert_eq!(
+            decode_device_descriptor(&bad),
+            Err(DecodeError::WrongLength)
+        );
     }
 
     #[test]
