@@ -26,9 +26,9 @@ pub struct Matrix<const N: usize, const C: usize, const L: usize> {
     /// exactly what that specific press activated, independent of
     /// whatever else changes layer state while it's held.
     held_layer: [Option<u8>; N],
-    /// The last report produced by [`Matrix::step_and_submit`], used to
-    /// only submit a new HID frame when the report actually changed.
-    last_report: BootKeyboardReport,
+    /// The most recent report accepted by the sink, or empty before
+    /// any report is accepted. A busy endpoint must not advance it.
+    last_accepted_report: BootKeyboardReport,
 }
 
 impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
@@ -43,7 +43,7 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             states: [KeyState::new(); N],
             keymap,
             held_layer: [None; N],
-            last_report: BootKeyboardReport::EMPTY,
+            last_accepted_report: BootKeyboardReport::EMPTY,
         }
     }
 
@@ -101,23 +101,20 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
 
     /// Like [`Matrix::step`], but also frames the resulting report as a
     /// mock USB HID interrupt-IN transfer (`crate::hid`) and submits it
-    /// to `sink` -- but only when the report actually changed since the
-    /// last call, matching how a real USB HID keyboard avoids flooding
-    /// the host with identical reports every scan tick. Returns the
-    /// report either way; returns whether a frame was submitted this
-    /// tick (`false` both when nothing changed and when `sink` rejected
-    /// the frame).
+    /// to `sink` when it differs from the last accepted report. A busy
+    /// sink leaves that report unchanged so the latest key state can be
+    /// retried on the next scan. Returns the current report and whether
+    /// the sink accepted a frame on this tick.
     pub fn step_and_submit(
         &mut self,
         raw_samples: &[u16; N],
         sink: &mut impl HidSink,
     ) -> (BootKeyboardReport, bool) {
         let report = self.step(raw_samples);
-        let mut submitted = false;
-        if report != self.last_report {
-            let frame = frame_boot_keyboard_report(&report);
-            submitted = sink.submit(&frame);
-            self.last_report = report;
+        let submitted = report != self.last_accepted_report
+            && sink.submit(&frame_boot_keyboard_report(&report));
+        if submitted {
+            self.last_accepted_report = report;
         }
         (report, submitted)
     }

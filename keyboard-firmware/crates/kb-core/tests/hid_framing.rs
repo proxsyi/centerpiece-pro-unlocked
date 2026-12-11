@@ -110,3 +110,52 @@ fn null_sink_accepts_every_frame_but_change_detection_still_applies() {
     let (_, submitted2) = matrix.step_and_submit(&[1500], &mut sink);
     assert!(!submitted2, "held at the same depth -- no second submission even though NullSink would accept it");
 }
+
+#[test]
+fn retries_release_after_busy_sink_without_resending_accepted_report() {
+    struct BusySink {
+        busy: bool,
+        accepted: Option<[u8; kb_core::KEYBOARD_FRAME_LEN]>,
+        attempts: usize,
+    }
+
+    impl kb_core::HidSink for BusySink {
+        fn submit(&mut self, frame: &[u8; kb_core::KEYBOARD_FRAME_LEN]) -> bool {
+            self.attempts += 1;
+            if self.busy {
+                return false;
+            }
+            self.accepted = Some(*frame);
+            true
+        }
+    }
+
+    let config = ActuationConfig {
+        actuation_point: 1200,
+        release_point: 900,
+        rapid_trigger: false,
+        rt_sensitivity: 0,
+    };
+    let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [config], Keymap::flat([Keycode::A]));
+    let mut sink = BusySink {
+        busy: false,
+        accepted: None,
+        attempts: 0,
+    };
+
+    assert!(matrix.step_and_submit(&[2000], &mut sink).1);
+    assert_eq!(sink.accepted.unwrap()[3], Keycode::A.0);
+    sink.busy = true;
+    for _ in 0..2 {
+        assert!(!matrix.step_and_submit(&[0], &mut sink).1);
+        assert_eq!(sink.accepted.unwrap()[3], Keycode::A.0);
+    }
+    sink.busy = false;
+    assert!(matrix.step_and_submit(&[0], &mut sink).1);
+    assert_eq!(
+        sink.accepted,
+        Some(frame_boot_keyboard_report(&BootKeyboardReport::EMPTY))
+    );
+    assert!(!matrix.step_and_submit(&[0], &mut sink).1);
+    assert_eq!(sink.attempts, 4);
+}
