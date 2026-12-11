@@ -13,8 +13,11 @@ A_OLD = "FUN_0001abf8"
 A_CALL_SITES = [0x3206, 0x6198, 0xD18C, 0xD9C0]
 
 B_ADDR, B_END = 0x1AC06, 0x1AC14
+INPUTMUX_LITERAL_HELPER_START = 0x1ABF8
 B_NAME = "store_masked_low20_value_with_high12_byte_offset_at_indexed_word"
 B_OLD = "FUN_0001ac06"
+B_DIRECT_BL_REFERENCES = [0x3210, 0x61A2, 0x61AC, 0xD198, 0xDD52, 0xDD64]
+ADC0_FIFO0_DMA_REQUEST_BIT = 21
 
 
 def objdump(start=None, stop=None):
@@ -72,6 +75,38 @@ class FixedWordWritersRound166Tests(unittest.TestCase):
             )
         )
         self.assertEqual(sites, A_CALL_SITES)
+
+    def test_forced_thumb_scan_observes_candidate_bl_decodings(self):
+        # Candidate decodings are not confirmed instruction boundaries or
+        # reachable call sites.
+        raw = objdump()
+        sites = sorted(
+            int(site, 16)
+            for site in re.findall(
+                rf"^\s*([0-9a-f]+):.*\bbl(?:\.w|\.n)?\s+0x{B_ADDR:x}\b", raw, re.M,
+            )
+        )
+        self.assertEqual(sites, B_DIRECT_BL_REFERENCES)
+
+    def test_packed_writer_payload_mask_cannot_include_bit_21(self):
+        raw = objdump(B_ADDR, B_END)
+        match = re.search(r"ubfx\s+r3,\s*r2,\s*#0,\s*#(\d+)", raw)
+        self.assertIsNotNone(match)
+        if match is None:
+            return
+        payload_bits = int(match.group(1))
+        self.assertEqual(payload_bits, 20)
+        payload_mask = (1 << payload_bits) - 1
+        self.assertEqual(payload_mask & (1 << ADC0_FIFO0_DMA_REQUEST_BIT), 0)
+
+    def test_inputmux_base_literal_path_is_fixed_syscon_write(self):
+        call = objdump(0xD9BE, 0xD9C4)
+        self.assertRegex(call, r"ldr\s+r0,\s*\[pc,\s*#36\].*@\s*\(0xd9e4\)")
+        self.assertRegex(call, r"\bbl\s+0x1abf8\b")
+        image = FIRMWARE.read_bytes()
+        self.assertEqual(int.from_bytes(image[0xD9E4:0xD9E8], "little"), 0x40006000)
+        helper = objdump(INPUTMUX_LITERAL_HELPER_START, B_ADDR)
+        self.assertNotRegex(helper, r"\br0\b")
 
     def test_manifest_renamed_and_boundaries_unchanged(self):
         rows = sorted(manifest_rows(), key=lambda row: int(row["address"], 16))

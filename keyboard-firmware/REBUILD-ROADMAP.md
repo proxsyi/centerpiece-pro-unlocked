@@ -39,9 +39,15 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 | Board layout and safe recovery | MCU part `LPC5526JBD100` is confirmed from physical marking; carrier silkscreen says `179311-PCB-REV-05`. Live bootloader flash geometry and read-only backup coverage are recorded. Exact silicon revision, electrical schematic/netlist, debug-port state and proven recovery path are not established. | `memory.x` uses NXP's confirmed part-specific memory layout. The NXP SDK compiles/links, and a read-only clock query is callable from Rust; this is SDK integration evidence, not hardware clock or pin-mux bring-up. Exact-part LPADC/DMA/SCT compatibility is compared in [the peripheral note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). Sensor/scan pin map and hardware recovery evidence remain open. |
 
 Immediate offline work: continue resolving the candidate `dma_mcux_lpc_configure`
-runtime records and ADC command/channel selectors; the two dynamic INPUTMUX
-writes are not yet resolved to a register/payload, so do not configure the
-hardware from them. A strict candidate-image scan found no complete
+runtime records and ADC command/channel selectors. The two dynamic INPUTMUX
+calls at `0xdd52`/`0xdd64` remain unresolved by effective register offset and
+runtime payload. Their generic writer stores only payload bits 0–19, so those
+calls cannot set the exact-part ADC0 FIFO0 request-enable bit 21 even if a
+runtime destination is `INPUTMUX+0x748`. This does not rule out a separate candidate writer or indirect path. A
+bounded literal scan found no absolute `0x40006740`/`0x40006748` word; one
+nearby `0x40006000` reference resolves to a fixed SYSCON write, not an
+INPUTMUX write. Computed and indirect writer paths remain unreviewed. A strict
+candidate-image scan found no complete
 configuration-descriptor chain, which does not prove descriptors are absent.
 The new allocation-free validator accepts complete blobs but is tested only
 with synthetic data; actual CPro configuration values remain unknown and the

@@ -1475,3 +1475,37 @@ through an authorized passive read-only capture path before implementing
 CPro-specific descriptors or USB enumeration. Continue offline candidate
 analysis without guessing board pins, channels, or DMA routing; any device
 write or flash still requires separate user approval.
+
+---
+
+## Offline candidate DMA route audit follow-up (2026-12-11)
+
+Added characterization coverage and source-capture notes for the bounded
+candidate disassembly audit. The packed writer at `0x1ac06` masks its payload
+to 20 bits, so calls through it cannot set INPUTMUX DMA request-enable bit
+21. This does not exclude other computed or indirect writers. The literal
+`0x40006000` at `0xd9e4` is a false lead: its callee `0x1abf8` ignores the
+argument and writes `0x800` to exact-part SYSCON `AHBCLKCTRLSET` at
+`0x40000220`. Six candidate `BL` decodings in a full-image forced-Thumb
+scan were characterized; these are not confirmed instruction boundaries or
+reachable callers, and do not form a complete call-site census.
+The dynamic values at `0xdd52` and `0xdd64` remain unresolved, and no
+runtime ADC/DMA route is claimed.
+
+Verification from the repository root and `keyboard-firmware` workspace:
+
+- `python3 -m unittest discover -s tests -p test_fixed_word_writers_round166.py -v`:
+  **7 passed**.
+- `python3 -m unittest discover -s tests -v`: **240 passed, 0 failed**.
+- `cargo test -p kb-core`: **120 passed, 0 failed** (95 unit, 25
+  integration, 0 doc tests).
+- `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`; `file` and `arm-none-eabi-objdump -f`
+  identify ARM EABI5, `armv8-m.main`; `arm-none-eabi-size` reports 7,868
+  bytes text, 4 bytes data, and 8 bytes BSS.
+- `git diff --check`: passed.
+
+No device was connected or operated during this audit; no write, erase,
+reset, or flash occurred. These static correlations and host/build checks
+are not physical scan, USB, or parity evidence.
