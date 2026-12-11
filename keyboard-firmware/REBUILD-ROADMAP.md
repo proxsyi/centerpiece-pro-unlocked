@@ -50,16 +50,18 @@ INPUTMUX write. Computed and indirect writer paths remain unreviewed.
 A separate candidate entry at `0xd140` calculates a PINTSEL write for
 selectors 0–64; it is not an ADC request route. The new-allocation branch
 selects slots 0–7, but existing-map table contents/range and complete writer
-coverage remain unverified. A bounded follow-up found candidate bytes at
-`0xd0fa`–`0xd100` fill 64 bytes with `0xff` at `0x20009c1a`, while entries
-`0xd140`, `0xd1c8`, and `0xd1fc` accept selector 64 and read byte `0x20009c5a` (the
-fill's exclusive end); the `0xd1fc` path checks the mapped byte against
-`0xff` before using it. This is an initialization/range discrepancy, not
-proof of an uninitialized byte or a defect: other initialization, aliases,
-and runtime reachability remain unverified. The generated
-`configure_sctimer_output_channel` label is unresolved; physical pin mapping
-is also unknown. See [the candidate comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md)
-and the source-capture for bounded evidence.
+coverage remain unverified. The bounded fill at `0xd0fa`–`0xd100` writes
+64 bytes of `0xff` at `0x20009c1a`, while entries `0xd140`, `0xd1c8`, and
+`0xd1fc` accept selector 64 and read `0x20009c5a` (the fill's exclusive end);
+the `0xd1fc` path checks the mapped byte against `0xff` before using it. A
+follow-up reset-startup trace found the candidate reset path calls a zero-fill
+routine over `[0x20001a00,0x20009c94)`, which includes both the table base and
+the selector-64 byte. Thus that byte is initialized to zero on this candidate
+startup path if it executes, despite lying beyond the later `0xff` fill. This
+does not establish selector-64 intent, later writes, runtime reachability, or a
+defect. The generated `configure_sctimer_output_channel` label is unresolved;
+physical pin mapping is also unknown. See [the startup-zero cross-check](../research/source-captures/keyboard-candidate-pintsel-table-startup-zero-crosscheck-2026-12-11.md)
+and [the candidate comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md).
 A strict
 candidate-image scan found no complete
 configuration-descriptor chain, which does not prove descriptors are absent.

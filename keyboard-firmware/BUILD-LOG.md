@@ -1617,3 +1617,52 @@ No device connection, reset, write, erase, programming, or flash occurred.
 This discrepancy does not change the PINTSEL destination proof's condition
 (slot 0–7), does not resolve existing-map slot range, and provides no physical
 pin, runtime, or parity evidence.
+
+## Candidate PINTSEL table startup-zero cross-check (2026-12-11)
+
+Follow-up analysis tested whether the selector-64 byte at the exclusive end of
+the later 64-byte `0xff` fill is covered by candidate reset-time initialization.
+The reset-vector word at image offset `0x4` is `0x0000be8d`; bounded Thumb
+disassembly at `0xbe8c` calls `0xc040` at `0xbeb2`. The routine at `0xc040`
+directly calls `0x13a3c` (`zero_ram_region`) at `0xc082`, followed by
+`0x149d8` (`z_data_copy`) at `0xc086`.
+
+`0x13a3c` loads bounds from pool words `0x13a4c`/`0x13a50`, sets the fill byte
+to zero, computes `end - start`, and calls thunk `0x1d24e`, which branches to
+the byte-fill helper `0x1ded6`. The little-endian bound words are
+`0x20001a00` and `0x20009c94`; thus the candidate startup clear range is
+`[0x20001a00,0x20009c94)`. It includes both table base `0x20009c1a` and the
+selector-64 address `0x20009c5a`. Conditional on the candidate reset path
+executing, the byte just beyond the subsequent observed 64-byte `0xff` fill
+has a defined initial zero from startup; it is not untouched by initialization
+on this path.
+
+The first destination interval in `z_data_copy` is separately bounded by pool
+words `0x149f4`/`0x149f8` as `[0x20000000,0x20001900)` (source word at `0x149fc`
+is `0x00023c3c`); that copy does not cover the PINTSEL table. The zero-fill
+routine is the startup operation that covers the disputed byte. This narrows
+the previous range discrepancy but does not establish selector-64 intent,
+later writers, call-path execution, physical pin identity, or device parity.
+The candidate image's execution on the unit remains unverified.
+
+Evidence and address-anchored characterization are in
+`research/source-captures/keyboard-candidate-pintsel-table-startup-zero-crosscheck-2026-12-11.md`
+and `tests/test_pintsel_inputmux_round199.py`. No device connection, reset,
+write, erase, programming, or flash occurred.
+
+Verification for this follow-up:
+
+- Focused candidate-table tests: **4 passed**; complete Python suite:
+  **244 passed, 0 failed**.
+- From `keyboard-firmware`, `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`; verified ELF remains ARM EABI5 / `armv8-m.main`,
+  7,868 text / 4 data / 8 BSS, with `__vector_table` at 0 and
+  `CLOCK_GetCoreSysClkFreq` at `0x1728`.
+- `git diff --check`: passed.
+
+The first focused run exposed over-escaped whitespace tokens in the new raw
+disassembly regexes; the assertions were corrected and the focused suite plus
+the full suite then passed. This was a test-pattern correction only; no
+candidate binary or firmware implementation was modified.

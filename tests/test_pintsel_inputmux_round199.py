@@ -161,6 +161,56 @@ class CandidatePintselRound199Tests(unittest.TestCase):
         selector_64_address = mapping_base + largest_accepted_selector
         self.assertEqual(selector_64_address, fill_exclusive_end)
 
+    def test_candidate_reset_zero_range_covers_selector_64_entry(self):
+        image = FIRMWARE.read_bytes()
+        reset_vector = int.from_bytes(image[4:8], "little")
+        self.assertEqual(reset_vector, 0x0000BE8D)
+        reset = objdump(0xBE8C, 0xBEB6)
+        self.assertRegex(reset, r"beb2:\s+f000 f8c5\s+bl\s+0xc040")
+
+        startup = objdump(0xC040, 0xC092)
+        self.assertRegex(startup, r"c082:\s+f007 fcdb\s+bl\s+0x13a3c")
+        self.assertRegex(startup, r"c086:\s+f008 fca7\s+bl\s+0x149d8")
+
+        clear = objdump(0x13A3C, 0x13A4C)
+        for pattern in (
+            r"ldr\s+r0,\s*\[pc,\s*#12\]\s+@\s+\(0x13a4c\)",
+            r"ldr\s+r2,\s*\[pc,\s*#12\]\s+@\s+\(0x13a50\)",
+            r"movs\s+r1,\s*#0",
+            r"subs\s+r2,\s*r2,\s*r0",
+            r"bl\s+0x1d24e",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(clear, pattern)
+
+        thunk = objdump(0x1D24E, 0x1D252)
+        self.assertRegex(thunk, r"b\.w\s+0x1ded6")
+
+        zero_start = int.from_bytes(image[0x13A4C:0x13A50], "little")
+        zero_end = int.from_bytes(image[0x13A50:0x13A54], "little")
+        mapping_base = int.from_bytes(image[0xD108:0xD10C], "little")
+        selector_64_address = mapping_base + 64
+        self.assertEqual(mapping_base, 0x20009C1A)
+        self.assertEqual(selector_64_address, 0x20009C5A)
+        self.assertEqual(zero_start, 0x20001A00)
+        self.assertEqual(zero_end, 0x20009C94)
+        self.assertLessEqual(zero_start, mapping_base)
+        self.assertLess(selector_64_address, zero_end)
+
+        data_copy = objdump(0x149D8, 0x149E6)
+        for pattern in (
+            r"ldr\s+r0,\s*\[pc,\s*#24\]\s+@\s+\(0x149f4\)",
+            r"ldr\s+r2,\s*\[pc,\s*#24\]\s+@\s+\(0x149f8\)",
+            r"ldr\s+r1,\s*\[pc,\s*#28\]\s+@\s+\(0x149fc\)",
+            r"bl\s+0x1d252",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(data_copy, pattern)
+        data_start = int.from_bytes(image[0x149F4:0x149F8], "little")
+        data_end = int.from_bytes(image[0x149F8:0x149FC], "little")
+        self.assertEqual((data_start, data_end), (0x20000000, 0x20001900))
+        self.assertFalse(data_start <= selector_64_address < data_end)
+
     def test_adjacent_helper_is_fixed_syscon_ahbclkctrl_clear_store(self):
         helper = objdump(0x1AC14, 0x1AC22)
         self.assertRegex(helper, r"mov\.w\s+r3,\s*#1073741824\s*@\s*0x40000000")
