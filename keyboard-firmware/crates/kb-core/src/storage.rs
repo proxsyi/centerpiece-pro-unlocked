@@ -54,15 +54,19 @@ fn encode_binding(binding: Binding) -> [u8; BINDING_RECORD_LEN] {
     [tag, lo, hi]
 }
 
-fn decode_binding(bytes: [u8; BINDING_RECORD_LEN]) -> Option<Binding> {
+fn decode_binding(bytes: [u8; BINDING_RECORD_LEN], layer_count: usize) -> Option<Binding> {
     let data = u16::from_le_bytes([bytes[1], bytes[2]]);
     match bytes[0] {
-        0 => Some(Binding::Key(Keycode(data as u8))),
+        0 => Some(Binding::Key(Keycode(u8::try_from(data).ok()?))),
         1 => Some(Binding::Consumer(data)),
-        2 => Some(Binding::Transparent),
-        3 => Some(Binding::LayerHold(data as u8)),
-        4 => Some(Binding::LayerToggle(data as u8)),
-        5 => Some(Binding::NoOp),
+        2 if data == 0 => Some(Binding::Transparent),
+        3 if data > 0 && usize::from(data) < layer_count => {
+            Some(Binding::LayerHold(u8::try_from(data).ok()?))
+        }
+        4 if data > 0 && usize::from(data) < layer_count => {
+            Some(Binding::LayerToggle(u8::try_from(data).ok()?))
+        }
+        5 if data == 0 => Some(Binding::NoOp),
         _ => None,
     }
 }
@@ -147,6 +151,7 @@ pub enum DecodeError {
     SizeMismatch,
     ChecksumMismatch,
     BadBinding,
+    BadConfig,
 }
 
 pub fn decode_record<const N: usize, const L: usize>(
@@ -163,7 +168,7 @@ pub fn decode_record<const N: usize, const L: usize>(
     if bytes[4] != FORMAT_VERSION {
         return Err(DecodeError::UnsupportedVersion(bytes[4]));
     }
-    if bytes[5] as usize != N || bytes[6] as usize != L {
+    if N == 0 || L == 0 || bytes[5] as usize != N || bytes[6] as usize != L {
         return Err(DecodeError::SizeMismatch);
     }
     let crc_stored = u16::from_le_bytes([bytes[len - 2], bytes[len - 1]]);
@@ -182,7 +187,11 @@ pub fn decode_record<const N: usize, const L: usize>(
     for cfg in configs.iter_mut() {
         let mut b = [0u8; CONFIG_RECORD_LEN];
         b.copy_from_slice(&bytes[i..i + CONFIG_RECORD_LEN]);
-        *cfg = decode_config(b);
+        let decoded = decode_config(b);
+        if b[4] & !1 != 0 || !decoded.is_valid() {
+            return Err(DecodeError::BadConfig);
+        }
+        *cfg = decoded;
         i += CONFIG_RECORD_LEN;
     }
     let mut layers = [[Binding::NoOp; N]; L];
@@ -190,7 +199,7 @@ pub fn decode_record<const N: usize, const L: usize>(
         for binding in layer.iter_mut() {
             let mut b = [0u8; BINDING_RECORD_LEN];
             b.copy_from_slice(&bytes[i..i + BINDING_RECORD_LEN]);
-            *binding = decode_binding(b).ok_or(DecodeError::BadBinding)?;
+            *binding = decode_binding(b, L).ok_or(DecodeError::BadBinding)?;
             i += BINDING_RECORD_LEN;
         }
     }
@@ -451,6 +460,33 @@ mod tests {
             decode_record::<3, 2>(&buf).unwrap_err(),
             DecodeError::TooShort
         );
+    }
+
+    #[test]
+    fn checksum_valid_noncanonical_profile_fields_are_rejected() {
+        let mut original = [0u8; record_len(2, 2)];
+        encode_record(&sample_configs(), &sample_layers(), &mut original);
+        let first_binding = 7 + 2 * CONFIG_RECORD_LEN;
+
+        // Use a valid CRC so these assertions exercise semantic validation.
+        for (offset, value) in [
+            (7 + 4, 0x80),          // reserved configuration flag
+            (7 + 3, 0xff),          // release greater than actuation
+            (first_binding + 2, 1), // hold target exceeds the encoded u8 width
+            (first_binding + 1, 2), // hold target outside the two-layer map
+            (first_binding + 5, 1), // keycode above the encoded u8 width
+            (first_binding + 7, 1), // NoOp must have no payload
+        ] {
+            let mut changed = original;
+            changed[offset] = value;
+            let end = changed.len() - 2;
+            let crc = crc16(&changed[..end]).to_le_bytes();
+            changed[end..].copy_from_slice(&crc);
+            assert!(
+                decode_record::<2, 2>(&changed).is_err(),
+                "accepted invalid field {offset}"
+            );
+        }
     }
 
     #[test]
