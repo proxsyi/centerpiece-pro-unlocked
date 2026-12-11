@@ -39,6 +39,10 @@ Candidate entry `0xd140` accepts an unsigned selector value through 64 inclusive
 
 The generated label `configure_sctimer_output_channel` is not treated as validated: this traced path performs the PINTSEL write and then calls `0x10384`. The adjacent `0x1ac14` helper ignores its arguments and writes `0x800` to `SYSCON.AHBCLKCTRLCLR[0]` at `0x40000240`, not to the ADC request-enable register. Static entry reachability, table state, and device behavior remain unknown. Host characterization is in `tests/test_pintsel_inputmux_round199.py`.
 
+### Candidate mapping-table fill/range discrepancy (2026-12-11)
+
+The candidate raw call at `0xd100` passes destination `0x20009c1a`, fill byte `0xff`, and count 64 to the verified byte-fill helper `0x1ded6`, which writes `[destination,destination+count)`. Indexed read paths at `0xd140`, `0xd1c8`, and `0xd1fc` accept selector 64 and use literals resolving to that base. Therefore selector 64 addresses `0x20009c5a`, the first byte beyond this specific 64-byte fill; the `0xd1fc` path compares the mapped byte with `0xff` before using it. This does not prove the byte is otherwise uninitialized, that the candidate has a bug, or that these paths execute. The enclosing boundary for the fill call and complete alias/writer census remain unresolved; no physical pin or runtime claim follows. See `research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md` for the exact instruction/literal evidence and limitations.
+
 ## Next evidence needed before board scanner code
 
 1. Reconcile the candidate's DMA request helper/MMIO routing instruction-by-instruction against LPC5526 `INPUTMUX` and DMA definitions; numeric selector 21 alone is insufficient.

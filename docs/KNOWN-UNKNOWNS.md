@@ -36,6 +36,8 @@ A separate candidate path beginning at `0xd140` checks its unsigned input select
 
 The generated source label for `0xd140` is `configure_sctimer_output_channel`, but this path's PINTSEL write and subsequent call to `0x10384` make that label semantically unverified. The adjacent helper call `0x1ac14` ignores its arguments and stores `0x800` to exact-part `SYSCON.AHBCLKCTRLCLR[0]` at `0x40000240`; this is not evidence of an ADC DMA request-enable write. These are candidate-static correlations only; function reachability, runtime table contents, physical pin assignment, and hardware behavior remain unverified. Characterization coverage is in `tests/test_pintsel_inputmux_round199.py`.
 
+A raw little-endian 32-bit word scan found four occurrences of `0x20009c1a`, at `0xd108`, `0xd1bc`, `0xd1f4`, and `0xd220`; this is not a complete alias/writer census. The candidate raw call at `0xd100` passes that base, fill byte `0xff`, and length 64 to byte-fill helper `0x1ded6`, whose half-open destination range is `[0x20009c1a,0x20009c5a)`. Indexed reads at `0xd140`, `0xd1c8`, and `0xd1fc` all accept selector 64 and address `0x20009c5a` just beyond that fill; the `0xd1fc` path compares the mapped byte against `0xff` before using it. The enclosing fill-call boundary, other initialization/aliases, whether this is intentional, and runtime execution remain unknown. This bounded discrepancy does not establish an uninitialized byte or a candidate defect; do not generalize the existing-map slot invariant or claim physical pins.
+
 ## 2. Addressing-model assumption
 
 The entire analysis assumes **zero-linked Cortex-M Thumb addressing** (file offset 0 = address 0).

@@ -92,6 +92,75 @@ class CandidatePintselRound199Tests(unittest.TestCase):
                 self.assertEqual(payload, selector)
                 self.assertEqual(address, 0x400060C0 + 4 * slot)
 
+    def test_candidate_fill_call_covers_64_bytes_but_selector_64_reads_next_byte(self):
+        # The raw call is in an unverified enclosing-code boundary; characterize
+        # its fixed operands without claiming the path is reachable.
+        init = objdump(0xD0F2, 0xD108)
+        for pattern in (
+            r"d0fa:\s+2240\s+movs\s+r2,\s*#64",
+            r"d0fc:\s+21ff\s+movs\s+r1,\s*#255",
+            r"d0fe:\s+4802\s+ldr\s+r0,\s*\[pc,\s*#8\]\s+@\s*\(0xd108\)",
+            r"d100:\s+f010 fee9\s+bl\s+0x1ded6",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(init, pattern)
+
+        image = FIRMWARE.read_bytes()
+        mapping_base = int.from_bytes(image[0xD108:0xD10C], "little")
+        entry_table_base = int.from_bytes(image[0xD1BC:0xD1C0], "little")
+        self.assertEqual(mapping_base, 0x20009C1A)
+        self.assertEqual(entry_table_base, mapping_base)
+
+        fill = objdump(0x1DED6, 0x1DEE6)
+        for pattern in (
+            r"add\s+r2,\s*r0",
+            r"mov\s+r3,\s*r0",
+            r"cmp\s+r3,\s*r2",
+            r"bne\.n\s+0x1dee0",
+            r"bx\s+lr",
+            r"strb\.w\s+r1,\s*\[r3\],\s*#1",
+            r"b\.n\s+0x1deda",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(fill, pattern)
+
+        entry = objdump(0xD140, 0xD1BA)
+        self.assertRegex(entry, r"cmp\s+r0,\s*#64")
+        self.assertRegex(entry, r"bhi\.n\s+0xd1b4")
+        self.assertRegex(entry, r"ldr\s+r2,\s*\[pc,\s*#112\]\s+@\s*\(0xd1bc\)")
+        self.assertRegex(entry, r"ldrb\s+r4,\s*\[r2,\s*r0\]")
+
+        disable = objdump(0xD1C8, 0xD1F2)
+        self.assertRegex(disable, r"cmp\s+r0,\s*#64")
+        self.assertRegex(disable, r"bhi\.n\s+0xd1f0")
+        self.assertRegex(disable, r"ldr\s+r3,\s*\[pc,\s*#36\]\s+@\s*\(0xd1f4\)")
+        self.assertRegex(disable, r"ldrb\s+r1,\s*\[r3,\s*r0\]")
+
+        image = FIRMWARE.read_bytes()
+        disable_table_base = int.from_bytes(image[0xD1F4:0xD1F8], "little")
+        self.assertEqual(disable_table_base, mapping_base)
+
+        update = objdump(0xD1FC, 0xD21E)
+        for pattern in (
+            r"cmp\s+r0,\s*#64",
+            r"bhi\.n\s+0xd21a",
+            r"ldr\s+r3,\s*\[pc,\s*#28\]\s+@\s+\(0xd220\)",
+            r"ldrb\s+r3,\s*\[r3,\s*r0\]",
+            r"cmp\s+r3,\s*#255",
+            r"beq\.n\s+0xd21a",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertRegex(update, pattern)
+        update_table_base = int.from_bytes(image[0xD220:0xD224], "little")
+        self.assertEqual(update_table_base, mapping_base)
+
+        # The fill covers [base, base+64); selector 64 reads base+64.
+        fill_length = 64
+        largest_accepted_selector = 64
+        fill_exclusive_end = mapping_base + fill_length
+        selector_64_address = mapping_base + largest_accepted_selector
+        self.assertEqual(selector_64_address, fill_exclusive_end)
+
     def test_adjacent_helper_is_fixed_syscon_ahbclkctrl_clear_store(self):
         helper = objdump(0x1AC14, 0x1AC22)
         self.assertRegex(helper, r"mov\.w\s+r3,\s*#1073741824\s*@\s*0x40000000")

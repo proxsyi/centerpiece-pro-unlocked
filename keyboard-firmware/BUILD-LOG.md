@@ -1554,3 +1554,66 @@ successful target build.
 No hardware access, reset, write, erase, or flash occurred. This remains a
 candidate-static characterization, not board pin mapping, target behavior, or
 firmware parity.
+
+---
+
+## Candidate PINTSEL mapping-table fill/range discrepancy (2026-12-11)
+
+A bounded offline audit followed the candidate's existing-map table used by
+`0xd140` and the adjacent read path at `0xd1c8`. Raw Thumb disassembly pins the
+call setup at `0xd0fa`–`0xd100`: `r2=64`, `r1=0xff`, and `r0` is loaded from
+word `0xd108`, which decodes little-endian to `0x20009c1a`; the call at
+`0xd100` targets `0x1ded6`. The helper's raw loop forms `r0+r2`, compares its
+cursor to that exclusive end, and stores one byte of `r1` per iteration. Thus
+this particular call fills `[0x20009c1a,0x20009c5a)` with `0xff`.
+
+The candidate read at `0xd140` checks `selector <= 64` and indexes the table
+through the pointer literal at `0xd1bc`, also `0x20009c1a`. The distinct
+indexed read at `0xd1c8` has the same inclusive bound and its literal at
+`0xd1f4` resolves to the same base. A third indexed path at `0xd1fc` likewise
+accepts selectors through 64, reads through literal `0xd220` (same base), and
+checks the mapped byte against `0xff` before using it. Selector 64 therefore
+addresses `0x20009c5a`, the exclusive end of the observed fill range, in all
+three paths. This is only a
+bounded initialization/range discrepancy: it does not prove that byte is
+uninitialized, that the candidate is defective, or that any path executes.
+The fill-call's enclosing code boundary, other initialization and aliases,
+and a complete writer census remain unresolved. A little-endian 32-bit word
+scan found four occurrences of `0x20009c1a` at `0xd108`, `0xd1bc`, `0xd1f4`,
+and `0xd220`; the scan is not proof that no computed references exist. See
+`research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md`.
+
+Verification:
+
+- `python3 -m unittest discover -s tests -p test_pintsel_inputmux_round199.py -v`:
+  **3 passed**.
+- `python3 -m unittest discover -s tests -v`: **243 passed, 0 failed**.
+- From `keyboard-firmware`, `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`; ELF verified at
+  `keyboard-firmware/target/thumbv8m.main-none-eabihf/release/kb-mcu` as ARM
+  EABI5 / `armv8-m.main`, 7,868 text / 4 data / 8 BSS. `CLOCK_GetCoreSysClkFreq`
+  and `__vector_table` are present, and disassembly shows `main` calling the
+  clock function.
+- `git diff --check`: passed after documentation/test changes.
+
+One verification invocation ran `cargo test -p kb-core` from `crates/kb-mcu`,
+where the package-local Cargo config selects the thumb target; the host test
+harness consequently failed because `std`/`test` are unavailable for that
+target. Re-running tests and clippy from the `keyboard-firmware` workspace
+root passed. The target build itself succeeded from `crates/kb-mcu`; an initial
+artifact lookup incorrectly used a crate-local `target/` path, then the
+workspace-level `../../target/...` artifact was inspected and verified.
+
+During this follow-up, the first run of the new address-anchored assertion
+failed because the regex literals were over-escaped in the test; correcting
+the literals made the focused suite pass. The first ELF inspection command
+also used unavailable `llvm-size` and an incorrect relative path; the ELF was
+then verified at the workspace `target/` path with `arm-none-eabi-size`,
+`arm-none-eabi-nm`, and `arm-none-eabi-objdump`.
+
+No device connection, reset, write, erase, programming, or flash occurred.
+This discrepancy does not change the PINTSEL destination proof's condition
+(slot 0–7), does not resolve existing-map slot range, and provides no physical
+pin, runtime, or parity evidence.

@@ -50,9 +50,16 @@ INPUTMUX write. Computed and indirect writer paths remain unreviewed.
 A separate candidate entry at `0xd140` calculates a PINTSEL write for
 selectors 0–64; it is not an ADC request route. The new-allocation branch
 selects slots 0–7, but existing-map table contents/range and complete writer
-coverage remain unverified. Its generated `configure_sctimer_output_channel`
-label is unresolved; execution and physical pin mapping are also unknown. See
-[the candidate comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md).
+coverage remain unverified. A bounded follow-up found candidate bytes at
+`0xd0fa`–`0xd100` fill 64 bytes with `0xff` at `0x20009c1a`, while entries
+`0xd140`, `0xd1c8`, and `0xd1fc` accept selector 64 and read byte `0x20009c5a` (the
+fill's exclusive end); the `0xd1fc` path checks the mapped byte against
+`0xff` before using it. This is an initialization/range discrepancy, not
+proof of an uninitialized byte or a defect: other initialization, aliases,
+and runtime reachability remain unverified. The generated
+`configure_sctimer_output_channel` label is unresolved; physical pin mapping
+is also unknown. See [the candidate comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md)
+and the source-capture for bounded evidence.
 A strict
 candidate-image scan found no complete
 configuration-descriptor chain, which does not prove descriptors are absent.
