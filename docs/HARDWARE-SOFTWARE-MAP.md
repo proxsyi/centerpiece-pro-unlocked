@@ -467,36 +467,47 @@ This section is deliberately compressed; see the cited documents for full detail
 
 ## 7. Confirmed facts vs. open unknowns
 
-### Resolved by the 2026-12-01 live session
+### Resolved by live evidence and physical inspection (through 2026-12-11)
 
-- **Installed firmware identity.** The physical unit's flash, for the first 153,296 bytes, is
-  SHA-256-identical to the public CDN candidate image. Previously this was only a user assertion;
-  it is now cryptographically confirmed (`keyboard-live-flash-backup-2026-12-01.txt`).
-- **MCU silicon vendor.** NXP, self-confirmed via the bootloader's own USB manufacturer string
-  ("NXP SEMICONDUCTOR INC."), not merely inferred from register-address matching against NXP
-  documentation (`keyboard-live-bootloader-entry-getproperty-reset-2026-12-01.txt`).
-- **Flash security/readout-protection state.** `0x5AA55AA5` — unsecure — now known rather than
-  unknown (`keyboard-live-flash-backup-2026-12-01.txt`).
-- **A backup now exists** for 259,584 of the 262,144 declared flash bytes (99%), hash-verified on a
-  second machine. It is not complete — the final 2,560 bytes are chip-protected and unreadable by
-  design.
-- **The CMD_BOOTLOADER auto-ISP path is real,** not merely a plausible static hypothesis — the
-  device genuinely transitions app → bootloader → app on command, and returns cleanly.
-- **Report ID 3/4 vendor-channel framing and the `0xF1` response marker** are now live-confirmed,
-  closing a gap `docs/REVIEW.md` had explicitly flagged as unverified.
+- **Installed firmware identity.** The first 153,296 bytes of the physical unit's flash are
+  SHA-256-identical to the public CDN candidate image (`keyboard-live-flash-backup-2026-12-01.txt`).
+- **Exact MCU part and carrier marking.** The package marking confirms `LPC5526JBD100`; the carrier
+  silkscreen reads `179311-PCB-REV-05`. See §2.1. Silicon revision and a complete electrical
+  schematic/netlist are not established by those markings.
+- **Target peripheral availability and candidate register correspondence.** The exact-part NXP
+  `LPC5526_DFP` 26.06.00 headers report one LPADC, two DMA controllers and one SCT; they define
+  ADC0 FIFO0 at `0x400A0300`. The installed candidate's static scan path also polls ADC0 FCTRL0 at
+  `+0xE0`, reads FIFO0 at `+0x300`, sets watermark 2 and enables FIFO0 DMA at `+0x1C`, matching
+  exact-part register fields. Its 72-transfer DMA descriptor chain also matches the target's broad
+  four-word descriptor shape. DMA request routing and physical sensor mapping remain unresolved;
+  this is static register correspondence, not proof of runtime execution or hardware parity. See
+  `LPC5526-KSCAN-PERIPHERAL-CORRELATION.md` and the 2026-12-11 source capture.
+- **MCU silicon vendor and bootloader identity.** NXP, self-confirmed by the bootloader USB string
+  (`NXP SEMICONDUCTOR INC.`); the keyboard enters bootloader mode and returns to application mode.
+- **Flash geometry and readable backup.** Live properties report 256 KiB flash and 32 KiB sectors.
+  The readable range `[0,0x3f600)` is 259,584 bytes; the final 2,560 bytes remain protected and
+  unreadable. A fresh 2026-12-11 read via NXP `blhost` has SHA-256
+  `74024f4ec09708691a6d4e51093609797ac9358a6746627b65bd2f4de9fd2f81`, identical to the
+  independently retained 2026-12-01 backup; local ignored backup:
+  `backups/cpro-pro-mcu-flash-backup-2026-12-11.bin`.
+- **Flash security/readout state.** `GetProperty(0x11) = 0x5AA55AA5`, NXP's unsecure magic; this does
+  not establish debug-port state, write protection or recovery behavior.
+- **Report ID 3/4 vendor-channel framing and the `0xF1` response marker** are live-confirmed.
 
 ### Still genuinely open
 
-- Exact MCU part number, silicon revision, and board revision.
-- Debug/boot protection state (distinct from the confirmed flash-security/readout state).
-- Whether `WriteMemory`, `FlashEraseRegion`, or `FlashEraseAll` would be accepted — none have been sent.
-- ~32 of the 38 normal-mode dispatcher cases remain "opaque calls" with no deeper static trace, let
-  alone live confirmation.
+- Exact silicon revision and full board electrical design: sensor outputs, LPADC channels, scan-drive
+  pins, key ordering, clock configuration and actual scan timing.
+- Debug/boot protection state, independent recovery path, and write/erase command effects. No
+  `WriteMemory`, `FlashEraseRegion`, or `FlashEraseAll` command has been sent.
+- Candidate firmware's actual runtime execution/reachability and whether all candidate-side
+  peripheral details match the exact `LPC5526JBD100` revision.
+- ~32 of the 38 normal-mode dispatcher cases remain "opaque calls" with no deeper static trace,
+  let alone live confirmation.
 - The RPC (`0x10` marker) layer, its 17-method registry, and the ZMK-Studio-compatible keymap
-  protocol have never been exercised live at all — only the `0xF0` normal-mode path was tested.
+  protocol have never been exercised live at all -- only the `0xF0` normal-mode path was tested.
 - The relationship between the two statically distinct settings paths, the live-observed `"Desktop"`
-  string, and the GET_KEYCAL/ID-2 byte match remains unresolved; see the scoped comparison in
-  `docs/STORAGE.md` §5 and the evidence report cited there.
+  string, and the GET_KEYCAL/ID-2 byte match remains unresolved; see `docs/STORAGE.md` §5.
 - **Read-only flash readback partly characterizes the extra 106,288 bytes beyond the CDN image.**
   The first 153,296 bytes are an exact hash match to the candidate; the remaining readable bytes
   contain non-erased data, including the `profiles/0/name=Desktop` key/value string (key begins at
@@ -523,9 +534,9 @@ This section is deliberately compressed; see the cited documents for full detail
 close before any physical write is considered) and **gate 9 is a post-write acceptance gate**
 (evaluated only after an operation, not a precondition for starting one). Current status:
 
-| Gate | Description | Status (2026-12-01) |
+| Gate | Description | Status (updated 2026-12-11) |
 |---:|---|---|
-| 1 | Exact target & compatibility identification | **Substantially advanced, not closed.** Live descriptor match, live version self-report, and live bootloader-vendor-string confirmation all passed; exact part number/silicon/board revision and all flash-geometry/security properties beyond those queried remain unestablished. |
+| 1 | Exact target & compatibility identification | **Part number confirmed; compatibility still open.** Physical marking identifies `LPC5526JBD100`, live bootloader identity/version and flash geometry are recorded, and the exact-part SDK supports the candidate's ADC0 FIFO address. Silicon revision, complete board/net mapping, boot ROM/configuration details and full candidate-to-board compatibility remain unestablished. |
 | 2 | Artifact trust & policy (signing, anti-rollback) | **Fully open.** Not addressed by anything in this session. |
 | 3 | Known-good recovery baseline | **Substantially advanced, not fully closed.** A hash-verified backup covers 259,584/262,144 flash bytes; the final 2,560 bytes are chip-protected and excluded by design, not by choice. |
 | 4 | Protection & operation effects | **Partially informed.** Flash security/readout state is now known (unsecure); debug/boot protection state and all write-class command behavior remain entirely unknown. |

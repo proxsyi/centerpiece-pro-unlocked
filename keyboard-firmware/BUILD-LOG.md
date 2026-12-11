@@ -706,23 +706,16 @@ Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 
-1. **Board-supported C bring-up (clock/pin-mux init) — done (module
-   13).** Vendored NXP's `LPC5526_DFP` CMSIS pack + ARM CMSIS-Core
-   (license-checked per file), compiled `fsl_clock.c` via a `cc`-crate
-   static library linked into `kb-mcu`, and called the real
-   `CLOCK_GetCoreSysClkFreq` from Rust -- read-only, no board-specific
-   clock/pin values invented. `memory.x` updated from an unverified
-   placeholder to NXP's own confirmed values for this exact part. Real
-   clock-tree/pin-mux *configuration* (not just read-only query) still
-   needs schematic-level board facts not yet available, and is folded
-   into item 2 below rather than attempted here without evidence.
+1. **Board-supported SDK integration — build/link proof done (module 13); hardware clock/pin-mux bring-up not done.** The vendored exact-part NXP SDK compiles and links, and Rust can call the read-only `CLOCK_GetCoreSysClkFreq`. No clock tree or pin has been configured on hardware. Real clock-tree/pin-mux setup requires the carrier's actual schematic/net evidence; do not treat generic SDK templates as a board definition.
 2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
-   `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
-   module that needs the real device present for anything beyond a
-   loopback/mock test, and is intentionally last before bring-up.
-3. **USB device stack bring-up** — on Rita, once the keyboard is
-   physically available again, and only with separate authorization for
-   any device write/flash.
+   `kb-core`'s existing `KeyLut`/`Matrix` pipeline. Exact-part SDK
+   peripheral compatibility is now checked offline (see the 2026-12-11
+   checkpoint below), but sensor/channel, scan-drive pins, key order and
+   timing remain unmapped. This is the next blocker for board-facing
+   scanner code; do not guess those values.
+3. **USB device stack bring-up** — implement and verify offline against
+   host fixtures, then physical enumeration/key/media tests only after
+   separate authorization for device access/write/flash as applicable.
 
 (Module 12, completed: the keyboard-report pipeline migration to the
 verified NKRO-bitmap shape that used to be item 1 here. See module 12's
@@ -737,12 +730,13 @@ live-confirmed on 2026-12-01 (identical USB serial
 `7F8689969E752ABE`), same `VID_361D`/`PID_0200`/`REV_0305`, same
 "Centerpiece-Pro-MCU" bus-reported description, same 3-collection
 composite topology (Keyboard `UP:0001_U:0006` / consumer control
-`UP:000C_U:0001` / vendor-defined `UP:FF00`). No new hardware fact for
-milestone 1 -- the exact LPC55 subfamily/silicon part still requires a
-debug-probe chip-ID read or physical inspection, neither of which a USB
-enumeration answers. Recorded here only to confirm the unit is reachable
-via Rita for any future *authorized* live-USB work; nothing was
-written to the device.
+`UP:000C_U:0001` / vendor-defined `UP:FF00`). At the time of this
+reachability re-check, the exact LPC55 subfamily/silicon part had not yet
+been confirmed. That was subsequently resolved by the user-supplied chip
+marking (`LPC5526JBD100`), documented in
+`docs/HARDWARE-SOFTWARE-MAP.md` §2.1 and module 13 below. This addendum
+records only the re-check's reachability result: nothing was written to
+the device.
 
 ---
 
@@ -773,15 +767,12 @@ checked against the device's own descriptor until now. Report ID 2
 (consumer control) has no such discrepancy -- it matches `crate::
 consumer`'s existing 6x16-bit framing exactly.
 
-This is now a **documented, outstanding follow-up, not silently left
-wrong**: `pipeline::Matrix`'s keyboard-report path (`step`/
-`step_and_submit`/`step_and_submit_all`, and `hid::HidSink`'s 9-byte
-frame length) still emits the unverified boot-protocol shape.
-`BootKeyboardReport`/`HidSink` are not being deleted or silently
-swapped in the same change that found the bug -- migrating the pipeline
-to an NKRO-bitmap report type matching the verified descriptor is
-tracked as the next required step before report-ID-1 output can be
-called verified-matching (added to the dependency-order list below).
+**Historical status at module 10 (superseded by module 12 below):**
+At this point in the build log, `pipeline::Matrix` still emitted the
+unverified boot-protocol shape. Module 12 migrated the real pipeline and
+its tests to the descriptor-verified NKRO bitmap. Current status and
+acceptance limits are in `REBUILD-ROADMAP.md`; physical USB parity is
+still unverified.
 
 Also corrected in passing: the source capture file's own prose says the
 descriptor is "126 bytes" -- parsing all 152 bytes with no overrun and
@@ -1031,7 +1022,7 @@ building logic actually linked in, not folded away as dead code.
 
 ---
 
-## Module 13: `kb-mcu` — board-supported C bring-up (`nxp_clock.rs`)
+## Module 13: `kb-mcu` — board-supported SDK integration + read-only clock query (`nxp_clock.rs`)
 
 **Scope:** the dependency-order list's item 1, unblocked once the
 exact MCU part (`LPC5526JBD100`) was confirmed via direct chip-marking
@@ -1139,3 +1130,215 @@ $ arm-none-eabi-objdump -d target/thumbv8m.main-none-eabihf/release/kb-mcu --dis
     ...
     167c:	e8df f000 	tbb	[pc, r0]
 ```
+
+---
+
+## Offline checkpoint: LPC5526 LPADC/DMA/SCT correlation (2026-12-11)
+
+This is an evidence gate, **not yet the ADC/kscan driver module**. Before
+writing board-facing Rust, compare the candidate scan path with official
+headers for the physically identified MCU rather than assuming the older
+candidate-side LPC55S69 SDK model transfers unchanged.
+
+Source: NXP CMSIS device pack `NXP.LPC5526_DFP.26.06.00.pack` (already
+vendored in `crates/kb-mcu/vendor/nxp-lpc5526-sdk/`; per-file licenses
+recorded in `vendor/README.md`). The exact-part header evidence is:
+
+- `LPC5526_features.h`: one LPADC, two DMA controllers, one SCT, two
+  LPADC result FIFOs, 15 command slots, and 23 DMA channels.
+- `LPC5526_COMMON.h`: non-secure `ADC0_BASE = 0x400A0000`, DMA0 at
+  `0x40082000`, DMA1 at `0x400A7000`, and SCT0 at `0x40085000`.
+- `PERI_ADC.h`: `RESFIFO[0]`/`RESFIFO[1]` at offsets `0x300`/`0x304`.
+- `fsl_dma.h`: ADC0 FIFO0/FIFO1 request IDs 21/22 and four-word linked
+  descriptor layout (transfer config, source end, destination end, next
+  descriptor).
+
+The candidate's static trace reads fixed source `0x400A0300` and copies
+into a RAM buffer; that exact source address equals this part's ADC0
+result FIFO0 address. This materially strengthens the *peripheral-layout
+correlation*. It does not prove that the candidate image was built for
+this exact part, that all register bits/SDK revisions match, that the DMA
+request field equals 21, that this path executes at runtime, or that a
+particular LPADC input is routed to any physical key. The sensor/channel,
+scan-drive pin and key-order map remain unknown without board-specific
+schematic/net-tracing evidence.
+
+**Exact-part SDK compiler check (syntax only; no device access):**
+
+```
+SDK=/tmp/lpc5526_pack/devices/LPC5526
+GCC=$HOME/.local/share/xpack-arm-none-eabi-gcc/bin/arm-none-eabi-gcc
+status=0
+for src in fsl_lpadc.c fsl_dma.c fsl_sctimer.c; do
+  "$GCC" -std=gnu11 -fsyntax-only -mthumb -mcpu=cortex-m33 \
+    -mfloat-abi=hard -mfpu=fpv5-sp-d16 \
+    -DCPU_LPC5526JBD100 -I"$SDK" -I"$SDK/cmsis" \
+    -I"$SDK/cmsis/periph" -I"$SDK/drivers" \
+    -I"/Users/cashm/Documents/Projects/Personal/Cpro-mcu-source-keyboard-fw/keyboard-firmware/crates/kb-mcu/vendor/arm-cmsis-core" \
+    "$SDK/drivers/$src"
+  rc=$?; echo "exit=$rc"; [ "$rc" -eq 0 ] || status=1
+done
+exit "$status"
+=== fsl_lpadc.c ===
+exit=0
+=== fsl_dma.c ===
+exit=0
+=== fsl_sctimer.c ===
+exit=0
+```
+
+The first two attempts failed only because the syntax-check command
+omitted the pack's device-root/peripheral include paths; after adding the
+correct include directories, all three official driver translation units
+passed `-fsyntax-only`. No source was copied into the product's linked
+C library, and this check says nothing about hardware runtime behavior.
+
+**Result/next gate:** exact-target LPADC/DMA/SCT peripheral availability
+and the ADC FIFO0 source address are now checked against the official
+`LPC5526JBD100` pack; the candidate static lead and exact-part headers
+correlate at that address. The follow-up checkpoint below completes a
+bounded FCTRL0/RESFIFO0/descriptor-field comparison but leaves request
+routing and board-specific sensor/scan-net mapping open. The board SDK's
+generic `pin_mux.c` is not the Centerpiece Pro pinout. Physical
+writes/flashing remain prohibited until the user gives separate approval.
+
+---
+
+## Offline checkpoint: installed-image LPADC/DMA exact-part comparison (2026-12-11)
+
+This was an offline comparison only. No device was connected or operated
+for this pass. The read-only flash backup already recorded above was
+rechecked locally against the pinned candidate:
+
+```text
+candidate_bytes 153296
+candidate_sha256 9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43
+backup_bytes 259584
+backup_sha256 74024f4ec09708691a6d4e51093609797ac9358a6746627b65bd2f4de9fd2f81
+candidate_equals_flash_prefix True
+protected_tail_bytes_not_in_backup 2560
+```
+
+The candidate-static routine at `0x1fa4` polls ADC0 `+0xe0`, reads
+`+0x300`, writes `0x00020000` to `+0xe0`, and sets bit 0 at `+0x1c`.
+The exact-part `PERI_ADC.h` identifies these as FCTRL0/FCOUNT,
+RESFIFO0, watermark level 2, and FIFO0 DMA enable. This is a direct
+register/field correspondence in code bytes, not proof the task runs or
+selects any physical sensor.
+
+The same routine calls `0x1a50` for 72 transfers into `0x20005430`.
+Static decoding of the two linked descriptor configs yields 69 plus 3
+32-bit transfers with fixed source increment and incrementing destination;
+the source is `0x400a0300`. The exact-part pack has the same four-word
+descriptor shape. The candidate enables DMA common bit 21 and passes
+selector 21; the LPC5526 SDK enum assigns request 21 to ADC0 FIFO0. The
+numeric correspondence is promising but the candidate helper's request
+mux/routing writes are not yet reconciled with exact-part LPC5526
+`INPUTMUX` configuration. Do not treat this as a verified trigger path.
+
+Evidence and bounded disassembly excerpts:
+`research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md`.
+
+**Next offline gate:** trace the request helper's register effects and
+candidate ADC command/channel selectors against the exact-part pack.
+Then obtain board-specific sensor/scan-net evidence before any
+board-facing scanner implementation or pin configuration. The physical
+sensor/channel/key mapping remains unknown; firmware writes and flashing
+remain behind separate user approval.
+
+### 2026-12-11 offline DMA helper register cross-check
+
+Continued bounded forced-Thumb analysis of the candidate helper at
+`0x1007c`, reached from the descriptor path at `0x1a50`. With DMA0 base
+`0x40082000`, the helper's controller-index function returns 0 and the
+selected halfword is `0x2a20`. Its low byte becomes shift count `0x20`,
+which yields a 32-bit zero; its high byte `0x2a` plus `0x88` forms word
+offset `0xb2`. The helper therefore stores zero at
+`0x40000000 + 4*0xb2 = 0x400002c8` for this path.
+
+The exact LPC5526 CMSIS headers identify `0x40000000` as `SYSCON_BASE_NS`
+and offset `0x2c8` as `SYSCON.FCCLKSEL6` (Flexcomm 6 fractional-rate clock
+source select). The exact-part `INPUTMUX` base is `0x40006000`; its
+`DMA0_REQ_ENA_SET` register is at `+0x748`, and the exact-part connection
+enum names ADC0 FIFO0 to DMA0 channel 21 as request-enable bit 21. The
+candidate selector number therefore remains a numerical match, while this
+bounded helper write is not the exact-part INPUTMUX route. Other candidate
+code may configure INPUTMUX; that has not been excluded. The discrepancy
+and unresolved role of the FCCLKSEL6 write are recorded in
+`research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md`
+and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`.
+
+This was offline only: no keyboard connection, reset, write, erase,
+programming, or hardware observation occurred. Do not reproduce the
+candidate store in replacement firmware. Next, inventory other candidate
+references to the exact-part INPUTMUX route, then decode the ADC command
+records and continue seeking board-specific net evidence. No device write
+or flash operation was performed.
+
+### 2026-12-11 candidate INPUTMUX/SCT route trace
+
+The bounded helper review was widened after the candidate binary scan found
+additional references to `INPUTMUX_BASE=0x40006000`. Candidate helper
+`0x1ac06` stores the low 20 bits of its encoded value at
+`base + 4*index + (value >> 20)`. In the established `kscan_adc_init`
+tail target at `0x6154`, the candidate enables the INPUTMUX clock, writes
+selector 16 to `SCT0_INMUX[1]` and selector 13 to `SCT0_INMUX[2]`, then
+disables the clock. Exact LPC5526 headers identify these selectors as
+`USB1_FRAME_TOGGLE` and `ADC_IRQ`, respectively. This is a specific
+candidate-static SCT input correlation, not a key/sensor pin mapping or
+runtime observation.
+
+The distinct candidate setup range `[0x31e0,0x3260)` passes encoded value
+`0x000e1300` to the same helper for `SCT0_INMUX[1]`. The exact LPC5526
+selector mask is `0x1f`; the written value has low five bits zero and also
+sets bits outside that field. Its intent and reserved-bit behavior are
+unresolved; do not treat it as a validated setting. A PINTSEL setup path
+and generic DMA input/output-trigger routing are also present, but those
+do not themselves prove that ADC request-enable bit 21 is enabled.
+
+Keep the registers distinct: LPC5526 `DMA0_ITRIG_INMUX[]` begins at
+`INPUTMUX+0xe0`, while ADC FIFO0 request enable is the separate
+`DMA0_REQ_ENA_SET` at `INPUTMUX+0x748`. Candidate runtime route-record
+values have not been followed to the latter register. Thus the selector
+21 and FIFO address matches remain meaningful, but the effective ADC DMA
+request path is still unresolved. The expanded offline evidence is in
+`research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md`
+and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. No device connection,
+reset, write, erase, or programming was done in this pass.
+
+---
+
+## Verification checkpoint: documentation reconciliation and build (2026-12-11)
+
+The documentation changes on `feature/keyboard-firmware` were reviewed
+against the exact-part headers and the recorded read-only backup facts. One
+source attribution in the research capture was corrected: `LPC5526_COMMON.h`
+defines non-secure `ADC0_BASE`, while `PERI_ADC.h` defines the peripheral
+register layout. The recorded candidate/backup identities and protected-tail
+limit remain as recorded above. No production Rust or C source was changed
+for this checkpoint.
+
+Verification from the `keyboard-firmware` workspace:
+
+- `cargo test -p kb-core`: **96 passed, 0 failed** (87 unit tests; 3
+  hid-framing, 1 media-binding, 2 scan-source, and 3 simulation
+  integration tests; 0 doc tests).
+- `cargo clippy -p kb-core --all-targets -- -D warnings`: passed with no
+  warnings.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`.
+- `file` and `arm-none-eabi-objdump -f` identify an ARM EABI5 executable
+  with architecture `armv8-m.main`; `arm-none-eabi-size` reports 7,660
+  bytes text, 4 bytes data, and 8 bytes BSS.
+- `arm-none-eabi-nm -C` finds `CLOCK_GetCoreSysClkFreq` at `0x166c`.
+  Disassembly shows the Rust entry calling it and the SDK function reading
+  SYSCON MMIO, so the build contains real code rather than an empty proof
+  stub.
+- `git diff --check` passed after this documentation-only addition with no
+  whitespace errors.
+
+This is host-test and cross-build evidence for the current source only. It
+does not establish ADC/key sensing, USB behavior, board pin mapping, flash
+recovery, or target-device operation. No hardware was connected or changed
+for this verification checkpoint. The `kb-mcu` artifact is an incomplete
+demonstration binary and must not be flashed as keyboard firmware.

@@ -1,34 +1,34 @@
 # Centerpiece Pro MCU — Known Unknowns and Open Gaps
 
-> **What this document is.** A candid inventory of what is **not** established about the **public CDN
-> firmware candidate** for the Centerpiece Pro MCU, firmware `0.6.2-362dfdd`, SHA-256
-> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. That hash was reproduced from a
-> **live download of the public CDN URL** referenced by XPanel 2.8.3
-> (`https://firmware.freethinkerportal.com/cp-pro-zmk/cp-pro-zmk_cp_pro_mcu_0.6.2-362dfdd_release.bin`,
-> `evidence/README.md`) and matches every static-analysis report in the project (**live CDN hash
-> match confirmed 2026-11-27**), establishing byte identity with that CDN response on that date, not
-> that it remains the latest release or is installed on the user's keyboard. The user reports it is
-> installed; no unit-specific raw readback or authenticated attestation confirms the exact build.
-> This project consists primarily of **static analysis** (Ghidra 12.1.4, read-only) of that candidate
-> image. One separately authorized normal-mode GET attempt occurred and is documented in item 9; its
-> candidate response is unverified. The candidate image was fetched from the public CDN for hash
-> comparison, not by device access. No firmware execution, update, reset, recovery, or flash operation
-> occurred. Every item keeps its source's original hedging language.
+> **Scope and evidence status (updated 2026-12-11).** This document analyzes the public CDN
+> candidate for the Centerpiece Pro MCU, version `0.6.2-362dfdd`, SHA-256
+> `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The candidate was downloaded
+> from XPanel's public CDN and its hash matched on 2026-11-27. Later read-only flash dumps confirmed
+> the candidate's full 153,296-byte image at address zero on the physical unit. The current backup
+> covers readable flash `[0,0x3f600)` only; the final 2,560 bytes remain protected/unreadable. See §1
+> and `docs/HARDWARE-SOFTWARE-MAP.md` §7 for exact hashes and paths. This byte match does not
+> authenticate the vendor, prove runtime behavior, reveal protected-tail contents, or establish that
+> the candidate remains the latest release.
+>
+> Behavioral findings below remain static unless labeled otherwise. The 2026-11-27 normal-mode GET
+> response remains unverified (§9). A read-only NXP bootloader session, flash backup, and reset were
+> performed 2026-12-11. **No firmware write, erase, update, or flash command has been sent.**
 
-## 1. Installed-firmware identity (partially resolved by the CDN match)
+## 1. Candidate-image byte identity and installed-range verification (updated through 2026-12-11)
 
-- **Before 2026-11-27:** the candidate's SHA-256 was only "a local fingerprint, not an authenticated
-  vendor checksum" (`evidence/README.md`); no vendor-signed manifest, installed-build attestation, or
-  independent verification that this exact image is what runs on any individual keyboard was found
-  (`research/cpro-public-readback-followup-20261127.md` — "No newly located source documents an
-  operational, safe, complete backup... nor was a manufacturer backup service confirmed").
-- **As of the 2026-11-27 CDN fetch:** the same bytes/hash were reproduced directly from the public
-  distribution endpoint, which substantially increases confidence these bytes were served there on that
-  date. This closes the byte-identity question for that specific CDN response, not whether the image
-  is the latest release now.
-- **What remains open:** a CDN hash match is not a cryptographic signature, does not independently prove this build is flashed on the physical unit, and does not establish firmware-vendor authentication semantics (security state, signing policy, anti-rollback). The user reports the candidate is currently installed; that assertion has not been independently read back. Candidate-side flash-controller, auto-ISP, and LPC55(S)1x/LPC551x image-header correlations strongly support NXP LPC55-family compatibility, but do not identify the exact MCU part, ROM, or board revision (`docs/NXP-LPC55-CONTROLLER-CORRELATION.md`). Keep the user's installation assertion, public release byte identity, candidate-family inference, and unit-specific identity as separate evidence claims.
-  Separate candidate-static disassembly shows `0xe9dc` reading a signed discriminator from `0x20007814`; a bounded trace connects it to per-key table interpolation from a RAM region at `0x20005430`, then through record `0x200059f4`. A follow-up traces two linked DMA descriptors configured by `0x1fa4`/`0x1a50`: fixed source `0x400a0300`, incrementing destination in `0x20005430`, and a compatible candidate/NXP LPC55 descriptor layout. Together with the candidate ADC0 base `0x400a0000`, this remains strong candidate-static evidence for ADC-result DMA, not proof of physical MCU/register identity or runtime DMA execution. The eight `0x1ed0` calls select three GPIO mask bits from index bits 0..2 (port-field 0 bit 19; port-field 1 bits 31 and 4), with runtime polarity bits in `0x200077fc` and `0x200077f0`; another port-field 1 mask bit 24 is state-controlled. A follow-up traces `FUN_00003458 → FUN_00003324 → FUN_00019066`, which configures candidate IOCON/GPIO output pins at port-field 0 bits 19 and 4 and port-field 1 bits 4, 15, 16, 24, 27, and 31; candidate task `FUN_00006d88` calls this setup before its output-drive sequence on the normal branch. A second crosswalk establishes the candidate software buffer layout: `FUN_00003798` calls `FUN_00002368(...,9,8)` and its 68-entry group/slot arrays flatten to `selector_group*9 + slot`; this matches the 68-byte map at `0x22d06`, while the 72-byte event table at `0x22cbe` is inverse for valid cells and marks four holes with sentinel `0x44` at flattened offsets 16, 34, 43, and 61. This is an eight-group-by-nine-slot candidate software layout, not verified physical rows/columns or key positions. It is mode-gated: task `FUN_00006d88` calls `FUN_00003900` at `0x6f16`, and that function calls `FUN_00003798` only when `0x200094b6` is nonzero and neither 1 nor 8; the live flag value and task execution are unknown. Within that gated path, `FUN_00015d2c` constructs an eight-byte record `[04,06,04,id,u16,u16]`, whose byte-2 routing selects q1 `0x20001590`; the candidate startup descriptor configures 64-byte items. `FUN_000042b0` can drain q1 to mode-gated `FUN_00007ed4` when q0 is empty. A candidate downstream transfer-scheduling path and matching Report ID 4/64-byte descriptor shape do not prove an actual host-visible report. The producer explicitly writes 8 bytes while the queue helper copies 64, leaving 56 tail-byte values unresolved. See `research/source-captures/keyboard-candidate-scan-event-record-q1-queue-bridge-2026-11-30.txt`. The candidate port/pin indices and mapping are statically established, but task execution, exact silicon/package pads, board routing, external circuitry, and key mapping remain unverified. Conversion units/freshness, physical mapping/content at `0x04000000`, table consumer, and runtime execution also remain open. See `research/source-captures/keyboard-candidate-eight-by-nine-sample-layout-2026-11-30.txt`, `research/source-captures/keyboard-candidate-kscan-adc-force-stop-cleanup-2026-11-30.txt`, `research/source-captures/keyboard-candidate-kscan-adc-scanner-threshold-event-path-2026-11-30.txt`, `research/source-captures/keyboard-candidate-sample-buffer-to-classifier-discriminator-2026-11-30.txt`, `research/source-captures/keyboard-candidate-adc-dma-buffer-writer-2026-11-30.txt`, and `research/source-captures/keyboard-candidate-scan-index-gpio-control-2026-11-30.txt`.
+- **Before 2026-11-27:** the candidate hash was only a local fingerprint; no vendor-signed manifest or installed-build attestation was found.
+- **2026-11-27 CDN fetch:** the candidate bytes/hash were reproduced from the public distribution endpoint, establishing identity with that response on that date, not that it remains the latest release.
+- **Live flash comparison (2026-12-01 and 2026-12-11):** the full 153,296-byte candidate image at address zero matches the readable physical flash byte-for-byte. The fresh 2026-12-11 readable-range dump `[0,0x3f600)` is 259,584 bytes, SHA-256 `74024f4ec09708691a6d4e51093609797ac9358a6746627b65bd2f4de9fd2f81`, identical to the 2026-12-01 dump. The final 2,560 bytes `[0x3f600,0x40000)` remain protected/unreadable and are excluded. The ignored local backup is `backups/cpro-pro-mcu-flash-backup-2026-12-11.bin`; see `docs/HARDWARE-SOFTWARE-MAP.md` §7.
+- **Limits:** byte identity establishes the candidate image is present at flash address zero; it does not authenticate the vendor, establish signing/anti-rollback policy, exact silicon revision, active runtime configuration, or protected-tail contents.
+
+### Candidate-static scanner details (not runtime proof)
+
+Separate candidate-static disassembly shows `0xe9dc` reading a signed discriminator from `0x20007814`; a bounded trace connects it to per-key table interpolation from a RAM region at `0x20005430`, then through record `0x200059f4`. Follow-up analysis traces two linked DMA descriptors configured by `0x1fa4`/`0x1a50`: fixed source `0x400a0300`, incrementing destination in `0x20005430`, and 69+3 32-bit transfers. The 2026-12-11 readback confirms the candidate bytes occupy flash `[0,153296)` on this unit. Exact LPC5526 headers additionally match candidate accesses to ADC0 FCTRL0 (`+0xe0`), RESFIFO0 (`+0x300`), watermark value 2 and FIFO0 DMA enable (`+0x1c`). The candidate passes selector 21 to its DMA setup helper; the exact-part SDK assigns request 21 to ADC0 FIFO0, but the helper's routing/mux writes have not been reconciled to LPC5526 INPUTMUX, so the effective hardware request path and runtime DMA execution remain unverified. See `research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md` and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. The eight `0x1ed0` calls select three GPIO mask bits from index bits 0..2 (port-field 0 bit 19; port-field 1 bits 31 and 4), with runtime polarity bits in `0x200077fc` and `0x200077f0`; another port-field 1 mask bit 24 is state-controlled. A follow-up traces `FUN_00003458 → FUN_00003324 → FUN_00019066`, which configures candidate IOCON/GPIO output pins at port-field 0 bits 19 and 4 and port-field 1 bits 4, 15, 16, 24, 27, and 31; candidate task `FUN_00006d88` calls this setup before its output-drive sequence on the normal branch. A second crosswalk establishes the candidate software buffer layout: `FUN_00003798` calls `FUN_00002368(...,9,8)` and its 68-entry group/slot arrays flatten to `selector_group*9 + slot`; this matches the 68-byte map at `0x22d06`, while the 72-byte event table at `0x22cbe` is inverse for valid cells and marks four holes with sentinel `0x44` at flattened offsets 16, 34, 43, and 61. This is an eight-group-by-nine-slot candidate software layout, not verified physical rows/columns or key positions. It is mode-gated: task `FUN_00006d88` calls `FUN_00003900` at `0x6f16`, and that function calls `FUN_00003798` only when `0x200094b6` is nonzero and neither 1 nor 8; the live flag value and task execution are unknown. Within that gated path, `FUN_00015d2c` constructs an eight-byte record `[04,06,04,id,u16,u16]`, whose byte-2 routing selects q1 `0x20001590`; the candidate startup descriptor configures 64-byte items. `FUN_000042b0` can drain q1 to mode-gated `FUN_00007ed4` when q0 is empty. A candidate downstream transfer-scheduling path and matching Report ID 4/64-byte descriptor shape do not prove an actual host-visible report. The producer explicitly writes 8 bytes while the queue helper copies 64, leaving 56 tail-byte values unresolved. See `research/source-captures/keyboard-candidate-scan-event-record-q1-queue-bridge-2026-11-30.txt`. Candidate output pin indices are static; actual package-pad mapping, board routing, external circuitry, sensor pins and key mapping remain unverified. Conversion units/freshness, physical mapping/content at `0x04000000`, table consumer, and runtime execution also remain open. See `research/source-captures/keyboard-candidate-eight-by-nine-sample-layout-2026-11-30.txt`, `research/source-captures/keyboard-candidate-kscan-adc-force-stop-cleanup-2026-11-30.txt`, `research/source-captures/keyboard-candidate-kscan-adc-scanner-threshold-event-path-2026-11-30.txt`, `research/source-captures/keyboard-candidate-sample-buffer-to-classifier-discriminator-2026-11-30.txt`, `research/source-captures/keyboard-candidate-adc-dma-buffer-writer-2026-11-30.txt`, and `research/source-captures/keyboard-candidate-scan-index-gpio-control-2026-11-30.txt`.
 - **Candidate phase-3 `kscan` initialization:** the row at `0x1e5f0` names `kscan` and its phase callback `0xe088` clears two adjacent scanner-state arrays rooted at `0x20005574` and `0x200059f4` (each 72 entries × 16 bytes). The row's `+0x14` helper record has its `+0x64` gate clear in the startup template; if unchanged when the helper runs, the generic follow-up skips its `+0x6c` callback, but the live value is unresolved. A bounded writer census found generic `+0x64` stores in `0x1c2ba` and `0x1dc80`, but no argument/pointer path connects them to this kscan object; computed aliases remain possible. No direct call to `0xe07c` was found, but indirect invocation is not excluded. See `research/source-captures/keyboard-candidate-kscan-helper-gate-writer-census-2026-11-30.txt`. This connects candidate phase initialization to the previously traced scanner/classifier buffers, but does not prove runtime execution, hardware identity, or physical key mapping. It does not clear active discriminator `0x20007814`. See `research/source-captures/keyboard-candidate-kscan-phase3-buffer-initialization-2026-11-30.txt`.
+
+### DMA request-helper register cross-check (2026-12-11)
+
+An offline bounded trace of candidate helper `0x1007c` (called from the ADC/DMA descriptor path at `0x1a50`) finds that DMA0 base `0x40082000` maps to controller index 0 and table halfword `0x2a20`. The helper computes a zero 32-bit value from shift count `0x20` and stores it at `0x400002c8`. Exact LPC5526 headers identify that address as `SYSCON.FCCLKSEL6`, not as the DMA0 ADC request-enable register. The candidate does have other INPUTMUX code: tail target `0x6154` writes selectors 16/13 to `SCT0_INMUX[1]/[2]`, consistent with exact-part `USB1_FRAME_TOGGLE`/`ADC_IRQ`; other paths configure PINTSEL and dynamic DMA input/output triggers. However, the dynamic records have not been traced to exact-part `DMA0_REQ_ENA_SET` at `INPUTMUX+0x748`, the register that enables ADC0 FIFO0 request bit 21. A separate setup path writes encoded value `0x000e1300` to `SCT0_INMUX[1]`, while the exact selector field is `0x1f`; intent and reserved-bit behavior remain unresolved. This is a bounded static register-semantic discrepancy/partial correspondence, not proof of runtime failure. The effective ADC0 FIFO0 DMA request route, the purpose of the FCCLKSEL6 write, and candidate ADC command/channel selection remain unresolved. Do not copy unexplained writes into Rust or use them to justify a hardware trial. See `research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md` and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. No device interaction or write/erase occurred for this analysis.
 
 ## 2. Addressing-model assumption
 
@@ -209,26 +209,26 @@ speculative probing actively dangerous, not merely unexplored.
 
 ## 8. Update/bootloader protocol gaps
 
-- Exact MCU part, board revision, and whether the bootloader is ROM-resident or custom/flash-resident
-  are unknown (`research/cpro-mcu-recovery-readback-feasibility-20261127.md`).
+- Exact MCU part number and carrier revision are now physically confirmed: `LPC5526JBD100` on the package and `179311-PCB-REV-05` on the carrier silkscreen. Silicon revision and complete electrical mapping remain unknown. The bootloader's ROM-vs-flash residency is not established.
 - **The captured updater's target selection is not unit-bound.** Its imported helper requests only VID/PID `0x361d:0x0201` or `0x1fc9:0x0021`, takes the first returned HID object, opens it, and passes it to the erase/write flow without a usage/collection or physical-unit check. NXP documents `0x1fc9:0x0021` for MCU-Link in ISP mode; a separate NXP Community user reports an ISP-mode MCU-Link enumerating as HID with that pair. This is a user observation, not an official descriptor for the exact variant, but it makes WebHID matching plausible. Another user reports that `flash-erase-all` to this ID erased MCU-Link CMSIS-DAP firmware on an LPCXpresso55S36/J1 setup. That different setup does not prove this keyboard route's effect; the route uses region-erase tag `0x02`, not erase-all tag `0x01`. The shared PID is a credible wrong-target risk and must not be treated as keyboard identity. See `research/source-captures/keyboard-bootloader-device-filter-2026-11-28.txt`.
 - **Captured keyboard-route protocol compatibility remains unresolved.** The exact `nodes/36.CKG0EQKT.js.reference` route maps region erase to tag `0x02` (not erase-all), but `sendCommand` writes parameter-byte length into the count field and allocates `4 + 4*count`; its WebHID body also has an extra reserved zero before the two-byte length. For 8-/12-byte parameter arrays this yields counts 8/12, 36-/52-byte command packets, and 39-/55-byte WebHID data arguments. Against NXP's generic reference, these exceed the 32-byte command packet and 34-byte post-ID report body (35 bytes including ID); this is a conditional comparison, not proof of target rejection, acceptance, erase, or write. The physical bootloader, report descriptor, and wire behavior remain unknown. See `research/source-captures/keyboard-xpanel-hid-vs-nxp-reference-2026-11-28.txt` and `docs/UPDATE-PROTOCOL.md` §2.
-- Flash security/readout-protection state for this specific unit is unknown; a protected target is
-  explicitly "a stop, not an invitation to unsecure or erase."
+- Flash security/readout protection is known to report NXP's unsecure magic `0x5AA55AA5`; debug/boot protection and write-class command effects remain unknown. A protected target is explicitly "a stop, not an invitation to unsecure or erase."
 - No post-update MCU version/readback verification was observed in the traced client update sequence.
 - An independent third-party claim that MCU flash can be dumped in recovery mode exists but "gives no
   concrete dump command, address coverage, output or independent verification"
   (`evidence/firmware-recovery-boundary.md`).
 
-## 9. Live observation caveats (the one prior device interaction, explicitly bounded)
+## 9. Historical live-observation caveat (2026-11-27 one-shot GET)
 
-A single, separately user-authorized one-shot GET was sent during earlier research
+A single, separately user-authorized one-shot GET was sent during the earlier 2026-11-27 research
 (`research/cpro-live-get-20261127.md`): output report 3, payload `04 f0 09 00 28` + padding; one
 candidate input report 4 beginning `[43,241,9,0,20,...]` appeared in the response window, marked
 **`unverified: true`** — "nothing binds it causally to that send... it could have been stale or
 unsolicited... Do not turn this candidate into a trusted baseline"
-(`research/cpro-settings-validation-independent-20261127.md`). This is the **only** live-device data
-point in the entire project and it is explicitly not trustworthy evidence of device behavior.
+(`research/cpro-settings-validation-independent-20261127.md`). That one-shot response remains
+unverified and is not a trusted baseline. Subsequent, separately documented bootloader-entry,
+property-query, flash-read, and reset interactions do not retroactively validate this normal-mode GET
+or establish the behavior of other normal-mode dispatcher commands.
 
 ## 10. Physical settings validation status
 
@@ -258,7 +258,9 @@ device by this research.
   sentence or its equivalent recurs in nearly every source report and applies to every claim
   summarized in `docs/PROTOCOL.md`, `docs/STORAGE.md`, and `docs/UPDATE-PROTOCOL.md`.
 
-## 12. Live flash backup (2026-12-01): confirmed identity, one new open question
+## 12. Historical live flash backup checkpoint (2026-12-01; refreshed 2026-12-11)
+
+This section preserves the original 2026-12-01 readback analysis. A fresh read-only backup on 2026-12-11 reproduced the same 259,584-byte readable-range hash and the candidate-prefix match; the final 2,560 bytes remain unread. The current backup path/hash and exact device facts are summarized in §1 and `docs/HARDWARE-SOFTWARE-MAP.md` §7. No flash write or erase has occurred.
 
 - **Resolved.** An explicitly authorized `ReadMemory` backup of `[0, 0x3f600)` (259,584 bytes) was
   captured and independently re-hashed on a second machine

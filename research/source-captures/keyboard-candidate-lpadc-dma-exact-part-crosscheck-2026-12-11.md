@@ -1,0 +1,76 @@
+# Installed-image LPADC/DMA exact-part comparison
+
+Date: 2026-12-11
+
+## Scope and safety boundary
+
+Offline-only comparison of the candidate bytes against the previously acquired, read-only keyboard flash backup and the vendored official NXP `NXP.LPC5526_DFP.26.06.00.pack`. The flash backup was created during the separately documented read-only bootloader session; this analysis made no device connection, reset, mode change, write, erase, update, or flash operation. No board pin/channel mapping is inferred.
+
+## Artifact identity check
+
+Local verification in the repository:
+
+- Candidate: `firmware/cp-pro-mcu-0.6.2-362dfdd.bin`, 153,296 bytes, SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+- Read-only backup: `backups/cpro-pro-mcu-flash-backup-2026-12-11.bin`, 259,584 bytes, SHA-256 `74024f4ec09708691a6d4e51093609797ac9358a6746627b65bd2f4de9fd2f81`.
+- The candidate bytes exactly equal backup range `[0,153296)`.
+- The final 2,560 bytes of the declared 262,144-byte flash remain outside the backup and unread; they are not inferred here.
+
+This establishes byte identity for the readable candidate prefix on this unit, not vendor authenticity, runtime execution, silicon revision, configuration, or protected-tail contents.
+
+## Candidate-static LPADC register comparison
+
+A forced-Thumb disassembly of the pinned candidate shows the routine at `0x1fa4` using peripheral base `0x400a0000` (literal at `0x2064`):
+
+```text
+0x1faa  ldr r2, [r3, #0xe0]       ; poll loop
+0x1fb2  ldr r2, [r3, #0x300]      ; read FIFO result
+0x1fba  ldr r2, [r3, #0xe0]       ; poll FIFO count again
+...
+0x1fe2  ldr r2, [r6, #24]        ; ADC IE
+0x1fe8  bic r2, r2, #1
+0x1fec  str r2, [r6, #24]
+0x1ff4  str r7, [r6, #0xe0]      ; r7 = 0x00020000
+0x1ff8  ldr r7, [r6, #28]        ; ADC DE
+0x1ffc  orr r7, r7, #1
+0x2000  str r7, [r6, #28]
+```
+
+For the identified LPC5526, `LPC5526_COMMON.h` defines non-secure `ADC0_BASE=0x400A0000`; `PERI_ADC.h` defines FIFO0 `FCTRL` at `+0xe0`, `FCOUNT` bits `[4:0]`, `FWMARK` bits `[19:16]`, `DE.FWMDE0` bit 0 at `+0x1c`, and `RESFIFO[0]` at `+0x300`. Thus the candidate's observed FCTRL0 polling/read path, watermark value 2, FIFO0 DMA-enable bit, and result FIFO address have direct register/field correspondence to the exact-part headers. This is stronger than address-only resemblance, but remains static analysis of code bytes: it does not prove the routine executes or that the configured ADC commands select any particular board sensor.
+
+## Candidate-static DMA descriptor and request findings
+
+The routine at `0x1fa4` calls `0x1a50` with transfer count 72 and destination `0x20005430`. That helper constructs two linked 16-byte descriptors in SRAM beginning at `0x20001df0`. Its pinned instructions derive transfer configurations `0x00444203` and `0x00024209`; both descriptors use a fixed source `0x400a0300`, 32-bit transfer width, source increment 0, and destination increment 1. Decoding the LPC55-style transfer-count fields gives 69 transfers followed by 3 transfers, totaling 72. The second destination begins after the first 69 words. The exact-part SDK uses the same four-word descriptor shape (`xfercfg`, source end, destination end, next descriptor) and defines width 4 bytes as width code 2.
+
+The candidate uses DMA0 base `0x40082000`, sets DMA common enable bit 21 (`ENABLESET` at `+0x20`), and calls its DMA setup helper with selector 21. The exact-part `fsl_dma.h` defines request source 21 as ADC0 FIFO0 and 22 as ADC0 FIFO1. This is a meaningful numerical and peripheral-path correspondence, not sufficient proof that the candidate helper's request-routing/mux writes implement the LPC5526 route. Do not treat the selector value alone as a verified DMA trigger path.
+
+A bounded trace of helper `0x1007c`, called by the descriptor path at `0x1a50`, narrows the mismatch. With candidate DMA0 base `0x40082000`, helper `0x10060` returns controller index 0; the table halfword is `0x2a20`. The helper uses low byte `0x20` as a register-bit shift and high byte `0x2a` in the word offset, producing a 32-bit zero value and a store to `0x40000000 + 4*(0x88+0x2a) = 0x400002c8`. Exact LPC5526 headers identify `SYSCON_BASE_NS=0x40000000` and `SYSCON.FCCLKSEL6` at offset `0x2c8` (Flexcomm 6 fractional-rate clock source select). Thus this helper's observed store is zero to FCCLKSEL6; it is not, by itself, the LPC5526 DMA request-enable route. The exact-part `INPUTMUX` instead has base `0x40006000`, `DMA0_REQ_ENA` at `+0x740`, and `DMA0_REQ_ENA_SET` at `+0x748`; `kINPUTMUX_Adc0FIFO0ToDmac0Ch21RequestEna` selects request-enable bit 21. This identifies a concrete candidate/helper-versus-target register-semantic discrepancy, but does not prove no other candidate code configures INPUTMUX or establish why the FCCLKSEL6 write exists. Keep the ADC0 FIFO0 request path unresolved; do not copy this candidate write into Rust or execute it on hardware without a separate, fully reviewed safety case.
+
+## Candidate INPUTMUX call-site cross-check
+
+The candidate also contains a generic helper at `0x1ac06` that takes `INPUTMUX` base in `r0`, an indexed register number in `r1`, and an encoded value in `r2`; raw instructions store `r2 & 0x000fffff` at `r0 + 4*r1 + (r2 >> 20)`. This helper is called from multiple candidate paths, so the `0x1007c` FCCLKSEL6 store must not be misreported as a complete census of INPUTMUX effects.
+
+The established `kscan_adc_init` tail target `0x6154` uses `INPUTMUX` base `0x40006000`: after the clock-enable helper, it calls `0x1ac06` with `(index=1, value=16)` and `(index=2, value=13)`, then calls the clock-disable helper. Exact LPC5526 headers place `SCT0_INMUX[]` at offset `0x0` with 4-byte stride; its selector values 16 and 13 mean `USB1_FRAME_TOGGLE` and `ADC_IRQ`, respectively. This is candidate-static register correspondence for SCT inputs, not proof of runtime execution or of any physical sensor/key wiring.
+
+The separate candidate setup range `[0x31e0,0x3260)` also calls `0x1ac06` with INPUTMUX base, index 1, and encoded value `0x000e1300`. The exact LPC5526 `SCT0_INMUX` selector field is mask `0x1f`; the low five bits of this value are zero while bits outside that field are set in the value written by the helper. The intended meaning, reserved-bit behavior on this part, and runtime reachability are unresolved; do not treat the value as a validated selector or reproduce it in replacement firmware.
+
+Other call sites include a candidate PINTSEL path and a generic DMA input/output-trigger configuration path whose encoded runtime records have not been fully followed to their source. LPC5526 distinguishes `DMA0_ITRIG_INMUX[]` at `INPUTMUX+0xe0` and `DMA0_REQ_ENA(_SET)` at `INPUTMUX+0x740/+0x748`; these are distinct from SCT inputs and from each other. The presence of generic INPUTMUX code does not yet establish that candidate ADC DMA enables request bit 21. See the exact-part register definitions in `PERI_INPUTMUX.h` and the candidate function boundaries/source crosswalk for `0x6154`, `0x31e0`, and `0xdae4`.
+
+The candidate source snippets and descriptor arithmetic can be reproduced from the candidate image with:
+
+```sh
+arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0 \
+  firmware/cp-pro-mcu-0.6.2-362dfdd.bin \
+  --start-address 0x1fa4 --stop-address 0x2020
+arm-none-eabi-objdump -D -b binary -m arm -M force-thumb --adjust-vma=0 \
+  firmware/cp-pro-mcu-0.6.2-362dfdd.bin \
+  --start-address 0x1a50 --stop-address 0x1b28
+```
+
+The full descriptor helper at `0x1a9aa` and request/setup helpers are separate candidate-static functions; their control-flow and register side effects still require bounded tracing before assigning target-specific names or claiming complete compatibility.
+
+## Remaining gates
+
+- Trace candidate generic DMA trigger configuration data to determine whether any path enables LPC5526 `INPUTMUX.DMA0_REQ_ENA` bit 21; other observed INPUTMUX writes configure SCT/PINT or dynamic trigger selectors, not yet the ADC request-enable route.
+- Trace candidate ADC command/channel selections and identify whether any selector maps to a known physical package pin.
+- Obtain board-specific schematic/net evidence or authorized non-invasive continuity mapping before assigning sensor inputs, scan-drive pins, or key order.
+- Keep host-testable Rust work separate from physical bring-up. No board-facing scanner, write, erase, or flash action follows from this offline correlation alone.
