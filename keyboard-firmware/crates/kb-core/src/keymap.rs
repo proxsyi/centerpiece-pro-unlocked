@@ -18,8 +18,12 @@ use crate::keycode::Keycode;
 /// What a single physical key does on a single layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Binding {
-    /// Emit this HID keycode while held.
+    /// Emit this HID keyboard-page keycode while held.
     Key(Keycode),
+    /// Emit this HID Consumer Page (0x0C) usage ID while held (media
+    /// controls: volume, play/pause, track skip, etc. -- see
+    /// `crate::consumer::usage`).
+    Consumer(u16),
     /// This layer has no opinion for this key; fall through to the next
     /// active layer below (eventually reaching the base layer).
     Transparent,

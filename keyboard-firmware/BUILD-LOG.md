@@ -333,32 +333,57 @@ folded-away stub.
 
 ---
 
-## Dependency order for remaining modules
+## Module 4.5: `kb-core` — retry rejected HID reports
 
-Planned next, each gated on the previous being verified exactly like
-above (host tests + clippy, then cross-build + artifact check) before
-moving on:
+**Bug caught:** `step_and_submit` unconditionally wrote `self.last_report
+= report` after attempting a submission, even when `sink.submit(...)`
+returned `false` (rejected/busy). A rejected frame was therefore treated
+as if it had been delivered -- the next tick, even with the exact same
+key state, would see "no change" and never retry. Renamed the field to
+`last_accepted_report` and only advance it inside the `submitted` branch,
+so a busy sink's rejection is retried on the next tick with the
+then-current key state (not the stale one from the failed tick).
 
-1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
-   MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
-   `cc`-crate-built static library linked into `kb-mcu`, since this is
-   exactly the kind of boilerplate vendor SDKs already solve correctly and
-   where "board-supported C where it makes sense" applies.
-2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
-   `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
-   module that needs the real device present for anything beyond a
-   loopback/mock test, and is intentionally last before bring-up.
-3. **USB device stack bring-up** — on Rita, once the keyboard is
-   physically available again.
+```
+$ cargo test -p kb-core
+...
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+New `hid_framing.rs` test `retries_release_after_busy_sink_without_resending_accepted_report`
+drives a sink that rejects exactly one submission and confirms the report
+is retried next tick rather than silently lost. Zero clippy warnings.
 
 ## Module 5: complete-frame scan boundary
 
-The no-allocation `ScanSource<N>` interface supplies a complete ordered
-array or an error. An incomplete scan does not enter the matrix, so it
-cannot release a held layer, fabricate an empty report, or consume a
-pending HID retry. When a good scan returns, the same existing pipeline
-retries the newest state against the last accepted report. The Cortex-M33
-stub exercises this interface with synthetic samples and a null sink.
+**Scope:** `scan.rs` adds `ScanSource<N>` (`read_frame(&mut self) ->
+Result<[u16; N], Self::Error>`) -- a backend must not return `Ok` until
+the whole frame is available, and must discard any partial frame on
+failure. `pipeline::Matrix::scan_and_submit` wraps `step_and_submit`:
+on a failed acquisition, key/layer/sink state is left completely
+untouched (no release of a held layer, no fabricated empty report, no
+consumed HID retry slot) -- the *next* successful scan picks up from
+exactly where state was before the failure, re-evaluated against the
+newest samples. The Cortex-M33 stub (`kb-mcu`) now exercises this
+interface via a `SyntheticScan` that always succeeds with synthetic
+samples, not a bare `step` call.
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scan_source.rs
+running 2 tests
+test failed_scan_does_not_release_a_held_layer_or_send_an_empty_report ... ok
+test rejected_release_retries_after_failed_acquisition_only_on_next_valid_scan ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+Zero clippy warnings. Cross-build: `armv8-m.main`, zero clippy warnings
+(exact text size not recorded in this entry; see the module 4 cross-build
+entry above and module 7's below for before/after sizes bracketing it).
 
 Evidence for the board remains separate. The recorded USB identification
 and stock firmware backup describe the observed unit, not permission to
@@ -368,3 +393,145 @@ failure policy remain unverified. Consult
 [the hardware evidence](../docs/HARDWARE-SOFTWARE-MAP.md) and
 [the readiness gates](../docs/UPDATE-READINESS.md). This module adds no
 peripheral code and makes no change to flash, USB, or board configuration.
+
+## Module 6: `kb-core` — consumer-control report framing (offline only)
+
+**Scope:** `consumer.rs` defines the stock six-usage-slot consumer-control
+report shape (`CONSUMER_REPORT_ID = 2`, 13-byte frame: ID + six 16-bit
+usage slots little-endian) per `docs/HARDWARE-SOFTWARE-MAP.md` §3.1's
+captured descriptor. Pure framing only at this point -- not yet wired to
+any key binding or sink (that's module 7, below).
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+Zero clippy warnings.
+
+## Module 7: `kb-core` — wire media controls to key bindings
+
+**Scope:** `keymap::Binding` gains `Consumer(u16)`, binding a physical key
+to a Consumer Page (0x0C) usage ID from the public USB HID Usage Tables
+spec (`consumer::usage` adds `SCAN_NEXT_TRACK`/`SCAN_PREVIOUS_TRACK`/
+`STOP`/`PLAY_PAUSE`/`MUTE`/`VOLUME_INCREMENT`/`VOLUME_DECREMENT` as a
+starting set). `consumer.rs` adds `ConsumerReport::build` (same
+press-state -> report shape as `BootKeyboardReport::build`, but with an
+explicitly different, original overflow policy: the Consumer page has no
+standard rollover signal like the keyboard page's `ERROR_ROLL_OVER`, so
+more than 6 distinct pressed usages simply drops the overflow silently,
+keeping the first 6 encountered), plus `ConsumerSink`/`NullConsumerSink`/
+`FixedConsumerSink<CAP>` mirroring `hid.rs`'s keyboard-sink shapes (kept
+as separate types rather than generalized, since the frame length truly
+differs -- 13 bytes vs. 9 -- even though a real USB stack might multiplex
+both over one physical interface later).
+
+`pipeline::Matrix` is refactored so the actuation/layer state only
+advances once per tick (`advance`, shared by every `step*`/`scan*`
+method) with two independent pure read-side builders,
+`keyboard_report`/`consumer_report`, each only looking at
+`Binding::Key`/`Binding::Consumer` respectively. New `step_and_submit_all`
+/`scan_and_submit_all` call `advance` once and then run **independent**
+change-detection + busy-sink-retry (module 4.5's fix) for each of the two
+report streams, returning a `StepOutcome{keyboard, keyboard_submitted,
+consumer, consumer_submitted}`. The existing `step`/`step_and_submit`/
+`scan_and_submit` (keyboard-only) are unchanged in signature and
+behavior -- every pre-existing test for them still passes unmodified.
+
+**Host unit + simulation tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hid_framing.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/media_binding.rs
+running 1 test
+test simulated_mixed_keyboard_and_media_sequence_drives_both_endpoints_independently ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scan_source.rs
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/simulation.rs
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+59/59 passing (50 unit -- 7 new in `consumer.rs` covering frame layout,
+build/dedup/overflow policy, and both mock sinks, 1 new in `pipeline.rs`
+(`step_and_submit_all_wires_consumer_bindings_independently_of_keyboard_
+bindings`, proving a media key never perturbs the keyboard report/sink
+and vice versa, including the "unchanged report must not resubmit" case
+on each endpoint independently); 1 new `media_binding.rs` host simulation
+test driving a 7-tick mixed sequence across a keyboard key and two media
+keys on the same 3-key matrix, asserting the exact per-endpoint
+submit/no-submit pattern and the exact byte contents of every consumer
+frame submitted; all pre-existing `hid_framing.rs`/`scan_source.rs`/
+`simulation.rs` tests unchanged and still passing).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 7 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now builds a 3-key, 2-layer `Keymap` (adding a
+`Binding::Consumer(usage::VOLUME_INCREMENT)` key alongside the existing
+`A`/`F1` layer-hold pair) and calls `scan_and_submit_all` with both a
+`NullSink` (keyboard) and a `NullConsumerSink` (consumer), instead of the
+keyboard-only path.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.91s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   3532	      0	      0	   3532	    dcc	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 2948 to 3532 bytes (the new consumer-report build/framing/
+submission path and the 3rd matrix key), still `armv8-m.main`, zero
+clippy warnings.
+
+---
+
+## Dependency order for remaining modules
+
+Planned next, each gated on the previous being verified exactly like
+above (host tests + clippy, then cross-build + artifact check) before
+moving on, per `REBUILD-ROADMAP.md`'s milestone table:
+
+1. **Remapping/profiles/persistence fixtures (offline)** — define valid/
+   invalid/interrupted-save fixtures for calibration + keymap storage
+   before any replacement storage code exists, per milestone 4's exit
+   evidence ("black-box fixtures, restart/persistence tests ... pass").
+2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+   MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
+   `cc`-crate-built static library linked into `kb-mcu`, since this is
+   exactly the kind of boilerplate vendor SDKs already solve correctly and
+   where "board-supported C where it makes sense" applies. Blocked on
+   confirming the exact part/revision (milestone 1's open item).
+3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+   `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
+   module that needs the real device present for anything beyond a
+   loopback/mock test, and is intentionally last before bring-up.
+4. **USB device stack bring-up** — on Rita, once the keyboard is
+   physically available again, and only with separate authorization for
+   any device write/flash.

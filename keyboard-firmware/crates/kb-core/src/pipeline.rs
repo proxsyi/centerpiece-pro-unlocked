@@ -7,6 +7,7 @@
 //! is explicitly out of scope until the hardware is available).
 
 use crate::actuation::{ActuationConfig, KeyEvent, KeyState};
+use crate::consumer::{ConsumerReport, ConsumerSink};
 use crate::hid::{frame_boot_keyboard_report, HidSink};
 use crate::keymap::{Binding, Keymap};
 use crate::lut::KeyLut;
@@ -27,9 +28,23 @@ pub struct Matrix<const N: usize, const C: usize, const L: usize> {
     /// exactly what that specific press activated, independent of
     /// whatever else changes layer state while it's held.
     held_layer: [Option<u8>; N],
-    /// The most recent report accepted by the sink, or empty before
-    /// any report is accepted. A busy endpoint must not advance it.
+    /// The most recent report accepted by the keyboard sink, or empty
+    /// before any report is accepted. A busy endpoint must not advance it.
     last_accepted_report: BootKeyboardReport,
+    /// Same idea as `last_accepted_report`, for the consumer-control
+    /// report (`step_and_submit_all`/`scan_and_submit_all` only).
+    last_accepted_consumer: ConsumerReport,
+}
+
+/// Result of a single scan tick that produces and attempts to submit
+/// *both* the keyboard and consumer-control reports, from
+/// [`Matrix::step_and_submit_all`]/[`Matrix::scan_and_submit_all`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StepOutcome {
+    pub keyboard: BootKeyboardReport,
+    pub keyboard_submitted: bool,
+    pub consumer: ConsumerReport,
+    pub consumer_submitted: bool,
 }
 
 impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
@@ -45,15 +60,15 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             keymap,
             held_layer: [None; N],
             last_accepted_report: BootKeyboardReport::EMPTY,
+            last_accepted_consumer: ConsumerReport::EMPTY,
         }
     }
 
-    /// Feed one raw ADC sample per key and produce the resulting boot
-    /// keyboard report for this tick. Pure function of (previous
-    /// debounce and layer state, this tick's samples) -- no I/O, so it
-    /// is identical whether called from a host test loop or the real
-    /// scan-timer ISR.
-    pub fn step(&mut self, raw_samples: &[u16; N]) -> BootKeyboardReport {
+    /// Advance calibration/actuation/layer state for one scan tick.
+    /// Shared by every `step*`/`scan*` method below so the actuation
+    /// state machine only ever advances once per tick no matter which
+    /// public entry point is called.
+    fn advance(&mut self, raw_samples: &[u16; N]) {
         // Indexes several parallel fixed-size arrays (luts/states/
         // configs/held_layer) together; an iterator/zip would need all
         // of them chained at once for marginal benefit, so a plain range
@@ -65,7 +80,11 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
                 self.apply_layer_action(i, event);
             }
         }
+    }
 
+    /// The boot keyboard report for the current (already-advanced) key
+    /// state: every pressed key whose resolved binding is `Binding::Key`.
+    fn keyboard_report(&self) -> BootKeyboardReport {
         let keymap = &self.keymap;
         let states = &self.states;
         BootKeyboardReport::build((0..N).filter(|&i| states[i].is_pressed()).filter_map(|i| {
@@ -74,6 +93,32 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
                 _ => None,
             }
         }))
+    }
+
+    /// The consumer-control report for the current (already-advanced) key
+    /// state: every pressed key whose resolved binding is `Binding::
+    /// Consumer`. See `crate::consumer`'s module doc for the overflow
+    /// policy when more than 6 are pressed at once.
+    fn consumer_report(&self) -> ConsumerReport {
+        let keymap = &self.keymap;
+        let states = &self.states;
+        ConsumerReport::build((0..N).filter(|&i| states[i].is_pressed()).filter_map(|i| {
+            match keymap.resolve(i) {
+                Binding::Consumer(usage) => Some(usage),
+                _ => None,
+            }
+        }))
+    }
+
+    /// Feed one raw ADC sample per key and produce the resulting boot
+    /// keyboard report for this tick. Pure function of (previous
+    /// debounce and layer state, this tick's samples) -- no I/O, so it
+    /// is identical whether called from a host test loop or the real
+    /// scan-timer ISR. Does not look at or build a consumer report; use
+    /// `step_and_submit_all` for both at once.
+    pub fn step(&mut self, raw_samples: &[u16; N]) -> BootKeyboardReport {
+        self.advance(raw_samples);
+        self.keyboard_report()
     }
 
     /// On a press/release edge, apply this key's layer-action binding (if
@@ -129,6 +174,57 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             self.last_accepted_report = report;
         }
         (report, submitted)
+    }
+
+    /// Like [`Matrix::step_and_submit`], but advances the matrix once and
+    /// builds + submits *both* the keyboard report and the
+    /// consumer-control report from that single tick's key state --
+    /// wiring `Binding::Key` and `Binding::Consumer` bindings to their
+    /// respective HID endpoints together. Each report has its own
+    /// independent change-detection and busy-sink retry behavior, exactly
+    /// like `step_and_submit`'s for the keyboard report alone.
+    pub fn step_and_submit_all(
+        &mut self,
+        raw_samples: &[u16; N],
+        keyboard_sink: &mut impl HidSink,
+        consumer_sink: &mut impl ConsumerSink,
+    ) -> StepOutcome {
+        self.advance(raw_samples);
+
+        let keyboard = self.keyboard_report();
+        let keyboard_submitted = keyboard != self.last_accepted_report
+            && keyboard_sink.submit(&frame_boot_keyboard_report(&keyboard));
+        if keyboard_submitted {
+            self.last_accepted_report = keyboard;
+        }
+
+        let consumer = self.consumer_report();
+        let consumer_submitted = consumer != self.last_accepted_consumer
+            && consumer_sink.submit(&consumer.frame());
+        if consumer_submitted {
+            self.last_accepted_consumer = consumer;
+        }
+
+        StepOutcome {
+            keyboard,
+            keyboard_submitted,
+            consumer,
+            consumer_submitted,
+        }
+    }
+
+    /// [`Matrix::step_and_submit_all`], but acquiring the sample frame
+    /// from a [`ScanSource`] first -- a failed acquisition leaves key,
+    /// layer and both sinks' state untouched, exactly like
+    /// `scan_and_submit`.
+    pub fn scan_and_submit_all<S: ScanSource<N>>(
+        &mut self,
+        source: &mut S,
+        keyboard_sink: &mut impl HidSink,
+        consumer_sink: &mut impl ConsumerSink,
+    ) -> Result<StepOutcome, S::Error> {
+        let samples = source.read_frame()?;
+        Ok(self.step_and_submit_all(&samples, keyboard_sink, consumer_sink))
     }
 }
 
@@ -274,5 +370,60 @@ mod tests {
         assert!(submitted2, "release is a real change -- must submit");
         assert_eq!(sink.len(), 2);
         assert_eq!(sink.last().unwrap(), &frame_boot_keyboard_report(&BootKeyboardReport::EMPTY));
+    }
+
+    #[test]
+    fn step_and_submit_all_wires_consumer_bindings_independently_of_keyboard_bindings() {
+        use crate::consumer::{usage, ConsumerReport, FixedConsumerSink};
+        use crate::hid::FixedHidSink;
+
+        // Key 0: a regular keyboard key (A). Key 1: a media key (volume
+        // up). Pressing one must not perturb the other's report/sink.
+        let keymap = Keymap::<2, 1>::new([[
+            Binding::Key(Keycode::A),
+            Binding::Consumer(usage::VOLUME_INCREMENT),
+        ]]);
+        let mut matrix =
+            Matrix::<2, 2, 1>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap);
+        let mut kbd_sink: FixedHidSink<8> = FixedHidSink::new();
+        let mut consumer_sink: FixedConsumerSink<8> = FixedConsumerSink::new();
+
+        let outcome = matrix.step_and_submit_all(&[0, 0], &mut kbd_sink, &mut consumer_sink);
+        assert_eq!(outcome.keyboard, BootKeyboardReport::EMPTY);
+        assert!(!outcome.keyboard_submitted);
+        assert_eq!(outcome.consumer, ConsumerReport::EMPTY);
+        assert!(!outcome.consumer_submitted);
+
+        // Press only the media key: consumer report/sink changes, the
+        // keyboard report/sink must not.
+        let outcome = matrix.step_and_submit_all(&[0, 2500], &mut kbd_sink, &mut consumer_sink);
+        assert_eq!(outcome.keyboard, BootKeyboardReport::EMPTY);
+        assert!(!outcome.keyboard_submitted, "media key must not emit a keyboard report");
+        assert_eq!(
+            outcome.consumer,
+            ConsumerReport([usage::VOLUME_INCREMENT, 0, 0, 0, 0, 0])
+        );
+        assert!(outcome.consumer_submitted);
+        assert_eq!(consumer_sink.len(), 1);
+        assert_eq!(kbd_sink.len(), 0);
+
+        // Also press the keyboard key: keyboard report/sink changes, the
+        // (unchanged) consumer report must not resubmit.
+        let outcome = matrix.step_and_submit_all(&[2500, 2500], &mut kbd_sink, &mut consumer_sink);
+        assert!(outcome.keyboard.keys.contains(&Keycode::A.0));
+        assert!(outcome.keyboard_submitted);
+        assert!(!outcome.consumer_submitted, "unchanged consumer report must not resubmit");
+        assert_eq!(kbd_sink.len(), 1);
+        assert_eq!(consumer_sink.len(), 1, "still just the one earlier consumer submission");
+
+        // Release the media key only: consumer report goes back to EMPTY
+        // and resubmits; keyboard key (still held) is unaffected.
+        let outcome = matrix.step_and_submit_all(&[2500, 1000], &mut kbd_sink, &mut consumer_sink);
+        assert!(outcome.keyboard.keys.contains(&Keycode::A.0));
+        assert!(!outcome.keyboard_submitted);
+        assert_eq!(outcome.consumer, ConsumerReport::EMPTY);
+        assert!(outcome.consumer_submitted);
+        assert_eq!(consumer_sink.len(), 2);
+        assert_eq!(consumer_sink.last().unwrap(), &ConsumerReport::EMPTY.frame());
     }
 }
