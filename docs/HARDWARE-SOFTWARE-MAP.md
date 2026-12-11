@@ -99,6 +99,40 @@ public CDN image — is flagged as open, not explained.
 Board revision, debug-protection state, and write/erase-command acceptance are explicitly **not**
 established by anything above (`docs/UPDATE-READINESS.md` gate 1 and gate 4).
 
+### 2.1 Key sensing mechanism — patent evidence (2026-12-11)
+
+**US Patent 12,316,314 B1**, "Hall effect keyboard"
+(https://patents.google.com/patent/US12316314B1/en), assigned to
+**Finalmouse LLC** (reassigned 2024-09-30 to IGOR INSTITUTE,
+INCORPORATED), filed 2024-07-19 (application `US18/778,690`), granted
+and status Active as of this writing. Inventors: Ashkon Shayani, Daniel
+James Blase, Maxime Dirk R. Vincent, Nathan Stanislaw Zuber.
+
+This is a mechanical/sensing-architecture patent, not a firmware or
+electrical-schematic spec — it names no chip part numbers, ADC details,
+or actuation-point/rapid-trigger algorithm specifics. What it does
+independently confirm, from the assignee (Finalmouse) itself:
+
+- Each key has a **magnet positioned within the keycap**, riding on a
+  **coil spring** that biases the keycap toward the undepressed
+  position (the spring supplies the tactile return force).
+- The keyboard's PCB carries **one magnetic field sensor per key**,
+  electrically coupled via PCB conductor traces to **a microcontroller**
+  that reads each sensor's magnetic-field-strength value and determines
+  that key's actuated/unactuated state from it.
+- The same disclosure also describes **a display positioned under a
+  transparent top case**, visible through/around the keys — plausibly
+  what the separate "Centerpiece-Pro-GPU" sibling USB device (§2 above,
+  PID `0x0202`) actually drives.
+
+This independently confirms the physical sensing principle this
+project's `kb-core` already assumed and built against (an analog
+per-key distance/field value sampled and run through a calibration
+curve, `KeyLut`, into an actuation state machine) is Hall-effect/
+magnetic, not a resistive potentiometer or optical sensor — found
+*after* that clean-room design was already written, not used to inform
+it.
+
 ---
 
 ## 3. USB/HID protocol reference
