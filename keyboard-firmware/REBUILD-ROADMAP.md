@@ -20,3 +20,24 @@ reviewable change at a time, and keep the tested feature branch synchronized.
 Compilation or simulated input is not proof of on-device parity. Keep all
 device writes and flashing behind separate authorization; continue independent
 offline work while any board input or authorization is pending.
+
+
+## Baseline checklist
+
+These are replacement statuses, not claims that the stock features were
+all exercised live. Sources: [hardware and behavior map](../docs/HARDWARE-SOFTWARE-MAP.md),
+[keymap evidence](../docs/KEYMAP-PERSISTENCE.md),
+and [update readiness](../docs/UPDATE-READINESS.md).
+
+| Capability | Evidence available | Replacement status and next proof |
+| --- | --- | --- |
+| Keyboard identity and standard key reports | Stock enumeration and report descriptors were captured. | Boot-keyboard report and mock endpoint pass offline; still need real USB enumeration, key delivery, idle/reconnect and release retry on the board. |
+| Analog keys, threshold and rapid-trigger behavior | Candidate paths point to analog key sampling; exact board channels and timing are unconfirmed. | Rust key-state simulation and complete-frame acquisition pass offline. Confirm channels/polarity and compare observed stock vs replacement key behavior. |
+| Key layers and remapping | Candidate evidence and settings traces; not a complete live feature inventory. | Generic layer behavior passes offline. Confirm stock actions, default layout and remap behavior before claiming compatibility. |
+| Media controls | Stock consumer-control report is present in the captured descriptor. | Not in the replacement USB stack yet. Verify report content, press/release and rollover examples. |
+| Calibration, profiles and persistence | Candidate storage/keymap correlations and historical evidence; exact supported operations are incomplete. | No replacement storage or migration yet. Define fixtures for valid, invalid and interrupted saves before enabled use. |
+| Board layout and safe recovery | Observed NXP identification and stock image backup are historical evidence. They do not establish exact silicon/RAM pin mapping, production linker placement, or a tested recovery path. | Current linker layout is a compile-only placeholder. Resolve board-revision, peripheral/pin, memory and recovery evidence before a real candidate or physical test. |
+
+Immediate offline work: label the candidate-derived channel/pin leads
+separately from observations, and attach a fixture or an explicit
+physical-validation gate to each unverified row.
