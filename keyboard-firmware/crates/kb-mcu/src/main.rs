@@ -1,14 +1,14 @@
 //! Minimal Cortex-M33 entry point proving `kb-core`'s full key-actuation-
 //! to-report pipeline (multi-layer keymap resolution, complete-frame scan
 //! acquisition, mock USB HID keyboard + consumer-control frame
-//! submission, and the offline persistence fixture) cross-compiles and
-//! links for the real target architecture. Deliberately does **no**
-//! hardware I/O (no ADC, no GPIO, no real USB endpoint, no real flash) --
-//! per the task scope, device bring-up is saved for when the keyboard is
-//! back on Rita. This binary exists to keep the cross-build step honest
-//! (an actual `cargo build --release --target thumbv8m.main-none-eabihf`
-//! producing a linked ELF with the real logic present), not to run on a
-//! board yet.
+//! submission, and the offline multi-profile persistence fixture)
+//! cross-compiles and links for the real target architecture.
+//! Deliberately does **no** hardware I/O (no ADC, no GPIO, no real USB
+//! endpoint, no real flash) -- per the task scope, device bring-up is
+//! saved for when the keyboard is back on Rita. This binary exists to
+//! keep the cross-build step honest (an actual `cargo build --release
+//! --target thumbv8m.main-none-eabihf` producing a linked ELF with the
+//! real logic present), not to run on a board yet.
 #![no_std]
 #![no_main]
 
@@ -16,7 +16,7 @@ use cortex_m_rt::entry;
 use kb_core::consumer::{usage, NullConsumerSink};
 use kb_core::hid::NullSink;
 use kb_core::{
-    ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, MockFlash, ScanSource, Store,
+    ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ProfileBank, ScanSource,
 };
 use panic_halt as _;
 
@@ -56,15 +56,16 @@ fn main() -> ! {
     ]);
     let mut matrix = Matrix::<3, 2, 2>::new([lut, lut, lut], [cfg, cfg, cfg], keymap);
 
-    // Offline persistence fixture (`kb_core::storage`): exercised once
-    // at boot against `MockFlash` -- not real flash, no real I/O -- to
-    // prove the save/load/power-safety logic links into the
-    // cross-build, not just the host test binary. A real boot would
-    // load the keymap it wrote last time instead of saving fresh
-    // defaults every time; this stub just proves the code path is
-    // present, exactly like `kb-mcu`'s NullSink/NullConsumerSink stand
-    // in for a real USB endpoint until bring-up.
-    let mut store: Store<128, 3, 2> = Store::new_blank();
+    // Offline persistence fixture (`kb_core::profiles`/`storage`):
+    // exercised once at boot against `MockFlash` -- not real flash, no
+    // real I/O -- to prove the multi-profile save/select/load/power-
+    // safety logic links into the cross-build, not just the host test
+    // binary. A real boot would load the keymap it wrote last time
+    // instead of saving fresh defaults every time; this stub just
+    // proves the code path is present, exactly like `kb-mcu`'s
+    // NullSink/NullConsumerSink stand in for a real USB endpoint until
+    // bring-up.
+    let mut bank: ProfileBank<128, 3, 2, 3> = ProfileBank::new_blank();
     let boot_configs = core::hint::black_box([cfg, cfg, cfg]);
     let boot_layers: [[Binding; 3]; 2] = core::hint::black_box([
         [
@@ -74,9 +75,11 @@ fn main() -> ! {
         ],
         [Binding::NoOp, Binding::Key(Keycode::F1), Binding::Transparent],
     ]);
-    store.save(&boot_configs, &boot_layers);
-    core::hint::black_box(store.load());
-    core::hint::black_box(MockFlash::<4>::new_erased().read());
+    bank.save_profile(0, &boot_configs, &boot_layers);
+    core::hint::black_box(bank.select_profile(1));
+    bank.save_selected(&boot_configs, &boot_layers);
+    core::hint::black_box(bank.load_profile(0));
+    core::hint::black_box(bank.load_selected());
 
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both

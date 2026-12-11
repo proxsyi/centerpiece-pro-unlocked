@@ -611,6 +611,95 @@ by LTO.
 
 ---
 
+## Module 9: `kb-core` — multi-profile persistence
+
+**Scope:** `profiles.rs` adds the "profiles" baseline-table capability
+distinct from plain calibration/keymap persistence (multiple named
+configurations, selectable at runtime), built *on top of* the
+already-verified `storage::Store` rather than replacing it:
+
+- `ActiveProfileStore<SECTOR_LEN>`: the identical two-sector,
+  promote-after-verify power-safety pattern as `Store`, just sized for a
+  one-byte "which profile is selected" payload (12-byte record: 4-byte
+  generation + 4-byte magic + 1-byte version + 1-byte value + 2-byte
+  CRC-16) instead of a full calibration+keymap record. Selecting a
+  profile can therefore never corrupt the previous selection on an
+  interrupted write, for exactly the same reason `Store::save` can't
+  corrupt a previous calibration/keymap record.
+- `ProfileBank<SECTOR_LEN, N, L, PROFILES>`: `PROFILES` independent
+  `Store<SECTOR_LEN, N, L>`s plus one `ActiveProfileStore`. Profile 0 is
+  the documented fallback when nothing has ever been selected (a fresh
+  bank, or a saved index that's out of range for the current
+  `PROFILES`) -- `selected_profile()` never panics or returns a
+  nonsensical index. `from_flash`/`into_parts` mirror `Store`'s restart
+  simulation, reconstructing both the selection and every profile's data
+  purely from raw sector bytes.
+
+Not a claim about whether (or how) the stock device actually supports
+multiple profiles -- that remains unconfirmed candidate evidence per
+`docs/HARDWARE-SOFTWARE-MAP.md`.
+
+**Host unit tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+66/66 unit tests (up from 59 pre-module-9 — 6 new in `profiles.rs`,
+plus one pre-existing `storage.rs` test not previously captured in this
+log's module-8 entry): `ActiveProfileStore` roundtrip + restart;
+`ActiveProfileStore` surviving an interrupted second write (too few
+bytes to even cover the 12-byte record) without disturbing the prior
+selection; a fresh `ProfileBank` defaulting to profile 0 with nothing
+saved; each profile slot saving/loading fully independently of the
+others, with an out-of-range `save_profile` index rejected cleanly;
+selecting a different profile changing what `save_selected`/
+`load_selected` target without touching the previously-selected
+profile's own data, and an out-of-range `select_profile` call rejected
+without disturbing the live selection; and a full simulated restart
+(`into_parts` -> `from_flash`) re-deriving both the selection and every
+profile's data purely from raw sector bytes. All 9 pre-existing
+integration tests unchanged and still passing.
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 9 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now builds a `ProfileBank<128, 3, 2, 3>` instead of
+a bare `Store`, saving profile 0, selecting profile 1, saving the
+selection, and loading both back (all black-boxed) -- proving
+`kb_core::profiles` links into the cross-build on top of the
+already-proven `storage` module.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.57s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   6724	      0	      0	   6724	   1a44	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 5528 to 6724 bytes, still `armv8-m.main`, zero clippy
+warnings.
+
+---
+
 ## Dependency order for remaining modules
 
 Planned next, each gated on the previous being verified exactly like
@@ -630,3 +719,19 @@ moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 3. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again, and only with separate authorization for
    any device write/flash.
+
+## Addendum: hardware identity re-confirmed via Rita (2026-12-11)
+
+The keyboard was connected to Rita (not this Mac) and queried read-only
+over SSH (`Get-PnpDevice`/`Get-PnpDeviceProperty`, no HID report sent,
+no write/flash). Result: the exact same physical unit already
+live-confirmed on 2026-12-01 (identical USB serial
+`7F8689969E752ABE`), same `VID_361D`/`PID_0200`/`REV_0305`, same
+"Centerpiece-Pro-MCU" bus-reported description, same 3-collection
+composite topology (Keyboard `UP:0001_U:0006` / consumer control
+`UP:000C_U:0001` / vendor-defined `UP:FF00`). No new hardware fact for
+milestone 1 -- the exact LPC55 subfamily/silicon part still requires a
+debug-probe chip-ID read or physical inspection, neither of which a USB
+enumeration answers. Recorded here only to confirm the unit is reachable
+via Rita for any future *authorized* live-USB work; nothing was
+written to the device.
