@@ -57,7 +57,7 @@ Other call sites include a candidate PINTSEL path and a generic DMA input/output
 
 ### Bounded trace of the generic DMA configuration path
 
-The cataloged candidate function at `0xdae4` (current source label `dma_mcux_lpc_configure`, manifest extent 952 bytes) contains two calls to helper `0x1ac06`, at `0xdd52` and `0xdd64`. Both use a literal-resolved base of `0x40006000` (the word at `0xdeb0`). Raw call setup gives `0xdd52`: `r0=0x40006000`, `r1=sl`, `r2=[r3+4]+r9`; and `0xdd64`: `r0=0x40006000`, `r1=([r5+2] >> 5) & 0x7f`, `r2=[r3+8]+sl` (the relevant `r3` is stack-restored at `0xdd56`). The configuration fields, table index, and resulting effective register offsets are runtime-derived and unresolved.
+The cataloged candidate function at `0xdae4` (current source label `dma_mcux_lpc_configure`, manifest extent 952 bytes) contains two calls to helper `0x1ac06`, at `0xdd52` and `0xdd64`. The entry saves the three AAPCS32 inputs as `r6=param1`, `r9=param2`, and `r5=param3`; instruction `0xdb0a` loads `r3=*(u32 *)(param1+4)`. That context pointer is preserved through the stack and, on the `0xdc02` branch to `0xdc7a`, its `+4`/`+8` fields are read before the two call setups. At `0xdd1e` it is saved again and `0xdd56` restores it. Both calls load base `0x40006000` from the literal word at `0xdeb0`. Their raw operand roots are therefore: at `0xdd52`, `index=sl`, `encoded=load32(load32(param1+4)+4)+param2`; at `0xdd64`, `index=(load16(param3+2)>>5)&0x7f`, `encoded=load32(load32(param1+4)+8)+sl`. The final effective offsets and payloads remain runtime-derived and unresolved; `sl`'s runtime value is not established. The test pins these instruction/argument relationships but does not prove call reachability or invocation.
 
 The writer's raw 14-byte body at `[0x1ac06,0x1ac14)` extracts `r2 & 0x000fffff` (`UBFX r3,r2,#0,#20` at `0x1ac06`), computes `base + 4*index + (r2 >> 20)` (`ADD` at `0x1ac0a`, `LSRS` at `0x1ac0e`), then performs a 32-bit store (`STR r3,[r0,r2]` at `0x1ac10`). Therefore these two calls cannot set exact-part ADC0 FIFO0 request-enable bit 21, even if a dynamic effective address were `INPUTMUX+0x748`: the stored payload is limited to bits 0–19. Their effective destination remains unknown, and this helper-specific proof does not exclude a different candidate writer or indirect path setting bit 21.
 
@@ -75,7 +75,14 @@ At `0xd140`, the candidate compares the selector against 64 and rejects only val
 
 A raw little-endian 32-bit word scan found four occurrences of `0x20009c1a`, at `0xd108`, `0xd1bc`, `0xd1f4`, and `0xd220`; these are resolved to the fill or three indexed reads described above. This literal scan is not a complete writer/alias census and does not rule out computed addresses or other initialization. The existing-map slot invariant therefore remains unresolved; trace the complete initialization and alias paths before generalizing the PINTSEL destination range.
 
-The next static step remains tracing the DMA configuration records that supply `[r3+4]`, `[r3+8]`, `sl`, `r9`, and `[r5+2]`, then searching other writer/address-construction paths for the `+0x748`/bit-21 operation. Do not infer runtime use from this static trace or copy any candidate setting into replacement firmware.
+The next offline step is to trace the verified owner/caller that supplies
+`param1` and `param3`, then follow initialization and later writers of the
+nested context fields at `+4` and `+8` and bound the local `sl` on each branch.
+Separately audit other computed/indirect writers for `INPUTMUX+0x748` or bit 21.
+The pointer-shaped word `0x0000dae5` at file offset `0x223ec` is not yet linked
+to a valid table owner or dispatcher; do not treat it as proof this function is
+invoked. Do not infer runtime use from these static traces or copy candidate
+settings into replacement firmware.
 
 A raw little-endian word scan found one occurrence of Thumb-tagged value `0x0000dae5`, at candidate file offset `0x223ec`. This is a static reference-shaped value only; the enclosing data object's role, caller path, and runtime invocation were not established. The deeper REA procedure/caller query was unavailable in this environment, so this pass used the pinned image's bounded forced-Thumb disassembly and literal decoding only. Keep the route unresolved; do not infer runtime use or copy any candidate setting into replacement firmware.
 

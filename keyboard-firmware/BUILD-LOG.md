@@ -1666,3 +1666,40 @@ The first focused run exposed over-escaped whitespace tokens in the new raw
 disassembly regexes; the assertions were corrected and the focused suite plus
 the full suite then passed. This was a test-pattern correction only; no
 candidate binary or firmware implementation was modified.
+
+## Candidate DMA INPUTMUX operand provenance (2026-12-11)
+
+A bounded raw def-use pass on the hash-pinned `0.6.2` candidate refined the
+two `dma_mcux_lpc_configure` calls to `0x1ac06`. Entry register saves establish
+`r6=param1`, `r9=param2`, `r5=param3`; `r3` receives the context pointer from
+`*(u32 *)(param1+4)`. The conditional path at `0xdc02` branches to `0xdc7a`,
+where offsets `+4` and `+8` are checked. The context pointer is preserved
+through the stack to both call setups. The call-site roots are:
+
+- `0xdd52`: index `sl`; encoded value `load32(context+4)+param2`.
+- `0xdd64`: index `(load16(param3+2)>>5)&0x7f`; encoded value
+  `load32(context+8)+sl`.
+
+Both calls load base `0x40006000` from the word at `0xdeb0`. These equations
+identify operand provenance, not runtime values, effective register offsets,
+reachability, or invocation. The word `0x0000dae5` at `0x223ec` remains an
+unresolved pointer-shaped data lead with no validated table owner/dispatcher.
+The helper's 20-bit payload mask still excludes bit 21 for these calls only;
+other computed/indirect writers remain unaudited. Added a hash- and
+extent-pinned raw-disassembly characterization test. No Rust production code
+or candidate bytes changed; no device access, reset, write, erase, or flash.
+
+Verification:
+
+- Focused `test_dma_dynamic_mux_call_operands`: **6 passed**; full Python
+  unittest suite: **250 passed, 0 failed**.
+- `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- Cortex-M33 release build passed; ELF is ARM EABI5 / `armv8-m.main`,
+  7,868 text / 4 data / 8 BSS; `CLOCK_GetCoreSysClkFreq` and
+  `__vector_table` symbols are present.
+- `git diff --check`: passed.
+
+This remains offline candidate-static evidence only. ADC request routing,
+physical sensor/channel mapping, runtime execution and on-device parity remain
+unverified; no device write or flash was performed.

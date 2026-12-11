@@ -39,14 +39,21 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 | Board layout and safe recovery | MCU part `LPC5526JBD100` is confirmed from physical marking; carrier silkscreen says `179311-PCB-REV-05`. Live bootloader flash geometry and read-only backup coverage are recorded. Exact silicon revision, electrical schematic/netlist, debug-port state and proven recovery path are not established. | `memory.x` uses NXP's confirmed part-specific memory layout. The NXP SDK compiles/links, and a read-only clock query is callable from Rust; this is SDK integration evidence, not hardware clock or pin-mux bring-up. Exact-part LPADC/DMA/SCT compatibility is compared in [the peripheral note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). Sensor/scan pin map and hardware recovery evidence remain open. |
 
 Immediate offline work: continue resolving the candidate `dma_mcux_lpc_configure`
-runtime records and ADC command/channel selectors. The two dynamic INPUTMUX
-calls at `0xdd52`/`0xdd64` remain unresolved by effective register offset and
-runtime payload. Their generic writer stores only payload bits 0–19, so those
-calls cannot set the exact-part ADC0 FIFO0 request-enable bit 21 even if a
-runtime destination is `INPUTMUX+0x748`. This does not rule out a separate candidate writer or indirect path. A
-bounded literal scan found no absolute `0x40006740`/`0x40006748` word; one
-nearby `0x40006000` reference resolves to a fixed SYSCON write, not an
-INPUTMUX write. Computed and indirect writer paths remain unreviewed.
+runtime records and ADC command/channel selectors. A new bounded def-use trace
+pins its ABI roots: `r6=param1`, `r9=param2`, `r5=param3`, with the context
+pointer loaded from `param1+4`; on the `0xdc02` branch it reads context fields
+`+4` and `+8` before the INPUTMUX helper calls. At `0xdd52`, index is `sl` and
+the encoded value is `load32(context+4)+param2`; at `0xdd64`, index is
+`(load16(param3+2)>>5)&0x7f` and the encoded value is `load32(context+8)+sl`.
+The final effective register offsets and payloads remain runtime-derived and
+unresolved. The writer stores only payload bits 0–19, so these two calls cannot
+set ADC0 FIFO0 request-enable bit 21 even if a destination were `INPUTMUX+0x748`;
+this does not rule out another writer or indirect path. A bounded literal scan
+found no absolute `0x40006740`/`0x40006748` word; one nearby `0x40006000`
+reference resolves to a fixed SYSCON write, not an INPUTMUX write. Computed
+and indirect writer paths remain unreviewed. The raw roots are pinned by
+`tests/test_dma_dynamic_mux_call_operands.py` and the
+[candidate comparison](../research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md).
 A separate candidate entry at `0xd140` calculates a PINTSEL write for
 selectors 0–64; it is not an ADC request route. The new-allocation branch
 selects slots 0–7, but existing-map table contents/range and complete writer
