@@ -1368,3 +1368,58 @@ does not establish ADC/key sensing, USB behavior, board pin mapping, flash
 recovery, or target-device operation. No hardware was connected or changed
 for this verification checkpoint. The `kb-mcu` artifact is an incomplete
 demonstration binary and must not be flashed as keyboard firmware.
+
+---
+
+## Milestone 3 start: verified USB device descriptor module (2026-12-11)
+
+Added `crates/kb-core/src/usb_device.rs`, the first `kb-core` module for
+milestone 3 ("Implement keyboard USB"). It embeds `RAW_DEVICE_DESCRIPTOR`,
+the exact 18-byte USB device descriptor shared, byte-for-byte, by two
+independent already-recorded sources:
+
+1. The candidate CDN firmware image at image bytes `[0x25304,0x25316)`
+   (`docs/PROTOCOL.md` §1): `12 01 00 02 ef 02 01 40 1d 36 00 02 05 03 01
+   02 03 01`.
+2. Live, passive, read-only macOS `ioreg` enumeration of the user's own
+   connected device on 2026-12-01 -- no HID report sent, no bootloader
+   entry, no write, no reset
+   (`research/source-captures/keyboard-live-usb-hid-enumeration-
+   2026-12-01.txt`).
+
+`decode_device_descriptor` parses the 18 bytes into named fields (per USB
+2.0 §9.6.1) and rejects wrong length/type or truncated/oversized input
+rather than reading past the end. `verify_known_device_descriptor` checks
+the embedded constant decodes to the exact field values both sources
+agree on: `bcdUSB 0x0200`, `bDeviceClass/SubClass/Protocol 0xEF/0x02/0x01`,
+`bMaxPacketSize0 64`, `idVendor 0x361D`, `idProduct 0x0200`,
+`bcdDevice 0x0305`, `bNumConfigurations 1`. This is the project's first
+confirmed static-image-to-live-device correlation for the USB *device*
+descriptor specifically (the HID *report* descriptor in `descriptor.rs`
+was confirmed separately, in module 10). It is descriptor-content
+evidence only: no USB controller driver, endpoint, configuration
+descriptor, or enumeration state machine exists yet, and this does not
+establish that the candidate firmware build is currently executing on the
+device.
+
+Verification from the `keyboard-firmware` workspace after this change:
+
+- `cargo test -p kb-core`: **94 unit tests passed** (87 prior + 7 new in
+  `usb_device::tests`), plus the unchanged 9 integration tests (3
+  hid-framing, 1 media-binding, 2 scan-source, 3 simulation) and 0 doc
+  tests -- **103 passed, 0 failed** total.
+- `cargo clippy -p kb-core --all-targets -- -D warnings`: passed with no
+  warnings.
+- From `crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`; `arm-none-eabi-size` reports unchanged
+  7,660 bytes text, 4 bytes data, 8 bytes BSS (the new module is
+  `kb-core`-only and not yet wired into the `kb-mcu` binary).
+- `git diff --check` passed with no whitespace errors.
+
+No hardware was connected, reset, written, or flashed for this change.
+Next milestone-3 steps: recreate the configuration descriptor (interface,
+endpoint, and HID class descriptors) from captured evidence, and only
+then plan the NXP USB device-controller driver integration the same way
+`nxp_clock.rs` integrated the clock driver -- against confirmed hardware
+facts, host-tested first, Cortex-M33-built second, and kept off the wire
+until a separate on-device authorization.
