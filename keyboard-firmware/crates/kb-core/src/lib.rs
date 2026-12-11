@@ -33,6 +33,7 @@ pub mod lut;
 pub mod pipeline;
 pub mod report;
 pub mod scan;
+pub mod storage;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
 pub use consumer::{ConsumerReport, ConsumerSink};
@@ -43,3 +44,4 @@ pub use lut::KeyLut;
 pub use pipeline::{Matrix, StepOutcome};
 pub use report::BootKeyboardReport;
 pub use scan::ScanSource;
+pub use storage::{DecodeError, MockFlash, Store};

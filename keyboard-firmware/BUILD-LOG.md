@@ -512,26 +512,121 @@ clippy warnings.
 
 ---
 
+## Module 8: `kb-core` — persistence/profile fixtures (offline only)
+
+**Scope:** `storage.rs` implements milestone 4's still-open exit evidence
+("define fixtures for valid, invalid and interrupted saves before
+enabled use") with no real flash driver behind it. Original design, not
+a claim about the stock device's actual on-flash layout (that remains
+explicitly unconfirmed candidate evidence per
+`docs/HARDWARE-SOFTWARE-MAP.md`/`KEYMAP-PERSISTENCE.md`):
+
+- `encode_record`/`decode_record`: a fixed-layout serialization of `N`
+  `ActuationConfig`s + `L` layers of `N` `Binding`s each, with a magic/
+  version/shape header and a CRC-16/CCITT-FALSE trailer (a standard,
+  publicly documented checksum algorithm). Rejects truncated, wrong-
+  shape, wrong-version, bad-magic, and checksum-mismatched input with a
+  specific `DecodeError`, never silently accepting a corrupted or
+  foreign-shaped record.
+- `MockFlash<LEN>`: a host/test-only simulation of a one-direction NOR-
+  flash sector (`erase` sets all bytes `0xFF`; `program`/
+  `program_partial` can only clear bits, never set them), including a
+  `program_partial(data, applied_len)` hook that models a power loss
+  partway through a write by only letting the first `applied_len` bytes
+  actually land.
+- `Store<SECTOR_LEN, N, L>`: a two-sector, power-safe store. `save`
+  always targets the sector that is *not* currently active (or sector 0
+  if neither is), embeds a monotonically increasing generation counter,
+  and only promotes the new sector after `rescan` re-derives validity
+  from the raw bytes -- so an interrupted write's garbage never displaces
+  the previously-good sector. `Store::from_flash` reconstructs a store
+  purely from raw sector bytes with no prior in-memory state, simulating
+  a restart, and `load` returns `None` (never fabricated/zeroed data)
+  when neither sector currently decodes.
+
+**Host unit tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+68/68 passing (59 unit -- 9 new in `storage.rs`: exact record roundtrip;
+every single-byte corruption across a real record is individually
+confirmed rejected by the checksum (not just one hand-picked flipped
+byte); bad magic and wrong-N/L rejected before the checksum is even
+consulted; `MockFlash`'s erase-is-all-ones and program-can-only-clear-
+bits semantics; a plain save/load roundtrip through a blank store; a
+simulated full restart (`into_sectors` -> `from_flash`) re-deriving the
+exact same active sector and data with zero prior state; a second save
+always lands in the sector that wasn't just promoted; an interrupted
+second save (via `save_simulating_power_loss`) leaving the first good
+record exactly intact, re-confirmed after a further simulated restart;
+and both a never-written store and a store whose only write was fully
+interrupted both load as an explicit `None`, not a fabricated record;
+plus all 50 pre-existing unit tests and 9 pre-existing integration tests
+unchanged and still passing).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 8 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now builds a `Store<128, 3, 2>` once at boot and
+calls `save`/`load` against it (black-boxed), proving `kb-core::storage`
+links into the cross-build -- not wired to real flash; this is explicitly
+a one-shot fixture exercise, not a claim that boot-time save/load is the
+intended real behavior (a real boot would *load* a previously-saved
+keymap, not save fresh defaults every time).
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.63s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   5528	      0	      0	   5528	   1598	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 3532 to 5528 bytes, still `armv8-m.main`, zero clippy
+warnings. `nm` shows no named `crc16`/`encode_record`/`decode_record`/
+`Store` symbols at this optimization level (fully inlined), so disassembly
+is the real check: it confirms the CRC-16 polynomial constant `0x1021`
+and init value `0xFFFF` (`movw r3, #4129` / `movw r3, #65535`) are
+genuinely present alongside indexed byte-load sequences, not folded away
+by LTO.
+
+---
+
 ## Dependency order for remaining modules
 
 Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 
-1. **Remapping/profiles/persistence fixtures (offline)** — define valid/
-   invalid/interrupted-save fixtures for calibration + keymap storage
-   before any replacement storage code exists, per milestone 4's exit
-   evidence ("black-box fixtures, restart/persistence tests ... pass").
-2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
    where "board-supported C where it makes sense" applies. Blocked on
    confirming the exact part/revision (milestone 1's open item).
-3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
    loopback/mock test, and is intentionally last before bring-up.
-4. **USB device stack bring-up** — on Rita, once the keyboard is
+3. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again, and only with separate authorization for
    any device write/flash.

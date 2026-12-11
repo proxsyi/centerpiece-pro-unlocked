@@ -15,7 +15,7 @@
 
 /// Configuration for one key's actuation behavior, in travel-distance units
 /// (the same `0..=u16::MAX` scale `KeyLut` produces; 0 = released).
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ActuationConfig {
     /// Distance at or above which the key actuates (presses) in normal
     /// (non-rapid-trigger) mode.
