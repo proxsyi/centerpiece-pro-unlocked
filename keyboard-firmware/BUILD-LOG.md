@@ -350,3 +350,21 @@ moving on:
    loopback/mock test, and is intentionally last before bring-up.
 3. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again.
+
+## Module 5: complete-frame scan boundary
+
+The no-allocation `ScanSource<N>` interface supplies a complete ordered
+array or an error. An incomplete scan does not enter the matrix, so it
+cannot release a held layer, fabricate an empty report, or consume a
+pending HID retry. When a good scan returns, the same existing pipeline
+retries the newest state against the last accepted report. The Cortex-M33
+stub exercises this interface with synthetic samples and a null sink.
+
+Evidence for the board remains separate. The recorded USB identification
+and stock firmware backup describe the observed unit, not permission to
+write it or proof of recovery. The precise part/revision, clocks and pin
+map, ADC channel order, production linker layout, and any prolonged scan
+failure policy remain unverified. Consult
+[the hardware evidence](../docs/HARDWARE-SOFTWARE-MAP.md) and
+[the readiness gates](../docs/UPDATE-READINESS.md). This module adds no
+peripheral code and makes no change to flash, USB, or board configuration.

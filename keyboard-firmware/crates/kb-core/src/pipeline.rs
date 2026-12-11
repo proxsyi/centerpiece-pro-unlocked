@@ -11,6 +11,7 @@ use crate::hid::{frame_boot_keyboard_report, HidSink};
 use crate::keymap::{Binding, Keymap};
 use crate::lut::KeyLut;
 use crate::report::BootKeyboardReport;
+use crate::scan::ScanSource;
 
 /// A fixed `N`-key matrix: one calibration curve, one actuation config,
 /// one debounce state, and one [`Keymap`] (`L` layers) per physical key
@@ -97,6 +98,17 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
                 }
             }
         }
+    }
+
+    /// Acquire a complete frame before updating actuation or submitting HID.
+    /// A failed acquisition leaves key, layer and sink state untouched.
+    pub fn scan_and_submit<S: ScanSource<N>>(
+        &mut self,
+        source: &mut S,
+        sink: &mut impl HidSink,
+    ) -> Result<(BootKeyboardReport, bool), S::Error> {
+        let samples = source.read_frame()?;
+        Ok(self.step_and_submit(&samples, sink))
     }
 
     /// Like [`Matrix::step`], but also frames the resulting report as a

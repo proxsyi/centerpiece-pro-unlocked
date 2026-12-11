@@ -12,8 +12,19 @@
 
 use cortex_m_rt::entry;
 use kb_core::hid::NullSink;
-use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix};
+use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ScanSource};
 use panic_halt as _;
+
+/// Link the same complete-frame scanner path without touching an ADC.
+struct SyntheticScan;
+
+impl ScanSource<2> for SyntheticScan {
+    type Error = core::convert::Infallible;
+
+    fn read_frame(&mut self) -> Result<[u16; 2], Self::Error> {
+        Ok(core::hint::black_box([0, 0]))
+    }
+}
 
 #[entry]
 fn main() -> ! {
@@ -40,17 +51,12 @@ fn main() -> ! {
     // for real every tick; only the final "hand the bytes to hardware"
     // step is a stand-in.
     let mut sink = NullSink;
+    let mut source = SyntheticScan;
 
     loop {
-        // No real ADC sample source yet (no device to read from); feed
-        // fixed values so the pipeline code path stays reachable,
-        // wrapped in `black_box` so LTO can't prove the input/output are
-        // compile-time-constant and fold the whole call away -- that
-        // would silently turn this "prove kb-core links into the
-        // cross-build" binary into an empty loop that proves nothing.
-        let samples = core::hint::black_box([0u16, 0u16]);
-        let (report, submitted) = matrix.step_and_submit(&samples, &mut sink);
-        core::hint::black_box((report, submitted));
+        // SyntheticScan supplies opaque fixed samples so LTO cannot
+        // replace the real scanner-to-report path with an empty loop.
+        core::hint::black_box(matrix.scan_and_submit(&mut source, &mut sink)).unwrap();
         cortex_m::asm::wfi();
     }
 }

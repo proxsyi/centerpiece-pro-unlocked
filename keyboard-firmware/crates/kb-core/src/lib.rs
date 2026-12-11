@@ -31,6 +31,7 @@ pub mod keymap;
 pub mod lut;
 pub mod pipeline;
 pub mod report;
+pub mod scan;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};
 pub use hid::{HidSink, KEYBOARD_FRAME_LEN, KEYBOARD_REPORT_ID};
@@ -39,3 +40,4 @@ pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;
 pub use pipeline::Matrix;
 pub use report::BootKeyboardReport;
+pub use scan::ScanSource;
