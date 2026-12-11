@@ -26,6 +26,7 @@
 
 pub mod actuation;
 pub mod consumer;
+pub mod descriptor;
 pub mod hid;
 pub mod keycode;
 pub mod keymap;

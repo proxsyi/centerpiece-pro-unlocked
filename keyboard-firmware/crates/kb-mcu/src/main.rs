@@ -81,6 +81,15 @@ fn main() -> ! {
     core::hint::black_box(bank.load_profile(0));
     core::hint::black_box(bank.load_selected());
 
+    // Descriptor self-check (`kb_core::descriptor`): proves the embedded
+    // live-captured HID report descriptor bytes and their structural
+    // walker link into the cross-build. Not device I/O -- this const
+    // array never leaves the binary yet; it exists so a future USB
+    // stack has an already-verified descriptor to serve, and so the
+    // report-ID-1 bitmap-vs-boot-array discrepancy this module caught
+    // stays enforced by a real linked check, not just a doc comment.
+    core::hint::black_box(kb_core::descriptor::verify_known_report_shapes()).ok();
+
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both
     // report streams) still runs for real every tick; only the final

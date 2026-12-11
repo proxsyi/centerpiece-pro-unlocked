@@ -706,17 +706,29 @@ Planned next, each gated on the previous being verified exactly like
 above (host tests + clippy, then cross-build + artifact check) before
 moving on, per `REBUILD-ROADMAP.md`'s milestone table:
 
-1. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
+1. **Migrate the keyboard-report pipeline to the verified NKRO-bitmap
+   shape (offline, unblocked)** — `pipeline::Matrix`'s keyboard-report
+   path and `hid::HidSink` currently emit the unverified 6-key boot-
+   protocol array module 10 found does not match report ID 1's real
+   104-bit bitmap. Add the correct report type (modifier byte + reserved
+   byte + 13-byte usage-ID bitmap), re-point `Matrix` at it, and update
+   `HidSink`'s frame length accordingly, with the same host-test +
+   cross-build rigor as every other module. The existing
+   `BootKeyboardReport`/`frame_boot_keyboard_report` can stay as a
+   correctly-implemented *generic* boot-protocol type (it's not wrong in
+   the abstract, just not what this device's report ID 1 is) rather than
+   being deleted outright.
+2. **Board-supported C bring-up (clock/pin-mux init)** — reuse NXP
    MCUXpresso SDK board-support C (clock tree, IOCON/GPIO init) via a thin
    `cc`-crate-built static library linked into `kb-mcu`, since this is
    exactly the kind of boilerplate vendor SDKs already solve correctly and
    where "board-supported C where it makes sense" applies. Blocked on
    confirming the exact part/revision (milestone 1's open item).
-2. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
+3. **ADC/kscan driver (Rust)** — real per-key analog sampling, feeding
    `kb-core`'s existing `KeyLut`/`Matrix` pipeline. This is the first
    module that needs the real device present for anything beyond a
    loopback/mock test, and is intentionally last before bring-up.
-3. **USB device stack bring-up** — on Rita, once the keyboard is
+4. **USB device stack bring-up** — on Rita, once the keyboard is
    physically available again, and only with separate authorization for
    any device write/flash.
 
@@ -735,3 +747,102 @@ debug-probe chip-ID read or physical inspection, neither of which a USB
 enumeration answers. Recorded here only to confirm the unit is reachable
 via Rita for any future *authorized* live-USB work; nothing was
 written to the device.
+
+---
+
+## Module 10: `kb-core` — verified HID report descriptor + a caught parity bug
+
+**Scope:** `descriptor.rs` embeds `RAW_REPORT_DESCRIPTOR`, the exact 152
+bytes IOKit returned for this device's HID report descriptor
+(`research/source-captures/keyboard-live-usb-hid-enumeration-2026-12-01.txt`
+in the main repo), copied byte-for-byte, plus a minimal purpose-built
+short-item walker (`walk_report_shapes`) that accumulates each Report
+ID's total Input/Output bit width -- not a general HID parsing library,
+just enough to validate this one descriptor's structure in Rust instead
+of trusting the capture file's prose summary.
+
+**Caught issue (real parity bug, not a test bug):** decoding the raw
+bytes byte-by-byte found that report ID 1's keyboard collection is
+**not** the standard 6-key boot-protocol array `crate::report::
+BootKeyboardReport` implements. It declares 1 modifier byte (usages
+`0xE0..=0xE7`) + 1 reserved byte + **one 104-bit array item** (`Report
+Size` 1, `Report Count` 104, `Usage Minimum` 0, `Usage Maximum` 103) --
+a full keyboard-page bitmap (one bit per usage ID `0..=103`, true N-key
+rollover), not an array of up to 6 pressed keycode bytes. Total report
+ID 1 body is 15 bytes (1+1+13), not the 8 bytes `BootKeyboardReport`
+produces. `BootKeyboardReport` was an *unverified assumption* (the
+standard, extremely common USB HID boot-keyboard shape) made in module 1
+before this descriptor had been decoded byte-by-byte; it was never
+checked against the device's own descriptor until now. Report ID 2
+(consumer control) has no such discrepancy -- it matches `crate::
+consumer`'s existing 6x16-bit framing exactly.
+
+This is now a **documented, outstanding follow-up, not silently left
+wrong**: `pipeline::Matrix`'s keyboard-report path (`step`/
+`step_and_submit`/`step_and_submit_all`, and `hid::HidSink`'s 9-byte
+frame length) still emits the unverified boot-protocol shape.
+`BootKeyboardReport`/`HidSink` are not being deleted or silently
+swapped in the same change that found the bug -- migrating the pipeline
+to an NKRO-bitmap report type matching the verified descriptor is
+tracked as the next required step before report-ID-1 output can be
+called verified-matching (added to the dependency-order list below).
+
+Also corrected in passing: the source capture file's own prose says the
+descriptor is "126 bytes" -- parsing all 152 bytes with no overrun and
+no leftover trailing byte, ending in a matching `EndCollection` for
+every `Collection`, confirms 152 is the real length. Documented in
+`descriptor.rs`'s doc comment rather than silently editing the older
+capture file (which is a verbatim historical record).
+
+**Host unit tests:**
+
+```
+$ cargo test -p kb-core
+...
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+81/81 total host tests (72 unit -- 6 new in `descriptor.rs`: the full
+152-byte descriptor parses cleanly into exactly 6 accumulated report
+shapes; report ID 1 is confirmed 120 bits (8+8+104), explicitly asserted
+as *not* matching a 6-byte boot array's 8+8+48; report ID 2 is confirmed
+96 bits and cross-checked directly against `consumer::
+CONSUMER_USAGE_SLOTS`; report IDs 3/4/5/6 are each confirmed exactly 504
+bits (63 bytes) with the correct Input/Output direction; the whole
+6-shape-table check (`verify_known_report_shapes`) passes against the
+embedded constant; and a deliberately truncated descriptor (cut right
+after a Report Count prefix byte with its data byte missing) is
+rejected with `WalkError::Truncated`, not misread).
+
+**Lint:**
+
+```
+$ cargo clippy -p kb-core --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+```
+
+Zero warnings.
+
+## Module 10 cross-build: `kb-mcu`
+
+`kb-mcu`'s `main()` now calls `kb_core::descriptor::verify_known_report_
+shapes()` once at boot (black-boxed), proving the embedded 152-byte
+descriptor and its walker link into the cross-build.
+
+```
+$ cargo build --release   # from crates/kb-mcu
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.29s
+
+$ cargo clippy -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s)
+
+$ arm-none-eabi-objdump -f target/thumbv8m.main-none-eabihf/release/kb-mcu
+architecture: armv8-m.main, flags 0x00000112:
+
+$ arm-none-eabi-size target/thumbv8m.main-none-eabihf/release/kb-mcu
+   text	   data	    bss	    dec	    hex	filename
+   7428	      0	      0	   7428	   1d04	target/thumbv8m.main-none-eabihf/release/kb-mcu
+```
+
+Text grew from 6724 to 7428 bytes (the 152-byte descriptor constant plus
+the walker logic), still `armv8-m.main`, zero clippy warnings.
