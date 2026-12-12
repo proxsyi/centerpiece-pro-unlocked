@@ -482,6 +482,7 @@ address,name,size_bytes,decompile_status
 0x00013920,device_get_binding,76,ok
 0x00013974,handle_fatal_error_halt_and_abort_thread,48,raw-reconstructed
 0x000139a4,invoke_callback_range_and_clamp_status_byte,96,ok
+0x00013a08,candidate_static_thread_entry,44,raw-reconstructed
 0x00013a3c,zero_ram_region,16,ok
 0x00013a54,setup_indexed_worker_thread,82,ok
 0x00013ad0,z_cstart,210,ok

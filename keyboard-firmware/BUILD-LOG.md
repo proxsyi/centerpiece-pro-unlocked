@@ -3775,3 +3775,54 @@ Verification:
 Candidate-static offline evidence only. No USB/HID access, device reset, write,
 erase, flash, or parity operation occurred. Separate approval remains required
 before device write or flash.
+
+## Round 251 — candidate thread-entry `r0` paths and catalog record (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Traced
+the second dispatcher result from `0x13a08` into `z_init_static_threads` and
+through its common scheduler-unlock tail path. The bounded initializer paths
+do not consume the incoming `r0`: populated-record setup loads `r0` from the
+record before the helper call; the empty-list path's `z_sched_lock` body does
+not use `r0`; the terminal unlock path writes `r0` before the BASEPRI restore
+and tail transfer. The final irq-unlock/context-switch return semantics remain
+unresolved, so no exact initializer return value is claimed.
+
+`main` receives the live unlock result and passes it to `SystemCoreClockUpdate`
+at `0x6d8a`. The first clock-mode `TBH` table at `0xfd40` resolves to four
+paths (`0xfd48`, `0xfda2`, `0xfec4`, `0xff8c`); two nested `TBB` tables at
+`0xfdb2` and `0xfed4` were decoded from bytes, not forced-Thumb instruction
+renderings. On each selected route, `r0` is loaded/set before its first value
+use, or helper `0xfcf0` overwrites `r0` from `r2` before testing it. `main`'s
+only bounded return sets `r0=0` at `0x6f3e`; the alternate path returns to its
+loop at `0x6eda`. If `main` returns, the candidate entry clears bit 0 of the
+byte at `0x2000511c` and preserves the return register.
+
+Added `candidate_static_thread_entry` as `raw-reconstructed` at `0x13a08`,
+with code span `[0x13a08,0x13a34)` (44 bytes; span SHA-256
+`709da32c625bae210001f141fc5e72c0d405668e83f18ef35b4bbd2560322a0e`). Literal
+pool words `0x20009c91` and `0x20005110` at `[0x13a34,0x13a3c)` remain outside
+the function row; the next independent entry is `zero_ram_region` at `0x13a3c`.
+Updated the Round 246 no-row assertion to expect this new candidate row while
+retaining its no-direct-transfer check. Added
+`tests/test_candidate_static_thread_entry_round251.py` and the Round 251 source
+capture. During a global manifest ordering check, found one pre-existing
+inversion (`0x84f8 test_bitfield_bit_or_tailcall_0x8324` before
+`0x833c expand_scan_code_masks_to_indices`); it was not changed, and the new
+row's immediate local order is pinned.
+
+Verification:
+
+- Focused Round 246/251 regressions: **6 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **392 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,034/1,034** named definitions; 15/38
+  historically live-confirmed commands; 259,584/262,144 readable flash bytes;
+  0/10 write-class operations tested.
+- `python3 tools/treemap.py`: **21 modules**.
+- `git diff --check`: passed.
+- No Rust inputs changed; latest Rust gates remain Round 238: `kb-core` 120/120,
+  clippy with warnings denied, Cortex-M33 release build, and ELF checks.
+
+Candidate-static offline evidence only. No USB/HID access, device reset, write,
+erase, flash, or parity operation occurred. Separate approval remains required
+before device write or flash.

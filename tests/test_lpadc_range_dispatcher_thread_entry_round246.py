@@ -224,7 +224,13 @@ class LpadcRangeDispatcherThreadEntryRound246Tests(unittest.TestCase):
             if re.search(r"\b(?:bl(?:\.w)?|b\.n|b\.w)\s+0x13a08\b", line)
         ]
         self.assertEqual(direct_to_thread_entry, [])
-        self.assertFalse(any(int(row["address"], 16) == THREAD_ENTRY for row in rows))
+        # Round 251 adds the independently bounded raw-reconstructed row; this
+        # remains an indirect-only candidate entry, not a runtime proof.
+        entry_row = next(row for row in rows if int(row["address"], 16) == THREAD_ENTRY)
+        self.assertEqual(
+            (entry_row["name"], entry_row["size_bytes"], entry_row["decompile_status"]),
+            ("candidate_static_thread_entry", "44", "raw-reconstructed"),
+        )
 
     def test_candidate_thread_entry_calls_static_thread_initializer(self):
         image = IMAGE.read_bytes()

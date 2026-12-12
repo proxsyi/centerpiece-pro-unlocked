@@ -1430,6 +1430,33 @@ LAB_000139fc:
 }
 
 /* ============================================================================
+ * address:  0x00013a08
+ * name:     candidate_static_thread_entry
+ * size:     44 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static ABI model. The callback results and initializer return are
+ * passed in r0 at the raw call boundaries, but the bounded initializer/unlock
+ * path and main's first clock-mode dispatcher overwrite those values before
+ * they affect the modeled behavior. This is not runtime or hardware evidence.
+ */
+undefined4 candidate_static_thread_entry(void)
+
+{
+  undefined4 result;
+
+  *(undefined1 *)0x20009c91 = 1;
+  invoke_callback_range_and_clamp_status_byte(3);
+  invoke_callback_range_and_clamp_status_byte(4);
+  z_init_static_threads();
+  result = main();
+  *(byte *)0x2000511c = *(byte *)0x2000511c & 0xfe;
+  return result;
+}
+
+/* ============================================================================
  * address:  0x00013a3c
  * name:     zero_ram_region
  * size:     16 bytes
