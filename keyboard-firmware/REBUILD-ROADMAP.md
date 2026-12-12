@@ -38,26 +38,27 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 | Calibration, profiles and persistence | Candidate storage/keymap correlations and historical evidence; exact supported operations are incomplete. | A power-safe two-sector save/load fixture (`storage.rs`) and a multi-profile bank on top of it (`profiles.rs`, independent per-profile storage plus a power-safe "selected profile" record) pass offline: exact roundtrip, every single-byte corruption detected, interrupted-write and full-restart recovery for both calibration data and profile selection, and an explicit `None`/fallback-to-profile-0 (never fabricated data) when nothing valid exists. No real flash driver or migration path yet, and this is not a claim about the stock on-flash layout or whether the stock device supports multiple profiles at all. |
 | Board layout and safe recovery | MCU part `LPC5526JBD100` is confirmed from physical marking; carrier silkscreen says `179311-PCB-REV-05`. Live bootloader flash geometry and read-only backup coverage are recorded. Exact silicon revision, electrical schematic/netlist, debug-port state and proven recovery path are not established. | `memory.x` uses NXP's confirmed part-specific memory layout. The NXP SDK compiles/links, and a read-only clock query is callable from Rust; this is SDK integration evidence, not hardware clock or pin-mux bring-up. Exact-part LPADC/DMA/SCT compatibility is compared in [the peripheral note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). Sensor/scan pin map and hardware recovery evidence remain open. |
 
-Immediate offline work, Round 249: on candidate image
-`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, corrected
-the candidate raw span at `0x13974` from the historical 238-byte range to
-`[0x13974,0x139a4)` (48 bytes; span SHA-256
-`768d404d7208d21c65c8c66d15a43f70264ead67cc1465b54db5a0e70def5489`). The
-two dispatcher decodings at `0x13a12`/`0x13a1c` are outside this interval and
-follow the entry's tail branch; they are not attributed to `0x13974`. Updated
-the source/manifest model and added an image-pinned regression/capture. The halt
-call's raw continuation is not treated as executed. This candidate-static bound
-does not prove complete ownership, installed-image identity, runtime behavior,
-or hardware parity.
+Immediate offline work, Round 250: on candidate image
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, traced
+candidate entry `0x13a08` through the static thread trampoline: under AAPCS32's
+callee-save rule for `r7` (explicitly saved/restored by setup), its first three
+arguments are zero; its first dispatcher result passes through `0x1dcbe` and is
+overwritten before the second dispatch; the second result flows into
+`z_init_static_threads` and then `main`. The entry preserves `main`'s `r0`
+return, which `z_thread_entry` overwrites immediately after the indirect call.
+Added image-pinned characterization and capture; no source/manifest row was
+added because the `r0` input/output semantics through `0x13d24` and `0x6d88`
+remain unresolved. This is candidate-static only, not proof of startup or
+hardware behavior.
 
-Next trace the bounded argument/return behavior of candidate entry `0x13a08`
-through its callees before adding a source/manifest row. Continue the LPADC
-writer/caller audit afterward. Actual CPro configuration descriptors, ADC0 DMA
-route, physical scan map, protected-tail recovery, and hardware parity remain
-open. No Rust inputs changed in Round 249; the latest Rust gates remain Round
-238. Do not copy unverified behavior into Rust. No device access or write/flash
-without separate approval. See Round 249/248/247/246/245 and prior Round
-244/243/242/241/240/239/238/237 captures/tests.
+Next trace those bounded `r0` paths across `z_init_static_threads` and `main`
+before deciding whether a faithful source/manifest row is supportable. Continue
+the LPADC writer/caller audit afterward. Actual CPro configuration descriptors,
+ADC0 DMA route, physical scan map, protected-tail recovery, and hardware parity
+remain open. No Rust inputs changed in Round 250; latest Rust gates remain
+Round 238. Do not copy unverified behavior into Rust. No device access or
+write/flash without separate approval. See the Round 250 capture/test and
+Rounds 249/248/247/246/245/244/243/242/241/240/239/238/237 captures/tests.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

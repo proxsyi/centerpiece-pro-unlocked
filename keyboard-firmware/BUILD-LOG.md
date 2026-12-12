@@ -3736,3 +3736,42 @@ Verification:
 Candidate-static offline evidence only. No USB/HID access, reset, device write,
 erase, flash, or parity operation occurred. Separate approval remains required
 before device write or flash.
+
+## Round 250 — candidate thread-entry ABI and return flow (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+candidate thread pointer `0x13a09` at literal `0x13b94` is passed through
+`z_cstart`, the thread-start trampoline and `z_thread_entry`; on that static
+path, the call to candidate entry `0x13a08` supplies `r0=r1=r2=0` under AAPCS32's
+callee-save rule for `r7`; the setup helper explicitly saves/restores `r7`.
+The entry sets `r2=1` and `r0=3` before the first range-dispatch call
+`0x139a4`. Its first dispatch return passes through exact `BX LR` leaf `0x1dcbe`,
+then is overwritten by `r0=4`. The second dispatch return is passed to
+`z_init_static_threads` at `0x13d24`; its returned `r0` is then passed to
+`main` at `0x6d88`. The candidate entry preserves `main`'s `r0` through its final
+`POP {r3,pc}`;
+`z_thread_entry` immediately overwrites that return at `0x9f16` before its
+abort call. The semantic input/output flow through `0x13d24` and `0x6d88` is
+not resolved, so no source or manifest row was added. The local code-plus-pool
+bound from Round 247 remains candidate-only and does not prove complete symbol
+ownership or runtime execution.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-thread-entry-abi-round250-2026-12-12.md`,
+`tests/test_thread_entry_abi_round250.py`, and the existing Round 246 regression.
+
+Verification:
+
+- Focused Round 246/250 tests: **6 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **389 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,033/1,033** named definitions; 15/38
+  historically live-confirmed commands; 259,584/262,144 readable flash bytes;
+  0/10 write-class operations tested. `python3 tools/treemap.py`: **21 modules**.
+- `git diff --check`: passed.
+- No Rust inputs changed; latest Rust gates remain Round 238: `kb-core` 120/120,
+  clippy with warnings denied, Cortex-M33 release build, and ELF checks.
+
+Candidate-static offline evidence only. No USB/HID access, device reset, write,
+erase, flash, or parity operation occurred. Separate approval remains required
+before device write or flash.
