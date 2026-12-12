@@ -3882,4 +3882,7 @@ Rust verification remains Round 238 (`kb-core` 120/120, clippy with warnings
 denied, Cortex-M33 release build and ELF inspection). No device/HID access,
 reset, write, erase, flash, or parity operation occurred. Remaining offline
 focus: resolve the actual generic/indirect caller for API slot `0x223ec[0]`,
-then continue the effective ADC0 FIFO0 request-route audit.
+then continue the effective ADC0 FIFO0 request-route audit. Round 253 analysis
+and test changes were committed as `95c1fc3ad9eec32f6acebf7446d795ad998fa219`
+and pushed to `origin/feature/keyboard-firmware`; the remote ref read-back
+matched that SHA and the branch was clean immediately after the push.
