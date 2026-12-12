@@ -69,16 +69,32 @@ Added image-pinned regression and evidence capture, and corrected affected
 reference docs. Focused Round 252 tests 5/5; the final serial Python suite
 passed 397/397. No Rust behavior or hardware state changed.
 
-Next offline step: trace the generic caller/indirect dispatch that selects DMA
-object `0x1e218` and API slot `0x223ec[0]` (`dma_mcux_lpc_configure` at
-`0xdae4`). Round 253 correlates its phase-1 `DMA_Init` entry and separate DMA0
-IRQ-vector slot, but does not establish that the configure method is invoked.
-Then continue the computed/indirect writer audit for ADC0 FIFO0 request routing.
+Round 254 narrowed the direct lookup and generic-dispatch evidence on the
+hash-pinned candidate. Its bounded device registry contains DMA object
+`0x1e218` (`dma-controller@82000`), but the three decoded direct
+`device_get_binding` callsites request `HID_0` or `EXT_POWER`. The separate
+`0x1900e` dispatcher loads API slot `+0x10`; its sole decoded direct caller is
+an LFS-storage path whose settings-record object remains dynamic. DMA table
+slot `0x223ec+0x10` is null, so that path would not invoke configure slot 0 if
+passed the DMA object. The two known direct callers of dispatcher `0x1858`
+select the PWM object/table instead. These static boundaries do not resolve
+computed/indirect dispatch or runtime invocation. Round 254 regression
+coverage passed 3/3 focused tests and 18/18 combined Round 214/252/253/254
+tests; the final serial Python suite passed 406/406. Progress remains
+1,034/1,034 definitions, 15/38 historically live-confirmed commands,
+259,584/262,144 readable flash bytes, 0/10 write-class operations; treemap
+has 21 modules. No Rust inputs changed; supplemental Round 254 Rust host tests (120/120), clippy, Cortex-M33 release build, and ELF disassembly checks passed. This remains build/static-artifact evidence, not on-device parity.
+
+Next offline step: trace all candidate paths capable of calling API slot
+`0x223ec[0]` (`dma_mcux_lpc_configure` at `0xdae4`), prioritizing the
+`0x1858` slot-0 dispatcher and any computed/indirect callers. Record the exact
+object and register flow only when established from raw bytes; otherwise keep
+the caller unresolved. Then continue the ADC0 FIFO0 request-route audit.
 Actual CPro configuration descriptors, effective DMA route, physical scan map,
 protected-tail recovery, and hardware parity remain open. No USB/HID access,
 reset, device write, erase, flash, or parity operation occurred; separate
-approval remains required before device write or flash. See the Round 251–253
-captures and tests, and do not promote candidate-static settings into Rust.
+approval remains required before device write or flash. See the Round 254
+capture and regression; do not promote candidate-static settings into Rust.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

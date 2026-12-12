@@ -3883,6 +3883,63 @@ denied, Cortex-M33 release build and ELF inspection). No device/HID access,
 reset, write, erase, flash, or parity operation occurred. Remaining offline
 focus: resolve the actual generic/indirect caller for API slot `0x223ec[0]`,
 then continue the effective ADC0 FIFO0 request-route audit. Round 253 analysis
-and test changes were committed as `95c1fc3ad9eec32f6acebf7446d795ad998fa219`
-and pushed to `origin/feature/keyboard-firmware`; the remote ref read-back
-matched that SHA and the branch was clean immediately after the push.
+and test changes were committed as
+`95c1fc3ad9eec32f6acebf7446d795ad998fa219` and pushed to
+`origin/feature/keyboard-firmware`; the remote ref read-back matched that SHA,
+and the branch was clean immediately after the push.
+
+## Round 254 — bound candidate DMA lookup and generic dispatch paths (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+bounded `device_get_binding` registry is `[0x1e1e8,0x1e620)`, with 24-byte
+records; DMA object `0x1e218` is record index 2 and names
+`dma-controller@82000`. The whole-image forced-Thumb scan found three direct
+`BL 0x13920` decodings, requesting `HID_0` or `EXT_POWER`; two are in manifest
+gap `[0x81b2,0x827c)` and remain unowned leads.
+
+A separate dispatcher at `0x1900e` loads the method pointer from object API
+slot `+0x10` and calls it via `BLX r3`. Its one decoded direct `BL` is at
+`0xcd16` inside `lfs_storage_mount_or_format` `[0xcc90,0xcdee)`. That caller
+passes a value loaded from a dynamic settings-registry record's `+0x0c` field;
+the actual object is unresolved. DMA object's table `0x223ec+0x10` is zero,
+while slot 0 is `dma_mcux_lpc_configure` at `0xdae4`; conditionally passing the
+DMA object to this dispatcher would not call slot 0. The two previously traced
+direct callers to dispatcher `0x1858` select the separate PWM object/table
+`0x1e5d8`/`0x22518`. These bounded static paths do not identify an actual caller
+of DMA API slot `0x223ec[0]`; computed/indirect routes remain open.
+
+Added `tests/test_dma_device_lookup_boundary_round254.py` and
+`research/source-captures/keyboard-candidate-dma-device-lookup-boundary-round254-2026-12-12.md`.
+Focused Round 254 tests: **3/3 passed**. Combined Round 214/252/253/254
+regressions: **18/18 passed**. Final serial
+`python3 -m unittest discover -s tests`: **406 tests run, 0 failed**.
+`python3 tools/progress.py`: **1,034/1,034** reconstructed definitions,
+15/38 historically live-confirmed commands, 259,584/262,144 readable flash
+bytes, and 0/10 write-class operations tested. `python3 tools/treemap.py`:
+**21 modules**. `git diff --check` passed after the final
+source/evidence/log edits.
+An earlier background Python run reported **392 tests** against an earlier
+worktree snapshot (its generated metrics named commit `4bbfa39`); subsequent
+round records report 397 and 403, and the final serial Round 254 run reported
+**406**. The later count progression is consistent with the rounds' added
+regressions; 406 is the final-tree suite gate.
+
+Rust inputs were unchanged, but the Rust gates were rerun as supplemental
+verification. An initial `cargo test` from the repository root failed because
+`Cargo.toml` is under `keyboard-firmware/`; rerunning there succeeded:
+`cargo test --offline -p kb-core` passed **120 tests**, and
+`cargo clippy --offline -p kb-core -- -D warnings` passed. The Cortex-M33
+release build `(cd crates/kb-mcu && cargo build --offline --release)` succeeded.
+`file`/`objdump -f` confirmed an ARM ELF for `armv8-m.main`, start address
+`0x000007c1`; `arm-none-eabi-size` reported `.text=7868`, `.data=4`, `.bss=8`.
+Disassembly of `kb_mcu::__cortex_m_rt_main` `[0x818,0x1338)` retained the
+configured actuation/release constants 1200 and 900. This is build and static
+artifact evidence only, not on-device parity. A final review questioned whether
+literal `0x13970` was loaded by `device_get_binding`; raw disassembly confirms
+`0x1392c` loads that word into `r6`, then `0x1392e` compares it with the start
+pointer in `r4`. The focused regression now pins both loads and the comparison.
+No USB/HID access, reset, device write, erase, flash, or parity operation occurred.
+Remaining offline focus: trace the actual caller/object for API slot
+`0x223ec[0]`, then continue the effective ADC0 FIFO0 request-route audit.
+Separate approval remains required before hardware write or flash.
