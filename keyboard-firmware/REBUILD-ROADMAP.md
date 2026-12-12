@@ -69,14 +69,16 @@ Added image-pinned regression and evidence capture, and corrected affected
 reference docs. Focused Round 252 tests 5/5; the final serial Python suite
 passed 397/397. No Rust behavior or hardware state changed.
 
-Next offline step: continue the LPADC writer/caller audit, especially computed
-and indirect paths that could affect ADC0 FIFO0 request routing. Actual CPro
-configuration descriptors, DMA route, physical scan map, protected-tail
-recovery, and hardware parity remain open. No USB/HID access, reset, device
-write, erase, flash, or parity operation occurred; separate approval remains
-required before device write or flash. See the Round 251/252 captures and tests,
-and continue tracing the dynamic DMA route context without promoting static
-evidence into Rust configuration.
+Next offline step: trace the generic caller/indirect dispatch that selects DMA
+object `0x1e218` and API slot `0x223ec[0]` (`dma_mcux_lpc_configure` at
+`0xdae4`). Round 253 correlates its phase-1 `DMA_Init` entry and separate DMA0
+IRQ-vector slot, but does not establish that the configure method is invoked.
+Then continue the computed/indirect writer audit for ADC0 FIFO0 request routing.
+Actual CPro configuration descriptors, effective DMA route, physical scan map,
+protected-tail recovery, and hardware parity remain open. No USB/HID access,
+reset, device write, erase, flash, or parity operation occurred; separate
+approval remains required before device write or flash. See the Round 251–253
+captures and tests, and do not promote candidate-static settings into Rust.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

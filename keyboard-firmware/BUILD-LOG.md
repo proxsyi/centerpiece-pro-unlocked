@@ -3844,3 +3844,42 @@ access, reset, write, erase, flash, or parity operation occurred. Round 252
 analysis changes were committed as `6710d6b9447d4d5535291bea655bb77c0e4b3fc3`
 and pushed to `origin/feature/keyboard-firmware`; the remote ref read-back
 matched that SHA and the worktree was clean immediately after the push.
+
+## Round 253 — separate DMA device initialization from IRQ dispatch (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Traced
+`z_cstart`'s phase-1 call through range dispatcher `0x139a4`: boundary table
+`0x226bc` selects `[0x1dfd0,0x1e038)`, containing callback/argument pair
+`(0xd999,0x1e218)` at `0x1e008`. Callback `0xd998` loads the object's config
+pointer at `+4`, resolves candidate DMA0 base `0x40082000`, and calls
+`DMA_Init` at `0x1007c`. The DMA object separately points at API table `0x223ec`
+(`+8`), whose first Thumb entry `0x0000dae5` targets `dma_mcux_lpc_configure`
+`0xdae4`. A bounded forced-Thumb transfer scan over catalogued function spans
+found no direct `BL`, `BLX`, or unconditional `B` transfer to `0xdae4`; indirect
+selection of this API slot and its caller remain unresolved.
+
+Reconciled the nearby data at `0x24e80`: it is two 8-byte IRQ slots in
+`{argument, handler}` order, not a three-field init record. Existing Round 214
+analysis/test ties slot 1 `(0x1e218,0x18dcf)` to DMA0's vector via `_isr_wrapper`
+`0xc198`, which passes the selected pair to `BLX`; the bounded handler stub
+`0x18dce` tail-branches to `DMA_IRQHandle` when given the object. Slot 0's handler
+`0x1801d` points to wrapper `0x1801c`, which sets `(r0,r1)=(1,0)` and tail-calls
+the candidate fatal-halt path at `0x13974`; it is not an initialization callback.
+These are candidate-static paths only, not proof that startup copy, init,
+interrupt, callback, or configure method ran.
+
+Added `tests/test_dma_driver_object_dispatch_boundary_round253.py` and
+`research/source-captures/keyboard-candidate-dma-driver-object-dispatch-boundary-round253-2026-12-12.md`.
+Round 253 focused tests: **6 passed**; combined Round 252–253 and Round 214
+vector-consumer regressions: **15 passed**. Final serial
+`python3 -m unittest discover -s tests`: **403 tests run, 0 failed**.
+`python3 tools/progress.py`: **1,034/1,034** reconstructed definitions,
+15/38 historically live-confirmed commands, 259,584/262,144 readable flash
+bytes, and 0/10 write-class operations tested. `python3 tools/treemap.py`:
+**21 modules**. No Rust inputs changed, so Rust gates were not rerun; latest
+Rust verification remains Round 238 (`kb-core` 120/120, clippy with warnings
+denied, Cortex-M33 release build and ELF inspection). No device/HID access,
+reset, write, erase, flash, or parity operation occurred. Remaining offline
+focus: resolve the actual generic/indirect caller for API slot `0x223ec[0]`,
+then continue the effective ADC0 FIFO0 request-route audit.
