@@ -104,7 +104,7 @@ void DMA_Init(uint *param_1)
   ushort uVar1;
   int iVar2;
   
-  iVar2 = DMA_GetInstance();
+  iVar2 = DMA_GetInstance((int)param_1);
   uVar1 = *(ushort *)(DAT_000100bc + iVar2 * 2);
   *(int *)(((uVar1 >> 8) + 0x88) * 4 + 0x40000000) = 1 << (sbyte)uVar1;
   RESET_PeripheralReset(*(undefined4 *)(DAT_000100c0 + iVar2 * 4));
@@ -250,18 +250,20 @@ undefined4 DMA_SubmitChannelTransfer(int param_1,undefined4 *param_2,undefined4 
  * status:   ok
  * ======================================================================== */
 
-void DMA_IRQHandle(void)
+/* Raw ABI model: the caller-supplied controller base enters in r0, and the
+ * incoming r3 value occupies the fifth stack-argument position at each
+ * callback call. This is candidate-static flow, not proof of runtime dispatch. */
+void DMA_IRQHandle(int param_1,undefined4 param_2,undefined4 param_3,undefined4 in_r3)
 
 {
   int iVar1;
   uint uVar2;
-  undefined4 in_r3;
   undefined4 *puVar3;
   uint uVar4;
   int *piVar5;
   int iVar6;
   
-  iVar1 = DMA_GetInstance();
+  iVar1 = DMA_GetInstance(param_1);
   iVar6 = 0;
   piVar5 = (int *)(iVar1 * 0x5c + DAT_000102e8);
   do {
@@ -281,7 +283,7 @@ void DMA_IRQHandle(void)
                  0x1f) < 0) {
           *(int *)(puVar3[2] + 0x60 + (uint)(*(byte *)(puVar3 + 3) >> 5) * 4) = 1 << uVar4;
           if ((code *)*puVar3 != (code *)0x0) {
-            (*(code *)*puVar3)(puVar3,puVar3[1],1);
+            (*(code *)*puVar3)(puVar3,puVar3[1],1,1,in_r3);
           }
         }
       }
@@ -289,7 +291,7 @@ void DMA_IRQHandle(void)
                0x1f) < 0) {
         *(int *)(puVar3[2] + 0x40 + (uint)(*(byte *)(puVar3 + 3) >> 5) * 4) = 1 << uVar4;
         if ((code *)*puVar3 != (code *)0x0) {
-          (*(code *)*puVar3)(puVar3,puVar3[1],0,2);
+          (*(code *)*puVar3)(puVar3,puVar3[1],0,2,in_r3);
         }
       }
     }

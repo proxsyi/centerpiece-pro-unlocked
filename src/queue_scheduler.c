@@ -316,7 +316,7 @@ int z_impl_k_thread_create(int param_1)
 /* ============================================================================
  * address:  0x00013d24
  * name:     z_init_static_threads
- * size:     188 bytes
+ * size:     152 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */

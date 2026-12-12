@@ -2581,7 +2581,7 @@ void configure_dma_ping_pong_transfer_with_callback(uint param_1,int param_2,uin
 /* ============================================================================
  * address:  0x00001b40
  * name:     print_diagnostic_record_dump
- * size:     444 bytes
+ * size:     436 bytes
  * thunk:    false
  * status:   ok
  * ======================================================================== */
@@ -2622,6 +2622,34 @@ undefined4 print_diagnostic_record_dump(undefined4 *param_1)
     return 10;
   }
   return 0xffffffff;
+}
+
+/* ============================================================================
+ * address:  0x00001cf4
+ * name:     dma_callback_give_semaphore_when_r2_nonzero
+ * size:     16 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Raw span [0x1cf4,0x1cfe): zero r2 returns directly with entry r0 unchanged;
+ * nonzero r2 loads the callback's semaphore pointer from literal 0x1d00 and
+ * tail-branches to z_impl_k_sem_give at 0x14098. The 16-byte catalog extent
+ * includes the alignment NOP and referenced literal through 0x1d04. Preserve
+ * the raw r0 passthrough; the nonzero tail target's residual r0 is unresolved
+ * by its existing void source model and is represented as extraout_r0. The
+ * three DMA_IRQHandle call sites discard callback r0; runtime invocation is
+ * unproven. */
+undefined4 dma_callback_give_semaphore_when_r2_nonzero(undefined4 in_r0,undefined4 in_r1,undefined4 in_r2,undefined4 in_r3)
+
+{
+  undefined4 extraout_r0;
+
+  if (in_r2 != 0) {
+    z_impl_k_sem_give(0x20001650);
+    return extraout_r0;
+  }
+  return in_r0;
 }
 
 /* ============================================================================

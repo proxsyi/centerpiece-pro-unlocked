@@ -816,17 +816,17 @@ int validate_and_transition_session_state(int param_1,int param_2)
   char cVar1;
   int iVar2;
   undefined4 extraout_r3;
+  uint gate_result;
   int iVar3;
-  undefined8 uVar4;
   
   iVar3 = *(int *)(param_1 + 0x14);
   if (iVar3 == 0) {
     iVar2 = -0x58;
   }
   else {
-    uVar4 = test_context_offset14_atomic_bit6(param_1,param_2);
-    iVar2 = (int)((ulonglong)uVar4 >> 0x20);
-    if ((int)uVar4 == 0) {
+    gate_result = test_context_offset14_atomic_bit6(param_1);
+    iVar2 = param_2;
+    if (gate_result == 0) {
       cVar1 = *(char *)(DAT_00009fc0 + iVar2);
       if (*(char *)(iVar3 + 0x68) == cVar1) {
         iVar2 = -0x78;

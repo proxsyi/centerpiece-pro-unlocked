@@ -1,6 +1,6 @@
 # Centerpiece Pro MCU — Known Unknowns and Open Gaps
 
-> **Scope and evidence status (updated 2026-12-11).** This document analyzes the public CDN
+> **Scope and evidence status (updated 2026-12-12).** This document analyzes the public CDN
 > candidate for the Centerpiece Pro MCU, version `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The candidate was downloaded
 > from XPanel's public CDN and its hash matched on 2026-11-27. Later read-only flash dumps confirmed
@@ -28,7 +28,262 @@ Separate candidate-static disassembly shows `0xe9dc` reading a signed discrimina
 
 ### DMA request-helper register cross-check (2026-12-11)
 
-An offline bounded trace of candidate helper `0x1007c` (called from the ADC/DMA descriptor path at `0x1a50`) finds that DMA0 base `0x40082000` maps to controller index 0 and table halfword `0x2a20`. The helper computes a zero 32-bit value from shift count `0x20` and stores it at `0x400002c8`. Exact LPC5526 headers identify that address as `SYSCON.FCCLKSEL6`, not as the DMA0 ADC request-enable register. The candidate does have other INPUTMUX code: tail target `0x6154` writes selectors 16/13 to `SCT0_INMUX[1]/[2]`, consistent with exact-part `USB1_FRAME_TOGGLE`/`ADC_IRQ`; other paths configure PINTSEL and dynamic DMA input/output triggers. A bounded disassembly of candidate function `0xdae4` (cataloged as `dma_mcux_lpc_configure`, 952-byte manifest extent) shows two calls to generic helper `0x1ac06` with base `0x40006000`; indexes and encoded values are derived from runtime configuration/context. The source records and resulting effective offsets/payloads remain unresolved. The helper extracts only bits 0–19 from its encoded payload before a 32-bit store, so neither `0xdae4` call can set exact-part ADC0 FIFO0 request-enable bit 21 even if its destination were `INPUTMUX+0x748`. This excludes only those calls through this helper: a separate candidate writer or indirect path may exist, and the effective ADC0 FIFO0 DMA request route remains unresolved. A raw scan found one Thumb-tagged word `0x0000dae5` at file offset `0x223ec`; this does not prove the containing data object's role or runtime invocation. A separate setup path writes encoded value `0x000e1300` to `SCT0_INMUX[1]`, while the exact selector field is `0x1f`; intent and reserved-bit behavior remain unresolved. This is a bounded static register-semantic discrepancy/partial correspondence, not proof of runtime failure. The purpose of the FCCLKSEL6 write and candidate ADC command/channel selection also remain unresolved. Do not copy unexplained writes into Rust or use them to justify a hardware trial. See `research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md` and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. No device write, erase, or programming was done in this pass.
+An offline bounded trace of candidate helper `0x1007c` (called from the ADC/DMA descriptor path at `0x1a50`) finds that DMA0 base `0x40082000` maps to controller index 0 and table halfword `0x2a20`. The helper computes a zero 32-bit value from shift count `0x20` and stores it at `0x400002c8`. Exact LPC5526 headers identify that address as `SYSCON.FCCLKSEL6`, not as the DMA0 ADC request-enable register. The candidate does have other INPUTMUX code: tail target `0x6154` writes selectors 16/13 to `SCT0_INMUX[1]/[2]`, consistent with exact-part `USB1_FRAME_TOGGLE`/`ADC_IRQ`; other paths configure PINTSEL and dynamic DMA input/output triggers. A bounded disassembly of candidate function `0xdae4` (cataloged as `dma_mcux_lpc_configure`, 952-byte manifest extent) shows two calls to generic helper `0x1ac06` with base `0x40006000`; indexes and encoded values are derived from runtime configuration/context. The source records and resulting effective offsets/payloads remain unresolved. The helper extracts only bits 0–19 from its encoded payload before a 32-bit store, so neither `0xdae4` call can set exact-part ADC0 FIFO0 request-enable bit 21 even if its destination were `INPUTMUX+0x748`. This excludes only those calls through this helper: a separate candidate writer or indirect path may exist, and the effective ADC0 FIFO0 DMA request route remains unresolved. A raw scan found one Thumb-tagged word `0x0000dae5` at file offset `0x223ec`; this does not prove the containing data object's role or runtime invocation. Round 210 corrects an earlier misread of the separate setup path: the literal at `0x3270` is `0x0e000013` (bytes `13 00 00 0e`), so call `0x3210` writes `DMA0_ITRIG_INMUX[1]=19` (`SCT0 DMA request 0`) through helper `0x1ac06`. This is not `SCT0_INMUX[1]` or `DMA0_REQ_ENA_SET` at `INPUTMUX+0x748`; runtime execution and the ADC0 FIFO0 request-enable route remain unverified. The earlier `0x000e1300` interpretation is superseded. See `tests/test_dma_request_writer_route_round210.py` and the exact-part cross-check. This is a bounded static register-semantic discrepancy/partial correspondence, not proof of runtime failure. The purpose of the FCCLKSEL6 write and candidate ADC command/channel selection also remain unresolved. Do not copy unexplained writes into Rust or use them to justify a hardware trial. See `research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md` and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`. No device write, erase, or programming was done in this pass.
+
+Round 211's bounded whole-image crosswalk finds five exact `0x40006000` words and ten PC-relative loads; all associated callsites are in the current manifest extents. Across those paths, `0x1abf8`/`0x1ac14` are fixed SYSCON writes, the `0xd140` indexed write has a maximum conservative byte offset `0x4bc` (below `INPUTMUX+0x748`), and the two dynamic `0xdae4` calls through `0x1ac06` cannot set payload bit 21 because the helper masks to bits 0–19. No exact absolute `0x40006740`, `0x40006744`, or `0x40006748` words were found. This is a bounded exact-literal/direct-call crosswalk only: computed aliases, alternate register bases, and indirect writer paths remain unreviewed; ADC0 FIFO0 request-enable routing remains unknown. See `research/source-captures/keyboard-candidate-inputmux-base-literal-audit-round211-2026-12-11.md` and `tests/test_dma_inputmux_base_literal_audit_round211.py`.
+
+### Candidate DMA configure context guard and slot bound (Round 212; static only)
+
+The candidate object at `0x1e218` points at context words `0x223d8` and API table `0x223ec`. In the pinned image, context `+4`, `+8`, and byte `+13` are zero. Within `[0xdae4,0xde9c)`, the branch at `0xdc02` reaches guards at `0xdc7a`/`0xdc7e`; zero context `+4` or `+8` selects cleanup and return `-6` before packed-writer calls at `0xdd52`/`0xdd64`. Thus, if the configure entry receives object `0x1e218` and resolves its context through that object, the observed candidate `+4` value prevents this dynamic mux-write branch. The object/table relation does not prove that the function receives this object at runtime.
+
+On a branch that passes the guards, candidate instructions set `r1=0`, copy it to `sl`, compare `sl` unsigned against the context byte at `+13`, and increment/recheck only through the bounded slot loop. A path reaching the first writer therefore supplies an index in `[0,count-1]`; the actual slot still depends on runtime data. A forced-Thumb full-image scan found no direct `BL` decoding to `0xdae4`, but the Thumb-tagged API-table entry and possible indirect dispatch remain; this is not a complete caller census. Effective dynamic destinations, invocation, and ADC0 FIFO0 request routing remain unresolved. See `research/source-captures/keyboard-candidate-dma-dynamic-context-record-round212-2026-12-11.md` and `tests/test_dma_dynamic_context_record_round212.py`.
+
+### Candidate DMA configure-table dispatcher cross-check (Round 213; static only)
+
+A whole-image exact little-endian scan found no stored word for dispatcher `0x1858` or Thumb pointer `0x1859`; object pointer `0x1e218` occurs only at `0x1e00c` and `0x24e88`, table pointer `0x223ec` only at `0x1e220`, and first table entries `0xdae5`/`0xda4d` only at `0x223ec`/`0x223f0`. A whole-image forced-Thumb pass produced two direct `BL` decodings to `0x1858`, at `0x19274` and `0x192b4`, inside separate cataloged PWM methods; each loads `r0` from an indexed array before the call. The previously traced manager path selects child `0x1e5d8` and table `0x22518`, not the DMA object/table. These facts do not establish the owner of record `0x24e84`, a route from either `0x1e218` data reference into the dispatcher, or runtime execution, and they do not exclude computed/indirect calls. Continue tracing record ownership/consumption and the conditional callback path through `0x18dce`/`0x10220`, alongside computed/alternate-base INPUTMUX writers. See `research/source-captures/keyboard-candidate-dma-configure-table-dispatch-round213-2026-12-11.md` and `tests/test_dma_dispatch_target_occurrence_round213.py`.
+
+### Candidate DMA0 IRQ vector-table consumer (Round 214; static only)
+
+The candidate startup-data copy from image `[0x23c3c,0x2553c)` to SRAM `[0x20000000,0x20001900)` would place the two IRQ slot pairs beginning at SRAM `0x20001244`, if that candidate reset path executes. The words at image offsets `0x24e80`, `0x24e84`, `0x24e88`, and `0x24e8c` are respectively `0`, `0x1801d`, `0x1e218`, and `0x18dcf`; do not confuse the destination table base `0x20001244` with the first template word. Exact-part `DMA0_IRQn = 1` maps to vector index 17/offset `0x44`; the candidate vector targets `_isr_wrapper` at `0xc198`. Its raw instructions compute `(IPSR - 16) * 8`, use table base `0x20001244`, load `{argument, handler}`, and `BLX` the handler. For DMA0, that selects slot 1 at `0x2000124c`, conditionally yielding argument `0x1e218` and Thumb handler `0x18dcf` (`0x18dce`). This connects the candidate template to the previously traced DMA IRQ stub/handler path at static data-flow level only; startup execution, runtime table state, IRQ firing, callback invocation, and effective ADC0 FIFO0 request routing remain unverified.
+
+The generic writer at `0xbb50` stores a two-word slot with an 8-byte stride. Its bounded wrapper at `0x18024` reorders the handler/argument inputs before calling that writer. The only whole-image forced-Thumb direct `BL` decoding to this wrapper is `0x6386` in `configure_sctimer_channels_for_kscan_adc`; its argument literals identify index 12, handler `0x5f35`, and argument `0x1e5c0`, not DMA0 index 1. This is only a bounded direct-call check, not a complete computed/indirect writer census; it also does not rule out later overwrites of the initialized DMA0 slot. A forced-Thumb scan prints branch-like decodings within the initialized-data source range; those bytes are not treated as instruction boundaries. See `research/source-captures/keyboard-candidate-dma0-irq-vector-consumer-round214-2026-12-11.md` and `tests/test_dma_irq_vector_table_consumer_round214.py`.
+
+### Candidate MOVT screen for computed INPUTMUX addresses (Round 215; static only)
+
+The image-pinned whole-image forced-Thumb listing contains 58,333 parsed instruction lines, including 158 `movw` decodings and zero `movt` decodings. This excludes only a decoded `MOVW`/`MOVT` address-construction sequence in that listing; data may decode as instructions and other arithmetic forms, literal-loaded bases, aliases, or indirect paths are not excluded. The separate exact-literal scan found no absolute request-enable address words. Thus this does not close the computed/indirect INPUTMUX writer audit or establish an ADC0 FIFO0 request-enable route. See `tests/test_dma_mmio_movt_scan_round215.py` and `research/source-captures/keyboard-candidate-inputmux-movt-census-round215-2026-12-11.md`.
+
+### Candidate phase-1 DMA callback cross-check (2026-12-11)
+
+The candidate phase table at `0x226bc` places record `[0x1e008,0x1e010)` in
+phase 1; its words `0x0000d999` and `0x0001e218` identify a candidate callback
+entry at `0xd998` and argument object at `0x1e218`, conditional on the
+candidate startup path executing. Its bounded body fills two config-counted
+buffers with `0xff`, clears a byte, calls `DMA_Init` with candidate base
+`0x40082000` (LPC5526 DMA0), invokes the fixed SYSCON write helper, and returns
+zero. The dispatcher then sets a bit in candidate RAM before calling `0x17b88`.
+This narrows the static phase-1 initialization sequence but does not establish
+runtime invocation, runtime values, ADC0 FIFO0 request routing, or hardware
+behavior. Follow-up analysis locates `0x223ec` at offset `+8` of object
+`0x1e218`; its first two Thumb-tagged entries point to `0xdae4` and `0xda4c`.
+Generic dispatcher `0x1858` calls through those relative slots, but the two
+recognized direct call sites (`0x19274` and `0x192b4`) are in methods reached
+through manager object `0x1e608`, whose bounded child array selects `0x1e5d8`
+with table `0x22518`, not object `0x1e218`. Separately, data at `0x24e88`
+contains `0x1e218` followed by `0x18dcf`; the stub at `0x18dce` conditionally
+forwards the object's candidate base `0x40082000` to `0x10220`. These are
+candidate-static pointer/data-flow facts only: table ownership and dispatch
+for this object, runtime callback registration/invocation, runtime reachability, and
+ADC0 FIFO0 request routing remain unresolved. See
+`research/source-captures/keyboard-candidate-phase1-dma-callback-2026-12-11.md`,
+`research/source-captures/keyboard-candidate-dma-instance-api-table-2026-12-11.md`,
+and `tests/test_dma_api_dispatch_table_round201.py`.
+
+Round 208 found two candidate-static direct calls to `DMA_SetCallback`, at
+`0x1af4` and `0xdbba` within bounded routines. The `0xdae4` setup site passes
+callback pointer `0x18d47`; the `0x1a50` site conditionally passes `0x1cf5` or
+null. These are code-level registration instructions only: neither setup
+routine's runtime execution nor subsequent IRQ dispatch is established. The
+initial two-byte overlap interpretation for `0x1cf4` was provisional and is
+superseded by the Round 209 raw-boundary reconciliation below.
+
+Round 209 separates the candidate-static diagnostic extent at `0x1b40` as
+`[0x1b40,0x1cf4)` (436 bytes) and catalogs callback candidate `0x1cf4` as
+`[0x1cf4,0x1d04)` (16 bytes, including alignment NOP and its referenced
+literal at `0x1d00`). The callback returns with incoming `r0` unchanged when
+`r2` is zero; otherwise it loads semaphore pointer `0x20001650` and tail-branches
+to `z_impl_k_sem_give` at `0x14098`. At `0x1a50`, raw register flow preserves
+entry `r3` in `r8`, selects callback pointer `0x1cf5` or null, and calls
+`DMA_SetCallback`; the exact little-endian callback-pointer word occurs at
+`0x1b38`. This resolves the catalog boundary only. Runtime setup, callback
+registration on-device, IRQ dispatch, and hardware behavior remain unproven.
+The C-like source model preserves `r0` on the zero-`r2` path; the nonzero
+tail-target residual is marked `extraout_r0` because the existing
+`z_impl_k_sem_give` declaration is `void`. The three reconstructed IRQ call
+sites discard callback `r0`.
+See the Round 209 section in
+`research/source-captures/keyboard-candidate-dma-instance-api-table-2026-12-11.md`
+and `tests/test_dma_callback_registration_round208.py`.
+
+Round 203 bounded raw inspection adds method `0x18d8e`, which uses a signed-byte
+channel map and `0x130` slot stride to mark an entry active and start its handle.
+The `DMA_Init` and `DMA_IRQHandle` C-like signatures were corrected to match
+observed register flow. This is not proof of live table ownership or invocation,
+complete ABI equivalence, ADC request routing, or hardware behavior; see
+`tests/test_dma_api_and_irq_boundary_round203.py`.
+
+Round 204 bounds ADC command-record selection but not the runtime channel values:
+`0x2368` applies command slots 1–3 from `0x20000990`, `0x200009b4`, and
+`0x200009d8` when its second argument is 9; otherwise it applies slot 1 from
+`0x200009fc`. Fixed setup sites `0x1fa4` and `0x245c` apply slots 1–3 from the
+first three records. The candidate setter reads a word at record `+4`, matching
+the exact-part SDK's `channelNumber` field offset. Who populates these RAM
+records, their values at call time, and any physical sensor/pin mapping remain
+unknown. Do not treat command-slot IDs as physical LPADC channels. See
+`research/source-captures/keyboard-candidate-lpadc-command-records-round204-2026-12-11.md`
+and `tests/test_lpadc_command_record_selectors_round204.py`.
+
+Round 205 adds candidate-static consumer evidence: `0x2ee4` passes slot 1 and
+record `0x200009fc` to the setter; `0x32a8` passes slots 1–3 from base
+`0x20000990` with offsets 0/36/72. `kscan_adc_init` calls `0x32a8` on one
+conditional branch, and routine `0x2fdc` conditionally calls `0x2ee4`. This
+still does not establish record contents, complete writer coverage, runtime
+execution, channel meaning, or physical pin mapping. See
+`research/source-captures/keyboard-candidate-lpadc-additional-record-consumers-round205-2026-12-11.md`
+and `tests/test_lpadc_additional_record_consumers_round205.py`.
+
+Round 206 resolves the candidate reset-copy **initial template bytes** for all
+four records: startup calls `z_data_copy` at `0x149d8`, whose bounded copy path
+copies `[0x23c3c,0x2553c)` to SRAM `[0x20000000,0x20001900)` if the candidate
+reset path executes. The words at the four LPADC record addresses are pinned in
+`tests/test_lpadc_record_initial_values_round206.py` and listed with their
+source image offsets in
+`research/source-captures/keyboard-candidate-lpadc-record-initial-values-round206-2026-12-11.md`.
+At `+4`, the template words are `0,2,3,0`; the exact-part SDK places
+`channelNumber` at that structure offset and candidate setter `0x1a8ce` reads
+it. This establishes only copied template values, not runtime SRAM values,
+later writers, actual physical channels, or execution on the physical unit.
+Complete direct/computed writer coverage and live values remain unresolved.
+An exact little-endian scan pins the raw pointer-word locations in the
+candidate image, but computed pointers and writes through aliases are outside
+that census; the occurrence list does not prove ownership or access semantics.
+
+### Candidate computed LPADC writer (Round 229; candidate-static, 2026-12-12)
+
+`parse_and_initialize_endpoint_descriptor` at `0x1889e` computes a 36-byte
+slot from the object field at `+0x10`, with formula `base + 0xb4 + 36*index`
+for indices 0–14, and calls a bounded helper that clears the slot before later
+conditional field stores. The candidate LPADC consumer at `0x18a04` loads the
+same field offset, walks 15 36-byte slots, and passes selected records to
+`LPADC_SetConvCommandConfig`. If that field equals `0x200008dc`, slots 0–3
+overlap the four known records. No exact stored word for that candidate base
+was found; field initialization/writers, runtime base, object identity,
+dispatch, and execution remain unresolved. The 15-slot extent beyond the four
+known records is not classified as those records. Round 228 remains a bounded
+literal-pointer/API audit, not a complete writer census. See
+`research/source-captures/keyboard-candidate-lpadc-computed-record-writer-round229-2026-12-12.md`
+and `tests/test_lpadc_computed_record_writer_round229.py`.
+
+### Round 230 registry-row follow-up (candidate-static, 2026-12-12)
+
+The candidate 24-byte registry row `[0x1e590,0x1e5a8)` has name pointer
+`0x23add` (`adc@a0000`), operation-table pointer `0x223b0` at `+8`, and
+descriptor-registration object pointer `0x200002e0` at `+0x10`, matching the
+field layout bounded for the `HID_0` row. The first two table words target
+`0x1889e` and `0x18a04`, which both load `[r0+0x10]`. Candidate data pair
+`[0x1e158,0x1e160)` contains pointer/argument-shaped words `0x1892f` and
+`0x1e590`, but its table role and invocation are not established. If those
+methods receive this row, their computed slots are `[0x20000394,0x200005b0)`, distinct
+from the four known LPADC records. The startup-copy template for those 540
+bytes is zero, conditional on the candidate copy path. This narrows one
+candidate row/base association, not method dispatch, same-row arguments,
+runtime values, or writer completeness. Round 229's `0x200008dc` alias remains
+valid arithmetic but is unsupported for this row. See
+`research/source-captures/keyboard-candidate-lpadc-registry-descriptor-base-round230-2026-12-12.md`
+and `tests/test_lpadc_registry_descriptor_base_round230.py`.
+
+### Round 231 table-shaped zero-return targets (candidate-static, 2026-12-12)
+
+Candidate data at `0x223bc` and `0x223c0` contains Thumb-tagged values
+`0x18c03` and `0x18ca5`. Their cleared targets `0x18c02` and `0x18ca4` each
+decode to a four-byte `movs r0,#0; bx lr` entry and are now cataloged in the
+manifest/source. This resolves those byte spans, not the extent or ABI of the
+surrounding table-shaped data, target ownership, dispatch, invocation, or
+runtime behavior. Same-row arguments for the Round 230 parser/consumer, the
+complete computed/bulk/DMA/indirect writer census, and live LPADC state remain
+unresolved. See
+`research/source-captures/keyboard-candidate-lpadc-zero-return-table-entries-round231-2026-12-12.md`
+and `tests/test_lpadc_table_zero_return_entries_round231.py`.
+
+### Round 232 callback-range argument provenance (candidate-static, 2026-12-12)
+
+The six boundary words at `0x226bc` place pair `[0x1e158,0x1e160)`—callback
+`0x1892e` and argument pointer `0x1e590`—inside `[0x1e040,0x1e1b0)`, which the
+raw dispatcher selects with `r0=3`. Its nonzero-argument arm calls the callback
+with that pointer in `r0`. The inspected `z_cstart` body dispatches ranges 0, 1,
+and 2 only; this pair is therefore not reached by those specific calls. This
+does not exclude other callers/computed dispatch, establish runtime execution,
+or show that the separate operation-table methods `0x1889e` and `0x18a04` receive
+the same row. Same-row parser/consumer arguments, method-table ownership,
+complete computed/bulk/DMA/indirect LPADC writer coverage, and live state remain
+unresolved. See
+`research/source-captures/keyboard-candidate-lpadc-registry-range-provenance-round232-2026-12-12.md`
+and `tests/test_lpadc_registry_range_provenance_round232.py`.
+
+### Round 233 operation-table same-row call trace (candidate-static, 2026-12-12)
+
+Bounded candidate function `[0x1858,0x18e8)` preserves its input row in `r5`,
+loads operation-table slot `+4` and calls it at `0x186c`, then on a later
+conditional path loads slot `+0`, restores the same row in `r0`, and calls it
+at `0x18d4`. For row `0x1e590`, whose table pointer is `0x223b0`, those slots
+target consumer `0x18a04` and parser `0x1889e`, respectively. This resolves the
+same-input-row relation inside this bounded dispatcher, but not that the ADC
+row is passed to it: inspected direct callers are PWM methods with
+array-derived `r0`, and computed/indirect caller routes remain open. The
+Round 232 range-3 pair is likewise not reached by the inspected `z_cstart`
+calls (indices 0–2); other dispatch paths are not excluded. Runtime execution,
+LPADC writer completeness and live values remain unverified. See
+`research/source-captures/keyboard-candidate-lpadc-operation-table-same-row-round233-2026-12-12.md`
+and `tests/test_lpadc_operation_table_same_row_round233.py`.
+
+### Round 236 indexed indirect BLX and callback-table initialization (candidate-static, 2026-12-12)
+
+Two independent read-only audits reproduced 226 whole-image forced-Thumb
+`BLX` decodings, with operand counts `r3=162`, `r5=20`, `r4=11`, `r6=11`,
+`r7=8`, `r9=4`, `r8=3`, `r2=3`, `sl=2`, `fp=1`, `sp=1`. This is a decoding
+census, not a complete callsite-provenance audit. At candidate offset
+`0x103f0` (bytes `98 47`), a bounded forced-Thumb sequence loads `r3` from
+`[0x200079f4 + 4*r6]` and calls it only if nonzero. The local counter starts
+at zero and is limited by a compare against 16, but the site lies in a
+`MANIFEST.csv` gap; function ownership, valid instruction boundaries,
+reachability and execution remain unconfirmed.
+
+Cataloged `SCTIMER_Init` at `0x10408` loads the same SRAM base from literal
+`0x104b4`, then passes base `0x200079f4`, zero fill byte, and length 64 to
+byte-fill helper `0x1ded6`. If called, it clears candidate table range
+`[0x200079f4,0x20007a34)`. No nonzero-entry writer/registration or live table
+value was established. Exact stored words for `0x1abf8`/`0x1abf9`,
+`0x1ac06`/`0x1ac07`, and `0x1ac14`/`0x1ac15` remain absent from the image;
+this does not exclude a later SRAM write or an indirect helper target. Whole-census
+provenance and reachability remain incomplete beyond bounded paths documented
+in Rounds 223–224 and this sample. Dynamic table writers and live table values
+remain unresolved. See
+`research/source-captures/keyboard-candidate-blx-indexed-dispatch-round236-2026-12-12.md`
+and `tests/test_blx_indexed_dispatch_round236.py`.
+
+### Round 237 BLX alias-register provenance follow-up (candidate-static, 2026-12-12)
+
+The four alias-register decodings are now bounded locally. At `0x978e`, owned
+code reads `r3` from RAM address `0x20007360`, then loads `fp` from `[r3+8]`;
+At the Round 237 checkpoint, the RAM pointer, target value, object meaning,
+and writer/registration paths were unresolved; Round 240 traces one bounded
+writer below. The two owned `BLX sl` sites at `0x1c1dc` and `0x1c20c`
+load `sl` from the sixth AAPCS32 incoming stack argument of
+`lfs_ctz_traverse`. Three bounded direct callers in `lfs_fs_traverse_` forward
+that function's own incoming callback argument into the same slot; this does
+not resolve the callback's value or exhaust its callers. The `BLX sp` decoding
+at `0x1e650` remains in a manifest gap, without proof of a valid instruction
+boundary or target. No site is excluded as a possible indirect helper target;
+none is established. This is not a complete 226-site census. See
+`research/source-captures/keyboard-candidate-blx-alias-register-provenance-round237-2026-12-12.md`
+and `tests/test_blx_alias_provenance_round237.py`.
+
+### Round 235 literal-backed method argument provenance (candidate-static, 2026-12-12)
+
+A byte-offset scan of the pinned image finds exact manager-object word `0x1e608`
+only at `0x6534`, `0x66e8`, and `0x1e19c`. Literal `0x6534` is consumed by
+`LDR r0,[PC,#20]` at `0x651e` in bounded method
+`clamp_3_to_100_store_byte_and_invoke_callback` `[0x650c,0x6530)`. That path
+loads object `+8`, selects method-table slot `+16` (word `0x1927d`, entry
+`0x1927c`), sets index `r1=0`, and tail-branches. The method reads the
+one-element descriptor at `0x22494`, selects child `0x1e5d8`, and calls
+`0x1858` with that child in `r0`. Its `+8` table `0x22518` starts with
+`0x19565/0x1952f`, not ADC table `0x223b0`'s `0x1889f/0x18a05`. This upgrades
+one known call path from conditional-on-incoming-object to a literal-backed
+candidate object/index path; it remains static and does not prove execution or
+exclude other callers. The other exact occurrences at `0x66e8` and `0x1e19c`
+are not linked to this dispatcher here. See
+`research/source-captures/keyboard-candidate-lpadc-manager-method-argument-provenance-round235-2026-12-12.md`
+and `tests/test_lpadc_manager_method_argument_provenance_round235.py`.
 
 ### Candidate PINTSEL path cross-check (2026-12-11)
 
@@ -184,7 +439,7 @@ speculative probing actively dangerous, not merely unexplored.
 
 - **Candidate conditional callback registration and internal rows:** initializer `0xd444` assigns table base `0x20007674` to root `0x200049b8+0xb4` and conditionally installs operation table `0x22340` at `+0x0c`; the setup path continues into `0xa9cc` only when its guards and earlier calls succeed. It iterates two startup-copy records in `[0x253e8,0x25430)`, whose lists contain five `(callback, selector)` pairs. `0xd918` computes the internal row from each selector and stores the callback at row `+0x10`; selector `0` maps to row 0, `0x80` to row 1. If the complete candidate path succeeds, the final pointers are `0xce05` (`FUN_0000ce04`) and `0xce31` (`FUN_0000ce30`) for rows 0 and 1. These are internal callback-slot values, not proven USB endpoints or report mappings. Initializer reachability, runtime RAM contents/mutation, callback execution, and host-visible transfer remain unknown. See `research/source-captures/keyboard-candidate-transfer-callback-registration-2026-11-30.txt`.
 
-- **`HID_0` receive-selector mutation remains unresolved (candidate-static):** phase table `[0x226bc,0x226d4)` places registry row `0x1e578` in phase 3 with callback `0x18788` and descriptor registration callback `0x7e7c` in phase 4. `0x18788` returns zero; the phase manager marks a status bit in separate lifecycle object `0x20001460` and calls `0x17b88(row)`. Event-1 callback `0x4ad0` reads the distinct row `+4` context `0x200017d0`, follows it to selector pair-list `0x20000cd4`, and reads byte `+0x0c` (template value 0, mapped to internal row 0; `(0xce31,0x80)` maps to row 1). LLVM 21.0.0 `thumbv8m.main` decoding shows `0x17ae8` acquire-loads a word and returns the bit selected by `r1`; `0x17b88` gates on bit 8 of `[row+0x14+0x64]`. Block `0xa15c` rejects bit 6, skips when bit 5 is already set, and after a nonnegative indirect callback result atomically sets bit 5 in that separate record. Its inspected direct instructions do not access row `+4` or selector byte `0x20000ce0`. The `HID_0` row's `+0x14` word is zero while its `+0x10` pointer is `0x200075ec`; `0x17b88` therefore returns before the bit-8 test for this phase-3 row. The general indirect callback at a non-null `row+0x14` record is not linked to the `HID_0` row or its `+0x10` object. A bounded sweep found no embedded literal for `0x20007658`; the only two attributable code stores using offset `+0x6c` belong to unrelated numeric-limit/I/O-context fields, while three other full-section decodes are unclassified and not accepted as code. This is not exhaustive writer coverage. `0x1d584`'s explicit stores are to record `+0x34` and `+0x3c` after `0x1ded6(base,0,0x30)`; `0x1ded6` is a byte-fill loop, so this call clears its generic helper record `+0x30..+0x5f`, not that record's `+0x6c` field. Startup `0x13a3c` uses the same fill helper to zero `[0x20001a00,0x20009c94)`, which includes the `HID_0` row-`+0x10` descriptor object `0x200075ec` and its `+0x64/+0x6c` words at `0x20007650/0x20007658`; these fields begin zero on the candidate reset path, but their meanings are unknown. Phase 4 `0xd044` populates the object's descriptor fields at `+0..+8` and `+0x18/+0x1c`, not these offsets. `0x13ad0` runs phases 0–2 before creating task entry `0x13a08`, which runs phases 3–4. The phase-2 callback `0xeccc` sets CPACR and timer state plus two fixed RAM words, but does not directly access the target object; phase-1 callback bodies remain untraced. For the `HID_0` phase-3 call, `0x17b88` reads null from row `+0x14` and returns before inspecting any record. The reset-zeroed object at row `+0x10` is populated by phase-4 descriptor registration and is not the generic helper record. The direct stores do not target the selector, but other helper/callback effects and computed writers do not rule selector mutation out. Decoder triple is not physical MCU identification; no USB endpoint/report mapping or physical execution is established. See `research/source-captures/keyboard-candidate-hid0-state-phase-gate-2026-11-30.txt`.
+- **`HID_0` receive-selector mutation remains unresolved (candidate-static):** phase table `[0x226bc,0x226d4)` places registry row `0x1e578` in phase 3 with callback `0x18788` and descriptor registration callback `0x7e7c` in phase 4. `0x18788` returns zero; the phase manager marks a status bit in separate lifecycle object `0x20001460` and calls wrapper `0x17b88(row)`, which checks bit 8 at `[row+0x14+0x64]` and tail-calls `0xa15c` only when set. `0x4ad0` reads the distinct row `+4` context `0x200017d0`, follows it to selector pair-list `0x20000cd4`, and reads byte `+0x0c` (template value 0, mapped to internal row 0; `(0xce31,0x80)` maps to row 1). LLVM 21.0.0 `thumbv8m.main` decoding shows `0x17ae8` acquire-loads a word and returns the bit selected by `r1`; `0x17b88` gates on bit 8 of `[row+0x14+0x64]`. Block `0xa15c` rejects bit 6, skips when bit 5 is already set, and after a nonnegative indirect callback result atomically sets bit 5 in that separate record. Its inspected direct instructions do not access row `+4` or selector byte `0x20000ce0`. The `HID_0` row's `+0x14` word is zero while its `+0x10` pointer is `0x200075ec`; `0x17b88` therefore returns before the bit-8 test for this phase-3 row. The general indirect callback at a non-null `row+0x14` record is not linked to the `HID_0` row or its `+0x10` object. A bounded sweep found no embedded literal for `0x20007658`; the only two attributable code stores using offset `+0x6c` belong to unrelated numeric-limit/I/O-context fields, while three other full-section decodes are unclassified and not accepted as code. This is not exhaustive writer coverage. `0x1d584`'s explicit stores are to record `+0x34` and `+0x3c` after `0x1ded6(base,0,0x30)`; `0x1ded6` is a byte-fill loop, so this call clears its generic helper record `+0x30..+0x5f`, not that record's `+0x6c` field. Startup `0x13a3c` uses the same fill helper to zero `[0x20001a00,0x20009c94)`, which includes the `HID_0` row-`+0x10` descriptor object `0x200075ec` and its `+0x64/+0x6c` words at `0x20007650/0x20007658`; these fields begin zero on the candidate reset path, but their meanings are unknown. Phase 4 `0xd044` populates the object's descriptor fields at `+0..+8` and `+0x18/+0x1c`, not these offsets. `0x13ad0` runs phases 0–2 before creating task entry `0x13a08`, which runs phases 3–4. The phase-2 callback `0xeccc` sets CPACR and timer state plus two fixed RAM words, but does not directly access the target object; phase-1 callback bodies remain untraced. For the `HID_0` phase-3 call, `0x17b88` reads null from row `+0x14` and returns before inspecting any record. The reset-zeroed object at row `+0x10` is populated by phase-4 descriptor registration and is not the generic helper record. The direct stores do not target the selector, but other helper/callback effects and computed writers do not rule selector mutation out. Decoder triple is not physical MCU identification; no USB endpoint/report mapping or physical execution is established. See `research/source-captures/keyboard-candidate-hid0-state-phase-gate-2026-11-30.txt`.
 
 ## 7. Storage/filesystem durability gaps
 
@@ -265,6 +520,221 @@ device by this research.
   semantics, exhaustive xrefs, reachability, runtime values, device safety, or wire behavior" — this
   sentence or its equivalent recurs in nearly every source report and applies to every claim
   summarized in `docs/PROTOCOL.md`, `docs/STORAGE.md`, and `docs/UPDATE-PROTOCOL.md`.
+
+### Round 238 — LittleFS callback target (candidate-static only)
+
+The `lfs_alloc` extent passes literal-backed Thumb target `0x1bd72`
+(`lfs_alloc_lookahead`) into `lfs_fs_traverse_`. A separate `lfs_fs_size_`-named
+extent passes `0x1bdd6`, decoded from the sole exact Thumb-tagged word
+`0x1bdd7` at `0x11a24`. The ten-byte raw leaf at `0x1bdd6` loads, increments,
+and stores the 32-bit value addressed by `r0`, then returns zero. It is
+cataloged as `raw-reconstructed`; its function name is descriptive, not an
+original-symbol recovery. The Round 237 bounded caller trace forwards these
+callbacks through three known `lfs_ctz_traverse` calls to conditional
+`BLX sl` sites. No runtime callback execution, pointed-to object role,
+complete caller/writer set, or INPUTMUX target is established. See the Round
+238 source capture and `tests/test_blx_sl_callback_targets_round238.py`.
+
+### Round 239 — callback context for `lfs_fs_size_` (candidate-static only)
+
+The bounded `lfs_fs_size_` extent initializes a local count to zero, passes its
+address as `lfs_fs_traverse_`'s third argument, and returns the count when the
+traversal returns zero. `lfs_fs_traverse_` carries that context in `r6` and
+passes it in callback `r0` on its bounded direct callback path. On the bounded
+CTZ path it forwards callback/context as stack arguments six/seven; the
+`lfs_ctz_traverse` callback sites reload the seventh argument as `r0` before
+conditional indirect calls. Together with Round 238's raw leaf this supports a
+bounded static counter context, not runtime execution, a live count, caller/context
+coverage, or hardware behavior. See the Round 239 source capture
+and `tests/test_blx_callback_context_round239.py`.
+
+### Round 240 — bounded `0x20007360` slot writer (candidate-static only)
+
+Exact-word scanning finds `0x20007360` at three literal pools, independently
+loaded by bounded code at `0x9718`, `0x9840`, and `0x9998`. The last consumer,
+`lock_and_evict_mismatched_cached_object` `[0x998c,0x99e2)`, conditionally
+clears the slot after a first-byte mismatch or stores a matching pointer from
+candidate range `[0x256b8,0x256cc)` (one 20-byte record). Its object offsets
+`+12` and `+16` are dynamic indirect-call fields. The same slot is read by the
+Round 237 `BLX fp` path via object offset `+8`, and by the bounded `0x9838`
+extent via offsets `+4` and `+8`. This links static read/write paths to one
+address; it does not prove runtime ordering, selected object, target values,
+registration, or complete writer coverage. Adjacent word `0x20007364` is
+referenced from an unowned decode at `0x9dd6` and is not merged into this slot.
+See `research/source-captures/keyboard-candidate-blx-fp-slot-writer-round240-2026-12-12.md`
+and `tests/test_blx_fp_slot_writer_round240.py`.
+
+### Round 241 — bounded direct callers of the slot writer (candidate-static only)
+
+Whole-image forced-Thumb disassembly yields two direct `BL 0x998c` decodings,
+at `0x9a20` in `scan_8byte_key_table_and_update_12byte_rows` and `0x9aba` in
+`route_event_by_cached_object_type`; both sites have unique manifest owners.
+The first bounded path scans literal-backed intervals and passes
+branch-dependent values in `r0`–`r2`. The second calls `0x8e28`, then conditionally
+passes its nonzero result in `r0` and a copy in `r1`; `r2` was unresolved at this
+checkpoint. Round 242 resolves it conditionally for this call path; see below.
+No decoded direct unconditional branch or exact stored word for `0x998c` or
+Thumb address `0x998d` was found. This is not a complete caller census:
+indirect/computed transfers, runtime-built targets, and reachability remain
+unknown. The callback/object semantics and complete slot-writer set are also
+unknown. See
+`research/source-captures/keyboard-candidate-blx-fp-slot-callers-round241-2026-12-12.md`
+and `tests/test_blx_fp_slot_callers_round241.py`.
+
+### Round 242 — helper-to-writer register flow (candidate-static only)
+
+The helper at `0x8e28` loads the input pointer's first word into `r2`, compares
+it with exact literal `0x20c68` at `0x8e38`, and returns `r0+8` on equality or
+zero otherwise. The bounded caller at `0x9ab2` copies that return into `r1`,
+branches around the writer when zero, and reaches `0x998c` only for the equality
+case. Thus, conditional on reaching the writer with a readable input pointer,
+its arguments include `r0=input+8`, `r1=input+8`, and `r2=0x20c68`. This is a
+path-specific raw-register inference, not runtime input, invocation, domain
+semantics, or complete direct/indirect caller coverage. See
+`research/source-captures/keyboard-candidate-slot-writer-argument-helper-round242-2026-12-12.md`
+and `tests/test_slot_writer_argument_helper_round242.py`.
+
+### Round 243 — reconcile BLX raw signatures and instruction starts
+
+The pinned image has 256 halfword-aligned raw signatures matching
+`(halfword & 0xff87) == 0x4780`, but the whole-image forced-Thumb disassembler
+reproduces 226 decoded `BLX` instruction lines. The other 30 signatures (29
+LR-pattern and one r0-pattern) are all second halfwords of decoded 32-bit Thumb
+instructions. This resolves the count discrepancy, not boundary validity for
+all remaining sites or runtime reachability. The Round 223 helper exclusion
+remains supported only for its one referenced callback object and five bounded
+direct-helper caller extents; no global negative target census is established.
+Exact target words/Thumb forms for `0x1abf8`, `0x1ac06`, and `0x1ac14` remain
+absent, but computed and dynamic callback paths are unresolved. See
+`research/source-captures/keyboard-candidate-blx-raw-signature-boundary-reconciliation-round243-2026-12-12.md`
+and `tests/test_blx_raw_signature_boundary_reconciliation_round243.py`.
+
+### Candidate SCTIMER callback-table clear path (Round 244; static only)
+
+Four decoded direct calls to `kscan_adc_init` fall in manifest-owned command/main
+extents; a fifth at `0x15bc0` is in a manifest gap and is not counted as a
+confirmed caller. The owned paths have local status guards. `kscan_adc_init`
+returns when candidate byte `0x20007810` is nonzero; on its zero branch it sets
+the flag, calls `0x31e0` and `0x32a8`, and tail-branches to `0x6154`. That
+routine prepares a stack config and calls `SCTIMER_Init` at `0x10408` with
+candidate base `0x40085000` (`SCT0_BASE_NS`). The bounded `SCTIMER_Init` body
+converges at `0x10478` and clears 64 bytes at `0x200079f4` through `0x1ded6`;
+Round 236 traces an indexed candidate `BLX r3` read from that same 16-word
+table. This establishes a conditional candidate-static clear path only, not
+startup order, runtime execution, later nonzero writers, a live callback value,
+or dispatch. A separate direct `SCTIMER_Init` call at `0x193fc` is inside
+`mcux_sctimer_pwm_init`; no direct transfer to that function entry was decoded,
+and its pointer-shaped word at `0x1e168` has no proven consumer. Continue
+bounded table-writer/consumer tracing without promoting the pointer word to
+invocation evidence. See
+`research/source-captures/keyboard-candidate-sctimer-init-callback-table-round244-2026-12-12.md`
+and `tests/test_sctimer_init_candidate_paths_round244.py`.
+
+### Round 245 — LPADC computed-writer alias and registry initializer path (candidate-static)
+
+For parser `0x1889e`, a 36-byte slot is computed as `r6+0xb4+36*index`, with
+index 0–14. Intersecting the full known record interval `[0x20000990,0x20000a20)`
+is arithmetically possible only for byte-valued `r6` in the inclusive range
+`0x200006c1..0x2000096b`. Round 229's `0x200008dc` is one aligned example
+mapping slots 0–3 to the four record starts, not the full alias range. If the
+parser receives row `0x1e590`, its `+0x10` field gives `0x200002e0`, outside
+that range; the method-table pointer and same-row dispatcher path do not prove
+that this row reaches the parser. No decoded `BL` or unconditional `B`
+transfer to `0x1889e` was found; indirect/computed callers and runtime `r6`
+remain unresolved.
+
+Candidate gap code at `0x1892e` passes `sp` to defaults helper `0x1a83e`, whose
+writes are stack-local. Later stores/calls use dynamic bases. Conditional on
+input row `0x1e590`, those resolve to MMIO `0x400a0040`, metadata `0x200002e0`,
+and callback pointer `0x18919` (entry `0x18918`); that callback sets priority
+and enables IRQ 22 through bounded helpers. These paths show no direct store to
+the known LPADC records under that row assumption, but do not exclude other
+input objects, downstream interrupt effects, or other writer routes. The row's
+registry pair is selected by dispatcher index 3; inspected `z_cstart` calls
+indices 0–2 only, while other callers remain open. This is not a complete
+writer/caller census or runtime claim. See
+`research/source-captures/keyboard-candidate-lpadc-parser-alias-interval-round245-2026-12-12.md`
+and `tests/test_lpadc_parser_alias_interval_round245.py`.
+
+### Round 246 — candidate range dispatch from thread setup (candidate-static)
+
+The whole-image forced-Thumb listing reproduces five `BL` decodings to range
+dispatcher `0x139a4`: two in candidate code at `0x13a12`/`0x13a1c` with
+`r0=3`/`r0=4`, and three in bounded `z_cstart` with indices 0–2. The exact
+Thumb-tagged word `0x13a09` at `0x13b94` is loaded by `z_cstart` and passed as
+`r3` to `z_setup_new_thread` at `0x13c48`; the bounded helper forwards `r3` to
+`0x0c09c`. `z_cstart` later passes the preserved pointer in `r2` to
+`arm_thread_context_switch_trampoline` at `0xc128`; that trampoline moves it
+to `r0` and calls `z_thread_entry` at `0x9ef0`. `z_thread_entry` saves the
+candidate pointer in `r5` and reaches `BLX r5` at `0x9f14` after two bounded
+helper bodies that do not write `r5`. This establishes a candidate-static
+indirect entry flow, not actual startup/thread execution. Under the candidate
+path where entry `0x13a08` executes, index 3 selects `[0x1e040,0x1e1b0)`, which
+contains row pair `[0x1e158,0x1e160)` = `(0x1892f,0x1e590)`. This conditionally
+traces candidate callback `0x1892e` receiving the row, strengthening Rounds
+232/245. Runtime callback effects and dispatch of separate operation-table
+methods `0x1889e`/`0x18a04` are not established.
+
+The `0x13a12`/`0x13a1c` decoded callsites lie inside the current manifest span
+for `0x13974`, but its raw entry path tail-branches at `0x1399c` to `0xbee0`
+before reaching them. At the Round 246 checkpoint, candidate entry `0x13a08`
+had no separate manifest row and its extent was unresolved. Round 247 now pins
+16 instructions in `[0x13a08,0x13a34)`, ending in `pop {r3,pc}`, and resolves
+its two literal words at `0x13a34`/`0x13a38`; the local code-plus-pool interval
+is `[0x13a08,0x13a3c)`, immediately before `zero_ram_region` at `0x13a3c`.
+This does not add a source/manifest row or claim every surrounding ownership
+boundary is audited. The current 238-byte `0x13974` manifest extent and its
+source-body fidelity remain unresolved. Do not count the calls as reachable
+from `0x13974` or claim a complete caller census. See
+`research/source-captures/keyboard-candidate-lpadc-range-dispatcher-thread-entry-round246-2026-12-12.md`,
+`research/source-captures/keyboard-candidate-thread-entry-local-bounds-round247-2026-12-12.md`,
+and `tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+
+The candidate entry at `0x13a08` also directly calls `z_init_static_threads` at
+`0x13a20`; this is the static call-site evidence that supersedes the older
+no-direct-reference finding, not proof that the entry or initializer executes.
+
+### Round 248 — static-thread initializer extent and candidate caller
+
+`z_init_static_threads` at `0x13d24` is now recorded as 152 bytes, ending at
+`0x13dbc`, rather than the prior overlapping 188-byte span. On the pinned image,
+its reachable instructions extend through the loop branch at `0x13dac`; the
+`0x13dae` NOP is alignment, and the exact literal loads use words at `0x13db0`
+(`0x1e620`), `0x13db4` (`0x1e680`), and `0x13db8` (`0x1d6df`). The next
+catalog row at `0x13dbc` contains `ldr r0,[pc,#0]; bx lr` and a literal at
+`0x13dc0` equal to `0x03050000`; the next entry begins at `0x13dc4`. This
+corrects the source/manifest extent only; it does not prove the adjacent leaf's
+runtime use or hardware behavior.
+
+The Round 246/247 candidate entry `0x13a08` contains a direct `BL 0x13d24` at
+`0x13a20`. This supersedes the 2026-11-28 Ghidra-seeded “no direct references”
+checkpoint for this one static candidate call path. The broader thread setup
+flow remains conditional and runtime invocation is not observed. The older
+Round 26 and Round 2026-11-28 notes now label their no-caller result as
+historical.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-z-init-static-threads-extent-round248-2026-12-12.md`,
+`tests/test_static_thread_initializer_extent_round248.py`, and
+`tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+
+Verification:
+
+- Focused extent and caller regressions: **4 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **381 tests run, 0 failed**.
+- Progress: **1,033/1,033** named definitions; 15/38 historically live-confirmed
+  commands; 259,584/262,144 readable flash bytes; 0/10 write-class operations.
+  Treemap: **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Fetched origin; `feature/keyboard-firmware` at HEAD
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, ahead/behind **0/0**.
+- No Rust inputs changed; latest Rust gates remain Round 238 (`kb-core`
+  120/120, clippy with warnings denied, Cortex-M33 release build and ELF checks).
+
+Offline candidate-static only. No USB/HID access, device reset, write, erase,
+flash, or parity operation occurred. No staging, commit, or push; mixed
+staged/unstaged/untracked work was preserved. Separate approval is still
+required before any device write or flash.
 
 ## 12. Historical live flash backup checkpoint (2026-12-01; refreshed 2026-12-11)
 

@@ -34,7 +34,8 @@ address,name,size_bytes,decompile_status
 0x000017b8,initialize_key_context_slots_or_log_error,118,ok
 0x00001858,convert_period_pulse_to_cycles_and_program_timer,144,ok
 0x00001a50,configure_dma_ping_pong_transfer_with_callback,214,ok
-0x00001b40,print_diagnostic_record_dump,444,ok
+0x00001b40,print_diagnostic_record_dump,436,ok
+0x00001cf4,dma_callback_give_semaphore_when_r2_nonzero,16,raw-reconstructed
 0x00001d04,log_and_configure_gpio_direction_via_vtable,84,ok
 0x00001d70,set_gpio_output_bit_by_index_and_cache_state,196,ok
 0x00001ed0,shift_out_configuration_bit_via_gpio_toggle,198,ok
@@ -237,6 +238,7 @@ address,name,size_bytes,decompile_status
 0x00009f30,validate_and_transition_session_state,108,ok
 0x00009fc8,release_reference_and_run_callback_or_schedule_work,142,ok
 0x0000a05c,release_reference_chain_recursively_and_run_callback_or_schedule_work,250,ok
+0x0000a15c,run_pending_work_item_under_semaphore_guard,152,raw-reconstructed
 0x0000a1f4,settings_registry_lookup_by_id,72,ok
 0x0000a284,custom_handler,84,ok
 0x0000a2e4,vendor_handler,50,ok
@@ -361,6 +363,7 @@ address,name,size_bytes,decompile_status
 0x0000d94c,usb_dc_set_status_callback,8,ok
 0x0000d958,usb_dc_ep_mps,38,ok
 0x0000d984,USB_DeviceNotificationTrigger,16,ok
+0x0000d998,initialize_dma_driver_state_arrays_and_return_zero,74,raw-reconstructed
 0x0000d9e8,DMA_SetChannelXferConfig,94,ok
 0x0000da4c,configure_dma_or_software_channel_transfer,142,ok
 0x0000dae4,dma_mcux_lpc_configure,952,ok
@@ -485,7 +488,7 @@ address,name,size_bytes,decompile_status
 0x00013bec,k_mem_slab_alloc,88,ok
 0x00013c48,z_setup_new_thread,126,ok
 0x00013ccc,z_impl_k_thread_create,84,ok
-0x00013d24,z_init_static_threads,188,ok
+0x00013d24,z_init_static_threads,152,ok
 0x00013dbc,return_constant_0x03050000,4,ok
 0x00013dc4,z_impl_k_msgq_put,172,ok
 0x00013e74,z_impl_k_msgq_get,176,ok
@@ -677,7 +680,7 @@ address,name,size_bytes,decompile_status
 0x00017af8,thunk_z_impl_k_sem_give,4,ok
 0x00017afc,clear_flag_bit2_and_follow_chain_until_unset_or_check_fails,50,ok
 0x00017b2e,take_semaphore_update_status_flag_and_release,90,ok
-0x00017b88,run_pending_work_item_under_semaphore_guard,160,ok
+0x00017b88,guard_work_item_on_flag8_then_tailcall_handler,32,raw-reconstructed
 0x00017ba8,pass_through_r0_at_0x17ba8,2,ok
 0x00017baa,storage_device_read,42,ok
 0x00017bd4,storage_device_write,42,ok
@@ -702,7 +705,7 @@ address,name,size_bytes,decompile_status
 0x00017f62,settings_line_name_read,32,ok
 0x00017f82,settings_line_dup_check_cb,122,ok
 0x00017ffc,zero_first_8_bytes_at_param,12,ok
-0x00018008,thunk_FUN_00013974,4,ok
+0x00018008,thunk_handle_fatal_error_halt_and_abort_thread,4,ok
 0x0001800c,tailcall_helper_with_stack_word0_and_stack_pointer,8,ok
 0x00018014,write_irq_priority_from_value_plus_one_by_signed_index,8,ok
 0x0001801c,tailcall_13974_with_r0_1_r1_0,8,ok
@@ -752,12 +755,15 @@ address,name,size_bytes,decompile_status
 0x00018850,configure_lpadc_trigger_for_lowest_active_channel,78,ok
 0x0001889e,parse_and_initialize_endpoint_descriptor,122,ok
 0x00018a04,apply_lpadc_command_config_under_semaphore_guard,234,ok
-0x00018b1e,process_lpadc_conversion_result_and_signal_completion,210,ok
+0x00018b1e,process_lpadc_conversion_result_and_signal_completion,228,raw-reconstructed
+0x00018c02,return_zero_0x18c02,4,raw-reconstructed
 0x00018c06,mcux_lpc_syscon_clock_control_get_subsys_rate,122,ok
+0x00018ca4,return_zero_0x18ca4,4,raw-reconstructed
 0x00018ca8,set_bit_in_context_bitmap,28,ok
 0x00018cc4,query_dma_transfer_status_for_endpoint,74,ok
 0x00018d0e,abort_and_clear_active_transfer_for_index,56,ok
 0x00018d46,handle_dma_event_extract_bit_and_notify,72,ok
+0x00018d8e,mark_mapped_dma_channel_active_and_start,42,raw-reconstructed
 0x00018dd6,configure_chunked_dma_transfer_across_descriptors,310,ok
 0x00018f0c,read_memory_via_mpu_region_swap_with_priority_guard,108,ok
 0x00018f78,init_semaphore_and_configure_record_via_vtable,52,ok
@@ -880,6 +886,7 @@ address,name,size_bytes,decompile_status
 0x0001bd56,lfs_gstate_hasmovehere,28,ok
 0x0001bd72,lfs_alloc_lookahead,52,ok
 0x0001bdba,lfs_fs_preporphans,28,ok
+0x0001bdd6,increment_u32_at_pointer_return_zero,10,raw-reconstructed
 0x0001bde0,lfs_deinit,44,ok
 0x0001be0c,lfs_bd_read,380,ok
 0x0001bf88,lfs_dir_get,24,ok

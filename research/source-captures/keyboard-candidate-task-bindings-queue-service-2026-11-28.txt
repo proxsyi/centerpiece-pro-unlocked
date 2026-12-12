@@ -27,7 +27,7 @@ row 0 @ 0x1e620: 0x20004f50 0x2000d318 0x00000400 0x0000e2a1 0x00000000 0x000000
 row 1 @ 0x1e650: 0x200047e8 0x20009e98 0x00001000 0x000098dd 0x00000000 0x00000000 0x00000000 0x0000000e 0x00000000 0x00023964 0x00000000 0x00000000
 ```
 
-The loop calls `FUN_00013c48` with row fields, stores the row address at object `+0x54`, and conditionally calls `0x1469c` or `0x14a98`. Ghidra reported no direct references to `FUN_00013d24`; whether this table initializer is invoked is unresolved.
+The loop calls `FUN_00013c48` with row fields, stores the row address at object `+0x54`, and conditionally calls `0x1469c` or `0x14a98`. At this 2026-11-28 capture checkpoint, Ghidra reported no direct references to `FUN_00013d24`; whether this table initializer was invoked was unresolved.
 
 Two additional direct `FUN_00013ccc` call paths are visible:
 
@@ -67,3 +67,7 @@ All ranges are half-open candidate-image byte ranges:
 ## Next static-only edge
 
 Trace the table/setup consumer and the initialization/dataflow of the row-1 object around `0x200047e8`, especially the `+0xd8` address, then follow entries `0x98dc` and `0xe2a0` far enough to test (without assuming) a relation to the queue target. Keep task creation/invocation, queue insertion, waiter wakeup, and item-callback execution as separate claims. No live device probe is justified by this result.
+
+## Later correction — Rounds 246–248 (2026-12-12)
+
+The no-direct-reference statement above is historical to this 2026-11-28 Ghidra-seeded capture and is superseded for one candidate-static call path. `z_cstart` carries Thumb entry `0x13a09` through thread setup and `z_thread_entry` to `BLX r5` at `0x9f14`; candidate entry `0x13a08` contains a direct `BL 0x13d24` at `0x13a20`. The Round 248 regression pins that call and corrects the catalog/source extent for `z_init_static_threads` from 188 to 152 bytes, ending at `0x13dbc`. This does not establish runtime thread creation, scheduling, execution, queue servicing, or hardware effects. See `research/source-captures/keyboard-candidate-lpadc-range-dispatcher-thread-entry-round246-2026-12-12.md`, `research/source-captures/keyboard-candidate-thread-entry-local-bounds-round247-2026-12-12.md`, and `research/source-captures/keyboard-candidate-z-init-static-threads-extent-round248-2026-12-12.md`.

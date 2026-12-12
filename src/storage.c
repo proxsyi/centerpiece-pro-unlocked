@@ -320,71 +320,28 @@ void take_semaphore_update_status_flag_and_release(int param_1)
 
 /* ============================================================================
  * address:  0x00017b88
- * name:     run_pending_work_item_under_semaphore_guard
- * size:     160 bytes
+ * name:     guard_work_item_on_flag8_then_tailcall_handler
+ * size:     32 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
-
-int run_pending_work_item_under_semaphore_guard(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+/* Raw wrapper: null-check [param_1+0x14], acquire-load bit 8 at context+0x64,
+ * return zero when either guard fails, otherwise tail-call the separately
+ * bounded handler at 0xa15c with r0=param_1 and r1=8. */
+int guard_work_item_on_flag8_then_tailcall_handler(int param_1)
 
 {
-  char *pcVar1;
-  undefined4 uVar2;
-  int iVar3;
-  int extraout_r3;
-  int *piVar4;
-  undefined8 uVar5;
-  
-  if ((*(int *)(param_1 + 0x14) == 0) ||
-     (iVar3 = atomic_load_word_and_test_bit((uint *)(*(int *)(param_1 + 0x14) + 100),8), iVar3 == 0)) {
+  uint *context;
+
+  context = *(uint **)(param_1 + 0x14);
+  if (context == (uint *)0x0) {
     return 0;
   }
-  piVar4 = *(int **)(extraout_r3 + 0x14);
-  if (piVar4 == (int *)0x0) {
-    iVar3 = -0x86;
+  if (atomic_load_word_and_test_bit(context + 0x19,8) == 0) {
+    return 0;
   }
-  else {
-    uVar5 = test_context_offset14_atomic_bit6(param_1,param_2);
-    pcVar1 = DAT_0000a1ec;
-    if ((int)uVar5 == 0) {
-      if (*DAT_0000a1ec != '\0') {
-        thunk_z_impl_k_sem_take(piVar4 + 1,(int)((ulonglong)uVar5 >> 0x20),0xffffffff,0xffffffff,param_4)
-        ;
-      }
-      iVar3 = atomic_load_word_and_test_bit((uint *)(piVar4 + 0x19),5);
-      uVar2 = DAT_0000a1f0;
-      if (iVar3 == 0) {
-        if (*piVar4 == 0) {
-          *piVar4 = extraout_r3;
-          k_work_init_delayable(piVar4 + 0xc,uVar2);
-        }
-        if ((char)piVar4[0x1a] != '\0') {
-LAB_0000a1b6:
-          piVar4[10] = 0;
-                    /* WARNING: Bad instruction - Truncating control flow here */
-          halt_baddata();
-        }
-        iVar3 = (*(code *)piVar4[0x1b])(*piVar4);
-        if (-1 < iVar3) {
-          *(undefined1 *)(piVar4 + 0x1a) = 1;
-          goto LAB_0000a1b6;
-        }
-      }
-      else {
-        iVar3 = 0;
-      }
-      if (*pcVar1 != '\0') {
-        thunk_z_impl_k_sem_give(piVar4 + 1);
-      }
-    }
-    else {
-      iVar3 = -1;
-    }
-  }
-  return iVar3;
+  return run_pending_work_item_under_semaphore_guard(param_1,8);
 }
 
 /* ============================================================================

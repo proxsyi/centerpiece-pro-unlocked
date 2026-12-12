@@ -1658,6 +1658,21 @@ undefined4 lfs_fs_preporphans(int param_1,int param_2)
 }
 
 /* ============================================================================
+ * address:  0x0001bdd6
+ * name:     increment_u32_at_pointer_return_zero
+ * size:     10 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+undefined4 increment_u32_at_pointer_return_zero(uint *param_1)
+
+{
+  *param_1 = *param_1 + 1;
+  return 0;
+}
+
+/* ============================================================================
  * address:  0x0001bde0
  * name:     lfs_deinit
  * size:     44 bytes

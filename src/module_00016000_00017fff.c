@@ -2973,7 +2973,9 @@ undefined4 test_context_offset14_atomic_bit3(int param_1)
  * status:   ok
  * ======================================================================== */
 
-undefined8 test_context_offset14_atomic_bit6(int param_1,uint param_2)
+/* The raw helper returns only the selected bit in r0; r1 is preserved by the
+ * raw helper, not returned. Callers keep their own second argument live. */
+uint test_context_offset14_atomic_bit6(int param_1)
 
 {
   uint uVar1;
@@ -2982,10 +2984,9 @@ undefined8 test_context_offset14_atomic_bit6(int param_1,uint param_2)
   iVar2 = *(int *)(param_1 + 0x14);
   uVar1 = 0;
   if (iVar2 != 0) {
-    uVar1 = atomic_load_word_and_test_bit((uint *)(iVar2 + 0x64),6);
+    uVar1 = (__atomic_load_n((uint *)(iVar2 + 0x64),__ATOMIC_ACQUIRE) >> 6) & 1U;
   }
-  /* Raw ABI returns the flag in r0 and leaves r1 (param_2) unchanged. */
-  return (ulonglong)param_2 << 0x20 | uVar1;
+  return uVar1;
 }
 
 /* ============================================================================

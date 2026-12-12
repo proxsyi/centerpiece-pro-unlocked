@@ -27,16 +27,17 @@
  *   - shared endpoint-event dispatcher 0xd298 (TBB table @0xd2c0), general event path 0xd394, receive-copy helper 0xd7e0, endpoint validation/indirect-callback 0xd8a4
  *
  * This file groups every Ghidra-recognized function (19 found) whose entry
- * point falls inside the address ranges above. If a documented dispatch
+ * point falls inside the address ranges above, plus the manually bounded
+ * candidate phase-table callback at 0xd998. If a documented dispatch
  * region looks sparse here, that means generic full auto-analysis did not
  * recognize the whole documented span as a discrete function -- e.g. a
  * jump-table-driven dispatcher whose case table was classified as data,
  * or code reachable only via an indirect/computed branch. This matches
  * caveats already on record in the cited research reports (some regions
  * required manual seeding with custom Ghidra scripts to disassemble at
- * all). The surrounding bytes still exist in firmware/*.bin and in the
- * neighboring module_*.c file for this address window; they were simply
- * not emitted as a separate decompiled function here.
+ * all). Other unrecognized bytes still exist in firmware/*.bin and in the
+ * neighboring module_*.c file for this address window; the 0xd998 entry is
+ * a separately documented raw-byte reconstruction, not a Ghidra decompile.
  */
 
 /* ============================================================================
@@ -629,6 +630,61 @@ undefined4 USB_DeviceNotificationTrigger(undefined4 param_1,undefined4 param_2,u
 
 {
   z_impl_k_msgq_put(DAT_0000d994,param_2,0,0,param_4);
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x0000d998
+ * name:     initialize_dma_driver_state_arrays_and_return_zero
+ * size:     74 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static phase-1 callback: the table record at 0x1e008 passes the
+ * object at 0x1e218 through the dispatcher at 0x139a4. The function fills two
+ * config-sized buffers with 0xff, calls DMA_Init on the configured peripheral
+ * base, calls the fixed SYSCON write helper, and returns zero. Conditional
+ * branches at 0xd9a6 and 0xd9b0 reach loop blocks through 0xd9e0, so the bounded
+ * code span is [0xd998,0xd9e2), despite a return path at 0xd9c6. The NOP at
+ * 0xd9e2 is not reached by these local paths; its ownership is unassigned.
+ * The literal at 0xd9e4 is outside the bounded code span. */
+
+undefined4 initialize_dma_driver_state_arrays_and_return_zero(int param_1)
+
+{
+  byte bVar1;
+  undefined1 *puVar2;
+  undefined4 *puVar3;
+  undefined4 *config;
+  uint uVar5;
+
+  config = *(undefined4 **)(param_1 + 4);
+  puVar3 = *(undefined4 **)(param_1 + 16);
+  uVar5 = 0;
+  bVar1 = *(byte *)((int)config + 0xd);
+  /* Both raw BGT checks are signed, but their operands stay 0..255: each
+   * bound is LDRB, and each counter starts at zero and exits by index 255. */
+  while ((uint)bVar1 > uVar5) {
+    puVar2 = (undefined1 *)puVar3[1];
+    puVar2[uVar5 * 2] = 0xff;
+    puVar2[uVar5 * 2 + 1] = 0xff;
+    uVar5 = uVar5 + 1;
+    bVar1 = *(byte *)((int)config + 0xd);
+  }
+  uVar5 = 0;
+  bVar1 = *(byte *)((int)config + 0xc);
+  while ((uint)bVar1 > uVar5) {
+    puVar2 = (undefined1 *)puVar3[2];
+    puVar2[uVar5] = 0xff;
+    uVar5 = uVar5 + 1;
+    bVar1 = *(byte *)((int)config + 0xc);
+  }
+  *(byte *)((int)puVar3 + 0xc) = 0;
+  config = *(undefined4 **)(param_1 + 4);
+  DMA_Init((uint *)*config);
+  /* Raw caller loads 0x40006000 into r0; the callee ignores it. */
+  write_word_0x800_to_0x40000220();
   return 0;
 }
 

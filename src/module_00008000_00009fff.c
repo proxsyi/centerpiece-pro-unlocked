@@ -1492,7 +1492,7 @@ int clear_keymap_layer_records_after_lookup(void)
  * status:   ok
  * ======================================================================== */
 
-int flush_changed_keymap_layer_entries_and_reset_template(void)
+int flush_dirty_keymap_entries_if_changed_then_reset_template(void)
 {
   char local_buffer[76];
   int layer;

@@ -1341,12 +1341,10 @@ LAB_00018afe:
 /* ============================================================================
  * address:  0x00018b1e
  * name:     process_lpadc_conversion_result_and_signal_completion
- * size:     210 bytes
+ * size:     228 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
-
-/* WARNING: Control flow encountered bad instruction data */
 
 void process_lpadc_conversion_result_and_signal_completion(int param_1)
 
@@ -1405,13 +1403,37 @@ LAB_00018bea:
       }
       *(undefined4 *)(iVar5 + 0xa8) = *(undefined4 *)(iVar5 + 0xac);
     }
-    if (*(int *)(iVar5 + 0x90) != 0) {
-                    /* WARNING: Bad instruction - Truncating control flow here */
-      halt_baddata();
+    uVar3 = *(uint *)(iVar5 + 0x90);
+    if (uVar3 == 0) {
+      configure_lpadc_trigger_for_lowest_active_channel(iVar5 + 8);
     }
-    configure_lpadc_trigger_for_lowest_active_channel(iVar5 + 8);
+    else {
+      /* Pseudocode-only abstraction (not a firmware call): the LDAEX/STLEX
+       * loop at 0x18bd4-0x18be4 decrements the word at +8, retries failed
+       * stores, and returns the successfully loaded previous value. The
+       * signed BGT at 0x18be4 calls the trigger helper only when that value
+       * is greater than 1. */
+      uVar3 = exclusive_decrement_word_and_return_previous((uint *)(iVar5 + 8));
+      if ((int)uVar3 > 1) {
+        configure_lpadc_trigger_for_lowest_active_channel(iVar5 + 8);
+      }
+    }
   }
   return;
+}
+
+/* ============================================================================
+ * address:  0x00018c02
+ * name:     return_zero_0x18c02
+ * size:     4 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+undefined4 return_zero_0x18c02(void)
+
+{
+  return 0;
 }
 
 /* ============================================================================
@@ -1507,6 +1529,20 @@ LAB_00018c86:
 LAB_00018c7a:
   *param_3 = uVar1;
 switchD_00018c0e_caseD_11:
+  return 0;
+}
+
+/* ============================================================================
+ * address:  0x00018ca4
+ * name:     return_zero_0x18ca4
+ * size:     4 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+undefined4 return_zero_0x18ca4(void)
+
+{
   return 0;
 }
 
@@ -1619,6 +1655,31 @@ void handle_dma_event_extract_bit_and_notify(int param_1,int param_2,int param_3
   (**(code **)(param_2 + 0x118))
             (*(undefined4 *)(param_2 + 0x110),*(undefined4 *)(param_2 + 0x114),(uint)bVar1,uVar2);
   return;
+}
+
+/* ============================================================================
+ * address:  0x00018d8e
+ * name:     mark_mapped_dma_channel_active_and_start
+ * size:     42 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+int mark_mapped_dma_channel_active_and_start(int param_1,int param_2)
+
+{
+  uint uVar1;
+  int iVar2;
+  int iVar3;
+
+  uVar1 = *(uint *)(param_1 + 0x10);
+  iVar2 = *(int *)(uVar1 + 8);
+  iVar3 = *(int *)uVar1;
+  iVar2 = (int)*(signed char *)(iVar2 + param_2);
+  uVar1 = (uint)iVar2 * 0x130U;
+  *(byte *)(iVar3 + uVar1 + 0x12c) = 1;
+  DMA_StartTransfer(iVar3 + uVar1 + 0x100);
+  return 0;
 }
 
 /* ============================================================================

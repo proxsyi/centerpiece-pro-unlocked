@@ -1288,13 +1288,15 @@ disables the clock. Exact LPC5526 headers identify these selectors as
 candidate-static SCT input correlation, not a key/sensor pin mapping or
 runtime observation.
 
-The distinct candidate setup range `[0x31e0,0x3260)` passes encoded value
-`0x000e1300` to the same helper for `SCT0_INMUX[1]`. The exact LPC5526
-selector mask is `0x1f`; the written value has low five bits zero and also
-sets bits outside that field. Its intent and reserved-bit behavior are
-unresolved; do not treat it as a validated setting. A PINTSEL setup path
-and generic DMA input/output-trigger routing are also present, but those
-do not themselves prove that ADC request-enable bit 21 is enabled.
+Initial interpretation, superseded by Round 210: the separate setup range
+`[0x31e0,0x3260)` was read as passing `0x000e1300` to `SCT0_INMUX[1]`. The
+literal at `0x3270` was byte-reversed; its actual little-endian value is
+`0x0e000013`, which the helper routes to `DMA0_ITRIG_INMUX[1]` with selector
+19 (`SCT0 DMA request 0`). See the Round 210 correction below and the
+address/hash-pinned test `tests/test_dma_request_writer_route_round210.py`.
+A PINTSEL setup path and generic DMA input/output-trigger routing are also
+present, but these do not by themselves prove that ADC request-enable bit 21
+is enabled.
 
 Keep the registers distinct: LPC5526 `DMA0_ITRIG_INMUX[]` begins at
 `INPUTMUX+0xe0`, while ADC FIFO0 request enable is the separate
@@ -1486,9 +1488,11 @@ to 20 bits, so calls through it cannot set INPUTMUX DMA request-enable bit
 21. This does not exclude other computed or indirect writers. The literal
 `0x40006000` at `0xd9e4` is a false lead: its callee `0x1abf8` ignores the
 argument and writes `0x800` to exact-part SYSCON `AHBCLKCTRLSET` at
-`0x40000220`. Six candidate `BL` decodings in a full-image forced-Thumb
-scan were characterized; these are not confirmed instruction boundaries or
-reachable callers, and do not form a complete call-site census.
+`0x40000220`. At this checkpoint, six candidate `BL` decodings in a full-image
+forced-Thumb scan had not been confirmed as instruction boundaries or
+reachable callers. Round 210 later validated each decoded site as a direct
+`BL` within a cataloged extent; neither that validation nor the direct-call
+scan is a complete census of indirect calls or other MMIO writers.
 The dynamic values at `0xdd52` and `0xdd64` remain unresolved, and no
 runtime ADC/DMA route is claimed.
 
@@ -1703,3 +1707,1986 @@ Verification:
 This remains offline candidate-static evidence only. ADC request routing,
 physical sensor/channel mapping, runtime execution and on-device parity remain
 unverified; no device write or flash was performed.
+
+## Candidate phase-1 DMA callback and inventory sync (2026-12-11)
+
+Raw candidate-static reconstruction, pinned to SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, adds
+callback `0xd998` with the initially recorded extent `[0xd998,0xd9e4)` (76 bytes;
+this first boundary estimate is superseded by the correction below). The phase-1
+record
+at `[0x1e008,0x1e010)` contains callback pointer `0x0000d999` and argument
+`0x0001e218`; startup dispatch and live execution are not proven. The bounded
+callback fills two config-counted buffers with `0xff`, clears a byte, calls
+`DMA_Init` with the candidate word `0x40082000` (LPC5526 DMA0 base), calls the
+fixed helper that stores `0x800` to `SYSCON.AHBCLKCTRLSET[0]`, and returns zero.
+The dispatcher then sets bit 0 in the candidate byte at `0x20001469` and calls
+`0x17b88`; that bit's role remains unnamed. Pointer-shaped data at `0x223ec`
+still has no proven owner or consumer, and the callback does not resolve the
+ADC0 FIFO0 request route. Evidence is in
+`research/source-captures/keyboard-candidate-phase1-dma-callback-2026-12-11.md`
+and characterization is in `tests/test_dma_phase1_dispatch.py` (8 checks at
+this initial checkpoint; subsequent focused counts are recorded below).
+
+A complete address-keyed scan of all 21 `src/**/*.c` files found 1,022 distinct
+manifest addresses and 1,027 source headers, with every manifest address
+represented and no remaining header/manifest name-or-size mismatch after this
+round. The five duplicate header copies are existing entries at `0xbf0c`,
+`0xbf44`, `0xbfdc`, `0xbffc` (in both `queue_scheduler.c` and
+`module_0000a000_0000bfff.c`) and `0xa1f4` (in `module_0000a000_0000bfff.c`
+and `storage.c`). The audit also corrected a stale C definition name at
+`0x94b0` and a stale manifest label at `0x18008`; two tests in
+`tests/test_manifest_named_definition_sync.py` cover those matches.
+
+Pre-existing source-header order inversions remain and were not rearranged:
+`0xfc60` → `0xfbd0` → `0xfb30` in `src/module_0000e000_0000ffff.c`,
+`0x85ac` → `0x8324` in `src/module_00008000_00009fff.c`, and
+`0xbffc` → `0xbe8c` in `src/module_0000a000_0000bfff.c`. The new callback is
+locally ordered between `0xd984` and `0xd9e8`. The established adjacent-extent
+sweep is now 562 gaps, 20 overlaps, and 31,054 gap bytes; these are census
+metrics, not proof of complete raw function coverage.
+
+Verification for this checkpoint:
+
+- `python3 tools/progress.py`: 1,027 / 1,027 named source definitions;
+  15 / 38 normal-mode commands historically confirmed live; 259,584 / 262,144
+  flash bytes backed up; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: 21 modules regenerated.
+- `python3 -m unittest discover -s tests`: **260 passed, 0 failed at this
+  initial checkpoint** (superseded by the later 261-test reconciliation below).
+- `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- From `keyboard-firmware/crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`; verified ELF is ARM EABI5 / `armv8-m.main`,
+  7,868 text / 4 data / 8 BSS, with `__vector_table` at 0 and
+  `CLOCK_GetCoreSysClkFreq` at `0x1728`.
+- `git diff --check`: passed.
+
+This checkpoint changes only decompilation/catalog/test/documentation and
+generated progress artifacts; it adds no Rust MCU behavior. It is offline
+candidate-static evidence only. No device reset, write, erase, programming,
+flash, or parity test was performed. The protected flash tail, effective ADC
+request path, physical key-sensor/pin mapping, actual CPro USB configuration
+descriptors, and authorized hardware parity remain open.
+
+## Candidate callback boundary/status reconciliation (2026-12-11)
+
+This supersedes the initial 76-byte callback span recorded immediately above.
+Re-disassembly showed that the return at `0xd9c6` is not the only path: the
+conditional branches at `0xd9a6` and `0xd9b0` reach loop blocks through
+`0xd9e0`, with back-edges at `0xd9d8` and `0xd9e0`. The final reachable
+instruction ends at `0xd9e2`, so the catalog now records the manually bounded
+code span `[0xd998,0xd9e2)` (74 bytes), not a proven ownership interval for
+neighboring bytes. The NOP at `0xd9e2` is not reached by these local paths and
+its ownership remains unassigned; the literal loaded by `0xd9be` is at
+`0xd9e4` and outside the code span; the next cataloged entry starts at
+`0xd9e8`. `MANIFEST.csv` now marks the entry `raw-reconstructed`, matching its
+source header and distinguishing it from a Ghidra `ok` result. Focused tests
+pin these branch targets, literal value, code span, and status.
+
+Verification after reconciliation:
+
+- Focused `test_dma_phase1_dispatch.py`: **9 passed**; full Python unittest
+  suite: **261 passed, 0 failed**.
+- `python3 tools/progress.py`: 1,027 / 1,027 named definitions; 15 / 38
+  historically live-confirmed commands; 259,584 / 262,144 flash bytes backed
+  up; 0 / 10 write-class operations tested. `tools/treemap.py` regenerated
+  the 21-module dashboard.
+- Adjacent-extent sweep: **562 gaps / 20 overlaps / 31,056 gap bytes**.
+- `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- Cortex-M33 release build passed for `thumbv8m.main-none-eabihf`; ELF is
+  ARM EABI5 / `armv8-m.main`, 7,868 text / 4 data / 8 BSS, with
+  `__vector_table` at `0` and `CLOCK_GetCoreSysClkFreq` at `0x1728`.
+- `git diff --check`: passed.
+
+No Rust MCU behavior was added. This remains candidate-static offline evidence;
+no device read/write, reset, erase, programming, flash, or parity test was
+performed. ADC request routing, board pin/sensor mapping, actual CPro USB
+configuration descriptors, runtime execution, and authorized on-device parity
+remain open.
+
+## Round 200 — work-item guard and tail-call target split (2026-12-11)
+
+Pinned raw analysis to candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Corrected
+`0x17b88` from a 160-byte merged decompiler body to the 32-byte
+`guard_work_item_on_flag8_then_tailcall_handler` wrapper at `[0x17b88,0x17ba8)`.
+It null-checks `[arg+0x14]`, tests bit 8 at context `+0x64`, then tail-calls
+`0xa15c` with the original `r0` and `r1=8` on the passing path. Cataloged
+`0xa15c` separately as `run_pending_work_item_under_semaphore_guard`, size 152,
+with code through `0xa1ec`, literal words at `0xa1ec`/`0xa1f0`, and the next
+entry at `0xa1f4`. Reconstructed the `0xa1ba`–`0xa1c8` `LDAEX`/`ORR #0x20`/
+`STLEX` retry and removed Ghidra's false `halt_baddata()` path. The caller at
+`0x139cc` now names the guard wrapper. Detailed evidence: `docs/ROUND200-WORK-ITEM-GUARD-TAILCALL-SPLIT.md`.
+
+Verification:
+
+- Focused `test_work_item_guard_split_round200.py`: **2 passed**.
+- `python3 tools/progress.py`: **1,028 / 1,028 named source definitions**;
+  15 / 38 normal-mode commands historically live-confirmed; 259,584 / 262,144
+  flash bytes backed up; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: regenerated 21 modules.
+- `python3 -m unittest discover -s tests`: **263 passed, 0 failed**.
+- `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- A repeat build verification invoked from the workspace root did not load the
+  package-local `.cargo/config.toml`: without an explicit target, host macOS
+  flags reached ARM GCC; with an explicit target, the resulting ELF was empty
+  and was rejected. Correct command from
+  `keyboard-firmware/crates/kb-mcu`: `cargo build --offline --release`, which
+  loads the package-local Cortex-M33 target and `link.x` flags. The resulting
+  ELF was verified by `file` and `arm-none-eabi-objdump -f` as ARM EABI5 /
+  `armv8-m.main`, with vector table symbol at `0` and reset entry at `0x7c1`;
+  `arm-none-eabi-size`: 7,868 text / 4 data / 8 BSS, and
+  `CLOCK_GetCoreSysClkFreq` at `0x1728`.
+- Passive `ioreg -p IOUSB -l -w 0` found no currently enumerated
+  VID `0x361d` / PID `0x0200`; no configuration descriptor was captured.
+- `git diff --check` and staged-diff whitespace check passed before documentation
+  finalization; final checks are rerun after this edit.
+
+This round changes candidate-static C reconstruction, manifest, tests, and
+tracking documentation only; it adds no Rust MCU behavior and proves no physical
+behavior. No HID report, device reset, write, erase, programming, flash, or
+parity test was performed. The keyboard was not enumerated in the read-only
+IORegistry view, so descriptor capture remains blocked by device absence. The
+branch still has the prior checkpoint staged plus this round's unstaged changes;
+no commit or push was made in this round.
+
+## Round 201 — DMA instance table and dispatch boundary (2026-12-11)
+
+Pinned offline analysis to candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Located
+table `0x223ec` at offset `+8` in object `0x1e218`; its first two Thumb-tagged
+entries point to `0xdae4` and `0xda4c`. The generic dispatcher at `0x1858`
+calls relative table slots, but the two recognized direct caller sites
+(`0x19274`, `0x192b4`) are reached through manager `0x1e608`, whose bounded
+child array selects `0x1e5d8` and table `0x22518`, not `0x1e218`. A separate
+candidate data record at `0x24e88` points to `0x1e218` followed by `0x18dcf`;
+the stub at `0x18dce`, if given that object, forwards base `0x40082000` to
+`0x10220`. Registration, invocation, runtime reachability, and a call to
+`0xdae4` remain unproven. Details: `research/source-captures/keyboard-candidate-dma-instance-api-table-2026-12-11.md`.
+
+Verification:
+
+- Focused `tests/test_dma_api_dispatch_table_round201.py`: **6 passed**.
+- `python3 -m unittest discover -s tests`: **269 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed**; clippy with
+  `--all-targets -- -D warnings` passed.
+- From `keyboard-firmware/crates/kb-mcu`, `cargo build --offline --release`
+  passed. `file` and `arm-none-eabi-objdump -f` verified ELF32 ARM EABI5 /
+  `armv8-m.main`, start `0x7c1`; `arm-none-eabi-size` reported 7,868 text /
+  4 data / 8 BSS. An auxiliary verification attempt used unavailable
+  `llvm-size` and exited 127; the architecture-aware `arm-none-eabi-size`
+  check above succeeded.
+- `git diff --check` and `git diff --cached --check`: passed.
+
+This round adds candidate-static documentation and characterization only; no
+Rust MCU behavior changed. No USB reports, device writes, reset, erase, flash,
+or parity tests were performed. No progress metrics were regenerated because
+the manifest/source census did not change.
+
+## Phase-1 callback review follow-up (2026-12-11)
+
+A read-only independent review of the complete staged review packet flagged a
+possible signed-`BGT` versus unsigned-C loop comparison mismatch. Rechecked the
+pinned raw instructions: each loop loads its bound with `LDRB` (0–255), starts
+its index at zero, increments by one, and tests the freshly loaded bound before
+each iteration. At index 255, no byte bound can satisfy `bound > index`, so the
+index never exceeds 255; on this reachable domain ARM signed `BGT` and the C
+unsigned comparison are equivalent. Added an explanatory source comment and a
+hash-pinned test that checks both raw loop shapes and comparison equivalence
+across all 65,536 byte-bound/index pairs, plus the out-of-domain distinction.
+Thus the review concern does not require a behavior change; the reachable-range
+argument is explicit and regression-checked.
+
+The older entry above is chronological: its initial 76-byte span, eight focused
+tests, and 260-test suite count were superseded by the later 74-byte boundary
+reconciliation and 9/261 results. Those historical counts are now labeled as
+initial checkpoint values. The latest focused callback suite passes **10/10**;
+the full Python suite passes **278/278**. The review found no security concerns;
+its signedness issue was adjudicated against the raw loop bound and counter
+invariant as described above. No device access, reset, write, erase, flash,
+commit, or push occurred.
+
+## Round 206 — LPADC reset-copy record templates (2026-12-11)
+
+Pinned the analysis to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The analyzed reset vector reaches startup code that calls zero-fill and data
+copy helpers; the bounded copy path copies `[0x23c3c,0x2553c)` to RAM
+`[0x20000000,0x20001900)`. Derived the four 36-byte LPADC command-record
+templates at `0x20000990`, `0x200009b4`, `0x200009d8`, and `0x200009fc`.
+The word at record `+4` corresponds to `channelNumber` in the exact-part SDK
+layout, but does not identify the physical input. An exact little-endian scan
+pins occurrences of the four pointer literals; this is not a computed/alias
+writer census and does not establish runtime ownership or values. Details and
+limits: `research/source-captures/keyboard-candidate-lpadc-record-initial-values-round206-2026-12-11.md`.
+
+Verification: focused Round 206 tests **3/3**; full Python suite **291/291**.
+Previously verified Rust checks: `kb-core` **120/120**, clippy passed, and
+Cortex-M33 release ELF verified as ARM EABI5 / `armv8-m.main` (7,868 text /
+4 data / 8 BSS; entry `0x7c1`). `git diff --check` and staged-diff check passed.
+No device access, reset, write, erase, flash, parity test, commit, or push.
+Mixed staged/unstaged/untracked work remains preserved.
+
+## Round 208 — candidate-static DMA callback registration and argument-slot audit (2026-12-11)
+
+Pinned the analysis to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Bounded
+raw disassembly shows `DMA_CreateHandle` (`0x100f8`) and `DMA_IRQHandle`
+(`0x10220`) use the same candidate table base `0x20007900`, with 23 four-byte
+handle pointers per instance. `DMA_SetCallback` (`0x1ab50`) stores its callback
+and user-data words at the start of the supplied handle.
+
+Two candidate-static direct registration call sites were bounded: `0x1af4`
+within `0x1a50`, and `0xdbba` within `dma_mcux_lpc_configure` at `0xdae4`. The
+`0xdae4` site follows handle creation at `0xdbb0` and passes callback pointer
+`0x18d47` (Thumb entry `0x18d46`) plus a context value as user data. The
+`0x1a50` setup creates a handle for channel 21 at `0x20005560`; its callback
+pointer is conditionally `0x1cf5` (Thumb entry `0x1cf4`) or null, with user data
+zero. The target block `[0x1cf4,0x1cfe)` has `CBNZ r2`, `BX LR`, a literal load and
+tail-branch to `0x14098`. Round 208's initial span interpretation left it
+uncatalogued as an apparent two-byte overlap with `[0x1b40,0x1cfc)`; this is
+superseded by Round 209's raw-boundary split later in this log. These
+instructions establish candidate-static setup code, not runtime execution,
+callback registration on-device, or IRQ dispatch.
+
+Corrected two `DMA_IRQHandle` source call expressions to include the saved
+incoming `r3` as callback argument five; all three callback sites now reflect
+the raw stack/register slot evidence. This changes only the local C-like
+reconstruction and characterization, not Rust production behavior or candidate
+bytes.
+
+Verification:
+
+- `test_dma_callback_registration_round208.py`: **7 passed**;
+  `test_dma_irq_callback_branches_round208.py`: **2 passed**;
+  `test_dma_irq_stub_context_round207.py`: **2 passed**.
+- Full `python3 -m unittest discover -s tests`: **302 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed** (95 unit, 25
+  integration; doc tests 0); `cargo clippy --offline -p kb-core --all-targets
+  -- -D warnings`: passed.
+- `cargo build --offline --release` from `keyboard-firmware/crates/kb-mcu`:
+  passed. ELF is 32-bit ARM EABI5 / `armv8-m.main`, entry `0x7c1`, with
+  7,868 text / 4 data / 8 BSS. Disassembly contains the runtime entry and the
+  documented host-fixture/mock pipeline; the ELF is not a hardware-ready image.
+- `python3 tools/progress.py`: **1,029/1,029** named source definitions;
+  `python3 tools/treemap.py`: **21 modules**. These are repository bookkeeping
+  metrics, not binary-census or parity evidence.
+- `git fetch origin feature/keyboard-firmware` completed; HEAD is **0 ahead / 0
+  behind** its upstream. The existing mixed staged/unstaged/untracked work was
+  preserved; no staging was changed.
+- `git diff --check` and `git diff --cached --check`: passed after the final
+  documentation edits.
+
+No device access, reset, report, write, erase, flash, or parity test occurred.
+No commit or push was made.
+
+## Round 207 — conditional DMA IRQ callback argument flow (2026-12-11)
+
+Pinned candidate-static analysis to SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. If the
+stub at `0x18dce` receives object `0x1e218`, its raw loads leave `r0` holding
+candidate DMA base `0x40082000` and `r3` holding `0x223d8`; it tail-branches to
+`DMA_IRQHandle` at `0x10220`. The handler's entry push saves incoming `r3` at
+`[sp]`; on the conditional callback path through `0x10288`, no stack-pointer
+adjustment occurs before `BLX r5`, so that word is the fifth AAPCS32 callback
+argument. The event callback is invoked only when its pointer is nonzero.
+
+This links a conditional object/stub/IRQ/callback dataflow, but does not prove
+that the `0x24e88` record is registered, that the stub or handler executes, that
+`0xdae4` is called, or that the callback affects ADC request routing. Details
+and exact boundaries are in
+`research/source-captures/keyboard-candidate-dma-instance-api-table-2026-12-11.md`.
+
+Verification:
+
+- Focused `test_dma_irq_stub_context_round207.py`: **2 passed**.
+- Full `python3 -m unittest discover -s tests`: **293 passed, 0 failed**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Rust source and target build inputs were unchanged; prior verified `kb-core`
+  tests/clippy and Cortex-M33 ELF results remain applicable, not newly rerun.
+- No device access, reset, report, write, erase, flash, or parity test. No
+  commit or push.
+
+## Round 205 — additional LPADC record consumers (2026-12-11)
+
+Pinned candidate image SHA-256:
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+Raw code at `0x2ee4` loads LPADC base `0x400a0000`, sets command slot 1, and
+passes record pointer `0x200009fc` to `0x1a8ce`; caller `0x2fdc` reaches this
+reader at `0x2ffc` after conditional checks. The setup routine `[0x32a8,0x3318)`
+loads LPADC base `0x400a0000` and record base `0x20000990`, calls command slots
+1/2/3 with pointers at offsets 0/36/72, and tail-branches to `0x15e2c`.
+`kscan_adc_init` `[0xeb14,0xeb38)` calls this setup at `0xeb28` only on its
+zero-state-byte path. These add bounded consumer and caller evidence; they do
+not reveal the SRAM records' contents, their complete writer set, physical
+channels, or live execution. See
+`research/source-captures/keyboard-candidate-lpadc-additional-record-consumers-round205-2026-12-11.md`.
+
+Verification:
+
+- Focused `test_lpadc_additional_record_consumers_round205.py`: **5 passed**.
+- Full `python3 -m unittest discover -s tests -v`: **287 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed** (95 unit, 25
+  integration); clippy with `--all-targets -- -D warnings`: passed.
+- Cortex-M33 release build passed. ELF verified ARM EABI5 / `armv8-m.main`,
+  entry `0x7c1`, 7,868 text / 4 data / 8 BSS.
+
+Candidate-static offline characterization only; no Rust behavior or hardware
+state changed. No device access, reset, write, erase, flash, or parity test.
+No commit or push was made.
+
+## Round 204 — bounded LPADC command-record selection (2026-12-11)
+
+Pinned candidate-static analysis to SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+At `0x2368`, the raw branch on `param_2 == 9` selects command slots 1, 2, and
+3 from SRAM records `0x20000990`, `0x200009b4`, and `0x200009d8`; the other
+branch selects only slot 1 from `0x200009fc`. Fixed setup sites `0x1fa4` and
+`0x245c` each select slots 1–3 from the first three records. Candidate API
+`0x1a8ce` reads a word at record offset `+4`, corresponding to `channelNumber`
+in the exact-part LPC5526 SDK command-config layout. The record contents,
+producers, later writers, execution mode, and physical ADC inputs remain
+unresolved; command-slot IDs are not physical channel assignments. Evidence is
+in `research/source-captures/keyboard-candidate-lpadc-command-records-round204-2026-12-11.md`.
+
+Verification:
+
+- Focused `test_lpadc_command_record_selectors_round204.py`: **4 passed**.
+- Full `python3 -m unittest discover -s tests -v`: **282 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed** (95 unit, 25
+  integration); clippy with `--all-targets -- -D warnings`: passed.
+- `cargo build --offline --release` from `keyboard-firmware/crates/kb-mcu`:
+  passed. ELF verified ARM EABI5 / `armv8-m.main`, 7,868 text / 4 data / 8 BSS.
+
+This is source-only candidate characterization; no Rust scanner/ADC behavior
+or hardware state changed. No device access, reset, write, erase, flash, or
+parity test occurred. No commit or push was made.
+
+## Round 203 — bounded DMA API and IRQ reconstruction (2026-12-11)
+
+Pinned offline analysis to candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Added
+`mark_mapped_dma_channel_active_and_start` at `0x18d8e`, extent 42 bytes. Raw
+instructions use a signed-byte channel mapping, multiply the selected index by
+`0x130`, set the active byte at slot `+0x12c`, pass the handle at `+0x100` to
+`DMA_StartTransfer` (`0x1aba6`), and return zero. Nearby table-like words
+include Thumb-tagged pointers to this method and `0x18d0e`; their ownership and
+runtime use are not established.
+
+Corrected `DMA_Init` at `0x1007c` to pass its controller base to
+`DMA_GetInstance((int)param_1)`. Updated the `DMA_IRQHandle` model at `0x10220`
+to preserve its incoming base and incoming `r3` in callback dispatch. These
+source signatures follow bounded raw register flow; complete ABI equivalence,
+table ownership, runtime reachability and behavior remain unverified. The
+separate `0x24e88` record / `0x18dce` forwarding trace remains conditional and
+does not prove callback registration or invocation.
+
+Verification:
+
+- Focused `test_dma_api_and_irq_boundary_round203.py`: **7 passed**.
+- Full `python3 -m unittest discover -s tests -v`: **277 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed**; clippy with
+  `--all-targets -- -D warnings`: passed.
+- `cargo build --offline --release` from `keyboard-firmware/crates/kb-mcu`:
+  passed. ELF verified as ARM EABI5 / `armv8-m.main`, entry `0x7c1`,
+  7,868 text / 4 data / 8 BSS.
+- A first combined Rust check from the package directory incorrectly applied
+  the Cortex-M target to host tests and failed because target `std` is absent.
+  Rerunning host tests/clippy from the `keyboard-firmware` workspace root and
+  the target build from the MCU crate succeeded.
+- `git diff --check` and `git diff --cached --check`: passed after removing
+  trailing whitespace in the new source entry.
+
+This is candidate-static offline work only. No hardware access, reset, write,
+erase, flash or parity test occurred. No commit or push was made.
+
+## Round 202 — bit-6 helper and semaphore register-flow clarification (2026-12-11)
+
+Pinned the recheck to candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+16-byte helper at `0x17ad8` performs its own acquire load and bit-6 extraction
+(`LDA`, `UBFX`) into `r0`, returns one word, does not write `r1`, and does not
+call adjacent helper `0x17ae8`. The previous C-like `undefined8` model
+incorrectly encoded preserved `r1` as a second return word. Reconstructed the
+helper as a one-word flag result and retained each caller's own `param_2`.
+
+At handler `0xa15c`, the wrapper supplies `r1=8`; that value remains live
+across the bit-6 helper, but it is not the semaphore timeout. The call setup
+loads semaphore `r0=context+4` and timeout words `r2/r3=0xffffffff/0xffffffff`
+before thunk `0x17af4` branches to `z_impl_k_sem_take` at `0x140e4`. The raw
+callee tests/forwards `r2/r3`. The other reconstructed caller at `0x9f30`
+retains `param_2` as its table index. Updated both source models and added
+hash-pinned assertions for the raw helper, both call-site dataflows, timeout
+registers, and corresponding source.
+
+A first full-diff read-only review marked the old helper/result model as an
+unresolved ABI concern. After the raw recheck and correction, a second full
+diff review returned `passed: true`, no logic errors, and no security concerns.
+It noted that these tests characterize bytes/disassembly/source text rather
+than execute the reconstructed C; an executable semantic test remains a
+possible strengthening, not a claim of current coverage. The bounded selector
+review also passed; its caveats about the existing-map slot invariant, other
+request-enable writers, and runtime/hardware proof remain open. Claude review
+was blocked by the weekly usage limit (reported reset: Dec 14, 2026 at 4pm
+America/New_York).
+
+Verification:
+
+- Focused `test_work_item_guard_split_round200.py`: **3 passed** after a RED
+  run against the old pseudo-`undefined8` helper model.
+- `python3 -m unittest discover -s tests`: **270 passed, 0 failed**.
+- `cargo test --offline -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- From `keyboard-firmware/crates/kb-mcu`, `cargo build --offline --release`
+  passed. ELF verified ARM EABI5 / `armv8-m.main`, start `0x7c1`;
+  `arm-none-eabi-size`: 7,868 text / 4 data / 8 BSS.
+- `git diff --check` and `git diff --cached --check`: passed after the final
+  documentation update.
+
+No Rust MCU behavior, candidate binary, or hardware state changed. No device
+connection, reset, report, write, erase, flash, or parity test was performed.
+The repository changes remain uncommitted and unpushed.
+
+## Round 209 — candidate DMA callback boundary and return-flow reconciliation (2026-12-11)
+
+Pinned the offline reconstruction to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Rechecked
+raw Thumb paths, literal words, and adjacent entries after the Round 208 first-pass
+note incorrectly treated callback candidate `0x1cf4` as overlapping the previous
+manifest row by two bytes.
+
+The diagnostic entry at `0x1b40` returns at `0x1cd2`; its final referenced pool
+word is at `0x1cf0` (`0x0001e9a8`), ending at `0x1cf4`. Its catalog/source span is
+now `[0x1b40,0x1cf4)`, 436 bytes. The separately referenced callback candidate
+starts at `0x1cf4`: `CBNZ r2` branches to the literal load at `0x1cf8`; zero
+`r2` takes `BX LR` at `0x1cf6` with incoming `r0` unchanged. The nonzero path
+loads `0x20001650` from `0x1d00` and tail-branches to `z_impl_k_sem_give` at
+`0x14098`. The 16-byte catalog span `[0x1cf4,0x1d04)` also includes the NOP at
+`0x1cfe` and referenced literal, and abuts the next entry at `0x1d04`.
+
+At setup routine `0x1a50`, entry `r3` is copied into `r8`; the zero/nonzero
+branch selects null or Thumb callback `0x1cf5` before the `DMA_SetCallback`
+call at `0x1af4`. The exact little-endian word `0x1cf5` occurs once in the
+candidate image, at `0x1b38`. This is candidate-static code/data evidence only;
+execution of setup, live registration, IRQ dispatch, callback invocation, and
+hardware effect remain unproven.
+
+The source reconstruction now models the raw `r0` pass-through on the zero-`r2`
+path. On the nonzero path, the existing `z_impl_k_sem_give` declaration is
+`void`, so its residual return register remains `extraout_r0` rather than an
+invented constant. The three bounded `DMA_IRQHandle` callback call sites discard
+callback `r0`; no runtime or call-graph completeness claim is implied.
+
+Verification:
+
+- Focused `test_dma_callback_registration_round208.py`: **8 passed** (includes
+  split extents, exact literal pool/pointer occurrence, registration branch,
+  and callback return-flow source model).
+- `test_dma_irq_callback_branches_round208.py`: **2 passed**;
+  `test_dma_irq_stub_context_round207.py`: **2 passed**.
+- `python3 tools/progress.py`: **1,030/1,030 named source definitions**;
+  generated progress also reports 15/38 normal-mode commands historically
+  live-confirmed, 259,584/262,144 flash bytes backed up, and 0/10 write-class
+  operations tested. These are bookkeeping metrics, not parity evidence.
+- `python3 tools/treemap.py`: regenerated **21 modules**.
+- `python3 -m unittest discover -s tests`: **303 passed, 0 failed**.
+- Rust inputs were unchanged and Rust gates were not rerun in this round.
+  Previously verified: `kb-core` **120/120** (95 unit, 25 integration), clippy
+  clean, and Cortex-M33 ELF ARM EABI5 / `armv8-m.main`, entry `0x7c1`,
+  7,868 text / 4 data / 8 BSS.
+- A fresh fetch confirmed `feature/keyboard-firmware` at
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, **0 ahead / 0 behind**.
+- `git diff --check` and `git diff --cached --check`: passed after edits.
+
+This round changes only candidate-static reconstruction, manifest, tests,
+tracking documentation, and generated progress artifacts; no Rust MCU behavior
+or firmware image bytes changed. No device access, report, reset, write, erase,
+flash, or parity test occurred. The mixed staged/unstaged/untracked worktree was
+preserved; no staging, commit, or push was performed.
+
+## Round 210 — candidate DMA input-trigger literal correction (2026-12-11)
+
+Pinned to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+128-byte function extent `[0x31e0,0x3260)` hashes to
+`00db6be51eaca6dbad19231a635615e84c010ff33acc0c3958667979bd8a85cc`; it
+returns at `0x325e`. Raw instructions at `0x31f4` load INPUTMUX base from
+literal `0x326c` (`0x40006000`), set index 1 at `0x320c`, load the packed
+operand from `0x3270` at `0x320e`, and call helper `0x1ac06` at `0x3210`.
+The exact bytes at `0x3270` are `13 00 00 0e`, little-endian `0x0e000013`.
+The helper's raw equation yields byte offset `0xe0`, payload `0x13`, and
+destination `0x40006000 + 4*1 + 0xe0 = 0x400060e4`, which is exact-part
+`DMA0_ITRIG_INMUX[1]`; the LPC5526 header maps selector 19 to `SCT0 DMA
+request 0`. This is distinct from `SCT0_INMUX[1]` and from
+`DMA0_REQ_ENA_SET` at `INPUTMUX+0x748`; it does not establish ADC0 FIFO0
+request-enable bit 21 or runtime execution. This supersedes the earlier
+byte-reversed `0x000e1300`/`SCT0_INMUX[1]` interpretation.
+
+The six full-image forced-Thumb decodings to `0x1ac06` now resolve to raw
+direct `BL` instructions within cataloged extents: `0x3210` in
+`[0x31e0,0x3260)`, `0x61a2`/`0x61ac` in `[0x6154,0x63cc)`, `0xd198` in
+`[0xd140,0xd1ba)`, and `0xdd52`/`0xdd64` in `[0xdae4,0xde9c)`. This resolves
+the instruction/extent classification, not function invocation or device
+behavior, and does not exhaust computed/indirect MMIO writers. The effective
+ADC0 FIFO0 request-enable route remains unresolved.
+
+Verification:
+
+- Focused `test_dma_request_writer_route_round210.py`: **1 passed**.
+- Full `python3 -m unittest discover -s tests`: **304 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,030/1,030 named source definitions**;
+  `python3 tools/treemap.py`: **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- A fresh fetch confirmed `feature/keyboard-firmware` at
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, **0 ahead / 0 behind**.
+- Rust inputs were unchanged; previously verified host tests/clippy and the
+  Cortex-M33 release ELF were not rerun in this source-analysis round.
+
+No device access, report, reset, write, erase, flash, or parity test occurred.
+The mixed staged/unstaged/untracked worktree was preserved; no staging, commit,
+or push was performed.
+
+## Round 211 — candidate INPUTMUX base-literal callsite crosswalk (2026-12-11)
+
+Pinned to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. A
+whole-image byte scan found five exact little-endian `0x40006000` words at
+`0x326c`, `0x63ac`, `0xd1c4`, `0xd9e4`, and `0xdeb0`; ten PC-relative loads
+resolve to them inside five bounded callers: `[0x31e0,0x3260)`,
+`[0x6154,0x63cc)`, `[0xd140,0xd1ba)`, `[0xd998,0xd9e2)`, and
+`[0xdae4,0xde9c)`. A whole-image forced-Thumb pass yields 11 direct `BL`
+decodings to helpers `0x1abf8` (4), `0x1ac06` (6), and `0x1ac14` (1), each
+checked against its current manifest extent and raw instructions.
+
+The apparent base uses split as follows: `0x1abf8` and `0x1ac14` ignore their
+inputs and write fixed `0x800` values to `SYSCON` addresses `0x40000220` and
+`0x40000240`; `0x31e0` selects `DMA0_ITRIG_INMUX[1]`; `0x6154` selects
+`SCT0_INMUX[1]/[2]`; and `0xd140` computes offset `0xc0 + 4*r4`. Its selector
+is bounded to 0–64 and the index is byte-sized (or newly allocated from the
+bounded 0–7 search), so even the conservative `r4 <= 255` offset bound is
+`0x4bc`, below `INPUTMUX+0x748`. The two `0xdae4` calls use dynamic records;
+their shared helper stores only the low 20 payload bits and cannot set request
+enable bit 21. The `0xd9e4` literal is outside the `0xd998` function extent and
+feeds only the fixed `0x1abf8` write.
+
+No exact absolute words `0x40006740`, `0x40006744`, or `0x40006748` occur in
+the image. The full forced-Thumb scan includes data decodings and is only a
+static lead search. Computed aliases, alternate bases, and indirect write paths
+remain unresolved; 226 forced-Thumb `BLX` decodings were not all target-traced.
+The effective ADC0 FIFO0 request-enable route, `0xdae4` runtime records, and
+function reachability remain unknown. Evidence and limitations are in
+`research/source-captures/keyboard-candidate-inputmux-base-literal-audit-round211-2026-12-11.md`.
+
+Verification:
+
+- Focused `test_dma_inputmux_base_literal_audit_round211.py`: **4 passed**;
+  Round 210 `test_dma_request_writer_route_round210.py`: **1 passed**.
+- Full Python suite: **308 passed, 0 failed**.
+- `tools/progress.py`: **1,030/1,030 named source definitions**;
+  `tools/treemap.py`: **21 modules**. These are bookkeeping metrics only.
+- `cargo test --offline -p kb-core`: **120 passed** (95 unit, 25 integration);
+  `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- `cargo build --offline --release` passed from the MCU crate. Verified target
+  artifact as ELF32 little-endian ARM, ARMv8-M.Main / EABI5 hard-float, entry
+  `0x7c1`, 7,868 text / 4 data / 8 BSS.
+- Fresh fetch confirmed `feature/keyboard-firmware` HEAD and upstream at
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, **0 ahead / 0 behind**.
+- `git diff --check` and `git diff --cached --check`: passed.
+
+No Rust behavior or candidate firmware bytes changed. No device access, report,
+reset, write, erase, flash, or parity test occurred. The mixed
+staged/unstaged/untracked worktree was preserved; no staging, commit, or push
+was performed.
+
+## Round 212 — candidate DMA configure context guard and slot bound (2026-12-11)
+
+Pinned candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` and
+manifest extent `[0xdae4,0xde9c)`. Candidate object `0x1e218` points to context
+`0x223d8` and API table `0x223ec`; image words at context `+4`/`+8` and byte
+`+13` are zero. The conditional configure path checks `+4` and `+8` before
+the packed-writer calls at `0xdd52`/`0xdd64`, returning `-6` through cleanup
+when either is zero. Thus, if `0x1e218` is supplied to this entry and resolves
+that context, the observed `+4` zero blocks this dynamic mux-write path; neither
+object ownership nor invocation is proven.
+
+On paths passing the guards, `r1` is reset to zero, copied to `sl`, compared
+against context byte `+13`, and incremented/rechecked only in the bounded slot
+loop. A path reaching the first writer supplies an index in `[0,count-1]`; its
+runtime value depends on dynamic data. Whole-image forced-Thumb scan found no
+direct `BL` decoding to `0xdae4`, but indirect calls remain possible. This is
+candidate-static evidence only and does not resolve the computed/indirect
+`INPUTMUX+0x748` writer census or ADC0 FIFO0 request-enable route. Evidence:
+`research/source-captures/keyboard-candidate-dma-dynamic-context-record-round212-2026-12-11.md`.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_dma_dynamic_context_record_round212 -v`:
+  **4 passed**.
+- `python3 tools/progress.py`: **1,030/1,030 named source definitions**;
+  `python3 tools/treemap.py`: **21 modules**. Bookkeeping metrics only.
+- Full `python3 -m unittest discover -s tests`: **312 passed, 0 failed**.
+- Rust sources/build inputs unchanged; Rust gates not rerun. Round 211's
+  `kb-core` 120/120, clippy, and Cortex-M33 ELF checks remain the prior verified
+  checkpoint, not new Round 212 results.
+- `git diff --check` and `git diff --cached --check`: passed after the
+  Round 212 documentation edits.
+
+No device access, report, reset, write, erase, flash, or parity test occurred.
+The mixed staged/unstaged/untracked worktree was preserved; no staging, commit,
+or push was performed.
+
+## Round 213 — candidate DMA configure-table dispatcher cross-check (2026-12-11)
+
+Pinned candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Whole-image
+little-endian exact-word scans found no stored `0x1858`/Thumb `0x1859` dispatcher
+pointer; `0x1e218` occurs at `0x1e00c` and `0x24e88`, table pointer `0x223ec`
+at `0x1e220`, and Thumb method pointers `0xdae5`/`0xda4d` at `0x223ec`/`0x223f0`.
+The whole-image forced-Thumb pass produced two direct `BL` decodings to `0x1858`,
+at `0x19274` and `0x192b4`, each within its own bounded PWM-method extent and
+preceded by an indexed-array load into `r0`. The previously traced manager
+example selects object `0x1e5d8` with table `0x22518`, not this DMA object/table.
+These are candidate-static references/callsite decodings only; computed or
+indirect paths, record ownership, dispatcher argument identity, and runtime
+invocation remain unresolved. Evidence:
+`research/source-captures/keyboard-candidate-dma-configure-table-dispatch-round213-2026-12-11.md`.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_dma_dispatch_target_occurrence_round213 -v`:
+  **3 passed**.
+- `python3 tools/progress.py`: **1,030/1,030 named source definitions**;
+  `python3 tools/treemap.py`: **21 modules**. Bookkeeping metrics only.
+- Full `python3 -m unittest discover -s tests`: **315 passed, 0 failed**.
+- Rust sources/build inputs unchanged; Rust gates not rerun. Round 211 remains
+  the prior verified Rust checkpoint, not a Round 213 result.
+- `git diff --check` and `git diff --cached --check`: passed after the
+  Round 213 documentation edits.
+
+No device access, report, reset, write, erase, flash, or parity test occurred.
+The mixed staged/unstaged/untracked worktree was preserved; no staging, commit,
+or push was performed.
+
+## Round 214 — candidate DMA0 IRQ vector-table consumer (2026-12-11)
+
+The candidate reset-data copy would map image `[0x23c3c,0x2553c)` to SRAM
+`[0x20000000,0x20001900)` if startup executes. Its table base would be
+`0x20001244`; the template words at flash offsets `0x24e80`/`0x24e84` are
+`0`/`0x1801d`, and the next pair at `0x24e88`/`0x24e8c` is argument
+`0x1e218`/handler `0x18dcf`. Exact-part `DMA0_IRQn=1` maps to vector offset
+`0x44`; the candidate vector word `0x0000c199` targets `_isr_wrapper` at
+`0xc198`. The wrapper computes `(IPSR-16)*8` and dispatches the `{argument,
+handler}` pair at `0x20001244 + offset`, so DMA0 selects slot 1 at
+`0x2000124c`, if the candidate copy and table state are in effect. The bounded
+slot writer at `0xbb50` uses stride eight; its only observed direct wrapper
+caller selects index 12 with handler `0x5f35` and argument `0x1e5c0`. This is
+static consumer/data-flow evidence only, not proof of reset execution, table
+ownership after startup, IRQ firing, callback invocation, or effective ADC
+request routing.
+
+An intermediate assertion incorrectly treated the relocated table-base address
+as the word stored at flash offset `0x24e80`; the focused test failed and a raw
+little-endian read confirmed the actual word is zero. The final test preserves
+the distinction between the `0x20001244` relocation destination and the
+image's zero-valued slot-0 argument.
+
+Verification:
+
+- Combined focused command covering Rounds 214, 207, 206, and 213:
+  **12 passed**.
+- Full `python3 -m unittest discover -s tests`: **319 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,030/1,030 named source definitions**;
+  `python3 tools/treemap.py`: **21 modules**. Bookkeeping metrics only.
+- Fresh `git fetch origin feature/keyboard-firmware`: local HEAD and upstream
+  both `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, **0 ahead / 0 behind**.
+  Mixed staged/unstaged/untracked work remains; no staging, commit, or push.
+- No Rust source/build inputs changed; Rust gates were not rerun. Round 211
+  remains the prior Rust test/clippy/Cortex-M33 verification checkpoint.
+- No device access, HID report, reset, write, erase, flash, or parity test.
+
+## Round 215 — bounded MOVT screen for computed INPUTMUX writers (2026-12-11)
+
+The image-pinned whole-image GNU `arm-none-eabi-objdump` forced-Thumb listing
+contains 58,333 parsed instruction lines, including 158 `movw` and zero `movt`
+decodings. This screens only the specific absolute-address construction form
+that requires a `MOVT` halfword; it does not exclude arithmetic from a
+literal-loaded base, aliases, indirect writer paths, missed/false instruction
+boundaries, or runtime execution. The separate exact-word scan found no
+absolute `0x40006740`, `0x40006744`, or `0x40006748` words. Effective
+`INPUTMUX+0x748` writes and ADC0 FIFO0 request routing remain unresolved.
+
+Verification:
+
+- `python3 -m unittest tests.test_dma_mmio_movt_scan_round215 -v`:
+  **1 passed**.
+- Full `python3 -m unittest discover -s tests`: **320 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,030/1,030 named definitions**;
+  `python3 tools/treemap.py`: **21 modules** (bookkeeping only).
+- `git diff --check` and `git diff --cached --check`: passed. Fetch confirmed
+  local and upstream branch heads match, **0 ahead / 0 behind**; mixed worktree
+  preserved, with no staging, commit, or push.
+- Rust gates were rerun. An initial `cargo test` from the MCU crate directory
+  inherited its package-local Cortex-M33 target and failed because host test
+  targets require `std`; no source changed. Rerunning from `keyboard-firmware/`
+  passed `cargo test --offline -p kb-core` (**120 passed**) and
+  `cargo clippy --offline -p kb-core --all-targets -- -D warnings`.
+  `cargo build --offline --release` from `crates/kb-mcu/` passed. The first
+  artifact-inspection path omitted the target triple and was corrected; the
+  actual ELF `target/thumbv8m.main-none-eabihf/release/kb-mcu` is ARM EABI5 /
+  `armv8-m.main`, entry `0x7c1`, 7,868 text / 4 data / 8 BSS.
+- No production source, manifest, Rust input, or candidate firmware bytes
+  changed. No device/HID operation, reset, write, erase, flash, or parity test.
+## Round 216 — bounded helper-mediated SYSCON path cross-check (2026-12-11)
+
+Round 215's literal-base follow-up located a candidate call path at `0xd1c8`–
+`0xd1ec` that passes `r0=0x40004000` to helper `0x10384`. The neighboring
+`MLA` computes a separate record pointer in `r3`; it does not compute an address
+from `r0`. Raw helper instructions over `[0x10384,0x103c6)` compare the passed
+base with `0x40004000` and access offsets 0, 8, 12, 20, 24, 28, and 32, plus a
+separate literal-loaded table pointer. Thus this inspected helper body/call
+path does not access `r0+0x770` (`INPUTMUX+0x748`) under the observed base.
+This excludes only this bounded helper path, not all callers, aliases, other
+helpers or indirect routes; effective ADC0 FIFO0 request routing remains
+unresolved. No hardware behavior is inferred.
+
+An initial characterization draft incorrectly treated the `MLA`'s record
+pointer as arithmetic from the SYSCON base; its regression assertion failed.
+The operand flow was rechecked from raw disassembly, and the unsupported
+inference was removed. The final image-pinned tests characterize the call
+argument and exact helper accesses.
+
+Verification:
+
+- `python3 -m unittest tests.test_dma_syscon_indexed_table_round216 -v`:
+  **4 passed**, including the full-image forced-Thumb direct-transfer scan;
+  exact decoded transfers are `BL 0xd1ac` and tail `B.W 0xd1ec`.
+- Full `python3 -m unittest discover -s tests`: **324 passed, 0 failed**.
+  `git diff --check` and `git diff --cached --check` passed after documentation edits.
+- Rust gates not rerun because no Rust/build input changed; prior Round 215
+  Rust results remain the latest verified checkpoint.
+- No device/HID operation, reset, write, erase, flash or parity test. Mixed
+  staged/unstaged/untracked work preserved; no staging, commit or push.
+
+Evidence: `research/source-captures/keyboard-candidate-syscon-helper-path-round216-2026-12-11.md` and `tests/test_dma_syscon_indexed_table_round216.py`.
+
+## Round 217 — exact helper-entry word screen (2026-12-11)
+
+A whole-image byte scan of candidate hash
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43` found no
+exact little-endian storage of either `0x00010384` (bytes `84 03 01 00`) or
+Thumb entry `0x00010385` (bytes `85 03 01 00`), including unaligned offsets.
+This screens only these exact four-byte forms; it does not exclude relative
+pointers, split constants, arithmetic synthesis, register-indirect dispatch,
+other MMIO helpers, or runtime use. Round 216's independent forced-Thumb scan
+still reports exactly the direct transfers `BL 0xd1ac` and tail `B.W 0xd1ec`
+to `0x10384`; no invocation or effective peripheral write is inferred.
+
+Verification:
+
+- `python3 -m unittest tests.test_dma_syscon_helper_pointer_words_round217 -v`:
+  **1 passed**.
+- Full `python3 -m unittest discover -s tests`: **325 passed, 0 failed**.
+- `git diff --check` and `git diff --cached --check`: passed after Round 217
+  documentation edits.
+- Rust/build inputs unchanged; Round 215 remains the latest Rust tests/clippy/
+  Cortex-M33 checkpoint.
+- No hardware access, HID report, reset, write, erase, flash, or parity test.
+  Mixed staged/unstaged/untracked work preserved; no staging, commit, or push.
+
+Evidence: `research/source-captures/keyboard-candidate-syscon-helper-pointer-words-round217-2026-12-11.md` and `tests/test_dma_syscon_helper_pointer_words_round217.py`.
+
+## Round 218 — candidate PINT callback-slot path cross-check (2026-12-11)
+
+Candidate image SHA-256:
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. In
+`configure_gpio_pin_interrupt_trigger_and_callback` `[0x10384,0x103c6)`, the
+conditional PC-relative loads at `0x1038e`/`0x10390` resolve via aligned PC plus
+`0x38` to image words `0x103c8=0x200079b8` and `0x103cc=0x200079d8`. The exact
+LPC5526 SDK defines `PINT_BASE_NS=0x40004000`, `PINT_BASE=0x50004000`; its
+`PINT_Type` maps helper offsets 0/8/12/20/24/28/32 to ISEL/SIENR/CIENR/SIENF/
+CIENF/RISE/FALL. The candidate helper's `STR.W r3,[r5,r1,LSL #2]` stores the
+supplied word at the selected table base plus a scaled dynamic index.
+
+The two known direct transfers from the previous full-image scan are in
+separate bounded entries: `BL 0x10384` at `0xd1ac` in `[0xd140,0xd1ba)` and
+`B.W 0x10384` at `0xd1ec` in `[0xd1c8,0xd1f2)`. Each sets `r0=0x40004000`
+and `r3=0` before transfer. Thus these paths write zero to the selected table
+slot if executed. The alternate table is selected for any nonmatching base;
+the candidate/SDK evidence does not show a call using secure PINT base
+`0x50004000`, identify table ownership or complete extent, prove runtime
+registration/invocation, or map board pins. This is not ADC0 FIFO0 DMA-request
+routing evidence.
+
+Verification:
+
+- `python3 -m unittest tests.test_pint_callback_table_round218 -v`: **3 passed**.
+- Full `python3 -m unittest discover -s tests`: **328 passed, 0 failed**.
+- Diff checks passed after Round 218 documentation edits.
+- No Rust/build inputs changed; Round 215 remains the latest Rust gate.
+- No device/HID, reset, write, erase, flash or parity test; mixed worktree
+  preserved, no staging, commit or push.
+
+Evidence: `research/source-captures/keyboard-candidate-pint-callback-slot-round218-2026-12-11.md` and `tests/test_pint_callback_table_round218.py`.
+
+## Round 219 — candidate PINT callback-table initialization trace (2026-12-11)
+
+Candidate image SHA-256 is
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. A
+whole-image unaligned byte scan finds exactly two occurrences each of the
+candidate RAM words `0x200079b8` and `0x200079d8`. PC-relative literal loads at
+`0x10326` and `0x1036e` in bounded routine `[0x10318,0x10378)` resolve to
+`0x10378=0x200079d8` and `0x10380=0x200079b8`; these pool words appear as
+plausible instruction decodes if disassembly crosses the function boundary.
+The second literal occurrence for each value is in helper `0x10384`'s pool at
+`0x103cc`/`0x103c8`, respectively. Its base comparison selects
+`0x200079b8` for `PINT_BASE_NS=0x40004000` and `0x200079d8` otherwise.
+
+On the equal-base branch, the `0x10318` routine passes `r0=0x200079b8`,
+`r1=0`, and `r2=32` to the 16-byte fill helper at `0x1ded6`; raw helper flow
+forms the end pointer and loops byte stores through that half-open range. Thus
+this path clears 32 bytes if reached. On the other-base branch, it sets
+`r2=0`, loads `r3=0x200079d8`, then decodes `STRD r2,r2,[r3]`; same-register
+`STRD` architectural memory effects are not established here, so no clear size
+or result is claimed for that path.
+
+The whole-image forced-Thumb scan decoded two `BL 0x10318` transfers. `0xc70e`
+is inside independently bounded `[0xc620,0xc718)` and its setup passes
+`0x40004000`; `0xd0f6` also has that setup in the raw listing but lies in the
+manifest gap `[0xd06a,0xd10c)`, so it remains an unverified decoding rather than
+a confirmed caller. Neither path proves runtime execution, reset ownership,
+full table extent, callback registration/dispatch, or physical pin mapping.
+This candidate PINT path does not resolve ADC0 FIFO0 DMA request routing.
+
+Verification:
+
+- `python3 -m unittest tests.test_pint_callback_table_init_round219 -v`:
+  **4 passed**.
+- Full `python3 -m unittest discover -s tests`: **332 passed, 0 failed**.
+- No source/manifest entry or Rust/build input changed; Round 215 remains the
+  latest Rust tests/clippy/Cortex-M33 checkpoint.
+- No device/HID access, reset, write, erase, flash or parity test; no staging,
+  commit or push.
+
+Evidence: `research/source-captures/keyboard-candidate-pint-callback-init-round219-2026-12-11.md` and `tests/test_pint_callback_table_init_round219.py`.
+
+## Round 220 — LPADC startup zero/copy interval reconciliation (2026-12-11)
+
+An image-hash-pinned follow-up resolves the zero-fill interval used by startup
+routine `0x13a3c`. Its bounded body `[0x13a3c,0x13a4c)` loads start
+`0x20001a00` from pool `0x13a4c`, loads end `0x20009c94` from `0x13a50`,
+sets the fill byte to zero, computes the length, and calls thunk `0x1d24e`,
+which tail-branches to byte-fill helper `0x1ded6`. If reached on the candidate
+startup path, it clears `[0x20001a00,0x20009c94)`.
+
+That interval does **not** include the four LPADC records. Their combined
+36-byte-record extent is `[0x20000990,0x20000a20)`, which lies within the
+separate initialized-data copy interval `[0x20000000,0x20001900)` sourced at
+image `0x23c3c`. The earlier Round 206 template values remain conditional reset-
+copy evidence; neither startup execution nor later record writers/live values
+are established. This also keeps the nearby PINTSEL zero-range finding
+(`0x20009c1a` within the zero-fill extent) distinct from LPADC record setup.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_lpadc_record_initial_values_round206 -v`:
+  **4 passed**.
+- Full `python3 -m unittest discover -s tests`: **333 passed, 0 failed**.
+- No Rust/build inputs changed; no Rust gate rerun.
+- No device/HID access, reset, write, erase, flash or parity test; mixed worktree
+  preserved, no staging, commit or push.
+
+Evidence: `research/source-captures/keyboard-candidate-lpadc-startup-range-reconciliation-round220-2026-12-11.md` and `tests/test_lpadc_record_initial_values_round206.py`.
+
+## Round 221 — candidate peripheral-base literal crosswalk (2026-12-11)
+
+Pinned candidate image SHA-256: `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+A whole-image forced-Thumb PC-relative literal-load pass found 14 decodings
+whose pool words are in `0x4000xxxx`: ten load `0x40006000` (the INPUTMUX
+base already bounded in Round 211), three load `0x40009000`, and one loads
+`0x40008000`. This remains a candidate-static instruction-form census, not a
+complete census of addresses formed by arithmetic or indirect paths.
+
+The exact-part SDK identifies `0x40009000` as `CTIMER1_BASE_NS` and
+`0x40008000` as `CTIMER0_BASE_NS`. Bounded code `[0x5674,0x56b8)` passes the
+CTIMER1 base to helpers `[0xba14,0xba5a)` and `[0xbad0,0xbb62)`. Separate
+bounded routines `[0x56bc,0x56d8)` and `[0x56dc,0x56e8)` use CTIMER1 `+4` for
+read-modify-write operations. The bounded classifier `[0xb9b8,0xb9f4)` uses
+the CTIMER0 base and compares addresses/derived constants without storing
+through that base. These are timer paths, not INPUTMUX writes. They do not
+resolve the effective ADC0 FIFO0 DMA request-enable route or exclude other
+computed/indirect writers.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_peripheral_base_literal_crosswalk_round221 -v`:
+  **2 passed**.
+- Full `python3 -m unittest discover -s tests`: **335 passed, 0 failed**.
+- No Rust/build input changed; Rust gates not rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; mixed
+  worktree preserved, no staging, commit, or push.
+
+Evidence: `research/source-captures/keyboard-candidate-peripheral-base-literal-crosswalk-round221-2026-12-11.md` and `tests/test_peripheral_base_literal_crosswalk_round221.py`.
+
+## Round 222 — Candidate packed INPUTMUX-helper pointer/direct-transfer census
+
+Scope: read-only candidate-image analysis. Candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+Findings:
+
+- Whole-image byte-offset scans found no exact little-endian pointer words for
+  `0x1abf8`/`0x1abf9`, `0x1ac06`/`0x1ac07`, or `0x1ac14`/`0x1ac15`.
+- Forced-Thumb whole-image transfer decoding found eleven direct `BL` sites to
+  those entries (the same bounded callsites recorded in Round 211); no
+  unconditional `B`, `B.N`, or `B.W` transfer decoded to them.
+- This is not an indirect/computed-reference census, reachability proof, or
+  complete MMIO-writer census. It does not resolve ADC0 FIFO0 request-enable
+  routing or establish runtime behavior.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_dma_packed_helper_transfer_census_round222 -v`:
+  **2 passed**.
+- Full `python3 -m unittest discover -s tests`: **337 passed, 0 failed**.
+- No Rust/build input changed; Rust gates not rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; mixed
+  worktree preserved, no staging, commit, or push.
+
+Evidence: `research/source-captures/keyboard-candidate-packed-inputmux-helper-transfer-census-round222-2026-12-11.md` and `tests/test_dma_packed_helper_transfer_census_round222.py`.
+
+## Round 223 — bounded candidate BLX callback-table trace (2026-12-11)
+
+Candidate image SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The whole-image forced-Thumb listing contains 226 `BLX` decodings. Crosswalking
+against the current manifest puts 172 within exactly one listed extent, 52 in
+gaps, and 2 in overlapping extents. Register counts and exact limitations are
+recorded in
+`research/source-captures/keyboard-candidate-blx-callback-table-helper-exclusion-round223-2026-12-11.md`;
+these are candidate decodings, not validated instruction boundaries or
+reachable calls.
+
+The bounded function `[0x3324,0x344a)` contains twelve `BLX r3` sites. Their
+referenced object and callback words resolve along this static path to
+`0x19066`, `0x1915a`, or `0x1916c`, all separately cataloged entries and none of
+the three INPUTMUX helper entries `0x1abf8`, `0x1ac06`, and `0x1ac14`. Five
+bounded direct-helper caller extents also contain no `BLX` decoding. This is a
+local exclusion only: the other whole-image sites, gap/overlap decodings,
+runtime-mutated callback slots, and any computed/relative table paths remain
+open. Two independent read-only target-provenance reviews remain pending; no
+complete indirect-helper target census is claimed.
+
+Verification for this bounded checkpoint:
+
+- `python3 -m unittest tests.test_blx_callback_table_helper_exclusion_round223 -v`:
+  **3 passed**.
+- `python3 -m unittest discover -s tests`: **340 passed, 0 failed**.
+- `python3 tools/progress.py`: 1,030 / 1,030 named source definitions;
+  15 / 38 normal-mode commands historically confirmed live; 259,584 / 262,144
+  flash bytes backed up; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: 21 modules regenerated.
+- No Rust/build input changed; Rust host tests, clippy, and Cortex-M33 build were
+  not rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity test; no staging,
+  commit, or push.
+
+Effective ADC0 FIFO0 DMA request routing, LPADC field writers, physical scan
+mapping, target USB descriptors, runtime execution, and on-device parity remain
+unresolved. Keep hardware behavior out of the Rust port until supported by
+bounded evidence and the required approval.
+
+Evidence: `research/source-captures/keyboard-candidate-blx-callback-table-helper-exclusion-round223-2026-12-11.md` and `tests/test_blx_callback_table_helper_exclusion_round223.py`.
+
+## Round 224 — Candidate DMA IRQ callback target cross-check (2026-12-12)
+
+Pinned image SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The bounded `DMA_IRQHandle` extent `[0x10220,0x102e8)` has three conditional
+`BLX` sites (`0x10288` via `r5`, `0x102b6` and `0x102e4` via `r9`). The
+callback register is loaded from offset zero of the DMA handle record; the
+candidate table base literal at `0x102e8` is `0x20007900`, and the loop bound
+is 23 slots. `DMA_SetCallback` at `0x1ab50` stores `r1`/`r2` as the first two
+handle words. Its two bounded direct caller paths register either null or
+Thumb entry `0x1cf5` (`0x1cf4`) at `0x1af4`, or Thumb entry `0x18d47`
+(`0x18d46`) at `0xdbba`. These known callback targets are distinct from the
+three INPUTMUX helpers; this does not establish setup/IRQ execution or exclude
+computed, indirect, or later callback-slot writes.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_dma_callback_targets_from_irq_dispatch_round224 -v`:
+  **5 passed**.
+- Full Python suite: **347 passed, 0 failed** (Rounds 224 and 225 included).
+- No Rust/build input changed; Rust gates not rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; no
+  staging, commit, or push.
+
+Evidence: `research/source-captures/keyboard-candidate-dma-callback-targets-from-irq-dispatch-round224-2026-12-12.md` and `tests/test_dma_callback_targets_from_irq_dispatch_round224.py`.
+
+## Round 225 — BLX instruction-start and raw-halfword census reconciliation (2026-12-12)
+
+A whole-image forced-Thumb objdump listing, parsed at decoded instruction
+starts, reproduces 226 candidate `BLX` decodings and the Round 223 register
+counts. A separate even-offset halfword screen using
+`(halfword & 0xff87) == 0x4780` finds 256 signatures. The 30 additional matches
+are each the second halfword of a decoded 32-bit instruction, not additional
+instruction starts; the 29 `0xf047` signatures occur inside wide push/pop
+instructions, and the remaining `0x4780` occurs inside the wide `mov.w` at
+`0x1b482`. Thus the Round 223 decoded-instruction count and its 172 single-owner
+/ 52 gap / 2 overlap crosswalk remain unchanged. An independent review used the
+raw halfword method but did not exhaustively trace target provenance for the
+candidate BLX sites. These counts are not proof of boundaries, reachability,
+or execution.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_blx_halfword_signature_vs_decoder_round225 -v`:
+  **2 passed**.
+- Full Python suite: **347 passed, 0 failed**.
+- Rust/build inputs unchanged; no Rust gate rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; no
+  staging, commit, or push.
+
+The independent review also identified callback-shaped leads at `0x1d1e4` and
+`0x1d962`, without resolving their target words. Next offline: bound those
+sites to manifest extents and trace their actual referenced object/table
+provenance; do not infer helper reachability from raw halfword patterns.
+
+Evidence: `research/source-captures/keyboard-candidate-blx-halfword-vs-decoder-round225-2026-12-12.md` and `tests/test_blx_halfword_signature_vs_decoder_round225.py`.
+
+## Round 226 — Bounded callback-site object-field provenance (2026-12-12)
+
+Pinned image remains SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+
+- `0x1d1e4` is a decoded `BLX r3` inside `copy_payload_append_crc16_and_notify`
+  `[0x1d164,0x1d1f0)`. Candidate flow loads `r0=[r4]`, then `r3=[r0+8]`,
+  then `r3=[r3+28]`; a zero pointer skips the call. The bounded conditional
+  path from `route_context_state_callback` `[0x1ce2c,0x1ce88)` passes its
+  derived object to wrapper `[0x1ce20,0x1ce2c)`, which tail-transfers to
+  `0x1d164` when byte `+12` is at most one. Outer-entry reachability and the
+  callback-field writer/value remain unknown.
+- `0x1d962` is a decoded `BLX r3` inside `z_impl_k_timer_stop`
+  `[0x1d952,0x1d98c)`. It loads the target from the timer object's `+0x24`
+  field and passes the timer pointer in `r0`. The only whole-image direct `BL`
+  decoding to `0x1d952` was at `0x18bf4`; in the Round 226 manifest snapshot it
+  lay outside all extents and was retained as a gap lead. Round 227 later
+  resolves the caller boundary; the callback value and runtime invocation stay
+  unverified.
+- Neither site establishes a callback value, registration, runtime invocation,
+  or relationship to an INPUTMUX helper.
+
+Verification:
+
+- Focused `python3 -m unittest discover -s tests -p 'test_blx_callback_site_provenance_round226.py' -v`:
+  **2 passed**.
+- Full Python suite: **349 passed, 0 failed**.
+- Rust/build inputs unchanged; no Rust gate rerun.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; no
+  staging, commit, or push.
+
+Next offline at the Round 226 checkpoint: trace candidate writes/registrations for the nested object `+8` / `+28` chain and timer `+0x24` slot, beginning by resolving the then-current gap around `0x18bf4`. Round 227 supersedes that boundary task; callback-field writers/values and runtime behavior remain open.
+
+Evidence: `research/source-captures/keyboard-candidate-blx-callback-site-provenance-round226-2026-12-12.md` and `tests/test_blx_callback_site_provenance_round226.py`.
+
+## Round 227 — LPADC timer-stop caller extent and exclusive-loop correction
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The Round 226 gap at `0x18bf4` is resolved as a bounded candidate callsite:
+branches at `0x18b9c` and `0x18ba8` reach `0x18bea`; if `[r4+0x90]` is
+nonzero, `0x18bf0` sets `r0=r4+0x10` and `0x18bf4` calls `z_impl_k_timer_stop`
+(`0x1d952`). The call returns to the semaphore-give path at `0x18bf8`–`0x18bfc`
+and an unconditional branch at `0x18c00` reaches the common epilogue.
+Accordingly, `process_lpadc_conversion_result_and_signal_completion` now spans
+`[0x18b1e,0x18c02)` (228 bytes) and is marked `raw-reconstructed` in both
+source header and manifest. The separate two-instruction candidate block at
+`0x18c02` (`movs r0,#0; bx lr`) remains outside that entry. A Thumb-tagged word
+`0x18c03` at `0x223bc` is an entry lead; table use/invocation are unresolved,
+so the four-byte gap `[0x18c02,0x18c06)` is intentionally left uncataloged.
+
+The same function's `0x18bd4`–`0x18be4` path decodes as `LDAEX` / decrement /
+`STLEX` / retry / signed `BGT`, not invalid data. Removed the spurious
+`halt_baddata()` source path and represented the sequence with a clearly labeled
+pseudocode-only `exclusive_decrement_word_and_return_previous` abstraction;
+Rust behavior is unchanged and the abstraction is not a firmware call.
+The former Round 226 gap assertion and capture are marked as historical and
+updated against the corrected manifest. Detailed bytes and caveats are in
+`research/source-captures/keyboard-candidate-lpadc-timer-stop-caller-extent-round227-2026-12-12.md`;
+coverage is in `tests/test_lpadc_timer_stop_caller_extent_round227.py`.
+
+Verification: focused Round 226–227 characterization tests **3/3**; full
+Python unittest suite **350 passed, 0 failed**; `tools/progress.py` reports
+1,030/1,030 named definitions and `tools/treemap.py` regenerates 21 modules.
+Rust/build inputs unchanged and gates not rerun. The direct call and callback
+path remain candidate-static; timer `+0x24` writers/value, runtime invocation,
+full indirect-target census, ADC0 FIFO0 routing, physical scan map and hardware
+parity remain unverified. No device/HID access, reset, write, erase, flash,
+parity operation, staging, commit, or push occurred.
+
+## Round 228 — bounded LPADC record writer-path audit (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The four candidate 36-byte LPADC records occupy `[0x20000990,0x20000a20)`.
+A whole-image byte-offset scan of every little-endian 32-bit word whose value
+falls inside that full interval finds exactly 12 occurrences, each pointing to
+one of the four known record starts. No exact stored pointer to an interior
+byte was found; arithmetic, indexed, relative, bulk-copy, DMA and runtime write
+paths are not excluded.
+
+All twelve bounded record-pointer load sites feed `LPADC_SetConvCommandConfig`
+at `0x1a8ce`, including the shared block reached from `0x243c` and the scanner
+at `0x32ac` that derives the other two record pointers at offsets `+36` and
+`+72`. The bounded 124-byte setter reads the supplied configuration fields
+through `r2`, including `+4` (`channelNumber` in the exact-part SDK). Its three
+raw stores at `0x1a8ee`, `0x1a932` and `0x1a944` target the command-register
+address derived from `r0`/`r1` or an indexed output; none stores through `r2`.
+Thus no record-field writer is established in these setup/API paths. This is a
+bounded negative result, **not a complete producer/writer census** and not
+evidence of runtime values or execution.
+
+Regression: `tests/test_lpadc_record_writer_boundary_round228.py`; evidence:
+`research/source-captures/keyboard-candidate-lpadc-record-writer-boundary-round228-2026-12-12.md`.
+
+Verification:
+
+- Focused Round 228 characterization: **2 passed**.
+- Full `python3 -m unittest discover -s tests`: **352 passed, 0 failed**.
+- `python3 tools/progress.py`: 1,030 / 1,030 named source definitions;
+  15 / 38 normal-mode commands historically confirmed; 259,584 / 262,144
+  flash bytes backed up; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: **21 modules** regenerated.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Rust/build inputs unchanged; latest host/clippy/Cortex-M33 gates remain the
+  previously verified Round 215 results and were not rerun.
+- No hardware/HID access, reset, write, erase, flash or parity operation; mixed
+  worktree preserved; no staging, commit, or push.
+
+Next offline work remains to audit computed and indirect aliases/bulk writers
+for the LPADC records, then resume the open callback-field and DMA/INPUTMUX
+writer paths. Physical channel/pin mapping, actual target USB descriptors,
+runtime behavior and authorized hardware parity remain open.
+
+## Round 229 — candidate computed LPADC record-writer path (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+Candidate parser `parse_and_initialize_endpoint_descriptor` at `0x1889e`
+loads a dynamic base from `[r0+0x10]`, bounds its masked index to 0–14, and
+computes `base + 0xb4 + 36*index`. It clears the 36-byte slot through helper
+`0x1a94a` before later conditional stores. Bounded consumer `0x18a04` reads the
+same object field, walks 15 slots in 36-byte steps, and passes selected slot
+pointers to `LPADC_SetConvCommandConfig`. This is a candidate-static producer/
+consumer relationship, not evidence of the runtime object's address, method
+dispatch, or execution.
+
+If the dynamic base equals `0x200008dc`, slots 0–3 align with the four known
+records in `[0x20000990,0x20000a20)`; the conditional 15-slot range would end
+at `0x20000bac`. A whole-image byte-offset scan finds no exact stored word
+`0x200008dc`, so the alias is not established. The table-shaped data at
+`0x223b0` and its occurrence at `0x1e598` are leads only. Round 228's bounded
+negative result remains scoped to its twelve literal paths and the setter/API
+stores; a complete direct/computed/bulk/DMA/indirect writer census remains open.
+
+Regression: `tests/test_lpadc_computed_record_writer_round229.py`; evidence:
+`research/source-captures/keyboard-candidate-lpadc-computed-record-writer-round229-2026-12-12.md`.
+An initial test-only expected-end arithmetic typo was corrected before the
+focused rerun; no firmware-source defect was found by that correction.
+
+Verification:
+
+- Focused Round 229 characterization: **3 passed**.
+- Full `python3 -m unittest discover -s tests`: **355 passed, 0 failed**.
+- `python3 tools/progress.py`: 1,030 / 1,030 named source definitions;
+  15 / 38 normal-mode commands historically confirmed; 259,584 / 262,144
+  flash bytes backed up; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: **21 modules** regenerated.
+- `git diff --check` and `git diff --cached --check`: passed after the
+  characterization and documentation updates.
+- Rust/build inputs unchanged; latest host/clippy/Cortex-M33 gates remain the
+  previously verified Round 215 results and were not rerun.
+- No hardware/HID access, reset, write, erase, flash or parity operation; mixed
+  worktree preserved; no staging, commit, or push.
+
+Next offline work: trace initialization and writes to the object field at
+`+0x10`, resolve candidate RAM bases, and continue the computed/bulk/DMA/
+indirect writer audit. Runtime dispatch, board mapping, USB descriptors and
+authorized hardware parity remain open.
+
+## Round 230 — ADC registry row and descriptor-table base (2026-12-12)
+
+Candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+candidate registry row `[0x1e590,0x1e5a8)` is aligned within the previously
+bounded 24-byte registry array `[0x1e1e8,0x1e620)`. It contains name pointer
+`0x23add` (`adc@a0000`), table pointer `0x223b0` at `+8`, and descriptor-object
+pointer `0x200002e0` at `+0x10`. Candidate data pair `[0x1e158,0x1e160)`
+contains pointer/argument-shaped words `(0x1892f,0x1e590)`; its table role and
+execution are not established. The first two table words are Thumb pointers to
+`parse_and_initialize_endpoint_descriptor` (`0x1889e`) and
+`apply_lpadc_command_config_under_semaphore_guard` (`0x18a04`). Both methods
+load `[r0+0x10]`. If they receive this same registry row, the base is
+`0x200002e0` and the 15-slot extent is `[0x20000394,0x200005b0)`, distinct
+from the four known LPADC records `[0x20000990,0x20000a20)`. The candidate
+startup-copy source bytes `[0x23fd0,0x241ec)` for those 540 bytes are all zero;
+that is conditional template state, not live SRAM evidence. Round 229's
+`0x200008dc` arithmetic alias remains mathematically correct but is not
+supported for this identified row. Runtime method dispatch, same-row arguments,
+startup execution, runtime mutation and the complete writer census remain
+unresolved. See
+`research/source-captures/keyboard-candidate-lpadc-registry-descriptor-base-round230-2026-12-12.md`
+and `tests/test_lpadc_registry_descriptor_base_round230.py`.
+
+Verification:
+
+- Focused Round 230 characterization: **2 passed**.
+- Serial `python3 -m unittest discover -s tests`: **357 passed, 0 failed**.
+  Two prior background runs also exited 0 but reported 302 and 308 tests;
+  their count discrepancy remains unexplained, so this serial run is the
+  settled-tree result.
+- `python3 tools/progress.py`: 1,030 / 1,030 named definitions; 15 / 38
+  normal-mode commands historically live-confirmed; 259,584 / 262,144 flash
+  bytes backed up and hash-verified; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: 21 modules regenerated at commit `92ea77d`.
+- Rust/build inputs unchanged; latest host/clippy/Cortex-M33 gates remain
+  Round 215 and were not rerun.
+- No hardware/HID access, reset, write, erase, flash or parity operation;
+  mixed worktree preserved; no staging, commit, or push.
+
+## Round 231 — candidate table-shaped zero-return targets (2026-12-12)
+
+For candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, the
+word at `0x223bc` is `0x18c03` and the word at `0x223c0` is `0x18ca5`. Clearing
+the Thumb bit identifies exact four-byte entries at `0x18c02` and `0x18ca4`.
+Forced-Thumb objdump decodes both byte spans as `movs r0,#0; bx lr`; the next
+cataloged entries start at `0x18c06` and `0x18ca8`. Added two
+`raw-reconstructed` manifest/source entries and `tests/test_lpadc_table_zero_return_entries_round231.py`.
+This is code-span evidence only. It does not establish a complete table layout,
+dispatcher, object ownership, method invocation, or runtime behavior.
+
+The test-first characterization initially failed only at the expected missing
+manifest/source entries. After implementation, the focused Round 231 test
+passed 3/3. The first subsequent full-suite run exposed one stale assertion in
+the untracked Round 227 test, which still expected `0x18c02` to have no owner;
+the regression now asserts the new exact four-byte owner while retaining the
+Round 227 caller-boundary checks. Combined Round 227/231 tests passed 4/4, and
+serial `python3 -m unittest discover -s tests` passed **360/360**.
+
+`python3 tools/progress.py`: 1,032 / 1,032 named functions; 15 / 38
+normal-mode commands historically live-confirmed; 259,584 / 262,144 flash
+bytes backed up and hash-verified; 0 / 10 write-class hardware operations.
+`python3 tools/treemap.py`: 21 modules regenerated at commit `92ea77d`.
+The two earlier background suite runs reported 302 and 308 tests despite both
+exiting successfully; the cause remains unresolved. No Rust inputs changed;
+Round 215 remains the latest host/clippy/Cortex-M33 checkpoint and was not
+rerun. No hardware/HID access, reset, write, erase, flash, parity, staging,
+commit, or push.
+
+## Round 232 — LPADC registry callback-range argument provenance (2026-12-12)
+
+For candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, raw
+little-endian words at `0x226bc` are
+`0x1dfd0, 0x1dfd0, 0x1e038, 0x1e040, 0x1e1b0, 0x1e1e8`. The bounded dispatcher
+`0x139a4` selects adjacent bounds with its `r0` index, walks 8-byte callback/
+argument pairs, and calls a non-null callback with a nonzero argument in `r0`.
+Pair `[0x1e158,0x1e160)` is `(0x1892f, 0x1e590)`, so it lies in the range
+`[0x1e040,0x1e1b0)` selected by index 3. In the inspected `z_cstart` body,
+the direct dispatcher calls use indices 0, 1 and 2; that body does not dispatch
+index 3. Other callers/computed paths are not excluded. This pair does not
+prove that operation-table methods `0x1889e`/`0x18a04` receive the same row.
+
+Added image-pinned `tests/test_lpadc_registry_range_provenance_round232.py`
+and evidence capture
+`research/source-captures/keyboard-candidate-lpadc-registry-range-provenance-round232-2026-12-12.md`.
+The initial focused run caught an off-by-one in the test's interval-boundary
+selection; corrected it to use bounds 3 and 4, then the focused test passed.
+
+Verification:
+
+- Focused characterization: **1 passed**.
+- Serial `python3 -m unittest discover -s tests`: **361 passed, 0 failed**.
+- `python3 tools/progress.py`: 1,032 / 1,032 named definitions; 15 / 38
+  normal-mode commands historically live-confirmed; 259,584 / 262,144 flash
+  bytes backed up and hash-verified; 0 / 10 write-class operations tested.
+- `python3 tools/treemap.py`: 21 modules regenerated at commit `92ea77d`.
+- `git diff --check`: passed.
+- Rust/build inputs unchanged; latest host/clippy/Cortex-M33 gates remain
+  Round 215 and were not rerun.
+- No hardware/HID access, reset, write, erase, flash or parity operation;
+  mixed worktree preserved; no staging, commit, or push.
+
+Same-row parser/consumer arguments, runtime dispatch, and complete LPADC writer
+coverage remain open.
+
+## Round 233 — candidate LPADC operation-table same-row call trace (2026-12-12)
+
+For candidate SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, the
+registry row `[0x1e590,0x1e5a8)` points at table `0x223b0`; its first two words
+are Thumb pointers to consumer `0x18a04` and parser `0x1889e`. Bounded function
+`[0x1858,0x18e8)` preserves incoming `r0` in `r5`, loads the function pointer
+at input-row table `+4`, and calls through `BLX r3` at `0x186c`. On a later
+conditional path it reloads table pointer `[r5+8]`, restores `r5` to `r0`,
+loads table slot `+0`, and calls through `BLX r4` at `0x18d4`. Thus both calls
+receive the same dispatcher input row; order is slot 1 then slot 0. If that
+input is the ADC row, the targets are the Round 230 consumer and parser and
+their same-row object assumptions apply.
+
+This does not prove the dispatcher receives the ADC row. The previously
+bounded direct callers are PWM methods with array-derived `r0`; computed and
+indirect call routes remain to be audited. Round 232's initializer pair remains
+in range 3, while the inspected `z_cstart` body dispatches only ranges 0–2.
+No runtime invocation, live LPADC values, physical channel assignment, or
+complete writer set is established. Evidence/test:
+`research/source-captures/keyboard-candidate-lpadc-operation-table-same-row-round233-2026-12-12.md`
+and `tests/test_lpadc_operation_table_same_row_round233.py`.
+
+Verification:
+
+- Focused Round 233 image-pinned characterization: **1 passed**.
+- Full serial `python3 -m unittest discover -s tests`: **362 passed, 0 failed**.
+  `python3 tools/progress.py`: 1,032 / 1,032 named definitions; 15 / 38
+  normal-mode commands historically live-confirmed; 259,584 / 262,144 flash
+  bytes hash-verified; 0 / 10 write-class operations tested.
+  `python3 tools/treemap.py`: 21 modules regenerated at `92ea77d`.
+  `git diff --check`: passed.
+- Rust/build inputs unchanged; the latest host/clippy/Cortex-M33 gates remain
+  Round 215 and are not rerun for this static-only change.
+- No hardware/HID access, reset, write, erase, flash or parity operation; the
+  mixed worktree remains unstaged/uncommitted/unpushed.
+
+## Rust and repository gate refresh (2026-12-12)
+
+No Rust source or MCU build input changed. Re-ran the offline gates from the
+correct working directories:
+
+- From `keyboard-firmware/`, `cargo test --offline -p kb-core`: **120 passed**
+  (95 unit, 3 HID framing, 1 media binding, 2 scan-source, 3 simulation, and
+  16 synthetic USB-configuration tests; 0 doc tests).
+- From `keyboard-firmware/`, `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- From `keyboard-firmware/crates/kb-mcu/`, `cargo build --offline --release`:
+  passed. `file` and `arm-none-eabi-objdump -f` verify an ELF32 ARM EABI5 /
+  `armv8-m.main` executable with start address `0x7c1`; `arm-none-eabi-size`
+  reports 7,868 text / 4 data / 8 BSS. This remains compile evidence, not a
+  hardware-ready image or on-device parity result.
+- Serial `python3 -m unittest discover -s tests`: **362 passed, 0 failed**.
+- `tools/progress.py`: 1,032 / 1,032 named definitions; 15 / 38 normal-mode
+  commands historically live-confirmed; 259,584 / 262,144 flash bytes
+  hash-verified; 0 / 10 write-class hardware operations.
+- `tools/treemap.py`: 21 modules regenerated at `92ea77d`.
+- `git diff --check` and `git diff --cached --check`: passed.
+
+- No hardware/HID access, reset, write, erase, flash or parity operation occurred.
+  The pre-existing mixed staged/unstaged/untracked worktree was preserved; no
+  staging, commit, or push.
+
+## Round 234 — conditional provenance for the two known dispatcher callers (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Raw
+candidate words link manager object `0x1e608` to descriptor `0x22494`, a
+one-element child array at `0x2249c`, and method table `0x224ac`. The method
+table includes entries `0x19239` and `0x1927d`, corresponding to the two known
+direct callers `0x19238` and `0x1927c` of dispatcher `0x1858`. Each caller checks
+its incoming index against the descriptor count, indexes the child array in
+16-byte steps, loads that child into `r0`, then calls `0x1858`.
+
+Conditionally, if either method receives `r0=0x1e608`, count 1 permits only
+index 0, whose child is `0x1e5d8`. That object's `+8` table pointer is
+`0x22518`, distinct from ADC registry row `0x1e590` and table `0x223b0`. This
+narrows the two known paths under that object argument; it does not prove
+runtime method invocation/arguments or exclude other objects, indirect routes,
+or runtime-mutated arrays. Evidence: `research/source-captures/keyboard-candidate-lpadc-known-pwm-dispatch-callers-round234-2026-12-12.md`;
+regression: `tests/test_lpadc_known_pwm_dispatch_callers_round234.py`.
+
+Verification:
+
+- Focused Round 234 test: **1 passed**.
+- Serial `python3 -m unittest discover -s tests`: **363 passed, 0 failed**.
+- `tools/progress.py`: 1,032 / 1,032 named definitions; 15 / 38 commands
+  historically live-confirmed; 259,584 / 262,144 flash bytes hash-verified;
+  0 / 10 write-class operations.
+- `tools/treemap.py`: 21 modules regenerated at `92ea77d`.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Rust source/build inputs unchanged; the immediately preceding offline refresh
+  passed kb-core 120/120, clippy, and Cortex-M33 release build. These were not
+  rerun for this static-only round.
+- No hardware/HID access, reset, write, erase, flash, parity, stage, commit, or
+  push; mixed worktree preserved.
+
+## Round 235 — literal-backed manager argument provenance (2026-12-12)
+
+Pinned candidate SHA-256:
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+A complete byte-offset scan finds `0x0001e608` only at `0x6534`, `0x66e8`,
+and `0x1e19c`. At `0x651e`, bounded method
+`clamp_3_to_100_store_byte_and_invoke_callback` `[0x650c,0x6530)` loads the
+`0x6534` literal into `r0`; it then reads object `+8`, table slot `+16`, sets
+`r1=0`, and tail-branches through the slot. The table word is `0x1927d`, so
+entry `0x1927c` receives manager object `0x1e608` and index zero on this
+candidate path.
+
+The `0x1927c` method reads descriptor `0x22494` (count 1, child array
+`0x2249c`), selects child `0x1e5d8`, loads that child into `r0`, and calls
+`0x1858`. Child table `0x22518` begins with `(0x19565,0x1952f)`, distinct from
+ADC table `0x223b0` `(0x1889f,0x18a05)`. This establishes one caller-to-method
+argument path statically and narrows one known dispatcher call path; it does not
+prove the method slot is live at runtime, execution, other caller arguments, or
+complete LPADC writer coverage. The other exact manager pointer at `0x66e8`
+is loaded for `storage_device_pointer_valid`; pair `[0x1e198,0x1e1a0)` is
+`(0x192f3,0x1e608)` and remains unclassified for this dispatch trace.
+
+Verification:
+
+- Round 235 focused image-pinned test: **1 passed**. An initial test assertion
+  incorrectly expected the child table to equal the ADC table; the focused
+  failure exposed that mistaken expectation, which was corrected against the
+  raw little-endian table words before rerun.
+- Serial `python3 -m unittest discover -s tests`: **364 passed, 0 failed**.
+- `tools/progress.py`: 1,032 / 1,032 named definitions; 15 / 38 commands
+  historically live-confirmed; 259,584 / 262,144 flash bytes hash-verified;
+  0 / 10 write-class operations.
+- `tools/treemap.py`: 21 modules regenerated at `92ea77d`.
+- `git diff --check` and `git diff --cached --check`: passed.
+- No Rust source/build inputs changed; prior `kb-core` 120/120, clippy, and
+  Cortex-M33 build remain the latest Rust gates and were not rerun.
+- No hardware/HID access, reset, write, erase, flash, parity, stage, commit, or
+  push; mixed worktree preserved.
+
+## Round 236 — indexed indirect BLX and callback-table initialization (2026-12-12)
+
+Two independent read-only audits in the isolated Round 223 scratch directory
+reproduced the candidate's 226 forced-Thumb `BLX` decodings. Combined operand
+counts are `r3=162`, `r5=20`, `r4=11`, `r6=11`, `r7=8`, `r9=4`, `r8=3`,
+`r2=3`, `sl=2`, `fp=1`, `sp=1`. The first audit's numbered-register grouping
+covered 222 sites; the other four are `sl` (2), `fp` (1), `sp` (1). These are
+forced-Thumb decodings only; neither audit traced all callers or all target
+provenance.
+
+A bounded candidate path at `0x103f0` (`98 47`, `BLX r3`) loads `r8` from the
+literal at `0x10404`, whose word is `0x200079f4`, then loads `r3` from
+`[r8 + 4*r6]` and skips the call if that word is zero. The local loop starts
+`r6` at zero and compares against 16. This call site lies in a manifest gap,
+so valid function ownership/reachability is not claimed. `SCTIMER_Init` at
+`0x10408` uses the same table-base literal at `0x104b4`; its bounded setup
+passes base `0x200079f4`, fill byte zero, and length 64 to helper `0x1ded6`.
+The helper performs a byte-store loop. If `SCTIMER_Init` executes, it clears
+`[0x200079f4,0x20007a34)`; no nonzero-entry registration/writer or live table
+value has been established. Exact stored words for the three INPUTMUX helpers
+and their Thumb entries remain absent, but that does not rule out later SRAM
+mutation or an indirect helper target.
+
+The Round 236 test first failed because its expected literal occurrence list
+omitted the second reference at `0x104b4`; bounded disassembly identified the
+`SCTIMER_Init` clear path, and the regression now pins both occurrences and
+the initializer. Evidence and test: `research/source-captures/keyboard-candidate-blx-indexed-dispatch-round236-2026-12-12.md`
+and `tests/test_blx_indexed_dispatch_round236.py`.
+
+Verification:
+
+- Focused Round 236 test: **1 passed**; combined Round 223/225/236 tests:
+  **6 passed**.
+- Serial `python3 -m unittest discover -s tests`: **365 passed, 0 failed**.
+- Rust source/build inputs unchanged; latest `kb-core` 120/120, clippy, and
+  Cortex-M33 release ELF remain the prior passing gates and were not rerun.
+- `git diff --check` and `git diff --cached --check`: passed after this update.
+- No hardware/HID access, reset, write, erase, flash, or parity operation; no
+  staging, commit, or push. The mixed worktree was preserved.
+
+## Round 237 — BLX alias-register provenance follow-up (2026-12-12)
+
+This bounded candidate-static pass follows Round 236's four alias-register
+BLX decodings. In `[0x9704,0x97a4)`, the `BLX fp` at `0x978e` uses a target
+loaded from `r3+8`, where `r3` is loaded through a pointer at literal-backed
+SRAM address `0x20007360`. The RAM pointer, target value, object meaning, and
+writer/registration set remain unknown.
+
+The two owned `BLX sl` sites at `0x1c1dc` and `0x1c20c` lie in
+`lfs_ctz_traverse` `[0x1c1b2,0x1c224)`. After its 72-byte total stack frame,
+the `LDRD` at `0x1c1ba` loads `sl` from the sixth AAPCS32 incoming stack
+argument. Three direct callers in `lfs_fs_traverse_` `[0x117f8,0x11936)` save
+their incoming callback argument from `r1` in `r5`, then pass it in the
+callee's sixth-argument slot. This resolves local argument provenance only;
+the callback value and complete caller set are not traced. The `BLX sp` at
+`0x1e650` remains an unowned forced-Thumb decode in a manifest gap; its valid
+instruction boundary and target are unestablished. No alias site is proven to
+call, or excluded from calling, an INPUTMUX helper.
+
+Added `research/source-captures/keyboard-candidate-blx-alias-register-provenance-round237-2026-12-12.md`
+and image-pinned `tests/test_blx_alias_provenance_round237.py`. Focused test:
+**1 passed**; serial `python3 -m unittest discover -s tests`: **366 passed,
+0 failed**.
+
+Rust gates were also rerun. From `keyboard-firmware`, `cargo test -p kb-core`
+passed **120/120**, and `cargo clippy -p kb-core --all-targets -- -D warnings`
+passed. From `keyboard-firmware/crates/kb-mcu`, `cargo build --release`
+passed for `thumbv8m.main-none-eabihf`. The produced
+`target/thumbv8m.main-none-eabihf/release/kb-mcu` was verified by `file`,
+`arm-none-eabi-objdump -f`, and `arm-none-eabi-size` as ARM EABI5 /
+`armv8-m.main`, entry `0x7c1`, 7,868 text / 4 data / 8 BSS. Disassembly
+confirmed `Reset` calls `main`, which calls `kb_mcu::__cortex_m_rt_main`; this
+is a build/artifact check, not device execution or parity.
+
+No device/HID access, reset, write, erase, flash, or parity operation; no
+staging, commit, or push. The mixed staged/unstaged/untracked worktree remains
+preserved.
+
+## Round 238 — bounded LittleFS callback target follow-up (2026-12-12)
+
+Pinned to candidate image SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`, the
+`lfs_alloc` caller at `0x1198c` loads callback word `0x0001bd73` from literal
+pool `0x11a08` and calls `lfs_fs_traverse_` at `0x1198e`; the Thumb-cleared
+target is existing entry `0x1bd72` (`lfs_alloc_lookahead`). The
+`lfs_fs_size_`-named extent at `0x11a10` loads `0x0001bdd7` from `0x11a24` and
+calls `lfs_fs_traverse_` at `0x11a16`; its Thumb-cleared target `0x1bdd6` lies
+in the former manifest gap. The exact bytes are `03 68 01 33 03 60 00 20 70
+47`: load the 32-bit value addressed by `r0`, increment and store it, return
+zero through `lr`. Added `increment_u32_at_pointer_return_zero` as a
+10-byte `raw-reconstructed` source/manifest entry. The exact Thumb-tagged word
+occurs once at `0x11a24`; the untagged target word does not occur elsewhere.
+
+The Round 237 bounded trace supplies the continuation: three direct calls from
+`lfs_fs_traverse_` at `0x118aa`, `0x1190a`, and `0x11926` pass its callback
+argument to `lfs_ctz_traverse`, where the two owned `BLX sl` sites invoke that
+callback conditionally on local status paths. This links a static callback
+argument path but does not prove traversal or callback execution, identify the
+object addressed by callback `r0`, or establish a complete caller/writer set.
+The helper's descriptive name is not an original symbol recovery.
+
+Evidence and regression: `research/source-captures/keyboard-candidate-blx-sl-callback-targets-round238-2026-12-12.md`
+and `tests/test_blx_sl_callback_targets_round238.py`.
+
+Verification:
+
+- Focused Round 238 test module: **3 passed**.
+- Serial `python3 -m unittest discover -s tests`: **369 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,033 / 1,033** named source definitions;
+  15 / 38 commands historically live-confirmed; 259,584 / 262,144 flash bytes
+  backed up; 0 / 10 write-class operations tested. `python3 tools/treemap.py`:
+  **21 modules** regenerated.
+- `cargo test -p kb-core`: **120 passed, 0 failed**;
+  `cargo clippy -p kb-core --all-targets -- -D warnings`: passed.
+- From `keyboard-firmware/crates/kb-mcu`, `cargo build --release`: passed for
+  `thumbv8m.main-none-eabihf`. ELF verified as ARM EABI5 / `armv8-m.main`,
+  entry `0x7c1`, 7,868 text / 4 data / 8 BSS; disassembly contains the
+  descriptor checks and firmware logic (not an empty stub).
+- `git diff --check` and `git diff --cached --check`: passed before this
+  documentation update; rerun after edits.
+- `git fetch origin feature/keyboard-firmware` succeeded; local `HEAD` remains
+  synchronized with `origin/feature/keyboard-firmware` (0 ahead / 0 behind).
+
+No Rust inputs changed during Round 238; gates were rerun as requested by the
+project workflow. No device/HID access, reset, write, erase, flash or parity
+operation occurred. No staging, commit or push; the mixed worktree remains
+preserved.
+
+## Round 239 — bounded LittleFS callback-context trace (2026-12-12)
+
+Candidate-static disassembly pins `lfs_fs_size_` `[0x11a0c,0x11a24)` to
+initializing a local count at `[sp,#4]`, passing its address in `r2` and the
+callback pointer in `r1` to `lfs_fs_traverse_` at `0x11a16`. The traversal
+entry copies `r2` to `r6`; two bounded direct callbacks at `0x118c8` and
+`0x118d2` pass `r6` in `r0` to callback register `r5`. On the CTZ path,
+`0x118a4` forwards `r5`/`r6` as the sixth/seventh stack arguments. The
+`lfs_ctz_traverse` path reloads the seventh argument into `r0` at `0x1c1da` and
+`0x1c20a` before its conditional `BLX sl` sites. Combined with Round 238's
+raw-reconstructed leaf, this establishes a bounded static context path in
+which a reached leaf invocation increments `lfs_fs_size_`'s local count and
+returns zero. It does not prove traversal/callback execution, live count,
+complete caller coverage, or any hardware behavior.
+
+Evidence/test: `research/source-captures/keyboard-candidate-blx-callback-context-round239-2026-12-12.md`
+and `tests/test_blx_callback_context_round239.py`. The first focused test run
+failed because the objdump range ended in the middle of the 32-bit BL at
+`0x118aa`; widening the end address corrected the test fixture. Focused test:
+**1 passed**; serial `python3 -m unittest discover -s tests`: **370 passed,
+0 failed**. No Rust source/build inputs changed; Round 238's `kb-core`, clippy,
+and Cortex-M33 artifact checks remain the latest verified Rust gates. No
+device/HID access, reset, write, erase, flash, parity, staging, commit, or push.
+
+## Round 240 — bounded writer for the `0x20007360` slot (2026-12-12)
+
+Pinned candidate SHA-256 is
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+A scan at every byte offset found exact little-endian word `0x20007360` at
+`0x97a8`, `0x98c8`, and `0x99e4`, each consumed by a PC-relative literal load in
+a bounded manifest extent. At `0x9998`, function `[0x998c,0x99e2)` loads the
+slot address, conditionally zeroes its current pointer on a mismatch, and
+conditionally stores a matching pointer from candidate bounds
+`[0x256b8,0x256cc)`. The bounds differ by 20 bytes; the loop advances by 20,
+so this bounded path scans one candidate record. It has optional indirect-call
+fields at object offsets `+12` and `+16`. The same global slot is read by the
+Round 237 `BLX fp` path, whose target comes from object offset `+8`, and by the
+bounded `0x9838` path, which reads offsets `+4` and `+8`. This is a static
+read/write linkage, not proof of setter/reader ordering, actual object or
+callback values, registration, runtime invocation, or all possible writers.
+
+Exact adjacent word `0x20007364` occurs at `0x9e28`; the load at `0x9dd6` and
+nearby stores are in a manifest gap and remain unowned. Adjacency alone does
+not associate it with the `0x20007360` slot.
+
+Evidence/test: `research/source-captures/keyboard-candidate-blx-fp-slot-writer-round240-2026-12-12.md`
+and `tests/test_blx_fp_slot_writer_round240.py`.
+
+Verification:
+
+- Focused Round 240 test: **1 passed**.
+- Serial `python3 -m unittest discover -s tests`: **371 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,033 / 1,033** named source definitions;
+  15 / 38 historically live-confirmed commands; 259,584 / 262,144 readable
+  flash bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`:
+  **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+
+No Rust inputs changed; the Round 238 `kb-core`, clippy, Cortex-M33 release
+build and ELF checks remain the latest Rust gates. No USB/HID access, device
+reset, write, erase, flash or parity operation occurred. No staging, commit,
+or push; mixed staged/unstaged/untracked work was preserved.
+
+## Round 241 — bounded direct callers of the slot writer (2026-12-12)
+
+Pinned candidate SHA-256 is
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+Whole-image forced-Thumb disassembly finds two `BL 0x998c` decodings:
+`0x9a20` in `scan_8byte_key_table_and_update_12byte_rows`
+`[0x99f4,0x9a80)`, and `0x9aba` in `route_event_by_cached_object_type`
+`[0x9aac,0x9b22)`. Each call site has one manifest owner. At `0x9a20`, bounded
+code scans `[0x2562c,0x256b4)` by 8 and `[0x200018dc,0x20001900)` by 12;
+branch-dependent values reach the writer, including a conditional halfword
+store at `[r2+6]`. At `0x9aba`, helper `0x8e28` returns a value conditionally
+passed in `r0` and copied to `r1`; the call-site `r2` is unresolved. There is no
+decoded direct unconditional `B`/`B.N`/`B.W` to `0x998c` and no exact
+little-endian stored word for `0x998c` or Thumb address `0x998d`. These bounded
+screens do not exclude indirect/computed/runtime-built targets or establish a
+complete caller set or runtime reachability.
+
+Evidence/test: `research/source-captures/keyboard-candidate-blx-fp-slot-callers-round241-2026-12-12.md`
+and `tests/test_blx_fp_slot_callers_round241.py`.
+
+Verification:
+
+- Focused Round 241 regression: **1 passed**.
+- Serial `python3 -m unittest discover -s tests`: **372 passed, 0 failed**.
+- Pyright was unavailable (`command not found`); no static Python type-check
+  result is claimed.
+- `python3 tools/progress.py`: **1,033 / 1,033** named definitions; 15 / 38
+  historically live-confirmed commands; 259,584 / 262,144 readable flash
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`:
+  **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Fetched `origin/feature/keyboard-firmware`; branch is **0 ahead / 0 behind**.
+
+No Rust inputs changed; Round 238 `kb-core`, clippy, Cortex-M33 release build
+and ELF checks remain the latest Rust gates. No USB/HID access, device reset,
+write, erase, flash, or parity operation occurred. No staging, commit, or push;
+mixed staged/unstaged/untracked work was preserved.
+
+## Round 242 — helper-to-writer register flow (2026-12-12)
+
+Pinned candidate SHA-256 is
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+Whole-image forced-Thumb disassembly yields one decoded direct `BL 0x8e28`, at
+`0x9ab2` in manifest-owned caller `[0x9aac,0x9b22)`. The 14-byte helper
+`[0x8e28,0x8e36)` loads `r2=*r0`, loads `0x00020c68` from literal `0x8e38`,
+compares them, returns `r0+8` on equality, and returns zero otherwise; `r2`
+retains the loaded word. Caller instructions at `0x9ab6`–`0x9aba` copy the
+return into `r1`, bypass the writer if zero, and call `0x998c` only on the
+nonzero path. Conditional on reaching that call with a readable input pointer,
+the bounded call state is `r0=input+8`, `r1=input+8`, `r2=0x20c68`. This
+resolves only the prior call-path `r2` uncertainty; runtime values, call
+reachability, semantic meaning and complete direct/indirect caller coverage
+remain unverified.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-slot-writer-argument-helper-round242-2026-12-12.md`
+and `tests/test_slot_writer_argument_helper_round242.py`.
+
+Verification:
+
+- Focused Round 242 regression: **1 passed**.
+- The final serial full-suite rerun after adding Round 243 includes this test:
+  **374/374 passed**. Final generated inventory and diff checks are recorded in
+  the Round 243 verification section below.
+
+No source or manifest entry changed; no Rust inputs changed. No USB/HID access,
+device reset, write, erase, flash or parity operation occurred. No staging,
+commit, or push; mixed staged/unstaged/untracked work was preserved.
+
+## Round 243 — BLX signature/instruction-start reconciliation (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+An every-halfword scan using `(halfword & 0xff87) == 0x4780` independently
+reproduces **256 raw signatures** by Rm: `r0=1`, `r2=3`, `r3=162`, `r4=11`,
+`r5=20`, `r6=11`, `r7=8`, `r8=3`, `r9=4`, `r10=2`, `r11=1`, `r13=1`,
+`r14=29`. Whole-image forced-Thumb disassembly reproduces **226** decoded
+`BLX` instruction lines with the existing operand distribution. The exact 30
+extra halfword signatures (29 `r14/lr`, one `r0`) all fall at the second
+halfword of decoded 32-bit Thumb instructions; all 30 sites and containing
+four-byte encodings are pinned in the regression. This reconciles the counts,
+but does not validate every remaining boundary/reachability or constitute a
+complete target-provenance census.
+
+Rechecked all three candidate helper bodies and byte-scanned every image offset
+for six exact helper/Thumb-tagged pointer words; no matches. The Round 223
+bounded callback-object and five direct-helper-extent exclusions remain
+supported locally, not as a global no-route claim. The separate bounded audit
+reported 0/256 raw signatures exhaustively target-traced.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-blx-raw-signature-boundary-reconciliation-round243-2026-12-12.md`
+and `tests/test_blx_raw_signature_boundary_reconciliation_round243.py`.
+
+Verification:
+
+- Focused Round 243 regression: **1 passed**; Round 242 focused regression also
+  passed **1/1**.
+- Full serial Python suite, run after both regressions and documentation
+  settled: **374/374 passed** (`python3 -m unittest discover -s tests`).
+- `python3 tools/progress.py`: **1,033/1,033** named definitions; 15/38
+  historically live-confirmed commands; 259,584/262,144 readable flash bytes;
+  0/10 write-class operations tested. `python3 tools/treemap.py`: **21 modules**.
+  These are repository inventory metrics, not firmware parity.
+- `git diff --check` and `git diff --cached --check` passed. After fetching
+  origin, `git rev-list --left-right --count HEAD...origin/feature/keyboard-firmware`
+  returned **0 / 0**.
+- Pyright is unavailable in the environment; an LSP nullable-value diagnostic
+  in the new regression was fixed with an explicit `None` failure guard, but no
+  standalone Pyright result is claimed.
+
+No source/manifest or Rust behavior changed. No USB/HID access, reset, write,
+erase, flash, or parity operation occurred. No staging, commit, or push; mixed
+staged/unstaged/untracked work was preserved.
+
+## Round 244 — candidate KSCAN-to-SCTIMER callback-table path (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+Whole-image forced-Thumb transfer parsing found two direct `BL 0x10408` sites:
+`0x6192` in `configure_sctimer_channels_for_kscan_adc` and `0x193fc` in
+`mcux_sctimer_pwm_init`. The first is reached from the zero-flag branch of
+`kscan_adc_init` at `0xeb14`, through its sole decoded direct transfer to
+`0x6154` (`B.W` at `0xeb30`). It passes candidate base `0x40085000` (`SCT0_BASE_NS`)
+and a stack configuration to the initializer. The PWM method passes `r0=[r5]`
+and `r1=sp+4` after a conditional status check; no direct decoded transfer to
+its entry `0x193c6` was found. Its exact Thumb-tagged word `0x193c7` occurs at
+`0x1e168`, but the pointed-to data structure's owner/consumer and invocation
+are unverified.
+
+Four direct `BL 0xeb14` sites are in manifest-owned extents: `0x3cca`
+(`dispatch_command11_cal`), `0x43fc` (`dispatch_command9`), and `0x6e8c` /
+`0x6ec6` (`main`). Each has a bounded local guard; the fifth decoded site at
+`0x15bc0` lies in a manifest gap and remains unowned. Inside `kscan_adc_init`,
+nonzero candidate byte `0x20007810` returns early; the zero branch sets the flag,
+calls `0x31e0` and `0x32a8`, then tail-branches to `0x6154`. These branch flows
+establish neither runtime values nor execution.
+
+`SCTIMER_Init`'s bounded body converges at `0x10478` from either side of its
+config-byte branch, then calls `0x1ded6` with fill byte 0, length 64, and table
+base `0x200079f4` (16 four-byte words). This is the same candidate SRAM table
+used by the indexed indirect call at `0x103f0` from Round 236. The combined
+static paths establish that an executed KSCAN/SCTIMER initialization path would
+clear the table; they do not establish startup order, later writers, callback
+contents, indexed-dispatch execution, or complete indirect target coverage.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-sctimer-init-callback-table-round244-2026-12-12.md`
+and `tests/test_sctimer_init_candidate_paths_round244.py`.
+
+Verification for this checkpoint:
+
+- Focused Round 244 regression: **1 passed**.
+- Full `python3 -m unittest discover -s tests`: **375 tests run, 0 failed**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- After fetching origin, `git rev-list --left-right --count HEAD...origin/feature/keyboard-firmware`
+  returned **0 / 0**.
+- No Rust inputs changed; the latest Rust gates remain Round 238: `kb-core`
+  120/120, clippy with warnings denied, Cortex-M33 release build, and ELF checks.
+
+This is offline candidate-static evidence only. No USB/HID access, device reset,
+write, erase, flash, or parity operation occurred. No staging, commit, or push;
+the mixed worktree was preserved.
+
+## Round 245 — LPADC parser alias bounds and registry initializer path (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+`parse_and_initialize_endpoint_descriptor` at `[0x1889e,0x18918)` uses a
+36-byte slot at `r6+0xb4+36*index`, with unsigned index 0–14. Intersecting the
+known records `[0x20000990,0x20000a20)` is arithmetically possible only for
+byte-valued `r6` in `0x200006c1..0x2000096b` inclusive. Round 229's
+`0x200008dc` is a concrete aligned example mapping slots 0–3 to the four record
+starts, not the complete alias interval. The candidate row `[0x1e590,0x1e5a8)`
+points at method table `0x223b0` (first entries `0x1889f`, `0x18a05`) and has
+`+0x10=0x200002e0`; if supplied to the parser, that base is disjoint. The
+pointer/table path does not establish that the row reaches the parser. A
+whole-image forced-Thumb listing contains no decoded `BL` or unconditional
+`B` transfer to `0x1889e`; exact Thumb word `0x1889f` occurs at `0x223b0` only.
+
+Candidate entry `0x1892e` remains in a manifest gap. At `0x18968`, it passes
+`r0=sp` to `[0x1a83e,0x1a85a)`, which clears/writes a caller stack buffer; it
+later passes that stack configuration to `LPADC_Init`. Later paths include
+dynamic store `[r7+0x40]`, callback `BLX r3` loaded from `[r5+0x14]`, dynamic
+store `[r8]`, and a conditional semaphore give using `r8+0x48`. Conditional
+on row `0x1e590`, these resolve to `r7=0x400a0000`, `r8=0x200002e0`, and
+callback pointer `0x18919`. The callback at gap entry `0x18918` calls priority
+and IRQ-enable helpers for IRQ 22; the bounded enable helper writes using
+NVIC base `0xe000e100` and bit 22. No direct store to the known LPADC records
+is shown under that row assumption, but alternate rows, runtime dispatch,
+downstream interrupt effects, and the complete writer set remain unresolved.
+The `(0x1892f,0x1e590)` callback/argument pair is selected by dispatcher index
+3; inspected `z_cstart` calls indices 0–2 only. This does not exclude other
+callers.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-lpadc-parser-alias-interval-round245-2026-12-12.md`
+and `tests/test_lpadc_parser_alias_interval_round245.py`.
+
+Verification:
+
+- Focused Round 245 characterization: **2 passed**.
+- Full serial Python suite: **377 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,033/1,033** named definitions; 15/38
+  historically live-confirmed commands; 259,584/262,144 readable flash bytes;
+  0/10 write-class operations tested. `python3 tools/treemap.py`: **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Fetched `origin/feature/keyboard-firmware`; `git rev-list --left-right --count
+  HEAD...origin/feature/keyboard-firmware` returned **0 / 0** at HEAD
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`.
+- No Rust inputs changed; latest Rust gates remain Round 238: `kb-core`
+  120/120, clippy with warnings denied, Cortex-M33 release build, and ELF checks.
+
+Offline candidate-static only. No USB/HID access, device reset, write, erase,
+flash, or parity operation occurred. No staging, commit, or push; mixed
+staged/unstaged/untracked work was preserved.
+
+## Round 246 — LPADC range-dispatch thread-entry path (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+`z_cstart` loads Thumb entry value `0x13a09` from `0x13b94`, passes it through
+`z_setup_new_thread`, and later places it in `r2` for
+`arm_thread_context_switch_trampoline` at `0xc128`. The trampoline copies
+`r2` to `r0` and calls manifest-owned `z_thread_entry` at `0x9ef0`. That entry
+saves the pointer in `r5`; its two bounded helper bodies do not write `r5`, and
+its raw path reaches `BLX r5` at `0x9f14`. This supports a candidate-static
+indirect entry flow to `0x13a08`, not runtime startup or thread execution.
+
+Candidate entry code at `0x13a08` contains two `BL` decodings to range
+dispatcher `0x139a4` with indices 3 and 4. Index 3 selects
+`[0x1e040,0x1e1b0)`, containing registry pair `[0x1e158,0x1e160)` =
+`(0x1892f,0x1e590)`. If this candidate entry executes, the bounded dispatcher
+path can pass row `0x1e590` to callback entry `0x1892e`, strengthening the
+conditional static path from Rounds 232 and 245. This does not prove actual
+thread creation/scheduling, callback execution/effects, dispatch of separate
+operation-table methods `0x1889e`/`0x18a04`, or runtime LPADC-record mutation.
+
+The same two dispatcher-call decodings lie numerically inside the current
+manifest extent for `0x13974`, but that entry unconditionally tail-branches at
+`0x1399c` before reaching them. The pointer, indirect-call path, and local
+prologue/return support `0x13a08` as a distinct candidate entry; its exact
+extent and neighboring boundaries remain unresolved. Do not count those two
+calls as reachable from `0x13974` or claim a complete caller census.
+
+Evidence/test:
+`research/source-captures/keyboard-candidate-lpadc-range-dispatcher-thread-entry-round246-2026-12-12.md`
+and `tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+
+Verification:
+
+- Focused Round 246 regression: **1 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **378 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,033/1,033** named definitions; 15/38
+  historically live-confirmed commands; 259,584/262,144 readable flash bytes;
+  0/10 write-class operations tested. `python3 tools/treemap.py`: **21 modules**.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Fetched `origin/feature/keyboard-firmware`; branch is `feature/keyboard-firmware`,
+  HEAD `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, and ahead/behind is **0 / 0**.
+- No Rust inputs changed; latest Rust gates remain Round 238: `kb-core` 120/120,
+  clippy with warnings denied, Cortex-M33 release build, and ELF checks.
+
+Offline candidate-static only. No USB/HID access, device reset, write, erase,
+flash, or parity operation occurred. No staging, commit, or push; mixed
+staged/unstaged/untracked work was preserved.
+
+## Round 247 — candidate thread-entry local code and pool bounds (2026-12-12)
+
+The image-pinned candidate entry at `0x13a08` now has a bounded raw local span:
+16 instructions occupy `[0x13a08,0x13a34)` and terminate with `pop {r3,pc}` at
+`0x13a32`. The independent PC-relative literal loads at `0x13a0c` and `0x13a28`
+resolve to `0x13a34` and `0x13a38`, whose little-endian words are
+`0x20009c91` and `0x20005110`. These eight referenced bytes end at `0x13a3c`,
+where the next manifest-owned `zero_ram_region` begins; this bounds the local
+code-plus-pool interval, not runtime execution or complete ownership of all
+surrounding bytes. Round 246's thread-setup path remains candidate-static.
+
+The `0x13974` entry retains a 238-byte manifest extent even though its raw path
+unconditionally branches at `0x1399c` before the two dispatcher-call
+instructions at `0x13a12`/`0x13a1c`. This round does not repair that source body
+or manifest extent, and does not add `0x13a08` to source/manifest. Reconstruct
+those source signatures/bodies only after matching raw call/return behavior.
+See `research/source-captures/keyboard-candidate-thread-entry-local-bounds-round247-2026-12-12.md`
+and `tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+
+Verification: focused regression **2/2**; final serial unittest suite
+**379/379**; progress **1,033/1,033** named definitions, 15/38 historically
+live-confirmed commands, 259,584/262,144 readable flash bytes, 0/10 write-class
+operations; treemap **21 modules**; both diff checks passed. Fetched origin and
+confirmed `feature/keyboard-firmware` at HEAD
+`92ea77d3b810c6bd2500c7a213453a7880e88ddd`, ahead/behind **0/0**. Latest Rust
+gates remain Round 238; no Rust inputs changed. No device access/reset/write/
+erase/flash/parity, staging, commit, or push; mixed worktree preserved.
+
+No Rust source changed in this round. This remains offline candidate-static
+evidence; startup/thread/callback execution, LPADC runtime mutation, actual USB
+configuration descriptors, physical scan mapping, and hardware parity remain
+unverified. Separate approval remains required before any device write or flash.
+
+## Round 248 — static-thread initializer extent and caller-history correction (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`.
+The Round 248 raw disassembly and byte hashes correct `z_init_static_threads`
+`0x13d24` from 188 to 152 bytes, `[0x13d24,0x13dbc)`. Reachable code blocks
+extend through the loop branch at `0x13dac`; `0x13dae` is an alignment NOP, and
+the relevant little-endian literal words are at `0x13db0`, `0x13db4`, and
+`0x13db8`. The next manifest/source row is the four-byte leaf at `0x13dbc`,
+whose bytes are `48 00 47 70` followed by literal `0x03050000` at `0x13dc0`;
+`0x13dc4` begins the next entry. This corrects catalog/source extent metadata,
+not the decompiled function behavior.
+
+A new hash-pinned check also confirms candidate entry `0x13a08` directly calls
+`0x13d24` at `0x13a20`. This supersedes only the 2026-11-28 Ghidra-seeded
+no-direct-reference observation; the thread setup route remains static and no
+runtime startup, scheduling, initializer effect, or hardware behavior is
+established. The two dispatcher-call decodings at `0x13a12`/`0x13a1c` are still
+not attributed to `0x13974`, whose raw entry branches at `0x1399c` before them.
+Evidence and tests: `research/source-captures/keyboard-candidate-z-init-static-threads-extent-round248-2026-12-12.md`,
+`tests/test_static_thread_initializer_extent_round248.py`, and the added direct
+caller assertion in `tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+
+Verification:
+
+- Focused Round 246/248 regressions: **4 passed**.
+- Serial Python suite: **381 passed, 0 failed**.
+- `tools/progress.py`: 1,033/1,033 named definitions; 15/38 historically live
+  commands; 259,584/262,144 readable flash bytes; 0/10 write-class operations.
+  `tools/treemap.py`: 21 modules.
+- `git diff --check` and `git diff --cached --check`: passed.
+- Fresh fetch: branch `feature/keyboard-firmware`, HEAD
+  `92ea77d3b810c6bd2500c7a213453a7880e88ddd`, ahead/behind 0/0.
+- No Rust inputs changed; Round 238 remains the latest `kb-core`/clippy/
+  Cortex-M33 build/ELF gate.
+
+Candidate-static offline evidence only. No USB/HID, device reset, write, erase,
+flash, or parity operation occurred. No staging, commit, or push; mixed
+worktree preserved. Separate approval remains required before device write or
+flash.

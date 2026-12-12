@@ -139,6 +139,8 @@ void z_impl_k_sem_give(int param_1)
  * status:   ok
  * ======================================================================== */
 
+/* Raw register mapping: r0 is the semaphore, while r2/r3 carry the timeout
+ * words consumed by this body; the incoming r1 word is not used as timeout. */
 undefined4 z_impl_k_sem_take(int param_1,undefined4 param_2,int param_3,int param_4)
 
 {

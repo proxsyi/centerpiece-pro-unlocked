@@ -124,6 +124,76 @@ LAB_0000a0ca:
 }
 
 /* ============================================================================
+ * address:  0x0000a15c
+ * name:     run_pending_work_item_under_semaphore_guard
+ * size:     152 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Round 179: split from the misattributed 0x17b88 decompiler body. The
+ * instructions occupy [0xa15c,0xa1ec); the two literal words at 0xa1ec and
+ * 0xa1f0 extend this catalog span to the next entry at 0xa1f4. The exclusive
+ * retry below models the raw ldaex/orr #0x20/stlex loop at 0xa1ba-0xa1c8. */
+int run_pending_work_item_under_semaphore_guard(int param_1,uint param_2)
+
+{
+  char *semaphore_enabled;
+  int *context;
+  int result;
+  uint old;
+  uint *flag_word;
+  uint gate_result;
+
+  context = *(int **)(param_1 + 0x14);
+  if (context == (int *)0x0) {
+    return -0x86;
+  }
+  gate_result = test_context_offset14_atomic_bit6(param_1);
+  if (gate_result != 0) {
+    return -1;
+  }
+
+  /* The word at 0xa1ec is the literal pointer 0x20009c91; its role is not
+   * assigned beyond gating these two semaphore calls. */
+  semaphore_enabled = (char *)0x20009c91;
+  if (*semaphore_enabled != '\0') {
+    /* r1 is preserved by the raw helper but is not the timeout; the raw
+     * z_impl_k_sem_take body consumes r2/r3 as the timeout words. */
+    thunk_z_impl_k_sem_take(context + 1,param_2,0xffffffff,0xffffffff);
+  }
+  if (atomic_load_word_and_test_bit((uint *)(context + 0x19),5) != 0) {
+    result = 0;
+    goto LAB_0000a1ca;
+  }
+  if (*context == 0) {
+    *context = param_1;
+    /* 0xa1f0 contains Thumb pointer 0x00017b2f (entry 0x17b2e). */
+    k_work_init_delayable(context + 0xc,0x00017b2f);
+  }
+  if (*(char *)((char *)context + 0x68) != '\0') {
+    result = 0;
+    context[10] = 0;
+    goto LAB_0000a1b6;
+  }
+  result = (*(code *)*(int **)((char *)context + 0x6c))(*context);
+  if (result >= 0) {
+    *(undefined1 *)((char *)context + 0x68) = 1;
+    context[10] = 0;
+LAB_0000a1b6:
+    flag_word = (uint *)((char *)context + 0x64);
+    do {
+      old = __ldaex(flag_word);
+    } while (__stlex(old | 0x20,flag_word) != 0);
+  }
+LAB_0000a1ca:
+  if (*semaphore_enabled != '\0') {
+    thunk_z_impl_k_sem_give(context + 1);
+  }
+  return result;
+}
+
+/* ============================================================================
  * address:  0x0000a1f4
  * name:     settings_registry_lookup_by_id
  * size:     72 bytes
