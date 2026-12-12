@@ -16,4 +16,4 @@ The only direct call found in source/raw disassembly is at `0xbff6` in the 32-by
 
 ## Limits
 
-The target helper's broader semantics remain outside this name. The label describes only verified local argument forwarding and tail-branch behavior. Catalog completeness remains provisional; validation and totals are recorded after regeneration.
+At this historical checkpoint the target helper's broader semantics remained outside the local forwarding label. Round 249 later reconstructed candidate entry `0x13974` as `handle_fatal_error_halt_and_abort_thread` and corrected the SVC source model to return the saved incoming stack pointer, matching `pop {r0,pc}`. Those changes are candidate-static and do not establish runtime execution, installed-image identity, or complete ownership. Catalog completeness remains provisional.

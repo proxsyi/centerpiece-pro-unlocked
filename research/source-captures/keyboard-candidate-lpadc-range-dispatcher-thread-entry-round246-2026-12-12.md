@@ -22,14 +22,19 @@ Combined with Round 232's bounded dispatcher argument trace, if candidate code a
 
 The two `0x13a12`/`0x13a1c` call decodings lie numerically inside the current manifest extent `[0x13974,0x13a62)` for the entry at `0x13974`. But that entry's bounded raw path ends at unconditional `B.W 0xbee0` at `0x1399c`; its PC-relative word at `0x139a0` is `0x20007d10`. The later calls are therefore not reachable from that entry path. At the Round 246 checkpoint, candidate entry `0x13a08` had no separate manifest row; no decoded `BL` or unconditional `B` transfer to its untagged address was found. Its exact Thumb-tagged reference and setup-helper argument flow supported an independent entry, but the local instruction/pool extent had not yet been bounded. Round 247 supersedes that extent caveat with exact instruction bytes `[0x13a08,0x13a34)` and referenced literal words at `0x13a34`/`0x13a38`, while leaving source/manifest reconciliation and the oversized `0x13974` entry unresolved. No source or manifest row was changed in either round.
 
+**Later correction (Round 249):** the historical `[0x13974,0x13a62)` manifest span is superseded by a 48-byte candidate raw span `[0x13974,0x139a4)`. The two dispatcher decodings are now outside that corrected span and remain after the entry's `B.W 0xbee0` at `0x1399c`; they are not attributed to `0x13974`. See `keyboard-candidate-fatal-halt-entry-extent-round249-2026-12-12.md` and `tests/test_fatal_halt_entry_extent_round249.py`. The corrected bound does not prove runtime execution or complete symbol ownership.
+
 ## Regression and remaining work
 
 `tests/test_lpadc_range_dispatcher_thread_entry_round246.py` pins the image hash, direct-call census, caller indices, table bounds, registry pair, exact thread-entry pointer word and its bounded setup-helper register flow. Focused test: **1 passed**. Full-suite and documentation gates are recorded in `keyboard-firmware/BUILD-LOG.md` after the round is complete.
 
-**Next offline step:** the local instruction/pool bounds are now pinned, but
-source-level call ABI and behavior remain unreconciled. Trace the entry's
-callee return/argument use and add `0x13a08` to source/manifest only if a
-faithful signature/body is supported. Separately correct the raw body and
-oversized `0x13974` extent. Continue the LPADC writer/caller audit afterward.
+**Next offline step (after Round 249):** the local instruction/pool bounds are
+pinned, but source-level call ABI and behavior for candidate entry `0x13a08`
+remain unreconciled. Trace its callee argument/return use before adding a
+source/manifest row. Round 249 supersedes the pending `0x13974` raw-body/extent
+correction with candidate interval `[0x13974,0x139a4)` (48 bytes); see
+`keyboard-candidate-fatal-halt-entry-extent-round249-2026-12-12.md`. Continue
+the LPADC writer/caller audit afterward. Runtime execution and complete symbol
+ownership remain unverified.
 
 No USB/HID access, reset, device write, erase, flash, or parity operation occurred. No staging, commit, or push; the mixed worktree remains preserved.

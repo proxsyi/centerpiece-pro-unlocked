@@ -49,7 +49,9 @@ All offsets are half-open in the candidate binary:
 | `[0xed04,0xed4a)` SysTick entry slice | `59aa7a15bf4323ce1e8c9d60016f125536026333971885c200fded74c1ef0dff` |
 | `[0x14b84,0x14c9e)` called scheduler/timer routine | `4e68140834c70f0302f4c8a579b8e0591f57ef936d24330d00e73c4f6713a133` |
 | `[0x1800c,0x18014)` SVC wrapper | `5dc59f67ad7a5d5ead4d510473d1fb331aabc8f1c2b74c6f31a6d839893338bc` |
-| `[0x13974,0x13a62)` privileged helper | `35c37159cb547ab4148c4a74c3cd3e2310245c0ec0f4a432c078277e86ab0193` |
+| `[0x13974,0x13a62)` historical Ghidra-seeded span, not current candidate entry bound | `35c37159cb547ab4148c4a74c3cd3e2310245c0ec0f4a432c078277e86ab0193` |
+
+The span above is a historical 238-byte range, not a verified function extent. Round 249 pins the candidate raw entry span `[0x13974,0x139a4)` (48 bytes; SHA-256 `768d404d7208d21c65c8c66d15a43f70264ead67cc1465b54db5a0e70def5489`). Its `BL 0x1d248` at `0x1398a` reaches a nonreturning halt wrapper on the pinned path; the subsequent restoration and `B.W 0xbee0` bytes are not established as executed. The two later dispatcher-call decodings are outside the corrected span. This correction is candidate-static and does not prove installed-image identity, runtime behavior, or complete symbol ownership; see `keyboard-candidate-fatal-halt-entry-extent-round249-2026-12-12.md`.
 
 ## Result and limits
 

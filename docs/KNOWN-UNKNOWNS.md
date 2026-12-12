@@ -675,20 +675,29 @@ traces candidate callback `0x1892e` receiving the row, strengthening Rounds
 232/245. Runtime callback effects and dispatch of separate operation-table
 methods `0x1889e`/`0x18a04` are not established.
 
-The `0x13a12`/`0x13a1c` decoded callsites lie inside the current manifest span
-for `0x13974`, but its raw entry path tail-branches at `0x1399c` to `0xbee0`
-before reaching them. At the Round 246 checkpoint, candidate entry `0x13a08`
-had no separate manifest row and its extent was unresolved. Round 247 now pins
-16 instructions in `[0x13a08,0x13a34)`, ending in `pop {r3,pc}`, and resolves
-its two literal words at `0x13a34`/`0x13a38`; the local code-plus-pool interval
-is `[0x13a08,0x13a3c)`, immediately before `zero_ram_region` at `0x13a3c`.
-This does not add a source/manifest row or claim every surrounding ownership
-boundary is audited. The current 238-byte `0x13974` manifest extent and its
-source-body fidelity remain unresolved. Do not count the calls as reachable
-from `0x13974` or claim a complete caller census. See
+At the Round 246/247 checkpoints, the `0x13974` manifest span was 238 bytes;
+Round 249 supersedes that span with candidate raw interval
+`[0x13974,0x139a4)` (48 bytes; SHA-256
+`768d404d7208d21c65c8c66d15a43f70264ead67cc1465b54db5a0e70def5489`). The
+image-pinned test and source model now record `handle_fatal_error_halt_and_abort_thread`
+as `raw-reconstructed`. The decoded calls at `0x13a12`/`0x13a1c` are outside
+this corrected interval and follow its `B.W 0xbee0` at `0x1399c`; they are not
+attributed to `0x13974`. The direct `BL 0x1d248` at `0x1398a` reaches the pinned
+nonreturning halt wrapper, so later restoration/abort bytes are not established
+as executed. Candidate symbol ownership, installed-image identity, runtime
+reachability, and hardware behavior remain unproven; this is not a complete
+caller census. At the Round 246 checkpoint, candidate entry `0x13a08` had no
+separate manifest row and its extent was unresolved. Round 247 pins 16
+instructions in `[0x13a08,0x13a34)`, ending in `pop {r3,pc}`, and resolves its
+two literal words at `0x13a34`/`0x13a38`; the local code-plus-pool interval is
+`[0x13a08,0x13a3c)`, immediately before `zero_ram_region` at `0x13a3c`. This
+does not add a source/manifest row or claim every surrounding ownership
+boundary is audited. See
+`research/source-captures/keyboard-candidate-fatal-halt-entry-extent-round249-2026-12-12.md`,
 `research/source-captures/keyboard-candidate-lpadc-range-dispatcher-thread-entry-round246-2026-12-12.md`,
 `research/source-captures/keyboard-candidate-thread-entry-local-bounds-round247-2026-12-12.md`,
-and `tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
+`tests/test_fatal_halt_entry_extent_round249.py`, and
+`tests/test_lpadc_range_dispatcher_thread_entry_round246.py`.
 
 The candidate entry at `0x13a08` also directly calls `z_init_static_threads` at
 `0x13a20`; this is the static call-site evidence that supersedes the older

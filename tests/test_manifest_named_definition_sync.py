@@ -58,7 +58,7 @@ class ManifestDefinitionSyncTests(unittest.TestCase):
         self.assertIn("* size:     " + str(int(rows[0]["size_bytes"])) + " bytes", header)
         next_header = source.find("/* ============================================================================", header_end)
         body = source[header_end:next_header if next_header >= 0 else None]
-        self.assertIn("void " + expected + "(", body)
+        self.assertIn("int " + expected + "(", body)
 
 
 if __name__ == "__main__":

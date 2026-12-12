@@ -22,7 +22,7 @@ Verified via raw `objdump` that each thunk is exactly 4 bytes and its only instr
 
 Each was renamed `thunk_<target_name>` in both the manifest and source (formal header definition and every call site across 15 source files). No raw boundaries, extents, or call-graph facts were changed — only the placeholder-to-resolved-name mapping.
 
-The remaining 3 `thunk_FUN_########` entries (`0x16a1c` → `FUN_00007fe0`, `0x18008` → `FUN_00013974`, `0x1d24e` → `FUN_0001ded6`) point to targets that are themselves still unnamed placeholders, so they were left untouched — renaming them to `thunk_FUN_########` by target would not resolve anything.
+At the Round 167 checkpoint, three `thunk_FUN_########` rows remained: `0x16a1c` → `FUN_00007fe0`, `0x18008` → `FUN_00013974`, and `0x1d24e` → `FUN_0001ded6`. That count is historical, not current. The current manifest names these as `thunk_find_storage_device_by_pointer_or_name`, `thunk_handle_fatal_error_halt_and_abort_thread` (resolved in Round 249), and `thunk_fill_bytes_with_value`. A fresh manifest search finds no remaining `thunk_FUN_########` entries; this naming result does not prove catalog completeness or runtime reachability.
 
 ## Metric note
 

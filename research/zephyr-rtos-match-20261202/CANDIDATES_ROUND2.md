@@ -2,6 +2,8 @@
 
 Best Dice per RTOS library, the decision under round 1's unchanged rule, and the overall top-1. `CAND` names are leads, not matches.
 
+Historical snapshot note (Round 249): the `Size` column records the candidate-screen inputs from this 2026-12-02 analysis, not current authoritative function extents. In particular, row `0x13974`'s 238-byte size is superseded by the candidate raw span `[0x13974,0x139a4)` (48 bytes) in `research/source-captures/keyboard-candidate-fatal-halt-entry-extent-round249-2026-12-12.md`. This later bound remains candidate-static and does not prove complete symbol ownership or runtime behavior.
+
 | Address | Size | Tokens | Decision | Best FreeRTOS | Best Zephyr | Best ThreadX | Overall top-1 (margin, evidence) |
 |---|---|---|---|---|---|---|---|
 | `0xa2c` | 64 | 32 | - | - | - | - | `mcux-sdk:SDK_DelayAtLeastUs` (0.27, 0) |

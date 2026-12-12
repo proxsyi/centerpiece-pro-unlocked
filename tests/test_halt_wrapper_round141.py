@@ -63,7 +63,7 @@ class HaltWrapperRound141Tests(unittest.TestCase):
         stale = [p.name for p in paths if re.search(r"\bFUN_0001d248\b", p.read_text())]
         self.assertEqual(stale, [])
         sources = "\n".join(p.read_text() for p in paths)
-        self.assertEqual(len(re.findall(rf"\b{NEW_NAME}\s*\(\s*\)", sources)), 2)
+        self.assertEqual(len(re.findall(rf"\b{NEW_NAME}\s*\(\s*\)", sources)), 1)
 
 
 if __name__ == "__main__":

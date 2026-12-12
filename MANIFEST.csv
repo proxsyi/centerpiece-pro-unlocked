@@ -480,7 +480,7 @@ address,name,size_bytes,decompile_status
 0x00013058,match_name_against_primary_or_alias_return_status,36,ok
 0x00013080,configure_indexed_context_slot,236,ok
 0x00013920,device_get_binding,76,ok
-0x00013974,handle_fatal_error_halt_and_abort_thread,238,ok
+0x00013974,handle_fatal_error_halt_and_abort_thread,48,raw-reconstructed
 0x000139a4,invoke_callback_range_and_clamp_status_byte,96,ok
 0x00013a3c,zero_ram_region,16,ok
 0x00013a54,setup_indexed_worker_thread,82,ok
@@ -705,10 +705,10 @@ address,name,size_bytes,decompile_status
 0x00017f62,settings_line_name_read,32,ok
 0x00017f82,settings_line_dup_check_cb,122,ok
 0x00017ffc,zero_first_8_bytes_at_param,12,ok
-0x00018008,thunk_handle_fatal_error_halt_and_abort_thread,4,ok
-0x0001800c,tailcall_helper_with_stack_word0_and_stack_pointer,8,ok
+0x00018008,thunk_handle_fatal_error_halt_and_abort_thread,4,raw-reconstructed
+0x0001800c,tailcall_helper_with_stack_word0_and_stack_pointer,8,raw-reconstructed
 0x00018014,write_irq_priority_from_value_plus_one_by_signed_index,8,ok
-0x0001801c,tailcall_13974_with_r0_1_r1_0,8,ok
+0x0001801c,tailcall_13974_with_r0_1_r1_0,8,raw-reconstructed
 0x00018024,store_word_pair_and_write_irq_priority_from_value_plus_one,26,ok
 0x0001803e,arm_cmse_mpu_region_get,18,ok
 0x00018050,mpu_configure_region,58,ok

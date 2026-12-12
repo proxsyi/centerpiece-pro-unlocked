@@ -63,7 +63,7 @@ class LpadcRangeDispatcherThreadEntryRound246Tests(unittest.TestCase):
         by_address = {int(row["address"], 16): row for row in rows}
         self.assertEqual(
             (by_address[0x13974]["name"], by_address[0x13974]["size_bytes"]),
-            ("handle_fatal_error_halt_and_abort_thread", "238"),
+            ("handle_fatal_error_halt_and_abort_thread", "48"),
         )
         self.assertEqual(
             (by_address[CALLBACK_RANGE_DISPATCHER]["name"],
@@ -97,8 +97,9 @@ class LpadcRangeDispatcherThreadEntryRound246Tests(unittest.TestCase):
         self.assertEqual(index_four_range, (0x1E1B0, 0x1E1E8))
         self.assertTrue(index_three_range[0] <= ADC_PAIR < ADC_PAIR + 8 <= index_three_range[1])
 
-        # Whole-image forced-Thumb decoding finds three bounded z_cstart calls,
-        # plus two sites in the overlong 0x13974 manifest extent.
+        # Whole-image forced-Thumb decoding finds three bounded z_cstart calls
+        # and two call decodings in candidate entry 0x13a08. The latter are
+        # outside the corrected 0x13974 extent.
         whole_image = subprocess.check_output(
             [
                 "arm-none-eabi-objdump", "-D", "-b", "binary", "-m", "arm",
@@ -118,11 +119,12 @@ class LpadcRangeDispatcherThreadEntryRound246Tests(unittest.TestCase):
                 call_addresses.append(int(match.group(1), 16))
         addresses = tuple(call_addresses)
         self.assertEqual(addresses, (0x13A12, 0x13A1C, 0x13AD6, 0x13B36, 0x13B3E))
-        self.assertTrue(all(0x13974 <= address < 0x13974 + 238 for address in addresses[:2]))
+        self.assertTrue(all(0x13A08 <= address < 0x13A34 for address in addresses[:2]))
+        self.assertFalse(any(0x13974 <= address < 0x139A4 for address in addresses[:2]))
         self.assertTrue(all(0x13AD0 <= address < 0x13AD0 + 210 for address in addresses[2:]))
 
-        # The entry path at 0x13974 tail-branches before the two later decoded
-        # calls; those calls are not attributable to this function entry.
+        # The 0x13974 entry tail-branches before the separate candidate entry;
+        # its two dispatcher-call decodings are not part of this function.
         prior_entry = disassemble(0x13974, 0x139A0)
         self.assertIn("1399c:\tf7f8 baa0 \tb.w\t0xbee0", prior_entry)
         self.assertIn("13986:\t4b06      \tldr\tr3, [pc, #24]", prior_entry)

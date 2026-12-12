@@ -32,39 +32,18 @@
  * name:     thunk_handle_fatal_error_halt_and_abort_thread
  * size:     4 bytes
  * thunk:    true
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-void thunk_handle_fatal_error_halt_and_abort_thread(void)
+int thunk_handle_fatal_error_halt_and_abort_thread(undefined4 param_1,
+                                                   undefined4 param_2)
 
 {
-  bool bVar1;
-  uint uVar2;
-  undefined4 extraout_r1;
-  undefined4 extraout_r2;
-  undefined4 in_r3;
-  undefined4 uVar3;
-  undefined4 uVar4;
-  
-  uVar4 = 0;
-  bVar1 = (bool)isCurrentModePrivileged();
-  if (bVar1) {
-    uVar4 = getBasePriority();
-  }
-  bVar1 = (bool)isCurrentModePrivileged();
-  if ((bVar1) && (uVar2 = getBasePriority(), uVar2 == 0 || 0x20 < uVar2)) {
-    setBasePriority(0x20);
-  }
-  InstructionSynchronizationBarrier(0xf);
-  uVar3 = *(undefined4 *)(DAT_000139a0 + 8);
-  invoke_arch_system_halt_noreturn();
-  bVar1 = (bool)isCurrentModePrivileged();
-  if (bVar1) {
-    setBasePriority(uVar4);
-  }
-  InstructionSynchronizationBarrier(0xf);
-  z_impl_k_thread_abort(uVar3,extraout_r1,extraout_r2,in_r3);
-  return;
+  /* The int return type is a reconstruction abstraction for raw B.W r0 flow,
+   * not a recovered C signature; it does not establish runtime return
+   * behavior. */
+  /* Raw body is a four-byte B.W to 0x13974 with no stack adjustment. */
+  return handle_fatal_error_halt_and_abort_thread(param_1, param_2);
 }
 
 /* ============================================================================
@@ -72,14 +51,17 @@ void thunk_handle_fatal_error_halt_and_abort_thread(void)
  * name:     tailcall_helper_with_stack_word0_and_stack_pointer
  * size:     8 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-void tailcall_helper_with_stack_word0_and_stack_pointer(undefined4 *param_1)
+int tailcall_helper_with_stack_word0_and_stack_pointer(undefined4 *param_1)
 
 {
-  handle_fatal_error_halt_and_abort_thread(*param_1,param_1);
-  return;
+  /* The int return type is a reconstruction abstraction for raw B.W r0 flow,
+   * not a recovered C signature; it does not establish runtime return
+   * behavior. */
+  /* Raw setup is r1=param_1, r0=*param_1, then B.W to 0x13974. */
+  return handle_fatal_error_halt_and_abort_thread(*param_1, param_1);
 }
 
 /* ============================================================================
@@ -102,14 +84,16 @@ void write_irq_priority_from_value_plus_one_by_signed_index(char param_1,int par
  * name:     tailcall_13974_with_r0_1_r1_0
  * size:     8 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-void tailcall_13974_with_r0_1_r1_0(void)
+int tailcall_13974_with_r0_1_r1_0(void)
 
 {
-  handle_fatal_error_halt_and_abort_thread(1,0);
-  return;
+  /* The int return type is a reconstruction abstraction for raw B.W r0 flow,
+   * not a recovered C signature; it does not establish runtime return
+   * behavior. */
+  return thunk_handle_fatal_error_halt_and_abort_thread(1, 0);
 }
 
 /* ============================================================================

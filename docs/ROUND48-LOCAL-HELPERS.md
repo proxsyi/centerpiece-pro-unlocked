@@ -56,10 +56,13 @@ instructions. The word-pair table's meaning remains unknown.
 
 ## Deferred items
 
-- `0x0001800c` remains unnamed. Its raw body loads the word at the incoming
-pointer and forwards that word plus the pointer to `0x13974`; the `z_arm_svc`
-source call omits the live stack-pointer argument, and the target's broader
-role/value flow is not resolved.
+- Historical Round 48 checkpoint: `0x0001800c` was still unnamed. Round 70
+  named its local forwarding behavior; Round 249 further reconciled its target
+  and caller models. It loads the first word from the incoming pointer and
+  tail-forwards that value and pointer to candidate entry `0x13974`; the SVC
+  wrapper preserves/restores its incoming `r0`. The target's candidate-static
+  behavior and limits are recorded in the Round 249 capture. This does not prove
+  runtime invocation or complete symbol ownership.
 - Raw call-site-to-source mapping remains incomplete for the 13 unmapped direct
 calls to `0x18014`; the label is limited to the verified local operation.
 

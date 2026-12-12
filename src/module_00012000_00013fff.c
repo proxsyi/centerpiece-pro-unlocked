@@ -1343,41 +1343,34 @@ undefined4 * device_get_binding(char *param_1)
 /* ============================================================================
  * address:  0x00013974
  * name:     handle_fatal_error_halt_and_abort_thread
- * size:     238 bytes
+ * size:     48 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-void handle_fatal_error_halt_and_abort_thread(void)
+/* The int return type and z_impl_k_thread_abort expression are reconstruction
+ * abstractions for raw r0/tail-transfer flow, not a recovered C signature or
+ * proof that the helper returns. The entry accepts the two forwarded AAPCS32
+ * register values but does not consume them. The pinned arch_system_halt
+ * path loops forever; the continuation bytes are not established as executed.
+ * If the halt call did return, the raw B.W would propagate the target's r0. */
+int handle_fatal_error_halt_and_abort_thread(undefined4 param_1,
+                                             undefined4 param_2)
 
 {
-  bool bVar1;
-  uint uVar2;
-  undefined4 extraout_r1;
-  undefined4 extraout_r2;
-  undefined4 in_r3;
-  undefined4 uVar3;
-  undefined4 uVar4;
-  
-  uVar4 = 0;
-  bVar1 = (bool)isCurrentModePrivileged();
-  if (bVar1) {
-    uVar4 = getBasePriority();
-  }
-  bVar1 = (bool)isCurrentModePrivileged();
-  if ((bVar1) && (uVar2 = getBasePriority(), uVar2 == 0 || 0x20 < uVar2)) {
-    setBasePriority(0x20);
-  }
+  uint saved_basepri;
+  undefined4 current_thread;
+
+  /* These intrinsic-like names model raw MRS/MSR/ISB instructions, not calls. */
+  saved_basepri = getBasePriority();
+  setBasePriorityMax(0x20);
   InstructionSynchronizationBarrier(0xf);
-  uVar3 = *(undefined4 *)(DAT_000139a0 + 8);
+  current_thread = *(undefined4 *)(0x20007d10 + 8);
   invoke_arch_system_halt_noreturn();
-  bVar1 = (bool)isCurrentModePrivileged();
-  if (bVar1) {
-    setBasePriority(uVar4);
-  }
+  /* Unreachable on the pinned halt path; retained to model the raw bytes. */
+  setBasePriority(saved_basepri);
   InstructionSynchronizationBarrier(0xf);
-  z_impl_k_thread_abort(uVar3,extraout_r1,extraout_r2,in_r3);
-  return;
+  return z_impl_k_thread_abort(current_thread);
 }
 
 /* ============================================================================

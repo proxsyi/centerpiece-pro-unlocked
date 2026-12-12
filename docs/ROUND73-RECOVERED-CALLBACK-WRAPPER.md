@@ -16,4 +16,4 @@ A full aligned-word scan of the pinned firmware found 46 occurrences of the Thum
 
 ## Limits
 
-The source body is a decompiler-style call expression for the proven tail branch; the adjacent target's reconstructed prototype remains imperfect, so no signature claim beyond raw `r0`/`r1` values is made. Catalog completeness remains provisional.
+At this historical checkpoint the target operation's meaning was not asserted. Round 249 subsequently reconstructed the candidate target at `0x13974` and corrected the adjacent wrapper/thunk source models from raw register and return flow. That later name and body remain candidate-static; they do not establish invocation or device behavior. Catalog completeness remains provisional.

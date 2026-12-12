@@ -3690,3 +3690,49 @@ Candidate-static offline evidence only. No USB/HID, device reset, write, erase,
 flash, or parity operation occurred. No staging, commit, or push; mixed
 worktree preserved. Separate approval remains required before device write or
 flash.
+
+## Round 249 — candidate fatal-entry extent and ABI reconciliation (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+historical 238-byte manifest/source span at `0x13974` is superseded by candidate
+raw interval `[0x13974,0x139a4)` (48 bytes; span SHA-256
+`768d404d7208d21c65c8c66d15a43f70264ead67cc1465b54db5a0e70def5489`). The
+next cataloged entry begins at `0x139a4`. Raw instructions save registers,
+apply `BASEPRI_MAX` with `0x20`, load through literal `0x20007d10` at `0x139a0`,
+and call halt wrapper `0x1d248` at `0x1398a`. The pinned halt path is
+nonreturning; the following BASEPRI restoration and `B.W 0xbee0` at `0x1399c`
+are retained in the source model but not treated as executed. Dispatcher-call
+decodings `0x13a12`/`0x13a1c` are outside the corrected span and are not
+attributed to this entry. A whole-image forced-Thumb transfer screen also pins
+the candidate branch relationships for `0x18008`, `0x1800c`, `0x1801c`,
+`0x13974`, and `0xbee0`; this is a transfer-decoding census, not proof of
+runtime reachability or a complete indirect-caller census.
+
+Corrected source/manifest entries for `0x13974`, `0x18008`, `0x1800c`, and
+`0x1801c`; corrected `z_arm_svc` to preserve/return its saved incoming `r0`
+after `pop {r0,pc}`. Added hash-pinned regression
+`tests/test_fatal_halt_entry_extent_round249.py` and updated the Round 246
+ownership test. Historical Round 246–248 notes now mark the earlier extent as
+superseded. No Rust inputs changed; the latest Rust gates remain Round 238
+(`kb-core` 120/120, clippy with warnings denied, Cortex-M33 release build and
+ELF checks).
+
+The `int` return types and `z_impl_k_thread_abort` source expression are
+explicitly labeled reconstruction abstractions for raw `r0`/tail-transfer
+flow, not recovered C signatures or proof of return. Independent review
+requested this caveat; the pinned halt path remains nonreturning and the
+continuation is not established as executed.
+
+Verification:
+
+- Focused Round 249 + related regressions: **15 passed**.
+- Final serial Python suite: **386 passed, 0 failed**.
+- `tools/progress.py`: 1,033/1,033 named definitions; 15/38 historically live
+  commands; 259,584/262,144 readable flash bytes; 0/10 write-class operations.
+  `tools/treemap.py`: 21 modules.
+- `git diff --check` passed.
+
+Candidate-static offline evidence only. No USB/HID access, reset, device write,
+erase, flash, or parity operation occurred. Separate approval remains required
+before device write or flash.

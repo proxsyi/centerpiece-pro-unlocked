@@ -2663,7 +2663,6 @@ undefined4 z_arm_svc(void)
 {
   int iVar1;
   byte bVar1;
-  undefined4 uVar2;
 
   if ((in_lr & 4) == 0) {
     iVar1 = getMainStackPointer();
@@ -2672,8 +2671,9 @@ undefined4 z_arm_svc(void)
     iVar1 = getProcessStackPointer();
   }
   bVar1 = *(byte *)(*(int *)(iVar1 + 24) - 2);
-  uVar2 = tailcall_helper_with_stack_word0_and_stack_pointer(iVar1);
-  return uVar2;
+  tailcall_helper_with_stack_word0_and_stack_pointer((undefined4 *)iVar1);
+  /* The raw epilogue restores the saved incoming r0 (iVar1) and LR. */
+  return iVar1;
 }
 
 /* ============================================================================

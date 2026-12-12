@@ -13,9 +13,13 @@ The wrapper occupies `[0x1d248,0x1d24e)`:
 
 Raw bytes are `08 b5 ff f7 f4 ff`. The preceding cataloged entry at `0x1d236` ends at `0x1d248`; a separate cataloged four-byte tail thunk starts at `0x1d24e`. Its branch to `0x1ded6` is not part of the wrapper.
 
-The full-image disassembly found one direct `BL` to `0x1d248`, at `0x1398a`, within the cataloged entry `[0x13974,0x13a62)`. The instructions from that entry's start reach the call by fall-through after priority-mask setup and a load. The following pseudocode in `FUN_00013974` models priority restoration and `z_impl_k_thread_abort`; the raw call target loops forever, so that source-level continuation is not evidence that execution returns from the wrapper. It remains an unresolved source/decompilation discrepancy.
+At the Round 141 checkpoint, the manifest extent was `[0x13974,0x13a62)`. Round 249 supersedes that extent: the pinned candidate raw span is `[0x13974,0x139a4)` (48 bytes), with one direct `BL 0x1d248` at `0x1398a`. Its path reaches the call after priority-mask setup and a load. Raw restoration and tail-branch bytes follow the call, but the halt wrapper's target loops forever; the continuation is therefore not established as executed. The old 238-byte source/decompilation range was overlong and mixed later dispatcher decodings into the entry's catalog span.
 
 A second textual source call appears in the Ghidra pseudocode for `thunk_FUN_00013974` at `0x18008`, which branches to the same entry at `0x13974`; it is not a second raw `BL` to `0x1d248`. Both source references now use the verified wrapper name. No broader claim about fatal-path registration or device behavior is made.
+
+## Round 249 follow-up
+
+The corrected candidate model is named `handle_fatal_error_halt_and_abort_thread`, status `raw-reconstructed`. It applies `BASEPRI_MAX` with `0x20`, reads the thread pointer through literal `0x20007d10` plus offset 8, calls the nonreturning halt wrapper, and retains the later raw restoration/tail-call model as an unreachable continuation on that pinned path. The span hash is `768d404d7208d21c65c8c66d15a43f70264ead67cc1465b54db5a0e70def5489`. This candidate bound is not proof of complete symbol ownership or runtime execution; see the Round 249 source capture and regression.
 
 ## Coverage, validation, and limits
 
