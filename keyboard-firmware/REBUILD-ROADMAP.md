@@ -38,12 +38,12 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 | Calibration, profiles and persistence | Candidate storage/keymap correlations and historical evidence; exact supported operations are incomplete. | A power-safe two-sector save/load fixture (`storage.rs`) and a multi-profile bank on top of it (`profiles.rs`, independent per-profile storage plus a power-safe "selected profile" record) pass offline: exact roundtrip, every single-byte corruption detected, interrupted-write and full-restart recovery for both calibration data and profile selection, and an explicit `None`/fallback-to-profile-0 (never fabricated data) when nothing valid exists. No real flash driver or migration path yet, and this is not a claim about the stock on-flash layout or whether the stock device supports multiple profiles at all. |
 | Board layout and safe recovery | MCU part `LPC5526JBD100` is confirmed from physical marking; carrier silkscreen says `179311-PCB-REV-05`. Live bootloader flash geometry and read-only backup coverage are recorded. Exact silicon revision, electrical schematic/netlist, debug-port state and proven recovery path are not established. | `memory.x` uses NXP's confirmed part-specific memory layout. The NXP SDK compiles/links, and a read-only clock query is callable from Rust; this is SDK integration evidence, not hardware clock or pin-mux bring-up. Exact-part LPADC/DMA/SCT compatibility is compared in [the peripheral note](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). Sensor/scan pin map and hardware recovery evidence remain open. |
 
-Immediate offline work, Round 251: traced candidate `r0` from the second
+Prior checkpoint, Round 251: traced candidate `r0` from the second
 range-dispatch call through `z_init_static_threads` and into `main` on the
 hash-pinned image. The initializer's input is not consumed on the bounded
 paths before the scheduler-unlock tail path; `main` passes the resulting live
 `r0` to `SystemCoreClockUpdate`, whose resolved `TBH`/`TBB` routes overwrite
-it before use. `main` has one bounded return path that returns zero; its
+it before use. `main` has one bounded return path that returns zero; the
 alternate path loops. The candidate entry then clears bit 0 at `0x2000511c`
 and preserves the return. Added candidate-static raw reconstruction at
 `0x13a08`, size 44 bytes, while keeping its literal pool outside the function
@@ -58,13 +58,25 @@ Cortex-M33 release build and ELF checks). This is candidate-static only, not
 proof of thread execution, exact scheduler return semantics, or hardware
 behavior.
 
-Next offline step: resume the LPADC writer/caller audit, especially computed
+Round 252 corrects the prior `DMA_Init` trace: literal `0x22a20` at `0x100bc`
+is a pointer to a table whose first halfword is `0x14`. For DMA0 index 0,
+`DMA_Init` writes `1 << 20` to `SYSCON.AHBCLKCTRLSET[0]` at `0x40000220`,
+resets DMA0 using PRESETCTRL bit 20, sets `DMA0.SRAMBASE` to `0x20001c00`,
+and enables `DMA0.CTRL`. The previous claim of a zero write to FCCLKSEL6 at
+`0x400002c8` was a pointer/table misread and is withdrawn. This bounded path
+does not access INPUTMUX and does not resolve the ADC0 FIFO0 request route.
+Added image-pinned regression and evidence capture, and corrected affected
+reference docs. Focused Round 252 tests 5/5; the final serial Python suite
+passed 397/397. No Rust behavior or hardware state changed.
+
+Next offline step: continue the LPADC writer/caller audit, especially computed
 and indirect paths that could affect ADC0 FIFO0 request routing. Actual CPro
 configuration descriptors, DMA route, physical scan map, protected-tail
 recovery, and hardware parity remain open. No USB/HID access, reset, device
 write, erase, flash, or parity operation occurred; separate approval remains
-required before device write or flash. See the Round 251 capture/test and
-Rounds 250/249/248/247/246/245/244/243/242/241/240/239/238/237 captures/tests.
+required before device write or flash. See the Round 251/252 captures and tests,
+and continue tracing the dynamic DMA route context without promoting static
+evidence into Rust configuration.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

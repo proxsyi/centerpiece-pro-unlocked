@@ -1246,31 +1246,13 @@ board-facing scanner implementation or pin configuration. The physical
 sensor/channel/key mapping remains unknown; firmware writes and flashing
 remain behind separate user approval.
 
-### 2026-12-11 offline DMA helper register cross-check
+### 2026-12-11 offline DMA helper register cross-check (corrected in Round 252)
 
 Continued bounded forced-Thumb analysis of the candidate helper at
-`0x1007c`, reached from the descriptor path at `0x1a50`. With DMA0 base
-`0x40082000`, the helper's controller-index function returns 0 and the
-selected halfword is `0x2a20`. Its low byte becomes shift count `0x20`,
-which yields a 32-bit zero; its high byte `0x2a` plus `0x88` forms word
-offset `0xb2`. The helper therefore stores zero at
-`0x40000000 + 4*0xb2 = 0x400002c8` for this path.
-
-The exact LPC5526 CMSIS headers identify `0x40000000` as `SYSCON_BASE_NS`
-and offset `0x2c8` as `SYSCON.FCCLKSEL6` (Flexcomm 6 fractional-rate clock
-source select). The exact-part `INPUTMUX` base is `0x40006000`; its
-`DMA0_REQ_ENA_SET` register is at `+0x748`, and the exact-part connection
-enum names ADC0 FIFO0 to DMA0 channel 21 as request-enable bit 21. The
-candidate selector number therefore remains a numerical match, while this
-bounded helper write is not the exact-part INPUTMUX route. Other candidate
-code may configure INPUTMUX; that has not been excluded. The discrepancy
-and unresolved role of the FCCLKSEL6 write are recorded in
-`research/source-captures/keyboard-candidate-lpadc-dma-exact-part-crosscheck-2026-12-11.md`
-and `docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md`.
-
+`0x1007c`, reached from the descriptor path at `0x1a50`. For DMA0 base `0x40082000`, the raw comparison at `0x10060` returns index 0. The `0x10086` literal load resolves to pointer `0x22a20` at `0x100bc`; the first halfword at that table is `0x14`, not `0x2a20`. The raw `LSLS`/`STR` sequence computes `1 << 20` and writes it to `0x40000000 + 0x220` (`SYSCON.AHBCLKCTRLSET[0]`), enabling the exact-part DMA0 clock bit. The other literal tables provide reset word `0x14` and DMA descriptor base `0x20001c00`; `DMA_Init` resets DMA0, writes `DMA0.SRAMBASE` at base `+8`, and sets `DMA0.CTRL.ENABLE` at base `+0`. The earlier `0x400002c8`/`FCCLKSEL6` interpretation was caused by reading the literal pointer itself as a table entry and is superseded by Round 252.
 This was offline only: no keyboard connection, reset, write, erase,
-programming, or hardware observation occurred. Do not reproduce the
-candidate store in replacement firmware. Next, inventory other candidate
+programming, or hardware observation occurred. This DMA0 initialization path
+is not proof of ADC0 FIFO0 request routing. Next, inventory other candidate
 references to the exact-part INPUTMUX route, then decode the ADC command
 records and continue seeking board-specific net evidence. No device write
 or flash operation was performed.
@@ -3826,3 +3808,37 @@ Verification:
 Candidate-static offline evidence only. No USB/HID access, device reset, write,
 erase, flash, or parity operation occurred. Separate approval remains required
 before device write or flash.
+
+## Round 252 — correct candidate DMA0 initialization register trace (2026-12-12)
+
+Rechecked the candidate bytes around `DMA_Init` `[0x1007c,0x100bc)` after the
+prior INPUTMUX audit attributed an incorrect FCCLKSEL6 write to this function.
+The literal at `0x100bc` is the pointer `0x22a20`; it is not the selected table
+entry. `DMA_GetInstance(0x40082000)` returns index 0, and the first halfword at
+`0x22a20` is `0x14`. The raw `LSLS`/`STR` sequence therefore writes `1 << 20`
+to `SYSCON.AHBCLKCTRLSET[0]` at `0x40000220`, matching exact-part DMA0 clock
+bit 20. The separate reset table supplies `0x14` for DMA0 PRESETCTRL bit 20;
+the descriptor-base table supplies `0x20001c00` for `DMA0.SRAMBASE` at `+8`,
+and the function sets `DMA0.CTRL.ENABLE` at base `+0`. The previous claim of a
+zero write to `0x400002c8`/FCCLKSEL6 is withdrawn: it resulted from treating
+the literal pointer as the table halfword. This bounded DMA initialization
+path does not access INPUTMUX and does not establish the effective ADC0 FIFO0
+request-enable route; other computed/indirect writers remain open.
+
+Added `tests/test_dma_init_request_boundary_round252.py` and
+`research/source-captures/keyboard-candidate-dma-init-mmio-footprint-round252-2026-12-12.md`;
+corrected the earlier source capture and current LPC5526 correlation/known-
+unknowns, and recorded the correction in the changelog. Focused regression:
+**5/5 passed**. Full serial Python suite:
+`python3 -m unittest discover -s tests` — **397 tests passed, 0 failed**.
+Independent read-only Codex review of the frozen diff, image bytes, bounded
+disassembly, and exact-part SDK excerpts passed with no confirmed security or
+logic errors. It suggested explicit instruction-sequence/MMIO-footprint
+assertions alongside the full 64-byte span hash; the complete disassembly was
+included in the review packet. The reviewer did not independently execute the
+tests; the counts above are from the local runs. No Rust code changed, so no
+Rust gates were rerun;
+the latest Rust verification remains Round 238 (`kb-core` 120/120, clippy with
+warnings denied, Cortex-M33 release build and ELF inspection). No device/HID
+access, reset, write, erase, flash, or parity operation occurred. No commit or
+push yet; the feature branch's prior remote state remains the Round 251 commit.
