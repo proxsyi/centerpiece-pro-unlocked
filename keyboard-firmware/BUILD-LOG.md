@@ -3840,5 +3840,7 @@ tests; the counts above are from the local runs. No Rust code changed, so no
 Rust gates were rerun;
 the latest Rust verification remains Round 238 (`kb-core` 120/120, clippy with
 warnings denied, Cortex-M33 release build and ELF inspection). No device/HID
-access, reset, write, erase, flash, or parity operation occurred. No commit or
-push yet; the feature branch's prior remote state remains the Round 251 commit.
+access, reset, write, erase, flash, or parity operation occurred. Round 252
+analysis changes were committed as `6710d6b9447d4d5535291bea655bb77c0e4b3fc3`
+and pushed to `origin/feature/keyboard-firmware`; the remote ref read-back
+matched that SHA and the worktree was clean immediately after the push.
