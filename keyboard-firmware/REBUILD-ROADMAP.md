@@ -815,11 +815,44 @@ validation and `git diff --check` passed. No Rust inputs changed, so no Rust
 gates were rerun. No USB/HID access, reset, write, erase, flash, parity, or
 other hardware operation occurred.
 
-Next offline action: continue the candidate USB control-request/
-descriptor-response trace from the stored descriptor pointer and registered
-callbacks toward any configuration-descriptor transfer. Keep static
-references distinct from runtime execution and host observation; leave the
-Rust USB transport unwired until controller, descriptor, and board facts are
-independently established. Physical scan mapping, effective ADC0 FIFO0 routing,
-protected-tail recovery, complete USB delivery, and authorized on-device parity
-remain open. Separate approval remains required before device write or flash.
+## Round 278 — trace the candidate EP0 configuration-descriptor response path (2026-12-13)
+
+On the pinned 153,296-byte candidate image (SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), added an
+image-pinned regression for the conditional setup-to-endpoint-write chain. On a
+nonzero phase-3 descriptor-walker result, `0xa978` stores the descriptor pointer
+and standard handler `0xa541` at USB context offsets `+0x24`/`+0x28`, plus
+interface-request hook `0xa285` at `+0x18`. The registered EP0 callback `0xa884`
+reads an 8-byte setup packet and calls dispatcher `0xa394`; modeled
+`bmRequestType=0x80` selects the standard handler at `+0x28`. Handler `0xa540`
+can find configuration descriptor type 2/index 0 in the registered descriptor
+chain, publish its pointer and `wTotalLength`, and return to the callback's
+`wLength` clamp. The response path then reaches `usb_write` `0x17c4c`, endpoint
+wrapper `0xd77c`, controller table slot `0x22348`, and selected Thumb method
+`0x1b336`. Under the conditional Round 266 complete-walk row model, the
+interface hook does not select a callback for configuration `wIndex=0`; the
+modeled configuration length 107 depends on that walk rewriting the template.
+
+These are candidate-static instruction, table, and argument links only. They do
+not prove startup-copy execution, setup reception, callback invocation,
+controller acceptance/completion, host receipt, or enumeration; no Rust USB
+transport is wired. Exact disjoint spans, image/range hashes, raw transfer
+limits, and unresolved runtime conditions are recorded in
+`research/source-captures/keyboard-candidate-usb-ep0-configuration-response-round278-2026-12-13.md`.
+The focused regression is `tests/test_usb_ep0_configuration_response_round278.py`.
+
+Round 278 focused tests: 6/6. Final serial suite, generated progress/treemap,
+JSON validation, and whitespace checks are recorded in `BUILD-LOG.md` after the
+final verification run. No Rust inputs changed, so no Rust gates were rerun. No
+USB/HID access, reset, write, erase, flash, parity, or other hardware operation
+occurred.
+
+Next offline action: trace candidate method `0x1b240` through its endpoint
+priming/completion path. Validate any IP3511 source correspondence against
+LPC5526-specific headers/reference material and preserve the raw register/argument
+flow; do not infer target hardware from generic family code. Keep Rust USB
+transport unwired until the controller path, board facts, and host-visible
+descriptor behavior are independently established. Physical scan mapping,
+effective ADC0 FIFO0 routing, protected-tail recovery, complete USB delivery,
+and authorized on-device parity remain open. Separate approval remains required
+before device write or flash.

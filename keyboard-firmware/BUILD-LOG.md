@@ -4608,3 +4608,41 @@ Evidence capture: `research/source-captures/keyboard-candidate-filesystem-type-r
 Regression: `tests/test_filesystem_type_registration_gap_round277.py`; updated Round 267 and Round 139 regressions also cover the newly cataloged wrapper/callsite.
 
 Verification: Round 277 focused regression **3/3 passed**; combined focused Round 139/267/277 tests **20/20 passed**; final serial `python3 -m unittest discover -s tests`: **465 passed, 0 failed**. `python3 tools/progress.py` reports 1,040/1,040 named definitions, 15/38 historically live-confirmed normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class operations; `python3 tools/treemap.py` reports 21 modules. Progress JSON validation and `git diff --check` passed. No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred; separate approval remains required for device write/flash.
+
+## Round 278 — candidate EP0 configuration-descriptor response path (2026-12-13)
+
+On the pinned 153,296-byte candidate image (SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), the
+image-pinned regression and raw evidence capture bound a conditional path from
+phase-3 handler installation to the endpoint-write method. Wrapper `0xa9a4`
+passes a nonzero descriptor-walker result to installer `0xa978`, which stores the
+descriptor pointer and Thumb standard-handler pointer `0xa541` at USB context
+`0x20007370+0x24/+0x28`, with interface hook `0xa285` at `+0x18`. EP0 callback
+`0xa884` reads an 8-byte setup packet and calls dispatcher `0xa394`; modeled
+`bmRequestType=0x80` selects the standard handler at context `+0x28`. Handler
+`0xa540` can find descriptor type 2/index 0, publish the descriptor pointer and
+candidate `wTotalLength`, then return through the callback's `wLength` clamp to
+`0xa824` → `0x17c4c` → `0xd77c` → operation-table slot `0x22348` / Thumb entry
+`0x1b336`. The interface hook does not select a callback for modeled
+configuration `wIndex=0` under the Round 266 complete-walk interface-row model;
+the 107-byte length remains conditional on the walker rewriting the template.
+These are static candidate-image links only: startup execution, setup reception,
+callback invocation, controller acceptance/completion, host receipt, and
+enumeration remain unproved. No Rust USB transport was wired.
+
+Evidence capture:
+`research/source-captures/keyboard-candidate-usb-ep0-configuration-response-round278-2026-12-13.md`.
+Regression: `tests/test_usb_ep0_configuration_response_round278.py`.
+
+Verification:
+
+- Focused Round 278 regression: **6 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **471 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,040 / 1,040** named definitions; 15 / 38
+  historically live-confirmed normal commands; readable flash 259,584 / 262,144
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- Progress JSON parsed successfully; generated progress snapshot identifies
+  source HEAD `79bda07`. `git diff --check` passed.
+- No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
+  write, erase, flash, parity, or other hardware operation occurred; separate
+  approval remains required before device write/flash.

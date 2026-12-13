@@ -838,6 +838,36 @@ and `tests/test_usb_phase_order_candidate_round267.py`.
 No hardware access or device operation occurred in this round; separate approval
 is still required for any USB/HID access, reset, write, erase, or flash.
 
+### Round 278: trace the candidate EP0 configuration-descriptor response path
+
+The candidate-static trace now reaches from the conditionally installed request
+handler to a selected controller endpoint-write method. Phase-3 wrapper
+`0xa9a4` calls the descriptor walker and, on nonzero return, installer `0xa978`
+stores the descriptor pointer and Thumb handler `0xa541` at context
+`0x20007370+0x24/+0x28`, plus interface hook `0xa285` at `+0x18`. The EP0
+callback `0xa884` reads an 8-byte setup packet and calls dispatcher `0xa394`;
+for modeled `bmRequestType=0x80`, the dispatcher selects context `+0x28` and
+handler `0xa540`. That handler can scan descriptor type 2/index 0, publish its
+pointer and candidate `wTotalLength`, and return through the callback's
+`wLength` clamp to `0xa824` → `0x17c4c` → `0xd77c` → operation-table slot
+`0x22348` / Thumb entry `0x1b336`. Under the conditional Round 266 complete-walk
+interface-row model, the interface hook does not select a callback for modeled
+configuration `wIndex=0`; the Round 266 candidate length of 107 is conditional
+on the descriptor walk and rewrite.
+
+This is a bounded, image-pinned static control/dataflow chain—not a captured
+setup transaction or proof of startup copy, callback invocation, controller
+acceptance/completion, host receipt, live descriptor bytes, or enumeration. The
+installed candidate's exact runtime state remains unobserved. Keep the Rust USB
+transport unwired pending exact-part and board evidence. Next offline step is to
+trace candidate `0x1b240` through endpoint priming/completion and validate any
+IP3511 source correspondence against LPC5526-specific definitions. Full spans,
+hashes, and caveats are recorded in
+`research/source-captures/keyboard-candidate-usb-ep0-configuration-response-round278-2026-12-13.md`
+with regression `tests/test_usb_ep0_configuration_response_round278.py`.
+No hardware access or device operation occurred; separate approval remains
+required for USB/HID access, reset, write, erase, or flash.
+
 ### Round 269: bounded candidate secure INPUTMUX alias constant screen
 
 The exact LPC5526 header defines secure `INPUTMUX_BASE=0x50006000` and
