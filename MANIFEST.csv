@@ -335,7 +335,9 @@ address,name,size_bytes,decompile_status
 0x0000c7a0,tailcall_to_0x1401c_with_0x200075d0,6,ok
 0x0000c7ac,vfs_path_mount_resolve,140,ok
 0x0000c9ac,fs_mount,188,ok
+0x0000ca6c,register_filesystem_type_in_two_slot_registry,74,raw-reconstructed
 0x0000cabc,fs_impl_strip_prefix,20,ok
+0x0000cad4,register_filesystem_type_1_with_ops_table_0x222ec,8,raw-reconstructed
 0x0000cae0,release_file_data,32,ok
 0x0000cb08,lfs_to_errno,22,ok
 0x0000cb24,map_storage_status_through_error_table_or_minus5,26,ok

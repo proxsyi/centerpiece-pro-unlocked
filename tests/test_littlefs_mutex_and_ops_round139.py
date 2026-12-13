@@ -136,8 +136,15 @@ class Round139LittlefsAndMutexTests(unittest.TestCase):
         self.assertEqual(int(rows["0x0000c790"]["size_bytes"]), 10)
 
         calls = call_arguments(source, GLOBAL_MUTEX_TIMEOUT_WRAPPER)
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 4)
         self.assertTrue(all(top_level_arg_count(call) == 1 for call in calls))
+        registration_start = entry.index("address:  0x0000ca6c")
+        registration_end = entry.index("address:  0x0000cabc", registration_start)
+        registration = entry[registration_start:registration_end]
+        self.assertIn(
+            "tailcall_z_impl_k_mutex_lock_at_0x200075d0_with_r0_r1_timeout_return_status(-1LL);",
+            registration,
+        )
         lines = objdump().splitlines()
         direct_calls = []
         for index, line in enumerate(lines):
@@ -149,7 +156,7 @@ class Round139LittlefsAndMutexTests(unittest.TestCase):
             setup = "\n".join(lines[max(0, index - 4):index])
             self.assertRegex(setup, r"mov\.w\s+r0, #4294967295")
             self.assertRegex(setup, r"mov\.w\s+r1, #4294967295")
-        gap_sites = {0xC86C, 0xC93C, 0xCA7A}
+        gap_sites = {0xC86C, 0xC93C}
         for address in gap_sites:
             self.assertFalse(any(int(row["address"], 16) <= address < int(row["address"], 16) + int(row["size_bytes"]) for row in rows.values()))
 

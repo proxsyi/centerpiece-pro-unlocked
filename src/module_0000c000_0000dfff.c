@@ -979,6 +979,48 @@ LAB_0000ca1e:
 }
 
 /* ============================================================================
+ * address:  0x0000ca6c
+ * name:     register_filesystem_type_in_two_slot_registry
+ * size:     74 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static reconstruction from the pinned Thumb span. */
+int register_filesystem_type_in_two_slot_registry(int type_id, int *ops_table)
+
+{
+  int *existing;
+  int *registry;
+  int status;
+  int slot;
+
+  tailcall_z_impl_k_mutex_lock_at_0x200075d0_with_r0_r1_timeout_return_status(-1LL);
+  existing = fs_type_get(type_id);
+  if ((existing != (int *)0) && (existing[1] != 0)) {
+    status = -120;
+    goto LAB_0000caa2;
+  }
+  registry = DAT_0000cab8;
+  if (registry[1] == 0) {
+    slot = 0;
+  }
+  else if (registry[3] == 0) {
+    slot = 1;
+  }
+  else {
+    status = -28;
+    goto LAB_0000caa2;
+  }
+  registry[slot * 2] = type_id;
+  registry[slot * 2 + 1] = (int)ops_table;
+  status = 0;
+LAB_0000caa2:
+  tailcall_to_0x1401c_with_0x200075d0();
+  return status;
+}
+
+/* ============================================================================
  * address:  0x0000cabc
  * name:     fs_impl_strip_prefix
  * size:     20 bytes
@@ -996,6 +1038,21 @@ char * fs_impl_strip_prefix(char *param_1,int param_2)
     }
   }
   return param_1;
+}
+
+/* ============================================================================
+ * address:  0x0000cad4
+ * name:     register_filesystem_type_1_with_ops_table_0x222ec
+ * size:     8 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static wrapper; the static row does not prove runtime invocation. */
+int register_filesystem_type_1_with_ops_table_0x222ec(void)
+
+{
+  return register_filesystem_type_in_two_slot_registry(1, (int *)0x222ec);
 }
 
 /* ============================================================================

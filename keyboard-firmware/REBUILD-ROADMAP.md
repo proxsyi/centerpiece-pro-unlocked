@@ -787,3 +787,39 @@ exclude constructed or runtime lookup arguments, nor establish lookup, dispatch,
 or invocation. See the Round 276 capture and regression. Computed/indirect DMA
 API dispatch and effective ADC0 FIFO0 `INPUTMUX.DMA0_REQ_ENA_SET` routing remain
 unresolved.
+
+## Round 277 — candidate filesystem-type registration callback (2026-12-13)
+
+Cataloged the bounded candidate registry routine `[0xca6c,0xcab6)` and its
+8-byte phase-3 wrapper `[0xcad4,0xcadc)` as raw-reconstructed entries. Row
+`0x1e1a8` statically points to the wrapper; it supplies type ID 1 and operations
+pointer `0x222ec`, then branches to the routine. The routine attempts the global
+mutex lock (ignoring its return value), calls `fs_type_get`, and uses two
+8-byte registry slots rooted at `0x200075c0`. Its bounded returns are `-120`
+for a matching entry with a non-null operations pointer, `-28` when both
+operation-pointer fields are occupied, or 0 after storing the pair in an
+available slot; explicit paths call the unlock helper. The candidate word at
+`0x22318` is Thumb pointer `0x0000cc91` to `lfs_storage_mount_or_format` at
+`0xcc90`. This resolves the static target's prior “unclassified” label only;
+startup execution, callback dispatch, lock success, SRAM contents, successful
+registration, mount success, and storage I/O remain unverified. The Round 277
+capture pins the raw extents, adjacent literal pools, target row, and bounded
+callee behavior. Regression: `tests/test_filesystem_type_registration_gap_round277.py`;
+the Round 267 phase-order test and Round 139 mutex callsite census were updated.
+
+Round 277 focused tests: 3/3; combined Round 139/267/277 focused tests: 20/20;
+final serial Python suite: 465/465. Progress: 1,040/1,040 named definitions,
+15/38 historically live-confirmed normal commands, 259,584/262,144 readable
+flash bytes, and 0/10 write-class operations; treemap 21 modules. Progress JSON
+validation and `git diff --check` passed. No Rust inputs changed, so no Rust
+gates were rerun. No USB/HID access, reset, write, erase, flash, parity, or
+other hardware operation occurred.
+
+Next offline action: continue the candidate USB control-request/
+descriptor-response trace from the stored descriptor pointer and registered
+callbacks toward any configuration-descriptor transfer. Keep static
+references distinct from runtime execution and host observation; leave the
+Rust USB transport unwired until controller, descriptor, and board facts are
+independently established. Physical scan mapping, effective ADC0 FIFO0 routing,
+protected-tail recovery, complete USB delivery, and authorized on-device parity
+remain open. Separate approval remains required before device write or flash.

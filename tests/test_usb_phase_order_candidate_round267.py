@@ -91,11 +91,11 @@ SPANS = {
         0x7E7C, 0x7EAC,
         "9a59993207e8fc5a7f51d441cb4de0a725165f0b62fde3ccdcd837255d85a573",
     ),
-    "phase3_gap_callback_candidate": (
+    "filesystem_type_1_wrapper": (
         0xCAD4, 0xCADC,
         "ca241db4142e28ede5b759d8ec8f679c468583a61c4e835d07ff0165801333dd",
     ),
-    "phase3_gap_callback_literal": (
+    "filesystem_type_1_ops_table_pointer_literal": (
         0xCADC, 0xCAE0,
         "894123cadb8fc0590ae96c5fc8cd5445cb9d3bb2c967e8a469773a8da290e206",
     ),
@@ -156,6 +156,7 @@ class CandidateUsbPhaseOrderRound267Tests(unittest.TestCase):
             0xAB78: ("walk_usb_descriptors_and_assign_endpoint_addresses", 444),
             0xD918: ("usb_dc_ep_set_callback", 46),
             0x7E7C: ("bind_device_and_initialize_nested_fields", 48),
+            0xCAD4: ("register_filesystem_type_1_with_ops_table_0x222ec", 8),
         }
         for address, expected in expected_rows.items():
             with self.subTest(manifest_address=hex(address)):
@@ -164,6 +165,7 @@ class CandidateUsbPhaseOrderRound267Tests(unittest.TestCase):
                     expected,
                 )
         self.assertEqual(manifest[0x13A08]["decompile_status"], "raw-reconstructed")
+        self.assertEqual(manifest[0xCAD4]["decompile_status"], "raw-reconstructed")
 
     def test_candidate_thread_entry_orders_phase_three_before_phase_four(self) -> None:
         self.assertEqual(words(self.image, 0x226BC, 6), PHASE_BOUNDARY_WORDS)
@@ -221,16 +223,22 @@ class CandidateUsbPhaseOrderRound267Tests(unittest.TestCase):
         ):
             self.assertIn(instruction, descriptor_init)
 
-        # A second phase-3 callback follows the descriptor initializer but is
-        # still a short target in a manifest gap; do not assign it a name.
-        self.assertNotIn(0xCAD4, {int(row["address"], 16) for row in manifest_rows()})
-        gap_candidate = disassemble(0xCAD4, 0xCADC)
+        # A second phase-3 callback follows the descriptor initializer. Its
+        # fixed wrapper is now cataloged; the row does not prove invocation.
+        wrapper_row = {
+            int(row["address"], 16): row for row in manifest_rows()
+        }[0xCAD4]
+        self.assertEqual(
+            (wrapper_row["name"], int(wrapper_row["size_bytes"])),
+            ("register_filesystem_type_1_with_ops_table_0x222ec", 8),
+        )
+        filesystem_type_1_wrapper = disassemble(0xCAD4, 0xCADC)
         for instruction in (
             "cad4:\t2001      \tmovs\tr0, #1",
             "cad6:\t4901      \tldr\tr1, [pc, #4]\t@ (0xcadc)",
             "cad8:\tf7ff bfc8 \tb.w\t0xca6c",
         ):
-            self.assertIn(instruction, gap_candidate)
+            self.assertIn(instruction, filesystem_type_1_wrapper)
         self.assertEqual(words(self.image, 0xCADC, 1), (0x000222EC,))
 
         # The last phase-4 row conditionally registers HID_0 after the
