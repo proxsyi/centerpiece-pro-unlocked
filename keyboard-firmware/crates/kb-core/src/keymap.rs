@@ -55,6 +55,11 @@ impl<const N: usize, const L: usize> Keymap<N, L> {
         Self { layers, active }
     }
 
+    /// Read the configured bindings without exposing transient layer state.
+    pub fn bindings(&self) -> &[[Binding; N]; L] {
+        &self.layers
+    }
+
     /// Replace one binding. Returns `false` when either coordinate is
     /// outside the fixed keymap dimensions; invalid coordinates do not
     /// change the keymap.

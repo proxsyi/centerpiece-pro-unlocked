@@ -4010,6 +4010,40 @@ Verification:
 No USB/HID access, reset, device write, erase, flash, or parity operation
 occurred. Separate approval remains required before hardware write or flash.
 
+## Round 261 — bridge live remaps to offline profile persistence (2026-12-13)
+
+Added `Keymap::bindings` and `Matrix::persistent_settings` as read-only
+accessors returning references to configured bindings and actuation settings,
+without copying the fixed-size arrays. Transient key state, held-layer tracking,
+and current active-layer state are intentionally excluded. The accessors do not
+validate values against the persistence schema; callers must pass valid values
+to `ProfileBank`. A host integration test changes a live binding, saves the
+returned arrays through the selected `ProfileBank` profile, and verifies the
+same settings load back. This is a generic bridge to the offline fixture only;
+it does not load a profile into a running matrix, implement a real flash driver,
+connect a companion protocol, or establish stock remapping/profile parity.
+
+Verification:
+
+- TDD RED failed specifically because `Matrix::persistent_settings` was absent
+  (`E0599`); focused
+  `cargo test --offline -p kb-core remapped_persistent_settings_roundtrip_through_profile_bank --lib`:
+  **1 passed**.
+- `cargo test --offline -p kb-core`: **124 passed, 0 failed** (98 unit, 26
+  integration).
+- `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. `file` and
+  `arm-none-eabi-objdump -f` verify ARM EABI5 / `armv8-m.main`, entry `0x7c1`;
+  `.text=7868`, `.data=4`, `.bss=8`. Disassembly contains the target `main`,
+  `kb_mcu::__cortex_m_rt_main`, and comparison instructions. This is a target
+  build check, not proof of flashable firmware or on-device parity.
+- `python3 -m unittest discover -s tests`: **413 tests run, 0 failed**;
+  `git diff --check` passed.
+- `rustfmt --check` still reports pre-existing formatting drift in untouched
+  portions of `keymap.rs` and `pipeline.rs`; the new method line was adjusted to
+  rustfmt output, and no unrelated formatting was applied.
+- No USB/HID access, reset, device write, erase, flash, or parity operation.
+
 ## Round 260 — add checked runtime key remapping to the host core (2026-12-12)
 
 Added checked `Keymap::set_binding` and `Matrix::set_binding` APIs. The

@@ -85,6 +85,15 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         self.keymap.set_binding(layer, key_index, binding)
     }
 
+    /// Borrow the actuation settings and configured bindings for profile
+    /// persistence without copying the fixed-size arrays. The returned data
+    /// excludes transient key states, held-layer tracking, and active-layer
+    /// state; callers remain responsible for supplying values accepted by the
+    /// persistence schema.
+    pub fn persistent_settings(&self) -> (&[ActuationConfig; N], &[[Binding; N]; L]) {
+        (&self.configs, self.keymap.bindings())
+    }
+
     /// Advance calibration/actuation/layer state for one scan tick.
     /// Shared by every `step*`/`scan*` method below so the actuation
     /// state machine only ever advances once per tick no matter which
@@ -290,6 +299,20 @@ mod tests {
         let report = matrix.step(&[2500]);
         assert!(report.is_pressed(Keycode::A));
         assert!(!report.is_pressed(Keycode::B));
+    }
+
+    #[test]
+    fn remapped_persistent_settings_roundtrip_through_profile_bank() {
+        let keymap = Keymap::<1, 1>::new([[Binding::Key(Keycode::A)]]);
+        let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+        assert!(matrix.set_binding(0, 0, Binding::Key(Keycode::B)));
+
+        let (configs, layers) = matrix.persistent_settings();
+        let mut profiles: crate::profiles::ProfileBank<32, 1, 1, 2> =
+            crate::profiles::ProfileBank::new_blank();
+        profiles.save_selected(configs, layers);
+
+        assert_eq!(profiles.load_selected(), Some((*configs, *layers)));
     }
 
     #[test]
