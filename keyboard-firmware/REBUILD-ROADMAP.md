@@ -894,11 +894,37 @@ final verification run. No Rust inputs changed, so no Rust gates were rerun. No
 USB/HID access, reset, write, erase, flash, parity, or other hardware operation
 occurred.
 
-Next offline action: determine which initializer mode/startup state constructs
-the context `usb_dc_ep_write` actually uses (trace `usb_dc_attach` callers and
-phase callbacks), and compare mode-6 constants against `PERI_USB.h` vs
-`PERI_USBHSD.h` field widths to identify the driven block. Keep Rust USB
-transport unwired until controller/board/descriptor facts are independently
-established. Physical scan mapping, effective ADC0 FIFO0 routing,
-protected-tail recovery, complete USB delivery, and authorized on-device parity
-remain open. Separate approval remains required before device write or flash.
+## Round 280 — bound candidate mode-6 DATABUFSTART initialization (2026-12-13)
+
+The mode-6 initializer `[0x10aa0,0x10b32)` selects USBHSD base `0x40094000`,
+sets speed byte `context+0x16b` to 1, and calls default-state routine `0x1b0da`.
+The exact LPC5526 register header places `DATABUFSTART` at controller offset
+`0x0c`. Within `[0x1b0da,0x1b15c)`, the zero-speed branch at `0x1b120` reaches
+the sole base-relative `+0x0c` store at `0x1b158`; the nonzero-speed path loads
+`[controllerBase+0x0c]` into `r3` at `0x1b122`, then `movs r3,#0` at `0x1b124`
+replaces that value before common register writes. Thus this routine does not
+program `DATABUFSTART` for the mode-6 speed value. A second decoded direct
+callsite is at `0x1b922`; the later
+buffer selector reads base `+0x0c` at `0x1b1ae` for its 4 MiB software-window
+check.
+
+This establishes only one bounded initializer path, not the effective register
+value, the complete set of direct/computed/indirect writers, second-call
+reachability, startup execution, or controller behavior. The Round 280 capture
+and five-test pinned regression are
+`research/source-captures/keyboard-candidate-usbhsd-databufstart-default-state-round280-2026-12-13.md`
+and `tests/test_usbhsd_databufstart_default_state_round280.py`.
+
+Verification: focused regression 5/5. Full-suite, progress/treemap, JSON, and
+whitespace-check results are recorded in `BUILD-LOG.md` after the final run. No
+Rust inputs changed; Rust gates were not rerun. No USB/HID access, reset, write,
+erase, flash, parity test, or other hardware operation occurred.
+
+Next offline action: trace dispatch conditions to the second caller at `0x1b922`
+and continue the bounded direct/computed/indirect writer audit for controller
+base `+0x0c`. Do not infer the effective register value from static candidate
+bytes. Keep Rust USB transport unwired until controller, board, and descriptor
+facts are independently established. Physical scan mapping, effective ADC0
+FIFO0 routing, protected-tail recovery, complete USB delivery, and authorized
+on-device parity remain open; separate approval remains required before device
+write or flash.

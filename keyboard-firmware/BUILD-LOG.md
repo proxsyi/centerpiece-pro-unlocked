@@ -4694,3 +4694,37 @@ Verification:
 - No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
   write, erase, flash, parity, or other hardware operation occurred; separate
   approval remains required before device write/flash.
+
+## Round 280 — candidate mode-6 DATABUFSTART initialization boundary
+
+**Scope:** Offline static analysis only. The hash-pinned candidate initializer
+`[0x10aa0,0x10b32)` selects `USBHSD_BASE_NS` (`0x40094000`), sets speed byte
+`context+0x16b` to 1, and calls routine `0x1b0da`. Exact LPC5526 header
+`PERI_USBHSD.h` places `DATABUFSTART` at offset `0x0c`. Within the bounded
+routine `[0x1b0da,0x1b15c)`, the only store to controller base `+0x0c` is at
+`0x1b158` and is reached only when the speed byte is zero. The mode-6 nonzero
+path loads `[controllerBase+0x0c]` into `r3` at `0x1b122`; `movs r3,#0` at
+`0x1b124` replaces that value before common register writes. The second decoded
+direct callsite is at `0x1b922`; the later buffer selector reads base `+0x0c`
+at `0x1b1ae`. This does not identify the effective USBHSD value or complete
+the candidate writer census.
+
+The first focused run exposed an over-broad test pattern that counted a
+different endpoint-state `[r2,#12]` store. The assertion was narrowed to the
+controller-base register form `[r3,#12]`; the final characterization regression
+passed **5/5**. Evidence: `research/source-captures/keyboard-candidate-usbhsd-databufstart-default-state-round280-2026-12-13.md`;
+test: `tests/test_usbhsd_databufstart_default_state_round280.py`.
+
+**Final verification:**
+
+- Focused Round 280 regression: **5 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **483 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,040 / 1,040** named definitions; 15 / 38
+  historically live-confirmed normal commands; readable flash 259,584 / 262,144
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- Progress JSON parsed successfully; generated snapshot identifies source HEAD
+  `4e7cfe2`. `git diff --check` passed.
+- No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun.
+  No USB/HID access, reset, write, erase, flash, parity, or other hardware
+  operation occurred. Separate approval remains required before device write or
+  flash.

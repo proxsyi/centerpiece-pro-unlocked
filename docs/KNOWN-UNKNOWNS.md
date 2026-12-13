@@ -899,14 +899,43 @@ USBHSD splits that same mask into programmable/fixed portions `0x000FFF00` and
 mismatch. Startup execution and exact register-level compatibility remain unverified.
 
 This remains candidate-static scheduling evidence—not controller acceptance,
-interrupt completion, bus delivery, host receipt, or enumeration. Next offline
-step: compare the complete mode-6 initialization and candidate writes to
-USBHSD register definitions (especially `EPLISTSTART`), then trace startup
-reachability from `usb_dc_attach` through phase callbacks. Keep Rust USB
-transport unwired. Full spans, hashes, and caveats: `research/source-captures/keyboard-candidate-usbhsd-endpoint-prime-completion-round279-2026-12-13.md`
+interrupt completion, bus delivery, host receipt, or enumeration. Round 280 later
+bounds the mode-6 default-state path without resolving the effective register
+value or writer census; see the following section for the current offline next
+action. Full spans, hashes, and caveats are recorded in `research/source-captures/keyboard-candidate-usbhsd-endpoint-prime-completion-round279-2026-12-13.md`
 with regression `tests/test_usbhsd_endpoint_prime_completion_round279.py`.
 No hardware access or device operation occurred; separate approval remains
 required for USB/HID access, reset, write, erase, or flash.
+
+### Round 280: bound the candidate mode-6 DATABUFSTART initialization path
+
+The mode-6 initializer at `0x10aa0` selects `USBHSD_BASE_NS` (`0x40094000`),
+sets speed byte `context+0x16b` to 1, then calls default-state routine `0x1b0da`.
+In the exact LPC5526 `PERI_USBHSD.h`, `DATABUFSTART` is at offset `0x0c`.
+Within `0x1b0da`, `CBZ` at `0x1b120` reaches the sole store to `[controllerBase+0x0c]`
+at `0x1b158` only when speed is zero. On the nonzero-speed path, `0x1b122`
+loads `[controllerBase+0x0c]` into `r3`; `movs r3,#0` at `0x1b124` replaces
+that value before common register stores. This bounded routine does not
+program `DATABUFSTART` for the
+mode-6 speed value. A second decoded direct callsite is at `0x1b922`. The later
+buffer selector `0x1b15c` reads `[controllerBase+0x0c]` at `0x1b1ae` for its
+4 MiB software-window check.
+
+This does not resolve the effective USBHSD register value, other direct or
+computed/indirect writers, second-call reachability, startup execution, or
+controller/bus/host behavior. The whole-image forced-Thumb call listing is a
+bounded decoding screen, not a complete caller census. Rust USB transport
+remains unwired. Evidence capture:
+`research/source-captures/keyboard-candidate-usbhsd-databufstart-default-state-round280-2026-12-13.md`;
+regression: `tests/test_usbhsd_databufstart_default_state_round280.py`.
+
+Next offline step: trace the `0x1b922` dispatch conditions and continue a
+bounded candidate direct/computed/indirect writer audit for controller-base
+`+0x0c`. Do not infer an effective register value from static bytes. Physical
+scan mapping, effective ADC0 FIFO0 routing, protected-tail recovery, complete
+USB delivery, and authorized on-device parity remain open. No hardware access
+or device operation occurred; separate approval remains required for USB/HID
+access, reset, write, erase, or flash.
 
 ### Round 269: bounded candidate secure INPUTMUX alias constant screen
 
