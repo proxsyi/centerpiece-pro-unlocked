@@ -4382,3 +4382,32 @@ Verification:
   reruns for this round.
 - No USB/HID access, reset, write, erase, flash, or parity operation; separate
   approval remains required for device write/flash.
+
+## Round 268 — trace candidate LPADC trigger and DMA request boundary (2026-12-13)
+
+Pinned candidate path `[0x1fa4,0x2062)`: it enables ADC0 FIFO0 DMA, submits 72
+transfers through `0x1a50`, sets DMA0 `ENABLESET` bit 21, and passes channel
+index 21 to `DMA_CreateHandle`. Its separate call to `0x15e2c` uses
+`(ADC0,1,0,0)`, selects `TCTRL[6]`, and writes `0x01000001` through
+`LPADC_SetConvTriggerConfig` (CMD1, hardware trigger enabled). The exact-part
+`fsl_inputmux_connections.h` maps ADC0 FIFO0 request-enable bit 21 to DMA0
+channel 21, but this candidate path does not establish a write to
+`INPUTMUX.DMA0_REQ_ENA_SET` bit 21. Exact-word scans do not exclude computed,
+split, aliased, dynamic, or indirect routes. This remains candidate-static
+analysis and does not prove runtime ADC/DMA behavior. Full spans, hashes, raw
+register flow, exact-part definitions, and limits are in
+`research/source-captures/keyboard-candidate-lpadc-trigger-register-and-dma-request-boundary-round268-2026-12-13.md`.
+
+Verification:
+
+- Focused `tests/test_lpadc_dma_trigger_request_boundary_round268.py`: **5 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **438 passed, 0 failed**;
+  `git diff --check` passed.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- No Rust inputs changed. Round 263's host tests (146/146), Clippy, scoped
+  rustfmt, and Cortex-M33 release ELF checks remain the latest Rust gates, not
+  reruns for this round.
+- No USB/HID access, reset, write, erase, flash, or parity operation; separate
+  approval remains required for device write/flash.

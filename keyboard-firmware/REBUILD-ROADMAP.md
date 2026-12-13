@@ -577,7 +577,7 @@ physical mapping, protected-tail recovery, complete USB delivery, and authorized
 on-device parity remain open. No USB/HID access, reset, write, erase, or flash
 occurred; separate approval remains required for device write/flash.
 
-## Current offline checkpoint — Round 267 (2026-12-13)
+## Prior offline checkpoint — Round 267 (historical; 2026-12-13)
 
 Round 267 pinned candidate thread-entry order: phase 3, helper `0x1dcbe`, then
 phase 4. Phase-3 row `0x1e1a0` reaches gated initializer `0xa9a4` and walker
@@ -626,3 +626,34 @@ configuration-descriptor capture, physical scan mapping, protected-tail
 recovery, complete USB delivery, and authorized on-device parity remain open.
 No USB/HID access, reset, write, erase, or flash occurred; separate approval
 remains required for device write/flash.
+
+## Current offline checkpoint — Round 268 (2026-12-13)
+
+Round 268 traces the candidate ADC/DMA setup through the separate trigger
+configuration. In `[0x1fa4,0x2062)`, candidate code enables ADC0 FIFO0 DMA,
+submits 72 transfers through `0x1a50`, and configures DMA0 channel 21. The
+DMA channel-enable write is DMA0 `ENABLESET` bit 21 at base `+0x20`, not the
+INPUTMUX request-enable register. The caller also invokes `0x15e2c` with
+`(ADC0,1,0,0)`; this sets ADC0 `TCTRL[6]` to `0x01000001` (CMD1 and
+hardware-trigger enable). Exact-part `fsl_inputmux_connections.h` maps ADC0
+FIFO0 request-enable bit 21 to DMA0 channel 21. These are distinct register
+layers; the bounded candidate path does not establish a write to
+`INPUTMUX.DMA0_REQ_ENA_SET` bit 21. Exact words for the encoded signal ID and
+absolute request-enable addresses were not found, but computed, split,
+aliased, dynamic, and indirect paths remain open. The pinned capture and
+5-test regression are in `research/source-captures/` and `tests/`. The focused
+regression passed 5/5, the final serial Python suite passed 438/438, and
+progress reports 1,038/1,038 named definitions with 21 treemap modules.
+
+No Rust inputs changed, so Round 263 remains the latest verified Rust gate.
+This is candidate-static analysis only: it does not prove startup execution,
+ADC conversion, DMA transfer, physical key mapping, or runtime request routing.
+No USB/HID access, reset, write, erase, or flash occurred; separate approval
+remains required for device write/flash.
+
+Next offline action: continue tracing candidate writers or helper routes to
+`INPUTMUX.DMA0_REQ_ENA_SET` bit 21, following raw base/offset/payload dataflow
+and any candidate-specific callers. Do not equate the DMA channel enable,
+ADC FIFO DMA enable, or `TCTRL[6]` setup with inputmux request-enable. Keep
+physical scan mapping, USB configuration-descriptor delivery, protected-tail
+recovery, and authorized on-device parity open.
