@@ -4290,3 +4290,32 @@ Verification:
   remain the latest Rust gates, not newly run for this round.
 - No USB/HID access, reset, device write, erase, flash, or parity operation;
   separate approval remains required before hardware write or flash.
+
+## Round 265 — trace the candidate response path into USB context (2026-12-13)
+
+Pinned the response builder, queue selector, insertion/get helpers, dual-queue
+consumer, guarded worker/write path, `usb_dc_attach`, mode-6 context initializer,
+and endpoint-write dispatcher in the candidate image. Marker `0xf1` selects queue
+`0x20001590`; its initial template specifies 64-byte items and capacity 64. If
+the startup copy occurs, this descriptor is unchanged, and insertion succeeds,
+the queue helper copies all 64 bytes of the response record. The consumer polls
+q0 before q1 and passes a 64-byte buffer through conditional worker/device gates.
+Separately, `usb_dc_attach` at `[0xd444,0xd494)` passes `root+8` as the mode-6
+initializer's output pointer; initializer `0x10aa0` stores its candidate context
+pointer there. The endpoint-write dispatcher at `0xd77c` later loads the same
+root's `+8` context and calls a method through the operation table at root
+`+0x0c`. These are joined candidate-static paths only; they do not establish
+startup/task execution, enqueue or callback success, descriptor mapping, host
+receipt, or runtime USB behavior. Evidence and span hashes are in
+`research/source-captures/keyboard-candidate-response-usb-context-trace-round265-2026-12-13.md`.
+
+Verification:
+
+- Focused `tests/test_response_usb_context_trace_round265.py`: **5 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **421 passed, 0 failed**;
+  `git diff --check` passed.
+- No Rust inputs changed; Round 263's `kb-core` tests 146/146, Clippy, scoped
+  rustfmt, and Cortex-M33 release ELF checks remain the latest Rust gates, not
+  reruns for this source-analysis round.
+- No USB/HID access, reset, write, erase, flash, or parity operation; separate
+  approval remains required for device write/flash.

@@ -548,7 +548,7 @@ changed and Rust gates were not rerun (Round 215 remains the latest checkpoint).
 No hardware/HID access, reset, write, erase, flash or parity operation; mixed
 worktree preserved; no staging, commit, or push.
 
-## Current offline checkpoint — Round 264 (2026-12-13)
+## Previous offline checkpoint — Round 264 (2026-12-13)
 
 Round 263's bounded Ping/Version handler remains host-only and disconnected from
 USB. Round 264 corrected response-tail and pointer-provenance claims using the
@@ -576,3 +576,36 @@ inventing hardware facts. Actual configuration/interface/endpoint descriptors,
 physical mapping, protected-tail recovery, complete USB delivery, and authorized
 on-device parity remain open. No USB/HID access, reset, write, erase, or flash
 occurred; separate approval remains required for device write/flash.
+
+## Current offline checkpoint — Round 265 (2026-12-13)
+
+Round 265 pinned the candidate response builder, queue selector/descriptor/copy
+helpers, dual-queue consumer, gated worker/write path, and USB context path. The
+builder's marker `0xf1` selects q1 `0x20001590`; its candidate template specifies
+64-byte items and capacity 64. If the conditional startup copy occurs, the
+descriptor remains unchanged, and enqueue succeeds, the helper copies the full
+64-byte response record. Consumer `0x42b0` checks q0 before q1 and passes a
+64-byte buffer through gated worker `0x7ed4`. In the separately bounded context
+path, `usb_dc_attach` conditionally passes root `0x200049b8+8` as the mode-6
+initializer's output pointer; the initializer writes candidate context pointer
+`0x20007ba0` there. Dispatcher `0xd77c` reads this field after selector checks
+and calls indirectly through the table at root `+0x0c`. These remain conditional
+candidate-static paths: queue/task/context/callback execution, transfer success,
+descriptor mapping, host-visible endpoint, and host receipt are unproved. The
+64-byte queue shape is not USB integration or parity evidence.
+
+Round 265 focused regression: 5/5; final serial Python suite: 421/421;
+`git diff --check`: passed. No Rust inputs changed, so Round 263 remains the
+latest verified Rust gate: `kb-core` 146/146, Clippy and scoped rustfmt clean,
+Cortex-M33 release ELF verified as ARM EABI5 / `armv8-m.main` (entry `0x7c1`,
+text 7,868 / data 4 / BSS 8). No hardware operation was performed.
+
+Next offline action: correlate the candidate endpoint selector/table and its
+conditional initialization with the candidate HID configuration/interface/
+endpoint descriptor bytes, without assuming an internal selector equals a host
+endpoint or report ID. Keep the Rust USB transport unwired until descriptor,
+driver, and board facts are independently established. Continue the separate
+scan/ADC mapping and protected-tail recovery work. Actual endpoint mapping,
+physical scan mapping, protected-tail recovery, complete USB delivery, and
+authorized on-device parity remain open. No USB/HID access, reset, write, erase,
+or flash occurred; separate approval remains required for device write/flash.
