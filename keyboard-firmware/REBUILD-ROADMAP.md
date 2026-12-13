@@ -731,9 +731,38 @@ a write to request-enable bit 21. Candidate ADC0 FIFO0 routing remains
 unresolved. Focused regression 2/2; the final suite and generated metrics are
 recorded in the build log. No Rust inputs or device state changed.
 
-Next offline action: trace the remaining direct stores at `0xdc4e` and `0xdd08`
-through bounded raw def-use and exact-part register definitions, then continue
-only from evidence-supported paths. Stop where object provenance or invocation
-remains unresolved; do not infer hardware ownership from register-shaped or
-pointer-shaped values. No Rust inputs or device state changed; separate
-approval remains required before USB/HID access, reset, write, erase, or flash.
+### Round 273 — candidate DMA channel-clear paths and signed-index boundary
+
+The selected paths at `0xdc4e` and `0xdd08` both clear `DMA_CHANNEL_CFG.HWTRIGEN`
+bit 1 with `BIC #2`, conditional on base/index arithmetic resolving to a valid
+LPC5526 channel. Neither bounded path shows an explicit `0..22` channel check.
+The helper `0x18ca8` uses `base+0x28+4*(index[7:5])` and sets bit
+`index[4:0]`; for valid DMA0 channels this targets `COMMON[0].ENABLECLR`, not
+`ENABLESET`. A conditional `-1` path at `0xdd08` requires selector equality
+(`r9 == r2`); under the DMA0-base assumption it calculates helper address
+`0x40082044` (`COMMON[0].RESERVED_4`) and CFG address `0x400823f0` in the
+pre-channel `RESERVED_1` gap. A mismatch skips both operations. These are
+candidate-static calculations, not observed invalid runtime input or MMIO
+effects. Candidate data contains a possible DMA0-base chain through
+`0x1e218`/`0x223d8`, but object-to-entry invocation, runtime base/index values,
+all-writer coverage, and ADC0 FIFO0 request routing remain unproved.
+
+Evidence capture: `research/source-captures/keyboard-candidate-dma-channel-cfg-clear-round273-2026-12-13.md`.
+Regression: `tests/test_dma_channel_cfg_clear_round273.py`.
+Focused regression: 4/4. Final serial Python suite: 456/456. Generated progress:
+1,038/1,038 named definitions, 15/38 historically live-confirmed normal
+commands, 259,584/262,144 readable flash bytes, 0/10 write-class operations;
+treemap 21 modules. `git diff --check` and progress JSON validation passed.
+No Rust inputs changed or Rust gates rerun. No USB/HID access, reset, write,
+erase, flash, parity operation, or hardware access occurred.
+
+Next offline action: continue with the candidate object-to-dispatch path and
+try to establish or reject a complete argument path from object `0x1e218`
+through dispatcher `0x1858` to configure slot `0xdae4`. Trace the selected
+method-table slot and each caller's actual object/index setup; do not treat
+table membership or a pointer-shaped value as invocation evidence. If the path
+ends at unresolved dispatch, preserve that boundary and return to computed or
+indirect DMA/INPUTMUX writer analysis. Effective ADC0 FIFO0 routing, physical
+scan mapping, USB delivery, protected-tail recovery, and authorized on-device
+parity remain open. Separate approval remains required before device write or
+flash.

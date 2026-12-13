@@ -4532,3 +4532,47 @@ Verification:
 - `python3 -m json.tool progress.json` and `git diff --check` passed.
 - No Rust inputs changed; no Rust gates rerun. No USB/HID access, reset, write,
   erase, flash, or parity operation; separate approval remains required.
+
+## Round 273 — candidate DMA channel-clear paths and signed-index boundary (2026-12-13)
+
+Pinned candidate image SHA-256 `9f36ad17...896b43`,
+`dma_mcux_lpc_configure` extent `[0xdae4,0xde9c)` / 952 bytes / span SHA-256
+`a5adc780...a16f90`, and helper `0x18ca8` extent `[0x18ca8,0x18cc4)` / 28
+bytes / span SHA-256 `eea43748...b3042`. Independent raw review and local
+disassembly confirm both selected CFG stores (`0xdc4e`, `0xdd08`) perform
+`BIC #2` and therefore clear candidate `DMA_CHANNEL_CFG.HWTRIGEN` bit 1, if
+the base/index arithmetic resolves to a valid LPC5526 DMA channel. No visible
+`0..22` channel validation is present in these bounded paths.
+
+The indexed helper at `0x18ca8` computes `base + 0x28 + 4*(index[7:5])` and ORs
+bit `index[4:0]`. For valid DMA0 channels, base `+0x28` is
+`DMA0.COMMON[0].ENABLECLR`, not `ENABLESET`. On the `0xdd08` signed `-1` branch,
+`0xdcc4` selects `0xdce4`; only selector equality (`r9 == r2`) falls through
+`0xdce6` into the helper and following store. Conditionally on that branch and
+DMA0 base `0x40082000`, the helper calculates `0x40082044` / mask
+`0x80000000` (`COMMON[0].RESERVED_4`), and the CFG store calculates
+`0x400823f0` inside the pre-channel `RESERVED_1` gap. A selector mismatch
+branches to `0xdd0c` and skips both. These are conditional candidate-static
+address calculations only: no runtime invalid index, helper invocation, MMIO
+effect, or function invocation was observed. Candidate object data provides a
+possible DMA0 base chain, but does not establish the function's runtime
+argument. Other signed indexes outside the hardware channel range are also not
+locally checked. This is not a complete DMA/INPUTMUX writer census and does not
+resolve ADC0 FIFO0 request routing.
+
+Evidence capture: `research/source-captures/keyboard-candidate-dma-channel-cfg-clear-round273-2026-12-13.md`.
+Regression: `tests/test_dma_channel_cfg_clear_round273.py`.
+
+Verification:
+
+- Focused Round 273 regression: **4 passed**. The first run exposed two test
+  expectation mismatches against objdump output (`0x18cac` helper instruction
+  offset and explicit `[r2,#0]` formatting); expectations were corrected to
+  the observed disassembly, with no firmware-source edits.
+- Final serial `python3 -m unittest discover -s tests`: **456 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  historically live-confirmed normal commands; readable flash 259,584 / 262,144
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- `python3 -m json.tool progress.json` and `git diff --check` passed.
+- No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
+  write, erase, flash, or parity operation; separate approval remains required.

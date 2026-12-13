@@ -34,8 +34,8 @@ Firmware image SHA-256:
   to the shift count when input bit `0x80` is set.
 - `0x000187d8` — `copy_nested_u16_to_bytes_at_16`: takes the low 16 bits of a
   nested word and stores its low/high bytes at output offsets 16 and 17.
-- `0x00018ca8` — `set_bit_in_context_bitmap`: sets the indexed bit in the
-  32-bit-word bitmap beginning at context offset `0x28`.
+- `0x00018ca8` — `set_bit_in_context_bitmap`: performs an indexed 32-bit-word
+  OR/store at base offset `0x28`; the caller determines what that region is.
 - `0x00018d0e` — `abort_and_clear_active_transfer_for_index`: when the indexed
   record's active byte is nonzero, calls the already-identified abort routine,
   marks the index in the context bitmap, and clears that byte.
@@ -52,6 +52,17 @@ Firmware image SHA-256:
 The byte-framing names are local descriptions of the observed delimiter and
 escape bytes. No exact protocol identity is asserted. Raw Thumb bodies were
 checked against `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` with `arm-none-eabi-objdump`.
+
+### Round 273 caller-specific clarification
+
+Candidate calls at `0xdc38` and `0xdcf0` pass a value loaded through the
+configure object's `+4` pointer field to this helper. If that value is DMA0
+base `0x40082000`, then valid LPC5526 channel indices 0–22 make the helper's
+base-`+0x28` word `DMA0.COMMON[0].ENABLECLR`, not a generic RAM context bitmap.
+The helper's caller passes signed channel indexes and the helper has no visible
+range check; the conditional `-1` path can calculate DMA reserved offsets. See
+the Round 273 capture for exact branch conditions and the limits on object
+provenance, invocation, and runtime effects.
 
 ## Boundaries
 
