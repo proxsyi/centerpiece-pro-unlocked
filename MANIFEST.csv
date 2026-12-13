@@ -693,6 +693,7 @@ address,name,size_bytes,decompile_status
 0x00017c92,usb_get_dev_data_by_iface,26,ok
 0x00017cac,usb_get_dev_data_by_ep,44,ok
 0x00017cd8,lookup_result_field_4_equals_minus_16,22,ok
+0x00017cee,patch_cdc_composite_interface_numbers,20,raw-reconstructed
 0x00017d64,cdc_acm_config_get,84,ok
 0x00017dbc,cdc_acm_fifo_read,86,ok
 0x00017e24,settings_load,6,ok
@@ -748,6 +749,7 @@ address,name,size_bytes,decompile_status
 0x000186ac,littlefs_mkdir,52,ok
 0x000186e0,littlefs_stat,74,ok
 0x0001872a,littlefs_statvfs,86,ok
+0x00018780,patch_hid_interface_number_and_endpoint_count,6,raw-reconstructed
 0x000187ce,store_byte_at_nested_pointer_offset_7,10,ok
 0x000187d8,copy_nested_u16_to_bytes_at_16,20,ok
 0x000187ec,call_0x17c4c_with_byte_if_flags_allow,32,ok

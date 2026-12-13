@@ -4319,3 +4319,31 @@ Verification:
   reruns for this source-analysis round.
 - No USB/HID access, reset, write, erase, flash, or parity operation; separate
   approval remains required for device write/flash.
+
+## Round 266 — reconstruct candidate configuration descriptor callbacks (2026-12-13)
+
+Correlated the hash-pinned descriptor walker at `[0xab78,0xad34)`, its
+conditional indirect callback site at `0xac1c`, two callback rows, descriptor
+template, endpoint-pair records, and the bounded endpoint capability/allocator
+logic. Added raw-reconstructed source/manifest entries for CDC callback
+`0x17cee` (20 bytes) and HID callback `0x18780` (6 bytes), with image/span tests.
+The conditional model produces interface ordinals 0/1/2, a calculated
+configuration length of 107, and endpoint addresses `0x81`, `0x82`, `0x01`,
+`0x83`, `0x02`. These are candidate algorithm results only; startup copy,
+callback execution, final RAM bytes, live enumeration, host-visible endpoint
+mapping, and report-ID mapping remain unproved. The candidate's initial
+configuration and HID report-length fields remain zero.
+
+Verification:
+
+- Focused `tests/test_usb_descriptor_callback_rebuild_round266.py`: **6 passed**.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- Final serial `python3 -m unittest discover -s tests`: **427 passed, 0 failed**;
+  `git diff --check` passed.
+- No Rust inputs changed. Round 263's host tests (146/146), Clippy, scoped
+  rustfmt, and Cortex-M33 release ELF checks remain the latest Rust gates, not
+  reruns for this round.
+- No USB/HID access, reset, write, erase, flash, or parity operation; separate
+  approval remains required for device write/flash.

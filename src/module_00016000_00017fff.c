@@ -3308,6 +3308,29 @@ undefined4 lookup_result_field_4_equals_minus_16(uint param_1)
 }
 
 /* ============================================================================
+ * address:  0x00017cee
+ * name:     patch_cdc_composite_interface_numbers
+ * size:     20 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static ABI model of the interface-row callback. */
+void patch_cdc_composite_interface_numbers(undefined1 *param_1,undefined1 param_2)
+
+{
+  undefined1 bVar1;
+
+  bVar1 = (undefined1)(param_2 + 1U);
+  param_1[2] = param_2;
+  param_1[26] = param_2;
+  param_1[37] = bVar1;
+  param_1[27] = bVar1;
+  param_1[-6] = param_2;
+  return;
+}
+
+/* ============================================================================
  * address:  0x00017d64
  * name:     cdc_acm_config_get
  * size:     84 bytes

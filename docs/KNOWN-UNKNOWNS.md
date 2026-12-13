@@ -1,6 +1,6 @@
 # Centerpiece Pro MCU — Known Unknowns and Open Gaps
 
-> **Scope and evidence status (updated 2026-12-12).** This document analyzes the public CDN
+> **Scope and evidence status (updated 2026-12-13).** This document analyzes the public CDN
 > candidate for the Centerpiece Pro MCU, version `0.6.2-362dfdd`, SHA-256
 > `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The candidate was downloaded
 > from XPanel's public CDN and its hash matched on 2026-11-27. Later read-only flash dumps confirmed
@@ -790,3 +790,25 @@ This section preserves the original 2026-12-01 readback analysis. A fresh read-o
   corrected writeup, hand-verified against raw disassembly plus 11 more cross-corroborated
   renames: `docs/ZEPHYR-RTOS-MATCH.md`. Not resolved: the exact Zephyr version/commit (older than
   this project's `refs/zephyr` checkout, per an `z_do_kernel_oops` argument-count difference).
+
+## Candidate descriptor walker and interface callbacks (Round 266; 2026-12-13)
+
+The hash-pinned candidate walker at `[0xab78,0xad34)` contains a conditional
+indirect callback at `0xac1c`; the two interface rows point to bounded callback
+entries at `0x17cee` (CDC interface/IAD/Union fields) and `0x18780` (HID
+interface number and endpoint count). Under the modeled candidate template walk,
+the three alt-zero interface ordinals are 0/1/2 and the first-fit endpoint
+addresses are `0x81`, `0x82`, `0x01`, `0x83`, `0x02`. This is a conditional
+candidate-static reconstruction only. Startup copy and callback execution,
+final RAM descriptor bytes, emitted configuration, live enumeration, and
+host-visible endpoint/report-ID mapping remain unverified. The candidate's
+initial `wTotalLength`/interface count and HID report-descriptor length are zero;
+the reconstruction does not establish their live values. See
+`research/source-captures/keyboard-candidate-usb-descriptor-callback-rebuild-round266-2026-12-13.md`
+and `tests/test_usb_descriptor_callback_rebuild_round266.py`.
+
+Remaining USB gaps include initialization order relative to endpoint registration,
+actual configuration-descriptor capture, the descriptor-to-driver transfer path,
+USB controller integration in Rust, and host receipt of keyboard/media reports.
+No hardware access or device operation occurred in this round; separate approval
+is still required for any USB/HID access, reset, write, erase, or flash.

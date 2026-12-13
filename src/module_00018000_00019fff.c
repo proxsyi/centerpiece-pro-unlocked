@@ -1158,6 +1158,23 @@ int littlefs_statvfs(int param_1,undefined4 param_2,int *param_3)
 }
 
 /* ============================================================================
+ * address:  0x00018780
+ * name:     patch_hid_interface_number_and_endpoint_count
+ * size:     6 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+/* Candidate-static ABI model of the interface-row callback. */
+void patch_hid_interface_number_and_endpoint_count(undefined1 *param_1,undefined1 param_2)
+
+{
+  param_1[2] = param_2;
+  param_1[4] = 2;
+  return;
+}
+
+/* ============================================================================
  * address:  0x000187ce
  * name:     store_byte_at_nested_pointer_offset_7
  * size:     10 bytes

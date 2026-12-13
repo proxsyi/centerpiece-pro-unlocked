@@ -577,35 +577,34 @@ physical mapping, protected-tail recovery, complete USB delivery, and authorized
 on-device parity remain open. No USB/HID access, reset, write, erase, or flash
 occurred; separate approval remains required for device write/flash.
 
-## Current offline checkpoint — Round 265 (2026-12-13)
+## Current offline checkpoint — Round 266 (2026-12-13)
 
-Round 265 pinned the candidate response builder, queue selector/descriptor/copy
-helpers, dual-queue consumer, gated worker/write path, and USB context path. The
-builder's marker `0xf1` selects q1 `0x20001590`; its candidate template specifies
-64-byte items and capacity 64. If the conditional startup copy occurs, the
-descriptor remains unchanged, and enqueue succeeds, the helper copies the full
-64-byte response record. Consumer `0x42b0` checks q0 before q1 and passes a
-64-byte buffer through gated worker `0x7ed4`. In the separately bounded context
-path, `usb_dc_attach` conditionally passes root `0x200049b8+8` as the mode-6
-initializer's output pointer; the initializer writes candidate context pointer
-`0x20007ba0` there. Dispatcher `0xd77c` reads this field after selector checks
-and calls indirectly through the table at root `+0x0c`. These remain conditional
-candidate-static paths: queue/task/context/callback execution, transfer success,
-descriptor mapping, host-visible endpoint, and host receipt are unproved. The
-64-byte queue shape is not USB integration or parity evidence.
+Round 266 correlated the candidate descriptor walker, interface rows, callback
+entries, endpoint template, and bounded endpoint allocator. The walker has a
+conditional indirect callback at `0xac1c`; the two rows target CDC callback
+`0x17cee` and HID callback `0x18780`. Under the modeled candidate traversal,
+interface ordinals become 0/1/2, the configuration total is calculated as 107,
+and first-fit endpoint addresses are `0x81`, `0x82`, `0x01`, `0x83`, `0x02`.
+These are conditional candidate-static results, not proof of startup copy,
+callback execution, final RAM descriptors, actual enumeration, or host-visible
+endpoint/report-ID mapping. The candidate template's initial configuration
+length/count and HID report length remain zero. Exact raw spans and limits are
+recorded in `research/source-captures/keyboard-candidate-usb-descriptor-callback-rebuild-round266-2026-12-13.md`.
 
-Round 265 focused regression: 5/5; final serial Python suite: 421/421;
-`git diff --check`: passed. No Rust inputs changed, so Round 263 remains the
-latest verified Rust gate: `kb-core` 146/146, Clippy and scoped rustfmt clean,
-Cortex-M33 release ELF verified as ARM EABI5 / `armv8-m.main` (entry `0x7c1`,
-text 7,868 / data 4 / BSS 8). No hardware operation was performed.
+Round 266 focused regression: 6/6 passed. Final serial Python suite: 427/427;
+`git diff --check`: passed. Generated progress reports 1,038/1,038 named
+definitions, and the treemap has 21 modules. No Rust inputs changed; Round 263
+remains the latest verified Rust gate: `kb-core` 146/146, Clippy and scoped
+rustfmt clean, Cortex-M33 release ELF verified as ARM EABI5 / `armv8-m.main`
+(entry `0x7c1`, text 7,868 / data 4 / BSS 8). No hardware operation was
+performed.
 
-Next offline action: correlate the candidate endpoint selector/table and its
-conditional initialization with the candidate HID configuration/interface/
-endpoint descriptor bytes, without assuming an internal selector equals a host
-endpoint or report ID. Keep the Rust USB transport unwired until descriptor,
-driver, and board facts are independently established. Continue the separate
-scan/ADC mapping and protected-tail recovery work. Actual endpoint mapping,
-physical scan mapping, protected-tail recovery, complete USB delivery, and
-authorized on-device parity remain open. No USB/HID access, reset, write, erase,
-or flash occurred; separate approval remains required for device write/flash.
+Next offline action: trace the candidate initialization ordering between
+configuration-template walking and endpoint callback registration/consumption,
+without treating candidate reachability as execution. Keep the Rust USB
+transport unwired until descriptor, driver, and board facts are independently
+established. Continue separate scan/ADC mapping and protected-tail recovery work.
+Actual USB descriptor delivery, host-visible endpoint mapping, physical scan
+mapping, protected-tail recovery, complete USB delivery, and authorized on-device
+parity remain open. No USB/HID access, reset, write, erase, or flash occurred;
+separate approval remains required for device write/flash.
