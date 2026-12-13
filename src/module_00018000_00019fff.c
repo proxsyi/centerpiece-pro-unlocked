@@ -2319,6 +2319,34 @@ undefined4 set_pwm_duty_cycle_percent(int param_1,uint param_2,uint param_3)
 }
 
 /* ============================================================================
+ * address:  0x000192c4
+ * name:     set_pwm_duty_cycle_percent_to_100
+ * size:     6 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+undefined4 set_pwm_duty_cycle_percent_to_100(int param_1,uint param_2)
+
+{
+  return set_pwm_duty_cycle_percent(param_1,param_2,100);
+}
+
+/* ============================================================================
+ * address:  0x000192ca
+ * name:     set_pwm_duty_cycle_percent_to_0
+ * size:     6 bytes
+ * thunk:    false
+ * status:   raw-reconstructed
+ * ======================================================================== */
+
+undefined4 set_pwm_duty_cycle_percent_to_0(int param_1,uint param_2)
+
+{
+  return set_pwm_duty_cycle_percent(param_1,param_2,0);
+}
+
+/* ============================================================================
  * address:  0x000192d0
  * name:     storage_dispatch_to_all_devices
  * size:     34 bytes

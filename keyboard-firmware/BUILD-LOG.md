@@ -3943,3 +3943,36 @@ No USB/HID access, reset, device write, erase, flash, or parity operation occurr
 Remaining offline focus: trace the actual caller/object for API slot
 `0x223ec[0]`, then continue the effective ADC0 FIFO0 request-route audit.
 Separate approval remains required before hardware write or flash.
+
+## Round 255 — catalog candidate PWM fixed-percent wrappers (2026-12-12)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. Added
+`set_pwm_duty_cycle_percent_to_100` at `0x192c4` and
+`set_pwm_duty_cycle_percent_to_0` at `0x192ca`, each with a six-byte raw span.
+The candidate `pwmleds` method table at `0x224ac` contains Thumb-tagged words
+`0x192c5` and `0x192cb`; raw instructions set `r2` to 100 or 0 and tail-branch
+to the existing `set_pwm_duty_cycle_percent` at `0x1927c`. The spans exactly
+fill `[0x192c4,0x192d0)` between the existing 72-byte method and
+`storage_dispatch_to_all_devices` at `0x192d0`. Source/manifest entries are
+marked `raw-reconstructed`. These are candidate-static references and bytes,
+not proof of invocation, runtime reachability, installed-image identity, or
+hardware behavior; the API-slot `0x223ec[0]` caller remains unresolved.
+
+Verification:
+
+- Focused Round 255 plus Round 234/235 regressions: **6 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **410 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,036/1,036** named definitions, 15/38
+  historically live-confirmed commands, 259,584/262,144 readable flash bytes,
+  and 0/10 write-class operations tested.
+- `python3 tools/treemap.py`: **21 modules**.
+- Rust sources, target configuration, dependencies, and link inputs were
+  unchanged; Rust gates were not rerun. Latest supplemental Round 254 gates
+  remain `kb-core` tests 120/120, clippy with warnings denied, and a Cortex-M33
+  release ELF/build inspection.
+
+No USB/HID access, reset, device write, erase, flash, or parity operation
+occurred. Remaining offline focus: resolve the actual caller/object for DMA API
+slot `0x223ec[0]`, then continue the effective ADC0 FIFO0 request-route audit.
+Separate approval remains required before hardware write or flash.

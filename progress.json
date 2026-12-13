@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-12T22:41:49+00:00",
-  "git_commit": "679f3e9",
+  "generated_at": "2026-12-13T00:14:32+00:00",
+  "git_commit": "56c7ded",
   "firmware_reconstruction": {
     "description": "Decompiled functions in src/ with a real (non-FUN_) name",
-    "total_functions": 1034,
+    "total_functions": 1036,
     "unnamed_fun_": 0,
-    "named": 1034,
+    "named": 1036,
     "pct_named": 100.0
   },
   "live_protocol_verification": {
