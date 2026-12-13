@@ -30,6 +30,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actuation;
+pub mod companion;
 pub mod consumer;
 pub mod descriptor;
 pub mod hid;

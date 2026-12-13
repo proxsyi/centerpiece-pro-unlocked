@@ -19,13 +19,13 @@
 //! byte-for-byte match between those two sources. This is the
 //! project's first confirmed static-image-to-live-device correlation
 //! for the USB *device* descriptor specifically (the HID *report*
-//! descriptor in `descriptor.rs` was confirmed separately). It does
-//! **not** prove this exact candidate firmware build is the code
-//! currently executing on the device (no version/code readback was
-//! performed for this descriptor), and it is not itself an
-//! enumeration driver: no USB controller, endpoint, or configuration
-//! descriptor bring-up exists yet. See `docs/UPDATE-READINESS.md` for
-//! the remaining open gates.
+//! descriptor in `descriptor.rs` was confirmed separately). A separate
+//! live `CMD_VERSION` response is documented in `docs/PROTOCOL.md`; it is
+//! a self-reported version string, not a hash, authenticated attestation,
+//! or full code readback, so the exact executing binary remains unverified.
+//! This is not itself an enumeration driver: no USB controller, endpoint,
+//! or configuration descriptor bring-up exists yet. See
+//! `docs/UPDATE-READINESS.md` for the remaining open gates.
 //!
 //! The one-byte difference between what a real device returns for a
 //! `GET_DESCRIPTOR(DEVICE)` request and what is stored here is none:

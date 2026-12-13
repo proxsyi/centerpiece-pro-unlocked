@@ -4167,3 +4167,57 @@ Actual CPro configuration descriptors, physical scan mapping, protected-tail
 recovery, real USB enumeration/report delivery, and authorized device parity
 remain open. No USB/HID access, reset, write, erase, flash, or parity operation
 occurred; separate approval remains required before any device write or flash.
+
+## Round 262 — add bounded companion receive-buffer framing (2026-12-13)
+
+Added borrowed-slice request and response framing decoders in
+`kb_core::companion`. `decode_report_buffer` covers the candidate receive
+buffer's fixed 64-byte shape, report ID 3, length byte, normal marker `0xf0`,
+and RPC marker `0x10`; `decode_response_buffer` covers report ID 4, the
+live-confirmed `0xf1` marker, echoed command, and declared payload. Request
+fields follow candidate-static checks and captured-client construction in
+`docs/PROTOCOL.md`; synthetic request vectors are not verbatim live frames.
+Tests also use the exact recorded Ping response (zero payload) and the exact
+captured Version response. A prior text transcription had one extra trailing
+`00`; comparison with the original Rita terminal output archived in the
+investigation session confirmed both reports are 64 bytes and the Version
+payload is 13 bytes. Corrected the transcription and changed the integration
+test to decode the complete captured Version frame. No new device access was
+performed for this archival correction. Also corrected the Version ASCII-hex
+annotation to its 13-byte payload and distinguished the shared absolute suffix
+from each report's unused tail. `docs/PROTOCOL.md` now separates passive
+descriptor capture from the separate version response and records the common
+suffix by verified absolute offsets. The USB descriptor module documentation
+calls the `CMD_VERSION` value self-reported, not an attestation. The two frames
+do not establish whether undeclared padding is stale or deterministic. RPC length
+2 is rejected rather than reproducing unsigned underflow; response length bounds
+are defensive capacity checks, not verified limits for every stock response. Framing only: no command
+dispatch, USB connection, or general interoperability. The MCU binary does not
+call these APIs; its build does not prove they are linked into that artifact.
+
+Verification:
+
+- TDD RED: focused integration tests failed to compile because the module/API
+  (then response API) did not yet exist; GREEN `cargo test --offline -p kb-core
+  --test companion_protocol`: **14 passed**.
+- `cargo test --offline -p kb-core`: **138 passed, 0 failed** (98 unit, 40
+  integration); `cargo clippy --offline -p kb-core --all-targets -- -D
+  warnings`: passed.
+- `rustfmt --check --edition 2021` on the new decoder and integration test:
+  passed. An earlier check that also passed `lib.rs` caused rustfmt to traverse
+  the module tree and report existing formatting drift in unrelated files; no
+  legacy formatting changes were made.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. Artifact
+  `target/thumbv8m.main-none-eabihf/release/kb-mcu` verified as ARM EABI5 /
+  `armv8-m.main`, entry `0x7c1`; `.text=7868`, `.data=4`, `.bss=8`. The ELF
+  entry disassembly was present; the new companion decoder is not called by the
+  current target binary.
+- Final serial `python3 -m unittest discover -s tests`: **413 tests run, 0
+  failed**; `git diff --check` passed.
+- No USB/HID access, reset, device write, erase, flash, or parity operation
+  occurred; separate approval remains required before hardware write or flash.
+
+Next companion work: bound supported command semantics using only independently
+established behavior before adding dispatch; then continue the real USB driver,
+board-mapping and protected-tail recovery work. Authorized hardware parity remains
+outstanding.
