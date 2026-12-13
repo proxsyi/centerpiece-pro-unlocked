@@ -768,3 +768,14 @@ census. The object `0x1e218` to dispatcher `0x1858` to configure slot `0xdae4`
 edge remains unproved. Effective ADC0 FIFO0 routing, physical scan mapping, USB
 delivery, protected-tail recovery, and authorized on-device parity remain open.
 Separate approval remains required before device write or flash.
+
+Round 275 resolved a nearby but unrelated direct-lookup lead: the two
+`device_get_binding` calls in gap `[0x81b2,0x827c)` load the string
+`EXT_POWER`, not the DMA object's name. Their bounded candidate code spans and
+literal pools are recorded in
+`research/source-captures/keyboard-candidate-ext-power-lookup-gap-round275-2026-12-13.md`;
+tagged words at `0x20a08`/`0x20a0c` do not establish callback-table ownership or
+invocation. This does not close the DMA-object-to-dispatcher edge or the ADC0
+FIFO0 request-enable writer audit. Continue from the next untraced computed or
+indirect DMA/INPUTMUX edge; do not revisit this direct EXT_POWER lead without a
+new caller or dataflow hypothesis.

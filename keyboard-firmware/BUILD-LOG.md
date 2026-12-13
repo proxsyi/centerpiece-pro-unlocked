@@ -4585,3 +4585,11 @@ Evidence capture: `research/source-captures/keyboard-candidate-syscon-dynamic-wr
 Regression: `tests/test_syscon_dynamic_writer_bounds_round274.py`.
 
 Verification: focused regression **2/2 passed**; final serial `python3 -m unittest discover -s tests`: **458 passed, 0 failed**. `python3 tools/progress.py` reports 1,038 / 1,038 named definitions, 15 / 38 historically live-confirmed normal commands, 259,584 / 262,144 readable flash bytes, and 0 / 10 write-class operations; `python3 tools/treemap.py` reports 21 modules. `python3 -m json.tool progress.json` and `git diff --check` passed. No firmware source or Rust input changed. No hardware/USB/HID access, reset, write, erase, flash, or parity operation occurred; separate approval remains required.
+
+## Round 275 — bound candidate EXT_POWER lookup entries in the DMA lookup gap
+
+Read-only analysis pinned candidate code spans `[0x81d8,0x822a)` and `[0x8230,0x826a)` inside manifest gap `[0x81b2,0x827c)`. Their separate PC-relative literal pools both resolve to `0x237f2` / `EXT_POWER`; the direct lookup arguments are therefore not the DMA registry object's `dma-controller@82000` name. Candidate words `0x8231` and `0x81d9` at `0x20a08` and `0x20a0c` suggest data references to these entry addresses but do not establish the containing object's identity, registration, selection, or runtime invocation. The two bounded bodies also save `r2`/`r3` into local stack storage that is not read within these spans; intended callback ABI and caller values remain unresolved. This closes only the two direct lookup leads and does not exclude indirect/computed routes or resolve DMA dispatch/request routing. No C source or manifest row was added.
+
+Evidence: `research/source-captures/keyboard-candidate-ext-power-lookup-gap-round275-2026-12-13.md`; regression: `tests/test_dma_ext_power_lookup_gap_round275.py` (with existing Round 254 lookup regression).
+
+Verification: combined focused tests **5 passed**; final serial `python3 -m unittest discover -s tests`: **460 passed, 0 failed**. No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity operation, or other hardware access occurred; separate approval remains required.

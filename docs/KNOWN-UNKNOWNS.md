@@ -942,3 +942,23 @@ live-confirmed normal commands, 259,584/262,144 readable flash bytes, 0/10
 write-class operations; treemap 21 modules. Progress JSON validation and
 `git diff --check` passed. No hardware/device operation occurred; separate
 approval remains required for USB/HID access, reset, write, erase, or flash.
+
+### Candidate EXT_POWER lookup entries in the prior DMA lookup gap (Round 275; static only)
+
+The direct `device_get_binding` sites at `0x81e6` and `0x823e` lie in the
+manifest gap `[0x81b2,0x827c)`. Bounded candidate spans `[0x81d8,0x822a)` and
+`[0x8230,0x826a)` each load the literal `0x000237f2`, whose string is
+`EXT_POWER`; neither call supplies the DMA registry object's
+`dma-controller@82000` name. Exact-word screening finds candidate Thumb-tagged
+values `0x8231`/`0x81d9` at `0x20a08`/`0x20a0c`, but does not establish table
+ownership, registration, selection, or invocation. The local wrappers inspect
+an entry `r0`-relative word at `+4` and call helpers `0x16c70`, `0x16c7e`, or
+`0x16c8c` on selected paths; the saved entry `r2`/`r3` values are not read again
+within the bounded bodies, so intended ABI/caller values remain unresolved.
+This closes only these two direct lookup leads as non-DMA name arguments. It
+does not exclude indirect/computed lookups, dispatch, or DMA object routes
+elsewhere, and does not resolve the object `0x1e218` to API dispatcher `0x1858`
+or configure slot `0xdae4` edge. Candidate ADC0 FIFO0 request-enable routing
+remains open. See
+`research/source-captures/keyboard-candidate-ext-power-lookup-gap-round275-2026-12-13.md`
+and `tests/test_dma_ext_power_lookup_gap_round275.py`.
