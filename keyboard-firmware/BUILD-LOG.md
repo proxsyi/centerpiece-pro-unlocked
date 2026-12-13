@@ -4646,3 +4646,51 @@ Verification:
 - No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
   write, erase, flash, parity, or other hardware operation occurred; separate
   approval remains required before device write/flash.
+
+## Round 279 — candidate endpoint prime/completion path and USB1 high-speed device correlation (2026-12-13)
+
+On the pinned 153,296-byte candidate image (SHA-256
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), continued
+the Round 278 controller-method chain downstream. Selected method `0x1b336`
+stores buffer/length into the endpoint-state record (`strd r6, r3, [r4,#12]`)
+and branches to transaction `0x1b240`; internal row 1 (EP0-IN `0x80`) satisfies
+the control test (`index>>1 == 0`) and tail-branches to `0x1b15c`. `0x1b15c`
+clamps the chunk to `maxPacketSize` (low 12 bits at `[epState+20]`), performs
+the 4 MiB `DATABUFSTART` range test through `[[context+0x160]+12]`, and calls
+endpoint-prime `0x1afc0` unless the `context+0x169` inhibit byte is set.
+`0x1afc0` sets the transferring bit (`[epState+0x15] |= 0x20`), accumulates
+`transferPrimedLength`, and writes an ACTIVE (`0x80000000`) command word to
+`[[context+0x164] | endpointIndex<<3 | odd<<2]`; the speed byte at
+`context+0x16b` selects `length<<11`/11-bit address (nonzero) versus
+`length<<16`/16-bit address (zero). Completion `0x1b37c` clears the list
+entries to `0x40000000`, toggles `EPINUSE` (`[base+0x18]`) and `EPSKIP`
+(`[base+0x14]`), and writes the endpoint bit to `INTSTAT` (`[base+0x20]`).
+
+Peripheral identity is better classified, not unresolved: mode 6 points to the
+USB1 high-speed device controller, while mode 4 points to the separate full-speed
+USB0 device controller. Exact-part LPC5526 headers show different `DATABUFSTART`
+masks; USBHSD's `EPLISTSTART` divides the same combined `0xFFFFFF00` mask into
+programmable/fixed portions. The candidate's software 4 MiB buffer-range check
+alone does not establish a mismatch. The ISR candidate `0x1b956` (tail-branched
+from `0xd22a`) is pinned by extent only and remains unnamed per Round 31's ABI
+rejection. No controller acceptance, completion, bus delivery, host receipt, or
+enumeration is proved; no Rust USB transport was wired.
+
+Evidence capture:
+`research/source-captures/keyboard-candidate-usbhsd-endpoint-prime-completion-round279-2026-12-13.md`.
+Regression: `tests/test_usbhsd_endpoint_prime_completion_round279.py`.
+
+Verification:
+
+- Focused Round 279 regression: **7 passed** (one initial assertion corrected:
+  Transaction receives internal row index 1 for EP0-IN, not raw endpoint
+  `0x80`; `1>>1 == 0` is the control test).
+- Final serial `python3 -m unittest discover -s tests`: **478 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,040 / 1,040** named definitions; 15 / 38
+  historically live-confirmed normal commands; readable flash 259,584 / 262,144
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- Progress JSON parsed successfully; generated progress snapshot identifies
+  source HEAD `76d75f1`. `git diff --check` passed.
+- No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
+  write, erase, flash, parity, or other hardware operation occurred; separate
+  approval remains required before device write/flash.

@@ -856,3 +856,49 @@ descriptor behavior are independently established. Physical scan mapping,
 effective ADC0 FIFO0 routing, protected-tail recovery, complete USB delivery,
 and authorized on-device parity remain open. Separate approval remains required
 before device write or flash.
+
+## Round 279 — characterize candidate endpoint priming/completion and USB1 high-speed device selection (2026-12-13)
+
+Continuing the Round 278 chain on the same pinned image, `0x1b336` stores the
+request into the endpoint-state record and branches to transaction `0x1b240`;
+internal row 1 (EP0-IN) takes the control arm to `0x1b15c`, which performs the
+`DATABUFSTART` range test through `[[context+0x160]+12]` and calls
+endpoint-prime `0x1afc0`. `0x1afc0` writes the ACTIVE command word to
+`[[context+0x164] | index<<3 | odd<<2]` with speed-dependent length shift
+(`<<11` HS form when `[context+0x16b]` is nonzero, else `<<16`); completion
+`0x1b37c` clears list entries to `0x40000000` and writes `INTSTAT` at
+`[base+0x20]`. The mode-6 initializer (`0x10aa0`) stores `0x40094000` at global
+context `+0x2cc` and speed byte 1 at `+0x2d7`; downstream `+0x160/+0x164/+0x16b`
+accesses resolve there via context `base+0x16c`. Exact-part LPC5526 headers
+identify `0x40094000` as `USBHSD_BASE_NS` / USB1 high-speed device controller,
+IRQ 47; the NXP LPC55S2x/LPC552x data sheet lists USB1's high-speed host/device
+interface and a USB1 device controller (§7.23.2.1). The mode-4 arm stores
+`0x40084000` (`USB0_BASE_NS`, full-speed USB0 device, IRQ 28). Both are device
+controllers; mode 6 is not a host-only path. Although the register offsets
+coincide, `DATABUFSTART` masks differ (`0xFFC00000` USB0; `0xFFFFFFFF` USBHSD);
+`EPLISTSTART` has the same combined `0xFFFFFF00` mask, partitioned by USBHSD
+into programmable/fixed portions `0x000FFF00` / `0xFFF00000`. The candidate's
+software 4 MiB buffer range check alone does not prove a register mismatch. Startup execution and exact register-level
+compatibility remain unproved. The `0x1b956` ISR candidate remains unnamed (Round
+31 ABI rejection).
+
+Candidate-static scheduling evidence only: no controller acceptance, interrupt
+completion, bus delivery, host receipt, or enumeration is proved, and no Rust
+USB transport is wired. Exact spans, hashes, and limits are recorded in
+`research/source-captures/keyboard-candidate-usbhsd-endpoint-prime-completion-round279-2026-12-13.md`.
+The focused regression is `tests/test_usbhsd_endpoint_prime_completion_round279.py`.
+
+Round 279 focused tests: 7/7. Final serial suite, generated progress/treemap,
+JSON validation, and whitespace checks are recorded in `BUILD-LOG.md` after the
+final verification run. No Rust inputs changed, so no Rust gates were rerun. No
+USB/HID access, reset, write, erase, flash, parity, or other hardware operation
+occurred.
+
+Next offline action: determine which initializer mode/startup state constructs
+the context `usb_dc_ep_write` actually uses (trace `usb_dc_attach` callers and
+phase callbacks), and compare mode-6 constants against `PERI_USB.h` vs
+`PERI_USBHSD.h` field widths to identify the driven block. Keep Rust USB
+transport unwired until controller/board/descriptor facts are independently
+established. Physical scan mapping, effective ADC0 FIFO0 routing,
+protected-tail recovery, complete USB delivery, and authorized on-device parity
+remain open. Separate approval remains required before device write or flash.

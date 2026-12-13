@@ -868,6 +868,46 @@ with regression `tests/test_usb_ep0_configuration_response_round278.py`.
 No hardware access or device operation occurred; separate approval remains
 required for USB/HID access, reset, write, erase, or flash.
 
+### Round 279: characterize candidate endpoint priming/completion and USB1 high-speed device selection
+
+The Round 278 chain now continues statically past `0x1b336`: that method stores
+buffer/length into the endpoint-state record and branches to transaction
+`0x1b240`. Internal row 1 (EP0-IN) satisfies the candidate's control test
+(`index>>1 == 0`) and tail-branches to `0x1b15c`, which clamps the chunk to
+`maxPacketSize`, range-tests `actualBuffer` against `DATABUFSTART` read through
+`[[context+0x160]+12]`, and calls endpoint-prime `0x1afc0`. `0x1afc0` sets the
+transferring bit, accumulates `transferPrimedLength`, and writes an ACTIVE
+command word (`0x80000000`) to `[[context+0x164] | index<<3 | odd<<2]`; the speed
+byte at `context+0x16b` selects `length<<11` (nonzero/HS form) versus
+`length<<16` (zero/FS form). Completion `0x1b37c` clears the same list entries
+to `0x40000000`, toggles `EPINUSE`/`EPSKIP`, and writes `INTSTAT` at
+`[base+0x20]` via the same pointer fields.
+
+The mode-6 initializer stores `0x40094000` at global context `+0x2cc` with
+speed byte 1 at `+0x2d7`; `usb_dc_attach` passes context `base+0x16c`, so the
+method's `+0x160/+0x164/+0x16b` accesses resolve to those mode-6 fields.
+Exact-part LPC5526 headers identify this as `USBHSD_BASE_NS` / USB1 (IRQ 47);
+the NXP LPC55S2x/LPC552x data sheet describes USB1's high-speed host/device
+interface and USB1 device controller (§7.23.2.1). Mode 4 instead stores
+`0x40084000` (`USB0_BASE_NS`, full-speed USB0 device, IRQ 28). The mode-6 base
+therefore positively correlates with a USB1 high-speed **device** controller.
+This is a device-controller path, not a host-only block. Register offsets coincide, but
+field definitions differ: USB0 `DATABUFSTART` mask is `0xFFC00000` and USBHSD's
+is `0xFFFFFFFF`; USB0 `EPLISTSTART` uses combined mask `0xFFFFFF00`, while
+USBHSD splits that same mask into programmable/fixed portions `0x000FFF00` and
+`0xFFF00000`. Candidate 4 MiB range-check logic alone does not show a register
+mismatch. Startup execution and exact register-level compatibility remain unverified.
+
+This remains candidate-static scheduling evidence—not controller acceptance,
+interrupt completion, bus delivery, host receipt, or enumeration. Next offline
+step: compare the complete mode-6 initialization and candidate writes to
+USBHSD register definitions (especially `EPLISTSTART`), then trace startup
+reachability from `usb_dc_attach` through phase callbacks. Keep Rust USB
+transport unwired. Full spans, hashes, and caveats: `research/source-captures/keyboard-candidate-usbhsd-endpoint-prime-completion-round279-2026-12-13.md`
+with regression `tests/test_usbhsd_endpoint_prime_completion_round279.py`.
+No hardware access or device operation occurred; separate approval remains
+required for USB/HID access, reset, write, erase, or flash.
+
 ### Round 269: bounded candidate secure INPUTMUX alias constant screen
 
 The exact LPC5526 header defines secure `INPUTMUX_BASE=0x50006000` and
