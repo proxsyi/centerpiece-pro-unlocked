@@ -4347,3 +4347,38 @@ Verification:
   reruns for this round.
 - No USB/HID access, reset, write, erase, flash, or parity operation; separate
   approval remains required for device write/flash.
+
+## Round 267 — trace candidate USB phase initialization order (2026-12-13)
+
+Pinned the candidate thread-entry order at `0x13a08`: phase index 3, helper
+`0x1dcbe`, then phase index 4. Phase-3 row `0x1e1a0` calls initializer
+`0xa9a4`, which conditionally invokes descriptor walker `0xab78`; the next
+phase-3 row targets an unclassified manifest-gap wrapper at `0xcad4`. On the
+walker's complete path, it returns descriptor base `0x200016c8`; `0xa9a4`
+forwards the pointer to `0xa978`, which stores it at `0x20007370+0x24`.
+Phase-4 `usb_enable` `0xa9cc` later loads that context field and reads descriptor
+offsets `+1` and `+7` for its descriptor-type/EP0-MPS check. The walker and
+`usb_enable` also use the same candidate RAM interface-row range
+`[0x200017ac,0x200017f4)`: the walker updates each endpoint-pair address byte
+at `+4`; `usb_enable` iterates the `0x24`-byte rows and passes each pair's
+callback/address to `usb_dc_ep_set_callback` `0xd918`, which conditionally
+stores the callback in an indexed endpoint slot. This is candidate-static
+producer/consumer dataflow and table order, not proof of startup copy, callback
+success, runtime mutation, configuration-descriptor delivery, enumeration, or
+host-visible mapping. The dispatcher leaves some callback registers
+unspecified; `0xcad4` remains unresolved. The next phase-4 row conditionally
+registers the `HID_0` descriptor through `0x7e7c` and `0xd044`.
+
+Verification:
+
+- Focused Round 267 regression: **6 passed**; related Round 246/266/267 tests:
+  **15 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **433 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- No Rust inputs changed. Round 263's host tests (146/146), Clippy, scoped
+  rustfmt, and Cortex-M33 release ELF checks remain the latest Rust gates, not
+  reruns for this round.
+- No USB/HID access, reset, write, erase, flash, or parity operation; separate
+  approval remains required for device write/flash.

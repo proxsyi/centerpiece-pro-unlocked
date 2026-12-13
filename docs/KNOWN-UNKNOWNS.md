@@ -807,8 +807,25 @@ the reconstruction does not establish their live values. See
 `research/source-captures/keyboard-candidate-usb-descriptor-callback-rebuild-round266-2026-12-13.md`
 and `tests/test_usb_descriptor_callback_rebuild_round266.py`.
 
-Remaining USB gaps include initialization order relative to endpoint registration,
-actual configuration-descriptor capture, the descriptor-to-driver transfer path,
-USB controller integration in Rust, and host receipt of keyboard/media reports.
+Round 267 traces the conditional candidate order: phase 3 calls gated
+initializer `0xa9a4`/walker `0xab78` before phase 4 invokes `0x9670`/
+`usb_enable`, followed by the `HID_0` descriptor-registration callback `0x7e7c`.
+It also establishes candidate-static same-object dataflow: on a complete walk,
+`0xab78` returns descriptor base `0x200016c8`; `0xa9a4` forwards that pointer to
+`0xa978`, which stores it at context `0x20007370+0x24`; `usb_enable` later loads
+that field and reads descriptor offsets `+1` and `+7` for its type/EP0-MPS gate.
+The walker and `usb_enable` also use the same candidate RAM interface-row range
+`[0x200017ac,0x200017f4)`: the walker updates endpoint-pair address bytes at
+pair `+4`, while `usb_enable` iterates the two `0x24`-byte rows and forwards
+each pair's callback and address to `usb_dc_ep_set_callback` (`0xd918`). The
+setter conditionally stores the callback in its indexed endpoint slot. These
+are static pointer, field, and call-argument links—not proof that startup copy,
+walker, callbacks, or USB setup execute. They also do not establish that the
+configuration descriptor is emitted, that the host enumerates the device, or
+what endpoint/report mapping is visible. Remaining USB gaps include actual
+configuration-descriptor capture/delivery, USB controller integration in Rust,
+host receipt of keyboard/media reports, and live endpoint/report-ID mapping. See
+`research/source-captures/keyboard-candidate-usb-phase-order-round267-2026-12-13.md`
+and `tests/test_usb_phase_order_candidate_round267.py`.
 No hardware access or device operation occurred in this round; separate approval
 is still required for any USB/HID access, reset, write, erase, or flash.
