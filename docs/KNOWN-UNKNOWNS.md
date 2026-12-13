@@ -896,3 +896,23 @@ Generated progress remains 1,038/1,038 named definitions with 21 treemap
 modules.
 No hardware or device operation occurred; separate approval remains required
 for USB/HID access, reset, write, erase, or flash.
+
+### Round 272: trace candidate DMA channel CFG and common ENABLESET updates
+
+Candidate bytes in `dma_mcux_lpc_configure` show a packed halfword field split
+into a 7-bit channel for `CHANNEL[channel].CFG` and group/index fields for
+`COMMON[group].ENABLESET`. For a valid DMA0 channel 0–22, the store at `0xdd24`
+ORs `CFG.HWTRIGEN` bit 1 and the store at `0xdd46` ORs the corresponding common
+`ENABLESET` bit. A separate guarded store at `0xde52` ORs `CFG.PERIPHREQEN` bit
+0 using a dynamic unsigned-byte channel index. The bounded sequence does not
+establish all upstream range checks or object provenance. Separate helper calls
+at `0xdd52`/`0xdd64` use INPUTMUX base `0x40006000`, but neither the effective
+destination nor a write to `INPUTMUX.DMA0_REQ_ENA_SET` bit 21 is established.
+Candidate function invocation and effective ADC0 FIFO0 routing remain
+unresolved; stores at `0xdc4e`/`0xdd08` and other computed/indirect paths remain
+open. See
+`research/source-captures/keyboard-candidate-dma-channel-config-hwtrig-enableset-round272-2026-12-13.md`
+and `tests/test_dma_dynamic_channel_enable_set_round272.py`.
+Focused regression passed 2/2; final serial Python suite passed 452/452.
+No USB/HID or hardware operation occurred; separate approval remains required
+for access, reset, write, erase, or flash.

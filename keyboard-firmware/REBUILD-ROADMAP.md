@@ -716,9 +716,24 @@ is bounded to direct/fall-through paths; indirect entry into the interval is
 not audited. Focused regression 3/3; full-suite and generated-metric
 verification are recorded in the build log.
 
-Next offline action: trace the remaining dynamic direct-store bases in
-`dma_mcux_lpc_configure` through bounded raw def-use, stopping where an object
-pointer or invocation path remains unresolved. Do not infer hardware
-ownership from register-shaped or pointer-shaped values. No Rust inputs or
-device state changed; separate approval remains required before any USB/HID
-access, reset, write, erase, or flash.
+### Round 272 — candidate DMA channel configuration register crosswalk
+
+In `dma_mcux_lpc_configure`, the bounded raw path at `0xdd24` indexes
+`CHANNEL[n].CFG` from bits 5–11 and ORs bit 1 (`HWTRIGEN`) when the base is
+DMA0 and the channel is valid. The path at `0xdd46` splits the same field into
+group/index and ORs the corresponding bit in `COMMON[group].ENABLESET`; for
+valid LPC5526 channels 0–22 this is `COMMON[0]`. A separate conditional store at
+`0xde52` sets `CFG.PERIPHREQEN` bit 0 using a dynamic unsigned-byte channel
+index. These remain candidate-static and conditional: object/base provenance,
+upstream bounds, and function invocation are not established. The separate
+INPUTMUX helper calls at `0xdd52`/`0xdd64` use base `0x40006000`, but do not prove
+a write to request-enable bit 21. Candidate ADC0 FIFO0 routing remains
+unresolved. Focused regression 2/2; the final suite and generated metrics are
+recorded in the build log. No Rust inputs or device state changed.
+
+Next offline action: trace the remaining direct stores at `0xdc4e` and `0xdd08`
+through bounded raw def-use and exact-part register definitions, then continue
+only from evidence-supported paths. Stop where object provenance or invocation
+remains unresolved; do not infer hardware ownership from register-shaped or
+pointer-shaped values. No Rust inputs or device state changed; separate
+approval remains required before USB/HID access, reset, write, erase, or flash.

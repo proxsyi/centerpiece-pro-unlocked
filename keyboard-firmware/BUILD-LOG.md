@@ -4494,3 +4494,41 @@ Verification:
 - No Rust inputs changed; no Rust gates rerun.
 - No USB/HID access, reset, write, erase, flash, or parity operation; separate
   approval remains required for device write/flash.
+
+## Round 272 — candidate DMA channel CFG and common ENABLESET crosswalk (2026-12-13)
+
+Pinned candidate image SHA-256 `9f36ad17...896b43` and function
+`dma_mcux_lpc_configure` extent `[0xdae4,0xde9c)` (952 bytes), span SHA-256
+`a5adc780...a16f90`. Raw instructions at `0xdd0c`–`0xdd24` extract bits 5–11
+from the configuration halfword, compute `base + 16*channel`, read CFG at
+`+0x400`, OR bit 1, and store. Exact LPC5526 headers identify bit 1 as
+`DMA_CHANNEL_CFG.HWTRIGEN`; for a valid DMA0 channel 0–22, this is
+`CHANNEL[channel].CFG`. At `0xdd28`–`0xdd46`, bits 10–11 select the common
+register group, bits 5–9 select its bit, and raw code performs an ENABLESET
+read/OR/write at `base + 0x20 + 4*group`. For valid channels 0–22, group 0 and
+the target is DMA0 `COMMON[0].ENABLESET`. With the packed field selecting
+channel 21, the calculated address is `0x40082020` and mask `0x00200000`.
+
+A separate path at `0xde3a`–`0xde52` loads a base pointer from a config object,
+uses its unsigned byte at `+12` as a channel index, reads that channel CFG, and
+conditionally ORs bit 0 when the stack flag is nonzero. Exact-part bit 0 is
+`PERIPHREQEN`. The bounded sequence does not show an index range check; config
+and base provenance remain unresolved. The helper calls at `0xdd52`/`0xdd64`
+are separate INPUTMUX calls using literal base `0x40006000`; their dynamic
+destination/payload do not establish a request-enable write. No inference is
+made about runtime invocation or ADC0 FIFO0 routing.
+
+Evidence capture:
+`research/source-captures/keyboard-candidate-dma-channel-config-hwtrig-enableset-round272-2026-12-13.md`.
+Regression: `tests/test_dma_dynamic_channel_enable_set_round272.py`.
+
+Verification:
+
+- Focused Round 272 regression: **2 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **452 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  historically live-confirmed normal commands; readable flash 259,584 / 262,144
+  bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- `python3 -m json.tool progress.json` and `git diff --check` passed.
+- No Rust inputs changed; no Rust gates rerun. No USB/HID access, reset, write,
+  erase, flash, or parity operation; separate approval remains required.
