@@ -676,9 +676,27 @@ claim is added.
 No Rust inputs changed, and no USB/HID access, reset, write, erase, or flash
 occurred. The device-write/flash boundary remains unchanged.
 
-Next offline action: continue from the already bounded candidate INPUTMUX base
-and helper paths by tracing arithmetic-generated aliases and indirect stores
-from candidate-specific callers. Keep any new address hypothesis tied to raw
-register def-use and bounded caller extents; stop at dynamic/unproved ownership.
-The ADC0 FIFO0 request route, physical scan mapping, USB descriptor delivery,
-protected-tail recovery, and on-device parity remain open.
+### Round 270: bounded direct indexed-helper calls
+
+Pinned helper `0x1ac06` and four relevant caller spans to the candidate image.
+A full forced-Thumb listing decodes six direct `BL` callsites. Fixed calls at
+`0x3210`, `0x61a2`, and `0x61ac`, plus the bounded output-channel call at
+`0xd198`, address below `INPUTMUX.DMA0_REQ_ENA_SET` (`0x40006748`). The two
+`dma_mcux_lpc_configure` calls at `0xdd52` and `0xdd64` have dynamic address
+bounds that include the register, but helper payload masking limits the stored
+value to bits 0..19 and cannot set request-enable bit 21. This is neither proof
+of helper invocation nor a complete writer census; indirect calls, bypass
+writers, dynamic/aliased bases, and alternate instruction boundaries remain
+open. Regression `tests/test_inputmux_direct_writer_bounds_round270.py` pins
+image, manifest extents, span hashes, raw operands, guards, and computed bounds;
+focused tests passed 6/6 and the serial Python suite passed 447/447.
+
+Next offline action: continue candidate-specific bounded analysis of writers
+that bypass `0x1ac06`, including computed/aliased INPUTMUX bases and indirect
+dispatch. Keep caller reachability and MMIO effects unresolved until proven
+from bounded raw instructions and def-use; a pointer-shaped table entry is not
+invocation evidence. The ADC0 FIFO0 request route, physical scan mapping, USB
+delivery, protected-tail recovery, and on-device parity remain open.
+
+No Rust inputs changed or Rust gates rerun in this round; the device-write/flash
+boundary remains unchanged.

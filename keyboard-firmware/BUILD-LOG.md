@@ -4431,3 +4431,30 @@ Verification:
   live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
   write-class operations. `python3 tools/treemap.py`: **21 modules**.
 - No Rust inputs or firmware source were changed; no device operation occurred.
+
+### Round 270: bounded direct indexed INPUTMUX helper calls
+
+Pinned the candidate image (`9f36ad17...`) plus manifest extents and span hashes
+for helper `0x1ac06` and four caller functions. The helper computes
+`base + 4*index + (packed >> 20)` and stores `packed & 0x000fffff`. A full
+forced-Thumb listing decoded six direct `BL` callsites: `0x3210`, `0x61a2`,
+`0x61ac`, `0xd198`, `0xdd52`, and `0xdd64`. For the first three fixed-operand
+sites and the output-channel path, bounded addresses remain below
+`INPUTMUX.DMA0_REQ_ENA_SET` (`0x40006748`). The two dynamic `dma_mcux_lpc_configure`
+call addresses can cross that register, but the helper's 20-bit payload mask
+cannot set request-enable bit 21. This does not establish invocation, effective
+routing, or absence of bypass/indirect writers; it is not a complete writer
+census. No runtime or hardware-parity claims are made.
+
+Verification:
+
+- Focused `tests/test_inputmux_direct_writer_bounds_round270.py`: **6 passed**.
+- Serial `python3 -m unittest discover -s tests`: **447 passed, 0 failed**.
+- `git diff --check` and `python3 -m json.tool progress.json` passed.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules** (generated
+  at baseline commit `8d8ba24`).
+- No Rust inputs or firmware source were changed; no USB/HID access, reset,
+  write, erase, or flash occurred. Separate authorization remains required for
+  device operations.

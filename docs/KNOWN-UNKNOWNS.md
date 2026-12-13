@@ -848,3 +848,19 @@ instruction boundaries remain open; the scan is not a writer census and does
 not establish whether the secure alias or request-enable bit 21 is used. See
 `research/source-captures/keyboard-candidate-secure-inputmux-alias-literal-screen-round269-2026-12-13.md`
 and `tests/test_inputmux_secure_alias_screen_round269.py`.
+
+### Round 270: bound the candidate direct indexed-helper calls
+
+A forced-Thumb full-image listing decodes six direct `BL` calls to helper
+`0x1ac06`. For those six calls only, the fixed non-secure-base sites and the
+bounded output-channel site address below `INPUTMUX.DMA0_REQ_ENA_SET` at
+`0x40006748`. Two dynamic `dma_mcux_lpc_configure` calls have address bounds
+that cross that register. The helper masks its stored payload to bits 0..19,
+so it cannot set request-enable bit 21 even if its computed address overlaps
+that register. This does not prove the helper is invoked, rule out other direct
+writers or indirect paths, or establish whether the candidate route is enabled.
+See
+`research/source-captures/keyboard-candidate-direct-inputmux-helper-writer-bounds-round270-2026-12-13.md`
+and `tests/test_inputmux_direct_writer_bounds_round270.py`.
+No hardware access or device operation occurred; separate approval remains
+required for any USB/HID access, reset, write, erase, or flash.
