@@ -31,7 +31,7 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 
 | Capability | Evidence available | Replacement status and next proof |
 | --- | --- | --- |
-| Keyboard identity and standard key reports | Stock enumeration and report descriptors were captured; the USB device descriptor is byte-confirmed between the candidate image and a live, passive `ioreg` enumeration of the user's unit (`crates/kb-core/src/usb_device.rs`). | The offline mock-endpoint pipeline emits the verified report ID 1 shape (`NkroKeyboardReport`) with true N-key rollover; `kb-core` has 120/120 passing tests (95 unit, 25 integration) and clippy passes. The byte-confirmed 18-byte device-descriptor decoder is retained in the target ELF (its disassembly reads and checks the embedded descriptor), but no bytes are read from or sent to USB. A generic allocation-free configuration-descriptor validator is host-tested against synthetic fixtures only and is not wired to the target; no actual CPro configuration/interface/endpoint descriptor bytes are known or claimed. The USB controller driver, enumeration state machine, real key delivery, reconnect, and release retry remain unimplemented; the target ELF is not flashable firmware. |
+| Keyboard identity and standard key reports | Stock enumeration and report descriptors were captured; the USB device descriptor is byte-confirmed between the candidate image and a live, passive `ioreg` enumeration of the user's unit (`crates/kb-core/src/usb_device.rs`). | The offline mock-endpoint pipeline emits the verified report ID 1 shape (`NkroKeyboardReport`) with true N-key rollover; `kb-core` has 121/121 passing tests (95 unit, 26 integration) and clippy passes. The byte-confirmed 18-byte device-descriptor decoder is retained in the target ELF (its disassembly reads and checks the embedded descriptor), but no bytes are read from or sent to USB. A generic allocation-free configuration-descriptor validator is host-tested against synthetic fixtures only and is not wired to the target; no actual CPro configuration/interface/endpoint descriptor bytes are known or claimed. The USB controller driver, enumeration state machine, real key delivery, reconnect, and release retry remain unimplemented; the target ELF is not flashable firmware. |
 | Analog keys, threshold and rapid-trigger behavior | Candidate-static analysis of an ADC/DMA scan pipeline; the candidate image's ADC0 FIFO source (`0x400A0300`) and DMA descriptor path are leads, not live-observed key samples or physical channel assignments. Exact-part NXP pack `NXP.LPC5526_DFP.26.06.00.pack` confirms one LPADC, two result FIFOs, two DMA controllers and the expected ADC0 FIFO address/request IDs on physical MCU `LPC5526JBD100`; see [the exact-part comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). | Generic Rust calibration, actuation, rapid-trigger state and complete-frame scan boundary are offline only. No physical sensor pin, LPADC channel, scan-drive pin, timing, or key ordering is yet mapped for the Centerpiece Pro board; prove those from a board-specific schematic/net trace before configuring hardware. |
 | Key layers and remapping | Candidate evidence and settings traces; not a complete live feature inventory. | Generic layer behavior passes offline. Confirm stock actions, default layout and remap behavior before claiming compatibility. |
 | Media controls | Stock consumer-control report is present in the captured descriptor. | Six-slot report framing and `Binding::Consumer` key-wiring pass offline (independent change-detection from the keyboard report, with an explicit non-rollover overflow policy since the Consumer page defines none). It is not wired to real USB hardware yet. Verify real press/release and overflow behavior, and confirm which physical keys/usages stock firmware actually bound, before claiming parity. |
@@ -123,6 +123,14 @@ from these IRQ-table bytes; no USB/HID access, reset, device write, erase,
 flash, or parity operation occurred. Separate approval remains required before
 device write or flash. See the Round 256 capture and regression, plus the
 Round 214 and Round 253 evidence; prior static conclusions remain scoped.
+
+Round 257 adds a host-only integration regression for the existing
+`Matrix::scan_and_submit_all` path. A scripted source delivers keyboard and
+consumer-control samples, fails one frame, then delivers releases; the test
+checks that the incomplete frame submits neither report and that both output
+streams resume correctly on later complete frames. This is mock-scan/mock-sink
+evidence only: it does not implement or verify physical scanning or the USB
+device driver.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

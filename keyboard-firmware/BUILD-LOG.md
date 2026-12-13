@@ -4009,3 +4009,46 @@ Verification:
 
 No USB/HID access, reset, device write, erase, flash, or parity operation
 occurred. Separate approval remains required before hardware write or flash.
+
+## Round 257 — exercise complete-frame scan-to-keyboard/media reporting (2026-12-13)
+
+Added a host integration test in `crates/kb-core/tests/scan_source.rs` for the
+existing `Matrix::scan_and_submit_all` API. A scripted `ScanSource` presses a
+keyboard key and a consumer-control key, returns one incomplete frame, then
+delivers the releases. The test checks that the failed acquisition leaves both
+report sinks unchanged and that the next complete frames independently submit
+the keyboard and consumer-control releases. This extends host-fixture coverage;
+it does not implement a physical scanner or USB device driver and does not
+establish hardware parity. No production Rust code changed.
+
+Verification:
+
+- Focused `cargo test -p kb-core --test scan_source`: **3 passed**.
+- `cargo test --offline -p kb-core`: **121 passed** (95 unit, 26 integration;
+  0 failed).
+- `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. The
+  artifact is `target/thumbv8m.main-none-eabihf/release/kb-mcu`; `file` and
+  `arm-none-eabi-objdump -f` confirm ARMv8-M.Main / EABI5, entry `0x7c1`.
+  `arm-none-eabi-size`: `.text=7868`, `.data=4`, `.bss=8`. Disassembly of
+  `kb_mcu::__cortex_m_rt_main` retains actuation/release constants 1200/900.
+  This is a target build/static-artifact check, not flashable-firmware or
+  on-device evidence.
+- Targeted `rustfmt --check --edition 2021
+  crates/kb-core/tests/scan_source.rs`: passed. Repository-wide
+  `cargo fmt --all -- --check` remains non-clean because it reports existing
+  formatting differences across untouched Rust files; no unrelated
+  formatting was applied. The first invocation from the repository root also
+  failed to locate the nested Cargo workspace; the check was rerun from
+  `keyboard-firmware/`.
+- Final serial `python3 -m unittest discover -s tests`: **411 tests run, 0
+  failed**. `python3 tools/progress.py`: **1,036/1,036** named definitions,
+  15/38 historically live-confirmed commands, 259,584/262,144 readable flash
+  bytes, and 0/10 write-class operations. `git diff --check` passed.
+
+Remaining offline focus is the bounded audit for computed/indirect callers of
+DMA API slot `0x223ec[0]`, and the effective ADC0 FIFO0 request-route audit.
+Actual CPro configuration descriptors, physical scan mapping, protected-tail
+recovery, real USB enumeration/report delivery, and authorized device parity
+remain open. No USB/HID access, reset, write, erase, flash, or parity operation
+occurred; separate approval remains required before any device write or flash.
