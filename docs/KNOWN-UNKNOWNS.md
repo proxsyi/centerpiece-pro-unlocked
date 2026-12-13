@@ -864,3 +864,35 @@ See
 and `tests/test_inputmux_direct_writer_bounds_round270.py`.
 No hardware access or device operation occurred; separate approval remains
 required for any USB/HID access, reset, write, erase, or flash.
+
+### Round 271: distinguish direct DMA0 enable-set bit 1 from request-enable
+
+Candidate span `[0x31e0,0x3260)` contains a direct `STR` at `0x31fa`: the base
+literal at `0x3264` is `DMA0_BASE_NS` (`0x40082000`), and the code reads
+`ENABLESET` at `+0x20`, ORs bit 1, and stores it back. The exact LPC5526 header
+defines `ENABLESET` as the per-channel enable bitmap (bit n selects channel n).
+This candidate store is not `DMA0.ENABLESET` bit 21 and is not
+`INPUTMUX.DMA0_REQ_ENA_SET` at `0x40006748`. The same function separately passes
+`INPUTMUX_BASE_NS` to the indexed helper for `DMA0_ITRIG_INMUX[1]` at `+0xe4`.
+
+Round 271 also pins the literal/data interval `[0x63a4,0x63cc)` inside the
+KSCAN/SCTIMER catalog extent. The final code branch at `0x63a2` returns to
+`0x61d8`; direct branch/call targets in the preceding bounded code do not enter
+the interval. PC-relative loads resolve its words, including the `0x40006000`
+INPUTMUX base and `0x200063e4`/`0x200063e0` pointer values. Forced-Thumb
+`STR`-looking decodings of those pool bytes are not evidence of stores on the
+bounded direct/fall-through paths; indirect entry into the interval remains
+unaudited.
+Actual stores at `0x6370`/`0x637e` use the latter pointer values; their object
+ownership remains unassigned.
+
+The candidate request-enable bit-21 route remains unresolved. This bounded
+evidence does not exclude other direct stores through dynamic/computed bases,
+indirect helpers, or callback paths, and does not prove runtime execution. See
+`research/source-captures/keyboard-candidate-dma0-enableset-store-and-sctimer-literal-pool-round271-2026-12-13.md`
+and `tests/test_inputmux_direct_dma0_enable_and_sctimer_pool_round271.py`.
+Focused regression passed 3/3; final serial Python suite passed 450/450.
+Generated progress remains 1,038/1,038 named definitions with 21 treemap
+modules.
+No hardware or device operation occurred; separate approval remains required
+for USB/HID access, reset, write, erase, or flash.

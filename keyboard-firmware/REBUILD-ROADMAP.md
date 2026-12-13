@@ -700,3 +700,25 @@ delivery, protected-tail recovery, and on-device parity remain open.
 
 No Rust inputs changed or Rust gates rerun in this round; the device-write/flash
 boundary remains unchanged.
+
+### Round 271 — candidate DMA0 enable-set bit and KSCAN literal-pool boundary
+
+Raw code in `[0x31e0,0x3260)` resolves a direct store to DMA0 `ENABLESET` bit 1
+at `0x40082020`; it is distinct from bit 21 and from the INPUTMUX request-enable
+register at `0x40006748`. The same function's separate indexed-helper path
+targets `DMA0_ITRIG_INMUX[1]`. In `[0x6154,0x63cc)`, PC-relative loads and the
+branch at `0x63a2` identify `[0x63a4,0x63cc)` as literal/data rather than a
+reachable sequence of the forced-Thumb `STR`-looking decodings. Two actual
+stores at `0x6370`/`0x637e` use pointer literals `0x200063e4`/`0x200063e0`, with
+object ownership still unresolved. The ADC0 FIFO0 request-enable bit-21 route
+and other computed/indirect writer paths remain open. The literal-pool finding
+is bounded to direct/fall-through paths; indirect entry into the interval is
+not audited. Focused regression 3/3; full-suite and generated-metric
+verification are recorded in the build log.
+
+Next offline action: trace the remaining dynamic direct-store bases in
+`dma_mcux_lpc_configure` through bounded raw def-use, stopping where an object
+pointer or invocation path remains unresolved. Do not infer hardware
+ownership from register-shaped or pointer-shaped values. No Rust inputs or
+device state changed; separate approval remains required before any USB/HID
+access, reset, write, erase, or flash.

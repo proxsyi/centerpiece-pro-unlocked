@@ -4458,3 +4458,39 @@ Verification:
 - No Rust inputs or firmware source were changed; no USB/HID access, reset,
   write, erase, or flash occurred. Separate authorization remains required for
   device operations.
+
+## Round 271 — distinguish DMA0 ENABLESET bit 1 and resolve KSCAN literal pool (2026-12-13)
+
+Pinned candidate spans `[0x31e0,0x3260)` and `[0x6154,0x63cc)`. In the first,
+the literal at `0x3264` resolves to `DMA0_BASE_NS` (`0x40082000`); raw code at
+`0x31f2`/`0x31f6`/`0x31fa` reads `ENABLESET` at `+0x20`, ORs bit 1, and stores
+the value. The exact LPC5526 header identifies `ENABLESET` as the bitmap where
+bit n selects channel n. This is distinct from the channel-21 enable and from
+`INPUTMUX.DMA0_REQ_ENA_SET` bit 21. A separate helper call in this function
+targets `DMA0_ITRIG_INMUX[1]`; it does not make the direct `ENABLESET` store an
+INPUTMUX write.
+
+For the KSCAN/SCTIMER extent, raw PC-relative loads pin each word in
+`[0x63a4,0x63cc)` as literal/data. The final code branch at `0x63a2` returns to
+`0x61d8`, and the bounded direct branch/call scan found no targets into that
+interval. Consequently, forced-Thumb `STR`-looking lines at pool addresses
+`0x63a8`, `0x63ac`, `0x63b0`, and `0x63b4` are not evidence of stores. Actual
+stores at `0x6370`/`0x637e` use literal pointers `0x200063e4`/`0x200063e0`; their
+object ownership remains unresolved. Indirect entry into the pool interval was
+not exhaustively audited. The request-enable writer audit remains incomplete.
+
+Evidence capture: `research/source-captures/keyboard-candidate-dma0-enableset-store-and-sctimer-literal-pool-round271-2026-12-13.md`.
+Regression: `tests/test_inputmux_direct_dma0_enable_and_sctimer_pool_round271.py`.
+
+Verification:
+
+- Focused Round 271 regression: **3 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **450 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules** (generated
+  from HEAD `0ea301e`).
+- `python3 -m json.tool progress.json` and `git diff --check` passed.
+- No Rust inputs changed; no Rust gates rerun.
+- No USB/HID access, reset, write, erase, flash, or parity operation; separate
+  approval remains required for device write/flash.
