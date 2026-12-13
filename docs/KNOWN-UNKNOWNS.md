@@ -922,3 +922,23 @@ and `tests/test_dma_dynamic_channel_enable_set_round272.py`.
 Focused regression passed 2/2; final serial Python suite passed 452/452.
 No USB/HID or hardware operation occurred; separate approval remains required
 for access, reset, write, erase, or flash.
+
+### Round 274: five bounded halfword-indexed scaled stores
+
+Five selected candidate stores in `DMA_Init`, `DMA_Deinit`,
+`enable_clock_bit_and_reset_peripheral_by_index`, `FLEXCOMM_Init`, and
+`enable_clock_reset_peripheral_and_configure_descriptor_by_region` load a
+halfword, derive an index with `LSRS #8`, add `0x88` or `0x90`, and store through
+`0x40000000 + 4*index`. The full conservative address ranges are
+`0x40000220..0x4000061c` for `+0x88` and `0x40000240..0x4000063c` for `+0x90`,
+which do not include `INPUTMUX.DMA0_REQ_ENA_SET` at `0x40006748`. This only clears
+these five instruction sequences; it does not establish table values, function
+execution, the full computed/indirect writer set, or ADC0 FIFO0 routing. See
+`research/source-captures/keyboard-candidate-syscon-dynamic-writer-bounds-round274-2026-12-13.md`
+and `tests/test_syscon_dynamic_writer_bounds_round274.py`.
+Focused regression passed 2/2; final serial Python suite passed 458/458.
+Generated progress remains 1,038/1,038 named definitions, 15/38 historically
+live-confirmed normal commands, 259,584/262,144 readable flash bytes, 0/10
+write-class operations; treemap 21 modules. Progress JSON validation and
+`git diff --check` passed. No hardware/device operation occurred; separate
+approval remains required for USB/HID access, reset, write, erase, or flash.

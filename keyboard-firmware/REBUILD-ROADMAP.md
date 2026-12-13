@@ -756,13 +756,15 @@ treemap 21 modules. `git diff --check` and progress JSON validation passed.
 No Rust inputs changed or Rust gates rerun. No USB/HID access, reset, write,
 erase, flash, parity operation, or hardware access occurred.
 
-Next offline action: continue with the candidate object-to-dispatch path and
-try to establish or reject a complete argument path from object `0x1e218`
-through dispatcher `0x1858` to configure slot `0xdae4`. Trace the selected
-method-table slot and each caller's actual object/index setup; do not treat
-table membership or a pointer-shaped value as invocation evidence. If the path
-ends at unresolved dispatch, preserve that boundary and return to computed or
-indirect DMA/INPUTMUX writer analysis. Effective ADC0 FIFO0 routing, physical
-scan mapping, USB delivery, protected-tail recovery, and authorized on-device
-parity remain open. Separate approval remains required before device write or
-flash.
+Round 274 bounded five selected halfword-indexed scaled stores. The conservative
+`0..255` index intervals end at `0x4000061c` or `0x4000063c`, below
+`INPUTMUX.DMA0_REQ_ENA_SET` at `0x40006748`; this excludes only those five store
+instructions and does not complete the computed/indirect writer census.
+
+Next offline action: continue bounded computed/indirect DMA and INPUTMUX writer
+analysis from the first untraced edge. Do not treat this five-site exclusion or
+the bounded object/table relationships as a complete writer or invocation
+census. The object `0x1e218` to dispatcher `0x1858` to configure slot `0xdae4`
+edge remains unproved. Effective ADC0 FIFO0 routing, physical scan mapping, USB
+delivery, protected-tail recovery, and authorized on-device parity remain open.
+Separate approval remains required before device write or flash.

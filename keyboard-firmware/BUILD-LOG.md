@@ -4576,3 +4576,12 @@ Verification:
 - `python3 -m json.tool progress.json` and `git diff --check` passed.
 - No Rust inputs changed, so no Rust gates were rerun. No USB/HID access, reset,
   write, erase, flash, or parity operation; separate approval remains required.
+
+## Round 274 — bound five halfword-indexed scaled stores
+
+Read-only candidate-static analysis pinned the complete manifest extents and raw bytes for five scaled-offset stores: `DMA_Init` `[0x1007c,0x100bc)`, `DMA_Deinit` `[0x100c8,0x100f2)`, `enable_clock_bit_and_reset_peripheral_by_index` `[0x102ec,0x10310)`, `FLEXCOMM_Init` `[0x10790,0x10804)`, and `enable_clock_reset_peripheral_and_configure_descriptor_by_region` `[0xba14,0xba5a)`. In each sequence an `LDRH` feeds `LSRS #8`, then `0x88` (four sites) or `0x90` is added before a store through `0x40000000 + 4*index`. With the conservative high-byte domain `0..255`, the resulting address intervals are `0x40000220..0x4000061c` and `0x40000240..0x4000063c`. Both remain below the exact-part `INPUTMUX.DMA0_REQ_ENA_SET` address `0x40006748`. This excludes only these five selected stores; it does not establish their table values or execution and does not complete the writer census or resolve ADC0 FIFO0 routing.
+
+Evidence capture: `research/source-captures/keyboard-candidate-syscon-dynamic-writer-bounds-round274-2026-12-13.md`.
+Regression: `tests/test_syscon_dynamic_writer_bounds_round274.py`.
+
+Verification: focused regression **2/2 passed**; final serial `python3 -m unittest discover -s tests`: **458 passed, 0 failed**. `python3 tools/progress.py` reports 1,038 / 1,038 named definitions, 15 / 38 historically live-confirmed normal commands, 259,584 / 262,144 readable flash bytes, and 0 / 10 write-class operations; `python3 tools/treemap.py` reports 21 modules. `python3 -m json.tool progress.json` and `git diff --check` passed. No firmware source or Rust input changed. No hardware/USB/HID access, reset, write, erase, flash, or parity operation occurred; separate approval remains required.
