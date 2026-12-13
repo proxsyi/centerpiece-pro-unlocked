@@ -55,6 +55,21 @@ impl<const N: usize, const L: usize> Keymap<N, L> {
         Self { layers, active }
     }
 
+    /// Replace one binding. Returns `false` when either coordinate is
+    /// outside the fixed keymap dimensions; invalid coordinates do not
+    /// change the keymap.
+    pub fn set_binding(&mut self, layer: usize, key_index: usize, binding: Binding) -> bool {
+        let Some(slot) = self
+            .layers
+            .get_mut(layer)
+            .and_then(|keys| keys.get_mut(key_index))
+        else {
+            return false;
+        };
+        *slot = binding;
+        true
+    }
+
     /// Resolve what key index `i` currently does, by walking active
     /// layers from highest to the base layer (0).
     pub fn resolve(&self, i: usize) -> Binding {

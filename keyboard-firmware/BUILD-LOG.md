@@ -4010,6 +4010,51 @@ Verification:
 No USB/HID access, reset, device write, erase, flash, or parity operation
 occurred. Separate approval remains required before hardware write or flash.
 
+## Round 260 — add checked runtime key remapping to the host core (2026-12-12)
+
+Added checked `Keymap::set_binding` and `Matrix::set_binding` APIs. The
+fixed-size core rejects invalid layer/key coordinates without mutation. A
+pipeline regression verifies that a currently held key is represented by its
+new report-producing binding on the next generated report. Layer-action
+activation stays tied to press/release edges and is not synthesized by remapping
+while held. Another test verifies both out-of-range coordinates preserve the
+original binding. This provides a generic core API
+only: no companion-device transport, persistence, stock layout, or stock remap
+compatibility was implemented or established.
+
+Verification:
+
+- TDD RED failed specifically because `Matrix::set_binding` was absent
+  (`E0599`); focused `cargo test --offline -p kb-core remapping_ --lib`:
+  **2 passed**.
+- `cargo test --offline -p kb-core`: **123 passed, 0 failed** (97 unit, 26
+  integration).
+- `cargo clippy --offline -p kb-core --all-targets -- -D warnings`: passed.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. The ELF is
+  ARM EABI5 / `armv8-m.main`, entry `0x7c1`; `.text=7868`, `.data=4`,
+  `.bss=8`. Build/artifact inspection does not prove real USB wiring or
+  on-device parity.
+- `python3 -m unittest discover -s tests`: **413 tests run, 0 failed**;
+  `git diff --check` passed.
+- `rustfmt --check` on the touched Rust files reports existing formatting
+  differences in untouched portions of `keymap.rs` and `pipeline.rs`; no
+  unrelated formatting changes were made.
+- No USB/HID access, reset, device write, erase, flash, or parity operation.
+
+## Round 259 — bound candidate DMA configure inputs without establishing an owner (2026-12-12)
+
+Read-only candidate analysis bounded entry `[0x0dae4,0x0de9c)`: `r0` is saved
+as `param1`, a context pointer is loaded, and helper calls at `0xdd52` and
+`0xdd64` use context fields `+4` and `+8`. Other operands derive from
+`param2`, `param3+2`, and a branch-local register. Candidate words at
+`0x223d8`–`0x223f4` include a zero context field. Only conditionally, if
+`0x1e218` were passed as `param1`, the zero `+4` guard returns `-6` before
+either helper. This does not establish an owner/caller, actual arguments,
+object-to-entry relation, API invocation, or runtime execution. No new
+regression was added because the bounded owner path remains unresolved; a
+focused test command was issued in that session but its result was not
+recorded. No repository or device state changed during this analysis.
+
 ## Round 258 — bound candidate DMA API-table argument provenance (2026-12-12)
 
 Added `tests/test_dma_api_dispatch_abi_round258.py` and a candidate-static

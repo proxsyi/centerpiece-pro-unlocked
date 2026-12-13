@@ -72,6 +72,19 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         }
     }
 
+    /// Replace a key's binding on one layer. Returns `false` if either
+    /// coordinate is outside the fixed matrix/keymap dimensions. A
+    /// successful remap is reflected by the next report generated, even
+    /// for a key that is already held. Layer-action activation remains
+    /// tied to key press/release edges: changing a layer-action binding
+    /// during a hold does not synthesize a new layer transition; the
+    /// replacement action is evaluated on a subsequent press. This core
+    /// API does not define a companion-device wire protocol or establish
+    /// vendor-format parity.
+    pub fn set_binding(&mut self, layer: usize, key_index: usize, binding: Binding) -> bool {
+        self.keymap.set_binding(layer, key_index, binding)
+    }
+
     /// Advance calibration/actuation/layer state for one scan tick.
     /// Shared by every `step*`/`scan*` method below so the actuation
     /// state machine only ever advances once per tick no matter which
@@ -252,6 +265,31 @@ mod tests {
             rapid_trigger: false,
             rt_sensitivity: 0,
         }
+    }
+
+    #[test]
+    fn remapping_a_held_key_changes_its_next_report() {
+        let keymap = Keymap::flat([Keycode::A]);
+        let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+
+        assert!(matrix.step(&[2500]).is_pressed(Keycode::A));
+        assert!(matrix.set_binding(0, 0, Binding::Key(Keycode::B)));
+
+        let report = matrix.step(&[2500]);
+        assert!(report.is_pressed(Keycode::B));
+        assert!(!report.is_pressed(Keycode::A));
+    }
+
+    #[test]
+    fn remapping_rejects_out_of_range_coordinates_without_changing_bindings() {
+        let keymap = Keymap::flat([Keycode::A]);
+        let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+
+        assert!(!matrix.set_binding(1, 0, Binding::Key(Keycode::B)));
+        assert!(!matrix.set_binding(0, 1, Binding::Key(Keycode::B)));
+        let report = matrix.step(&[2500]);
+        assert!(report.is_pressed(Keycode::A));
+        assert!(!report.is_pressed(Keycode::B));
     }
 
     #[test]
