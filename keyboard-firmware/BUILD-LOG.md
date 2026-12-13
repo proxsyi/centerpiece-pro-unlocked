@@ -4221,3 +4221,45 @@ Next companion work: bound supported command semantics using only independently
 established behavior before adding dispatch; then continue the real USB driver,
 board-mapping and protected-tail recovery work. Authorized hardware parity remains
 outstanding.
+
+## Round 263 — add bounded host-only Ping and Version responses (2026-12-13)
+
+Added `dispatch_observed_command` in `kb_core::companion`. It accepts only decoded
+normal requests for Ping (`0x00`) or Version (`0x14`) with empty request payloads.
+The Version response uses a caller-provided replacement build identifier; it does
+not impersonate the captured stock string. RPC, other command IDs, non-empty
+request payloads, and identifiers larger than the 60-byte response capacity are
+rejected. The generated 64-byte report has ID 4, declared length, marker `0xF1`,
+echoed command, and zero-filled undeclared bytes. Zero filling is deliberate and
+does not reproduce the shared nonzero suffix in the captured stock reports or
+claim padding parity. No USB I/O, dispatcher side effects, or other command
+semantics are implemented.
+
+Evidence limits: the no-argument outgoing shape comes from captured-client
+construction and candidate-static analysis; no raw outgoing report frame was
+captured. A byte-level check confirmed both stored 64-byte Ping/Version response
+fixtures equal the archived capture text exactly. Handler tests compare the
+captured declared prefix only (4 bytes for Ping; 17 bytes for Version with the
+captured build tag), while separately asserting deterministic zero padding. The
+replacement Version string is injected, not hard-coded. The target build does
+not establish that this handler is connected to the USB driver or called by the
+firmware.
+
+Verification:
+
+- TDD RED: the focused integration test failed to compile because
+  `CommandError` and `dispatch_observed_command` did not yet exist. GREEN
+  `cargo test --offline -p kb-core --test companion_protocol`: **22 passed**.
+- `cargo test --offline -p kb-core`: **146 passed, 0 failed** (98 unit, 48
+  integration); `cargo clippy --offline -p kb-core --all-targets -- -D
+  warnings`: passed.
+- `rustfmt --check --edition 2021` on the modified companion source and
+  integration test: passed after formatting only the touched test file.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. `file`,
+  `arm-none-eabi-objdump -f`, and `arm-none-eabi-size` verified ARM EABI5 /
+  `armv8-m.main`, entry `0x7c1`, `.text=7868`, `.data=4`, `.bss=8`. This
+  remains an artifact/build check, not USB integration or device parity.
+- `python3 -m unittest discover -s tests`: **413 tests run, 0 failed**;
+  `git diff --check` passed.
+- No USB/HID access, reset, device write, erase, flash, or parity operation
+  occurred; separate approval remains required before hardware write or flash.

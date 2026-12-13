@@ -4,8 +4,10 @@
 //! construction summarized in `docs/PROTOCOL.md` §1–2; those request fixtures are
 //! synthetic. Response framing is checked against the recorded live Ping and
 //! Version frames; the Version transcript was corrected against original probe
-//! output archived in the investigation session. These decoders validate framing
-//! only; they do not dispatch or perform I/O.
+//! output archived in the investigation session. The pure command handler covers
+//! only the observed zero-argument Ping and Version requests. It zero-fills
+//! undeclared response bytes rather than emulating captured trailing data, and
+//! does not perform I/O or claim general command/transport parity.
 
 /// Normal-mode vendor report ID in the candidate companion protocol.
 const REPORT_ID: u8 = 3;
@@ -136,4 +138,58 @@ pub fn decode_response_buffer(buffer: &[u8]) -> Result<CompanionResponse<'_>, De
         command: buffer[3],
         payload: &buffer[4..payload_end],
     })
+}
+
+/// The deliberately narrow set of request behaviors modeled from live captures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommandError {
+    /// RPC behavior has not been established for this replacement handler.
+    UnsupportedRequestKind,
+    /// No independently bounded behavior is implemented for this command.
+    UnsupportedCommand { command: u8 },
+    /// The observed Ping and Version request shapes carry no payload.
+    UnexpectedPayload { command: u8 },
+    /// The version identifier does not fit in the fixed response report.
+    ResponsePayloadTooLong { actual: usize },
+}
+
+/// Handle only the observed zero-argument Ping and Version requests.
+///
+/// `replacement_build_id` is supplied by the caller so this firmware reports
+/// its own identifier rather than impersonating the captured stock build.
+/// The response includes report ID 4, marker `0xF1`, and the echoed command.
+/// Unused bytes are zero-filled for deterministic, non-leaking behavior; this
+/// does not reproduce the captured response's undeclared trailing bytes.
+pub fn dispatch_observed_command(
+    request: CompanionRequest<'_>,
+    replacement_build_id: &[u8],
+) -> Result<[u8; REPORT_BUFFER_LEN], CommandError> {
+    let (command, request_payload) = match request {
+        CompanionRequest::Command { command, payload } => (command, payload),
+        CompanionRequest::Rpc { .. } => return Err(CommandError::UnsupportedRequestKind),
+    };
+
+    if !request_payload.is_empty() {
+        return Err(CommandError::UnexpectedPayload { command });
+    }
+
+    let response_payload = match command {
+        0x00 => &[][..],
+        0x14 => replacement_build_id,
+        other => return Err(CommandError::UnsupportedCommand { command: other }),
+    };
+    let max_payload_len = usize::from(MAX_LENGTH - 2);
+    if response_payload.len() > max_payload_len {
+        return Err(CommandError::ResponsePayloadTooLong {
+            actual: response_payload.len(),
+        });
+    }
+
+    let mut buffer = [0; REPORT_BUFFER_LEN];
+    buffer[0] = RESPONSE_REPORT_ID;
+    buffer[1] = (response_payload.len() + 2) as u8;
+    buffer[2] = RESPONSE_MARKER;
+    buffer[3] = command;
+    buffer[4..4 + response_payload.len()].copy_from_slice(response_payload);
+    Ok(buffer)
 }

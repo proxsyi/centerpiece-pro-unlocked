@@ -548,18 +548,28 @@ changed and Rust gates were not rerun (Round 215 remains the latest checkpoint).
 No hardware/HID access, reset, write, erase, flash or parity operation; mixed
 worktree preserved; no staging, commit, or push.
 
-## Current offline checkpoint — Round 262 (2026-12-13)
+## Current offline checkpoint — Round 263 (2026-12-13)
 
-Added borrowed-slice host decoders and fourteen tests for candidate request and
-response framing. Evidence includes raw live Ping and Version responses,
-checked against the original Rita terminal output archived in the investigation
-session, plus captured-client request construction. Both response frames are
-64 bytes; the Version payload is 13 bytes. This is not command dispatch, USB
-wiring, or interoperability. Current Rust gates: `kb-core` 138/138
-(98 unit, 40 integration), Clippy clean, Cortex-M33 release build verified as ARM
-EABI5/`armv8-m.main` (text 7,868 / data 4 / BSS 8), Python 413/413. The target
-ELF does not call the new decoders. Next: bound supported command semantics
-before adding dispatch; implement real USB descriptors/driver; resolve physical
-scan mapping, protected-tail recovery and approved on-device parity. No USB/HID
-access, reset, write, erase, or flash occurred; separate approval remains
-required for device write/flash.
+Added `kb_core::companion::dispatch_observed_command`, a pure bounded handler for
+only the observed zero-argument normal Ping (`0x00`) and Version (`0x14`) request
+shapes. Version data is supplied by the replacement build; unused response bytes
+are deliberately zero-filled rather than copying captured suffix bytes. RPC,
+other command IDs, and non-empty requests remain unsupported. Captured-client
+construction and candidate-static analysis support the outgoing request shape,
+but no raw outgoing request frame was captured. Tests compare only the declared
+response prefixes with the exact captured Ping/Version frames. This is not a
+stock dispatcher, actual USB transport, or parity evidence.
+
+Current verified gates: `kb-core` 146/146 (98 unit, 48 integration), Clippy clean,
+scoped rustfmt clean, Cortex-M33 release build verified as ARM EABI5 /
+`armv8-m.main` (entry `0x7c1`, text 7,868 / data 4 / BSS 8), Python suite 413/413,
+and `git diff --check` clean. The target build does not prove this handler is
+called or connected to USB.
+
+Next offline work: establish the real USB device/configuration descriptors and
+wire the target USB driver only from confirmed board facts; continue physical
+scan/ADC mapping and protected-tail recovery research; extend companion behavior
+only when command semantics and side effects are sufficiently evidenced. Physical
+mapping, complete USB delivery, protected-tail recovery, and authorized on-device
+parity remain open. No USB/HID access, reset, write, erase, or flash occurred;
+separate approval remains required for device write/flash.

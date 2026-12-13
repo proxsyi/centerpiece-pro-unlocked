@@ -91,6 +91,19 @@ read-only or side-effect-free: the bounded listing contains syntactic paths/call
 response path `0x15c5c`, which itself mutates queue/scheduler state; feasible runtime reachability and
 delivery are not established (see §4).
 
+### Limited Rust behavior (Round 263)
+
+`kb_core::companion::dispatch_observed_command` is a pure, host-testable handler for only two
+observed request shapes: normal command `0x00` (Ping) and `0x14` (Version), each with an empty
+request payload. The outgoing request shape is supported by captured-client construction and
+candidate-static analysis; no raw outgoing request frame was captured. The handler returns report
+ID 4, marker `0xF1`, the echoed command, and either no Ping payload or a caller-supplied replacement
+build identifier for Version. Tests compare the declared response prefix (4 bytes for Ping, 17 for
+the captured Version build identifier) against the exact recorded live frames. Undeclared bytes are
+zero-filled deliberately; this does not reproduce the observed shared suffix or establish its
+mechanism. RPC and all other commands are rejected. This is not a stock firmware dispatcher, USB
+transport, or general interoperability claim; no candidate side-effect behavior is implemented.
+
 | Case | Target | Direct read/source | State-change potential | Direct non-response calls (opaque unless noted) |
 |---:|---|---|---|---|
 | 0 / 0x00 | 0x43d0 | inherited input pointer | opaque response | none |

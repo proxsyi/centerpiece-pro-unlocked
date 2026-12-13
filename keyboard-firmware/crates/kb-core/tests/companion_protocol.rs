@@ -230,3 +230,125 @@ fn rejects_response_lengths_outside_the_fixed_payload_capacity() {
         );
     }
 }
+
+#[test]
+fn observed_ping_command_encodes_the_captured_semantic_prefix_and_zero_padding() {
+    let captured = captured_ping_response();
+    let encoded = kb_core::companion::dispatch_observed_command(
+        CompanionRequest::Command {
+            command: 0x00,
+            payload: &[],
+        },
+        b"replacement-build",
+    )
+    .unwrap();
+
+    assert_eq!(&encoded[..4], &captured[..4]);
+    assert!(encoded[4..].iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn observed_version_command_uses_the_replacement_build_identifier() {
+    let build_id = b"rust-build-0.1.0";
+    let encoded = kb_core::companion::dispatch_observed_command(
+        CompanionRequest::Command {
+            command: 0x14,
+            payload: &[],
+        },
+        build_id,
+    )
+    .unwrap();
+
+    assert_eq!(encoded[0..4], [4, (build_id.len() + 2) as u8, 0xF1, 0x14]);
+    assert_eq!(&encoded[4..4 + build_id.len()], build_id);
+    assert!(encoded[4 + build_id.len()..].iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn candidate_build_id_reproduces_the_captured_version_prefix_only() {
+    let captured = captured_version_response();
+    let encoded = kb_core::companion::dispatch_observed_command(
+        CompanionRequest::Command {
+            command: 0x14,
+            payload: &[],
+        },
+        b"0.6.2-362dfdd",
+    )
+    .unwrap();
+    let declared_end = 4 + usize::from(captured[1] - 2);
+
+    assert_eq!(&encoded[..declared_end], &captured[..declared_end]);
+    assert!(encoded[declared_end..].iter().all(|byte| *byte == 0));
+}
+
+#[test]
+fn rejects_commands_without_independently_bounded_semantics() {
+    assert_eq!(
+        kb_core::companion::dispatch_observed_command(
+            CompanionRequest::Command {
+                command: 0x09,
+                payload: &[],
+            },
+            b"rust-build-0.1.0",
+        ),
+        Err(kb_core::companion::CommandError::UnsupportedCommand { command: 0x09 })
+    );
+}
+
+#[test]
+fn rejects_arguments_for_the_observed_ping_and_version_request_shapes() {
+    for command in [0x00, 0x14] {
+        assert_eq!(
+            kb_core::companion::dispatch_observed_command(
+                CompanionRequest::Command {
+                    command,
+                    payload: &[0xAA],
+                },
+                b"rust-build-0.1.0",
+            ),
+            Err(kb_core::companion::CommandError::UnexpectedPayload { command })
+        );
+    }
+}
+
+#[test]
+fn rejects_rpc_until_rpc_semantics_are_established() {
+    assert_eq!(
+        kb_core::companion::dispatch_observed_command(
+            CompanionRequest::Rpc { payload: &[] },
+            b"rust-build-0.1.0",
+        ),
+        Err(kb_core::companion::CommandError::UnsupportedRequestKind)
+    );
+}
+
+#[test]
+fn accepts_the_maximum_build_identifier_that_fits_the_response_capacity() {
+    let build_id = [b'x'; 60];
+    let encoded = kb_core::companion::dispatch_observed_command(
+        CompanionRequest::Command {
+            command: 0x14,
+            payload: &[],
+        },
+        &build_id,
+    )
+    .unwrap();
+
+    assert_eq!(encoded[1], 62);
+    assert_eq!(&encoded[4..], &build_id);
+}
+
+#[test]
+fn rejects_a_build_identifier_that_exceeds_the_fixed_response_capacity() {
+    let too_long = [b'x'; 61];
+    assert_eq!(
+        kb_core::companion::dispatch_observed_command(
+            CompanionRequest::Command {
+                command: 0x14,
+                payload: &[],
+            },
+            &too_long,
+        ),
+        Err(kb_core::companion::CommandError::ResponsePayloadTooLong { actual: 61 })
+    );
+}
