@@ -96,16 +96,33 @@ inputs changed, so Rust gates were not rerun; Round 254 remains the latest
 supplemental host/clippy/Cortex-M33 ELF verification. Static table references
 do not establish method invocation or device behavior.
 
-Next offline step: trace all candidate paths capable of calling API slot
-`0x223ec[0]` (`dma_mcux_lpc_configure` at `0xdae4`), prioritizing the
-`0x1858` slot-0 dispatcher and any computed/indirect callers. Record the exact
-object and register flow only when established from raw bytes; otherwise keep
-the caller unresolved. Then continue the ADC0 FIFO0 request-route audit.
-Actual CPro configuration descriptors, effective DMA route, physical scan map,
-protected-tail recovery, and hardware parity remain open. No USB/HID access,
-reset, device write, erase, flash, or parity operation occurred; separate
-approval remains required before device write or flash. See the Round 254 and
-255 captures and regressions; do not promote candidate-static settings into Rust.
+Round 256 classifies candidate object word `0x1e218` at `0x24e88` as the
+argument in DMA0 IRQ-template pair `(0x1e218, 0x18dcf)`, distinct from API
+slot `0x223ec[0]` (`0xdae4`). The conditional startup-copy mapping places the
+pair at RAM `0x2000124c`; the exact-part vector wrapper selects slot 1 and
+loads the argument/handler before `BLX r3`. The bounded IRQ stub reads object
+context `+4` and tail-branches to `DMA_IRQHandle`; its three dynamic callback
+sites do not directly target dispatcher `0x1858` or configure entry `0xdae4`.
+This classifies a candidate-static data/consumer path only; it neither proves
+startup/IRQ/callback execution nor excludes other computed/indirect routes.
+Round 256 focused regression group passed 28/28; final serial Python suite
+passed 411/411. Progress remains 1,036/1,036 definitions, 15/38 historical
+live-confirmed commands, 259,584/262,144 readable flash bytes, and 0/10
+write-class operations; treemap has 21 modules. No Rust inputs changed, so
+Rust gates were not rerun; Round 254 remains the latest supplemental
+host/clippy/Cortex-M33 ELF verification. No USB/HID access, reset, write,
+erase, flash, parity test, or hardware action occurred.
+
+Next offline step: continue the bounded candidate audit for computed or
+indirect paths that could supply object `0x1e218` to API slot `0x223ec[0]`,
+without treating the IRQ-template occurrence as dispatch evidence. Separately
+continue the effective ADC0 FIFO0 request-route/writer audit. Keep actual CPro
+configuration descriptors, physical scan mapping, protected-tail recovery,
+and authorized on-device parity open. No Rust configuration should be inferred
+from these IRQ-table bytes; no USB/HID access, reset, device write, erase,
+flash, or parity operation occurred. Separate approval remains required before
+device write or flash. See the Round 256 capture and regression, plus the
+Round 214 and Round 253 evidence; prior static conclusions remain scoped.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

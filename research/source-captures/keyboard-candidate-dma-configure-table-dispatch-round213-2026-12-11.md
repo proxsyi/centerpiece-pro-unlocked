@@ -33,7 +33,9 @@ Round 212 separately found no whole-image forced-Thumb direct `BL` decoding to `
 
 ## Result and next offline work
 
-This cross-check narrows the directly observed dispatcher examples and exact stored pointer references; it does not prove absence of computed/indirect dispatch. Continue tracing the owner/consumer path for record `0x24e84` and the conditional stub/handler path through `0x18dce`/`0x10220`, while keeping `0xdae4` invocation, dynamic INPUTMUX destinations, alternate-base writers, and ADC0 FIFO0 request-enable routing unresolved. Do not copy an unverified route into Rust.
+This cross-check narrows the directly observed dispatcher examples and exact stored pointer references; it does not prove absence of computed/indirect dispatch. At the Round 213 checkpoint, the remaining next steps were to trace the owner/consumer path for record `0x24e84` and the conditional stub/handler path through `0x18dce`/`0x10220`, while keeping `0xdae4` invocation, dynamic INPUTMUX destinations, alternate-base writers, and ADC0 FIFO0 request-enable routing unresolved. Do not copy an unverified route into Rust.
+
+**Follow-up (Rounds 214, 253, and 256):** the former `0x24e84`/`0x24e88` owner/consumer lead is now classified as candidate IRQ-vector data, not a generic operation-table record. The startup data-copy trace maps the template into RAM conditionally; the exact-part DMA0 vector calculation selects slot 1 `(0x1e218, 0x18dcf)`, and `_isr_wrapper` loads that pair before `BLX r3`. The `0x18dce` stub reads the object context at `+4` and tail-branches to `DMA_IRQHandle`; the bounded stub/handler have no direct transfer to `0x1858` or `0xdae4`. This closes only the bounded table-ownership/consumer classification. It does not prove the reset copy, IRQ, dynamic callback, or API configuration executes, and it does not exclude other computed/indirect routes. See `research/source-captures/keyboard-candidate-dma0-irq-vector-consumer-round214-2026-12-11.md`, `research/source-captures/keyboard-candidate-dma-irq-vs-config-api-round256-2026-12-13.md`, and `tests/test_dma_irq_path_not_configure_dispatch_round256.py`.
 
 ## Verification record (2026-12-11)
 

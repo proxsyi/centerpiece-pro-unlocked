@@ -3973,6 +3973,39 @@ Verification:
   release ELF/build inspection.
 
 No USB/HID access, reset, device write, erase, flash, or parity operation
-occurred. Remaining offline focus: resolve the actual caller/object for DMA API
-slot `0x223ec[0]`, then continue the effective ADC0 FIFO0 request-route audit.
+occurred. Remaining offline focus: audit bounded candidate paths that could pass
+object `0x1e218` to API slot `0x223ec[0]`, with computed/indirect routes still
+open; separately continue the effective ADC0 FIFO0 request-route audit. Round
+256's IRQ-template pair at `0x24e88` is not evidence of configure-slot dispatch.
 Separate approval remains required before hardware write or flash.
+
+## Round 256 — classify the candidate DMA0 IRQ-template pair (2026-12-13)
+
+Pinned candidate SHA-256 remains
+`9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`. The
+candidate word `0x1e218` at `0x24e88` is the argument in IRQ pair
+`(0x1e218, 0x18dcf)`, not evidence of API slot `0x223ec[0]` dispatch. If the
+startup copy executes, the pair maps to RAM `0x2000124c`; exact-part DMA0 vector
+selection loads the slot-1 argument/handler and calls the handler pointer. The
+bounded IRQ stub reads context from object `+4` and tail-branches to
+`DMA_IRQHandle`. That bounded 200-byte handler has three dynamic callback `BLX`
+sites, but no direct transfer to dispatcher `0x1858` or configure entry
+`0xdae4`. This does not prove reset/IRQ/callback/API execution and does not
+exclude other computed or indirect paths. Continue the bounded candidate caller
+audit and ADC0 FIFO0 request-route audit; do not promote this candidate-static
+classification into Rust configuration.
+
+Verification:
+
+- Focused Round 256 and related DMA/dispatch regressions: **28 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **411 tests run, 0 failed**.
+- `python3 tools/progress.py`: **1,036/1,036** named definitions, 15/38
+  historically live-confirmed commands, 259,584/262,144 readable flash bytes,
+  and 0/10 write-class operations tested.
+- `python3 tools/treemap.py`: **21 modules**; `git diff --check` passed.
+- Rust sources/configuration/build inputs were unchanged; Rust gates were not
+  rerun. Round 254 remains the latest supplemental `kb-core`/clippy/Cortex-M33
+  release ELF verification.
+
+No USB/HID access, reset, device write, erase, flash, or parity operation
+occurred. Separate approval remains required before hardware write or flash.
