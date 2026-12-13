@@ -779,3 +779,11 @@ invocation. This does not close the DMA-object-to-dispatcher edge or the ADC0
 FIFO0 request-enable writer audit. Continue from the next untraced computed or
 indirect DMA/INPUTMUX edge; do not revisit this direct EXT_POWER lead without a
 new caller or dataflow hypothesis.
+
+Round 276 screens the DMA registry's exact name-pointer word: `0x23aff` occurs
+only at record `0x1e218`, and the NUL-terminated name bytes occur only at that
+string address. This narrows exact stored-pointer references only; it does not
+exclude constructed or runtime lookup arguments, nor establish lookup, dispatch,
+or invocation. See the Round 276 capture and regression. Computed/indirect DMA
+API dispatch and effective ADC0 FIFO0 `INPUTMUX.DMA0_REQ_ENA_SET` routing remain
+unresolved.

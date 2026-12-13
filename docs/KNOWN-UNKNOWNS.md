@@ -962,3 +962,7 @@ or configure slot `0xdae4` edge. Candidate ADC0 FIFO0 request-enable routing
 remains open. See
 `research/source-captures/keyboard-candidate-ext-power-lookup-gap-round275-2026-12-13.md`
 and `tests/test_dma_ext_power_lookup_gap_round275.py`.
+
+### Round 276: exact DMA registry name-pointer occurrence screen
+
+An every-byte-offset scan of the pinned candidate image finds little-endian word `0x23aff` only at `0x1e218`, the DMA registry record's name field; the NUL-terminated bytes `dma-controller@82000` occur only at `0x23aff`. The odd low bit is part of this string address, not a Thumb-code tag. This excludes only additional exact stored-word copies in the image. It does not rule out arithmetic/PC-relative pointer construction, dynamic strings or arguments, indirect lookup, or runtime generation, and it does not show whether the registry object is looked up or dispatched. The DMA-object-to-dispatcher edge and effective ADC0 FIFO0 request-enable path remain unresolved. See `research/source-captures/keyboard-candidate-dma-name-pointer-occurrences-round276-2026-12-13.md` and `tests/test_dma_name_pointer_occurrences_round276.py`.
