@@ -113,17 +113,6 @@ Rust gates were not rerun; Round 254 remains the latest supplemental
 host/clippy/Cortex-M33 ELF verification. No USB/HID access, reset, write,
 erase, flash, parity test, or hardware action occurred.
 
-Next offline step: continue the bounded candidate audit for computed or
-indirect paths that could supply object `0x1e218` to API slot `0x223ec[0]`,
-without treating the IRQ-template occurrence as dispatch evidence. Separately
-continue the effective ADC0 FIFO0 request-route/writer audit. Keep actual CPro
-configuration descriptors, physical scan mapping, protected-tail recovery,
-and authorized on-device parity open. No Rust configuration should be inferred
-from these IRQ-table bytes; no USB/HID access, reset, device write, erase,
-flash, or parity operation occurred. Separate approval remains required before
-device write or flash. See the Round 256 capture and regression, plus the
-Round 214 and Round 253 evidence; prior static conclusions remain scoped.
-
 Round 257 adds a host-only integration regression for the existing
 `Matrix::scan_and_submit_all` path. A scripted source delivers keyboard and
 consumer-control samples, fails one frame, then delivers releases; the test
@@ -131,6 +120,30 @@ checks that the incomplete frame submits neither report and that both output
 streams resume correctly on later complete frames. This is mock-scan/mock-sink
 evidence only: it does not implement or verify physical scanning or the USB
 device driver.
+
+Round 258 adds a candidate-static ABI/dataflow cross-check for the DMA API
+table `0x223ec`. The hash-pinned dispatcher `0x1858` uses slot `+4` for its
+first indirect call, leaves that call's fifth stack value unestablished, and
+later invokes slot 0 with `r2` sourced from an arithmetic temporary; configure
+candidate `0x0dae4` dereferences `r2` as a pointer. This is not proof of an
+invalid API call or of runtime execution. The bounded direct callers and
+existing manager example still do not establish that DMA object `0x1e218`
+reaches this dispatcher, and other computed/indirect routes remain open.
+Evidence is in `tests/test_dma_api_dispatch_abi_round258.py` and
+`research/source-captures/keyboard-candidate-dma-api-dispatch-abi-round258-2026-12-12.md`.
+Focused 2/2 and final serial Python 413/413 passed. `kb-core` 121/121,
+clippy with warnings denied, Cortex-M33 release build/ELF checks, progress
+1,036/1,036, and treemap 21 modules also passed. No Rust behavior or hardware
+state changed.
+
+Next offline focus: continue the bounded caller/object provenance audit for
+API slot `0x223ec[0]` without treating table membership or the IRQ-template
+pair as invocation evidence; separately continue the effective ADC0 FIFO0
+request-enable writer audit. Keep actual CPro configuration descriptors,
+physical scan mapping, protected-tail recovery, real USB enumeration/report
+delivery, and authorized on-device parity open. No USB/HID access, reset,
+write, erase, flash, or parity operation occurred. Separate approval remains
+required before hardware write or flash.
 
 Round 216 followed up one
 path at `0xd1c8`–`0xd1ec`: it passes `r0=0x40004000` to helper `0x10384`; the

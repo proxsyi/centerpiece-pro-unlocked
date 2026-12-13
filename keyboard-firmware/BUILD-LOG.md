@@ -4010,6 +4010,42 @@ Verification:
 No USB/HID access, reset, device write, erase, flash, or parity operation
 occurred. Separate approval remains required before hardware write or flash.
 
+## Round 258 — bound candidate DMA API-table argument provenance (2026-12-12)
+
+Added `tests/test_dma_api_dispatch_abi_round258.py` and a candidate-static
+capture for the DMA API table at `0x223ec`, dispatcher `0x1858`, transfer
+candidate `0x0da4c`, and configure candidate `0x0dae4`. The test pins the
+candidate-image SHA-256, each manifest extent and raw-span SHA-256, and the
+table words. It then checks the bounded indirect-call setup: the first call
+loads slot `+4` into `r3`, passes a local output address in `r2`, and performs
+no outgoing `[sp]` store before the call; `0x0da4c` reads its fifth stack
+argument. On the later slot-0 call, `r2` is restored from an arithmetic
+temporary, whereas `0x0dae4` dereferences `r2` at offsets `+6` and `+0x10`.
+The differing register setup does not prove the candidate path invalid or
+reached; the object/caller path and API invocation remain unresolved. This is
+static characterization only, not DMA implementation or device evidence.
+
+Verification:
+
+- Focused `python3 -m unittest tests.test_dma_api_dispatch_abi_round258 -v`:
+  **2 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **413 tests run, 0
+  failed**.
+- `cargo test --offline -p kb-core`: **121 passed, 0 failed** (95 unit, 26
+  integration); `cargo clippy --offline -p kb-core --all-targets -- -D
+  warnings`: passed.
+- `(cd crates/kb-mcu && cargo build --offline --release)`: passed. `file` and
+  `arm-none-eabi-objdump -f` identify ARM EABI5 / `armv8-m.main`, entry
+  `0x7c1`; `arm-none-eabi-size`: `.text=7868`, `.data=4`, `.bss=8`. This is
+  an ELF/build check only, not complete flashable firmware or hardware parity.
+- `python3 tools/progress.py`: 1,036/1,036 named definitions, 15/38
+  historically live-confirmed commands, 259,584/262,144 readable flash bytes,
+  and 0/10 write-class operations. `python3 tools/treemap.py`: 21 modules.
+  `git diff --check` passed.
+- No Rust inputs changed. No USB/HID access, reset, device write, erase,
+  flash, or parity operation occurred; separate approval remains required
+  before hardware write or flash.
+
 ## Round 257 — exercise complete-frame scan-to-keyboard/media reporting (2026-12-13)
 
 Added a host integration test in `crates/kb-core/tests/scan_source.rs` for the
