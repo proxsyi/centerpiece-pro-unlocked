@@ -31,7 +31,7 @@ and [update readiness](../docs/UPDATE-READINESS.md).
 
 | Capability | Evidence available | Replacement status and next proof |
 | --- | --- | --- |
-| Keyboard identity and standard key reports | Stock enumeration and report descriptors were captured; the USB device descriptor is byte-confirmed between the candidate image and a live, passive `ioreg` enumeration of the user's unit (`crates/kb-core/src/usb_device.rs`). | The offline mock-endpoint pipeline emits the verified report ID 1 shape (`NkroKeyboardReport`) with true N-key rollover; `kb-core` has 138/138 passing tests (98 unit, 40 integration) and clippy passes. Host-only companion framing covers candidate request report ID 3 and response report ID 4/marker `0xF1`; captured Ping and Version fixtures plus synthetic request vectors do not constitute command dispatch or USB interoperability. The Version response text transcription was corrected against the original Rita terminal output; both captured reports are 64 bytes. The byte-confirmed 18-byte device-descriptor decoder is retained in the target ELF (its disassembly reads and checks the embedded descriptor), but no bytes are read from or sent to USB. A generic allocation-free configuration-descriptor validator is host-tested against synthetic fixtures only and is not wired to the target; no actual CPro configuration/interface/endpoint descriptor bytes are known or claimed. The USB controller driver, enumeration state machine, real key delivery, reconnect, and release retry remain unimplemented; the target ELF is not flashable firmware. |
+| Keyboard identity and standard key reports | Stock enumeration and report descriptors were captured; the USB device descriptor is byte-confirmed between the candidate image and a live, passive `ioreg` enumeration of the user's unit (`crates/kb-core/src/usb_device.rs`). | The offline mock-endpoint pipeline emits the verified report ID 1 shape (`NkroKeyboardReport`) with true N-key rollover; the host-only companion decoder covers candidate request report ID 3 and response report ID 4/marker `0xF1`; the pure handler supports only zero-argument normal Ping/Version, remains disconnected from USB, and deliberately zero-fills undeclared response bytes rather than reproducing the captured suffix. `kb-core` has 146/146 passing tests (98 unit, 48 integration), and Clippy passes. The Version response text transcription was corrected against the original Rita terminal output; both captured reports are 64 bytes. The byte-confirmed 18-byte device-descriptor decoder is retained in the target ELF (its disassembly reads and checks the embedded descriptor), but no bytes are read from or sent to USB. A generic allocation-free configuration-descriptor validator is host-tested against synthetic fixtures only and is not wired to the target; no actual CPro configuration/interface/endpoint descriptor bytes are known or claimed. The USB controller driver, enumeration state machine, real key delivery, reconnect, and release retry remain unimplemented; the target ELF is not flashable firmware. |
 | Analog keys, threshold and rapid-trigger behavior | Candidate-static analysis of an ADC/DMA scan pipeline; the candidate image's ADC0 FIFO source (`0x400A0300`) and DMA descriptor path are leads, not live-observed key samples or physical channel assignments. Exact-part NXP pack `NXP.LPC5526_DFP.26.06.00.pack` confirms one LPADC, two result FIFOs, two DMA controllers and the expected ADC0 FIFO address/request IDs on physical MCU `LPC5526JBD100`; see [the exact-part comparison](../docs/LPC5526-KSCAN-PERIPHERAL-CORRELATION.md). | Generic Rust calibration, actuation, rapid-trigger state and complete-frame scan boundary are offline only. No physical sensor pin, LPADC channel, scan-drive pin, timing, or key ordering is yet mapped for the Centerpiece Pro board; prove those from a board-specific schematic/net trace before configuring hardware. |
 | Key layers and remapping | Candidate evidence and settings traces; not a complete live feature inventory. | Generic layer behavior and a checked runtime `set_binding` API pass host tests; a held key reflects its new binding on the next report, while out-of-range coordinates are rejected. `Matrix::persistent_settings` exposes borrowed actuation/binding arrays to the existing offline `ProfileBank`; a host integration test saves and reloads a remapped binding. Transient key/active-layer state is excluded, and the core is not connected to a companion protocol or real flash. Stock default-layout/remap parity remains unestablished; confirm stock actions and behavior before claiming compatibility. |
 | Media controls | Stock consumer-control report is present in the captured descriptor. | Six-slot report framing and `Binding::Consumer` key-wiring pass offline (independent change-detection from the keyboard report, with an explicit non-rollover overflow policy since the Consumer page defines none). It is not wired to real USB hardware yet. Verify real press/release and overflow behavior, and confirm which physical keys/usages stock firmware actually bound, before claiming parity. |
@@ -548,28 +548,31 @@ changed and Rust gates were not rerun (Round 215 remains the latest checkpoint).
 No hardware/HID access, reset, write, erase, flash or parity operation; mixed
 worktree preserved; no staging, commit, or push.
 
-## Current offline checkpoint — Round 263 (2026-12-13)
+## Current offline checkpoint — Round 264 (2026-12-13)
 
-Added `kb_core::companion::dispatch_observed_command`, a pure bounded handler for
-only the observed zero-argument normal Ping (`0x00`) and Version (`0x14`) request
-shapes. Version data is supplied by the replacement build; unused response bytes
-are deliberately zero-filled rather than copying captured suffix bytes. RPC,
-other command IDs, and non-empty requests remain unsupported. Captured-client
-construction and candidate-static analysis support the outgoing request shape,
-but no raw outgoing request frame was captured. Tests compare only the declared
-response prefixes with the exact captured Ping/Version frames. This is not a
-stock dispatcher, actual USB transport, or parity evidence.
+Round 263's bounded Ping/Version handler remains host-only and disconnected from
+USB. Round 264 corrected response-tail and pointer-provenance claims using the
+hash-pinned candidate builder and complete checked-in Ping, Version, Keycal, and
+Keylut frames. The candidate builder writes the header and declared payload but
+does not initialize its unused local area; this does not establish the values or
+origin of bytes observed on the wire. The captured Ping/Version suffix is shared
+only between those two frames; Keycal's undeclared bytes differ and Keylut has no
+undeclared tail. This is static/capture analysis, not runtime padding semantics
+or parity.
 
-Current verified gates: `kb-core` 146/146 (98 unit, 48 integration), Clippy clean,
-scoped rustfmt clean, Cortex-M33 release build verified as ARM EABI5 /
-`armv8-m.main` (entry `0x7c1`, text 7,868 / data 4 / BSS 8), Python suite 413/413,
-and `git diff --check` clean. The target build does not prove this handler is
-called or connected to USB.
+Round 264 focused regression: 3/3; final serial Python suite: 416/416;
+`git diff --check`: passed. No Rust inputs changed, so Round 263 remains the
+latest verified Rust gate: `kb-core` 146/146, Clippy and scoped rustfmt clean,
+Cortex-M33 release ELF verified as ARM EABI5 / `armv8-m.main` (entry `0x7c1`,
+text 7,868 / data 4 / BSS 8). These checks do not prove USB wiring or device
+behavior.
 
-Next offline work: establish the real USB device/configuration descriptors and
-wire the target USB driver only from confirmed board facts; continue physical
-scan/ADC mapping and protected-tail recovery research; extend companion behavior
-only when command semantics and side effects are sufficiently evidenced. Physical
-mapping, complete USB delivery, protected-tail recovery, and authorized on-device
-parity remain open. No USB/HID access, reset, write, erase, or flash occurred;
-separate approval remains required for device write/flash.
+Next offline action: trace candidate `report_queue_submit` at `0x4324` and its
+bounded downstream copy/length path to determine what report length that
+candidate path submits. Keep any conclusion conditional on candidate control
+flow; buffer-tail origin and execution remain unproved. Then continue exact USB
+configuration-descriptor and board-specific scan/ADC mapping research without
+inventing hardware facts. Actual configuration/interface/endpoint descriptors,
+physical mapping, protected-tail recovery, complete USB delivery, and authorized
+on-device parity remain open. No USB/HID access, reset, write, erase, or flash
+occurred; separate approval remains required for device write/flash.

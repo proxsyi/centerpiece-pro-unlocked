@@ -78,3 +78,15 @@ command was sent), flash geometry/protected regions, write/erase behavior, or re
 write, erase, reset, or bootloader-entry command was sent. The device was never put into any state
 other than its normal running mode; it continued operating normally throughout and after the probe
 (see docs/UPDATE-READINESS.md for remaining open gates).
+
+== Offline interpretation scope correction (2026-12-13) ==
+The captured bytes establish that the little-endian value `0x200094b7` occurs
+at absolute report offset 36 in both Ping and Version responses. They do not
+establish that the candidate event-1 callback buffer at that address supplied
+the response bytes, or that the callback executed during the exchange. The
+candidate response-builder audit found that its bounded function body does
+not initialize its unused local payload area, but that does not identify the
+runtime origin of observed bytes or rule out deterministic/downstream padding.
+The original byte observations above are retained; the stronger provenance
+interpretation is withdrawn. See
+`keyboard-candidate-response-builder-tail-audit-round264-2026-12-13.md`.

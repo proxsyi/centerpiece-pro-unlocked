@@ -220,23 +220,33 @@ byte 0 = 0x04                   (report ID, confirmed on the wire)
 byte 1 = payload_length + 2     (header length field)
 byte 2 = 0xF1                   (response marker)
 byte 3 = echoed command byte
-bytes 4.. = response payload
-remainder = stale/leftover scratch-buffer bytes, NOT zeroed between calls
+bytes 4..4+payload_length = declared response payload
+bytes after the declared payload = undeclared report bytes; origin unknown
 ```
 
-This exact shape, and the `0xF1` marker byte specifically, were **static-only, explicitly flagged
-as unverified** in `docs/REVIEW.md` ("not independently established as a host-visible HID report
-ID") until 2026-12-01. The live `CMD_PING`/`CMD_VERSION` exchange reproduced this shape exactly,
-byte for byte, **live-confirming** it for the first time
-(`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`). The response builder was also confirmed
-to write only the declared payload length and never clear the rest of the 63-byte buffer: four
-separate live responses (`CMD_PING`, `CMD_VERSION`, `CMD_GET_KEYCAL`, `CMD_GET_KEYLUT`,
-`CMD_GET_PROFILE_COUNT`, `CMD_GET_ACTIVE_PROFILE`) all carried identical leftover tail bytes that
-decode (little-endian) to RAM addresses `0x200094b7` and `0x20007d38`. The first of those is
-*exactly* the "event-1 callback buffer" address that pure static disassembly had already derived
-at `docs/PROTOCOL.md` §1 (candidate function `0x4ad0`) — an independent live corroboration of a
-purely static trace. `0x20007d38` is a newly observed address with no prior static documentation
-and an unresolved meaning.
+This response framing, report ID 4, and marker `0xF1` were live-confirmed by the captured
+`CMD_PING`/`CMD_VERSION` exchange (`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`). Offline
+analysis of candidate function `build_command9_response_envelope` at `[0x15c5c,0x15c90)` shows it
+clamps the declared payload to 60 bytes, writes the four-byte header, conditionally copies the
+declared payload into its local stack region, then passes that region to `report_queue_submit`.
+The function body contains no fill/clear call or other store initializing its unused local payload
+area. This is a bounded builder-local finding only: it does **not** establish the runtime values or
+origin of undeclared bytes observed on the wire, whether another layer initializes or transforms
+them, or that any pointer-shaped value was sourced from the named buffer. Full image/span hashes,
+disassembly, tests, and limitations are recorded in
+`research/source-captures/keyboard-candidate-response-builder-tail-audit-round264-2026-12-13.md`.
+
+The two captured 64-byte Ping/Version reports match from absolute report offset 17 onward. The
+complete Keycal capture has a 21-byte declared payload and 39 undeclared bytes; its bytes at
+absolute report offsets 25–63 differ from Ping/Version bytes at those same offsets. The complete
+Keylut capture declares all 60 payload bytes and has no undeclared tail. The checked-in profile-count
+and active-profile examples are abbreviated, so their complete tail bytes cannot be independently
+recomputed here. The capture set
+therefore does not support a claim that all responses have identical leftover tails. The common
+Ping/Version suffix contains little-endian words at absolute report offsets 36, 40, and 44:
+`0x200094b7`, `0x00000002`, and `0x20007d38`. These values' runtime source and meaning remain
+unresolved; `0x200094b7` matching a candidate-static callback-buffer address does not prove that
+buffer supplied the response bytes.
 
 ---
 
@@ -404,14 +414,16 @@ This section is deliberately compressed; see the cited documents for full detail
   of which moves image offset `0x23c3c` (0x1900 bytes) into RAM `0x20000000`, seeding the settings
   registry table, RPC method registry, and several callback pointers used throughout the rest of
   the firmware (`docs/STORAGE.md` §1, `docs/PROTOCOL.md` §4.3, `docs/KEYMAP-PERSISTENCE.md`).
-- **RAM layout — pinned addresses, now partly live-confirmed.** `0x200075ec` holds the `HID_0`
-  descriptor object (`docs/KNOWN-UNKNOWNS.md` §6). `0x200094b7` is the "event-1 callback" scratch
-  buffer, derived by pure disassembly of candidate function `0x4ad0` — **and now independently
-  confirmed live**, appearing verbatim as leftover bytes in real HID responses
-  (`keyboard-live-cmd-ping-version-probe-2026-12-01.txt`). `0x20005574` and `0x200059f4` are two
-  adjacent 72-entry × 16-byte kscan scanner-state regions, zero-filled during phase-3
-  initialization (`docs/KNOWN-UNKNOWNS.md` §1). These remain static-only beyond the one
-  corroborated address.
+- **RAM layout — candidate-static addresses, with one matching value in captured reports.**
+  `0x200075ec` holds the `HID_0` descriptor object (`docs/KNOWN-UNKNOWNS.md` §6). Candidate
+  disassembly of function `0x4ad0` derives `0x200094b7` as an event-1 callback receive-buffer
+  address. The same 32-bit value appears in captured Ping/Version bytes at absolute report offset
+  36, but the match does not establish that the callback buffer supplied those response bytes or
+  that the callback ran during the exchange; see the Round 264 audit note. `0x20005574` and
+  `0x200059f4` are two adjacent 72-entry × 16-byte kscan scanner-state regions, zero-filled during
+  phase-3 initialization (`docs/KNOWN-UNKNOWNS.md` §1). These scanner-state extents and
+  initialization remain candidate-static; the response-value match does not independently
+  corroborate them.
 - **Task/queue architecture.** A cooperative/preemptive scheduler with multiple task
   objects (`0x20005208`, `0x200039c0`, `0x20004e78`, others), queue insertion/wakeup helpers
   (`0x14134`, `0x1d456`, `0x1d7ea`), and at least one still-unidentified consumer task for queue

@@ -4263,3 +4263,30 @@ Verification:
   `git diff --check` passed.
 - No USB/HID access, reset, device write, erase, flash, or parity operation
   occurred; separate approval remains required before hardware write or flash.
+
+## Round 264 — constrain candidate response-tail claims (2026-12-13)
+
+Pinned candidate function `build_command9_response_envelope` at
+`[0x15c5c,0x15c90)` and confirmed its bounded instructions clamp the declared
+payload to 60 bytes, write the response header, copy only the declared prefix,
+and submit the local buffer. This function does not initialize its unused local
+payload area; that does not identify the runtime origin/value of undeclared
+report bytes or establish whether a later layer initializes or transforms them.
+Parsed full captures show Ping/Version match from report offset 17 onward,
+Keycal has 39 differing undeclared bytes, and Keylut uses all 60 payload bytes.
+The abbreviated profile examples do not independently establish their full
+tails. Pointer-shaped report values are observations, not proven buffer
+provenance. Full pinned evidence is in
+`research/source-captures/keyboard-candidate-response-builder-tail-audit-round264-2026-12-13.md`.
+
+Verification:
+
+- `python3 -m unittest tests/test_response_builder_tail_evidence_round264.py -v`:
+  **3 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **416 tests passed, 0
+  failed**; `git diff --check` passed.
+- No Rust source, target configuration, dependency, or build input changed; the
+  Round 263 `kb-core` 146/146, Clippy, scoped rustfmt, and Cortex-M33 ELF checks
+  remain the latest Rust gates, not newly run for this round.
+- No USB/HID access, reset, device write, erase, flash, or parity operation;
+  separate approval remains required before hardware write or flash.

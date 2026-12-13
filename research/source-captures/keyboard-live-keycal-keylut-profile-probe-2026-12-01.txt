@@ -42,3 +42,13 @@ and after this exchange. This does not touch bootloader identity, flash geometry
 state -- those require an actual CMD_BOOTLOADER/ISP-entry command, which was deliberately NOT sent
 pending separate explicit authorization (entering ISP mode is a mode transition, not a read, and
 carries materially different recovery risk).
+
+Offline interpretation scope correction (2026-12-13): the candidate response-builder function
+`[0x15c5c,0x15c90)` does not initialize its unused local payload area before calling the queue
+routine, but this builder-local fact does not by itself prove cross-call buffer reuse or the source
+of captured bytes. The complete Keycal frame has a 21-byte payload and 39 undeclared bytes; the
+complete Keylut frame uses all 60 payload bytes and has no undeclared tail. The profile-count and
+active-profile examples above contain ellipses, so their full byte tails cannot be recomputed from
+this checked-in capture. Retain the reported profile-tail match as a historical live-session
+observation, not a reproducible byte-level proof or evidence that all command responses share one
+identical tail. See `keyboard-candidate-response-builder-tail-audit-round264-2026-12-13.md`.

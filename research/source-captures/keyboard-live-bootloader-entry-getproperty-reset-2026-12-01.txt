@@ -80,3 +80,10 @@ behavior. No ReadMemory, WriteMemory, FlashEraseRegion, or FlashEraseAll command
 session. docs/UPDATE-READINESS.md gates 2-9 remain fully open; this closes a meaningful fraction of
 gate 1 (bootloader identity/responsiveness) and gate 4 is only informed by the clean recovery, not
 closed (protection state itself is still unknown).
+
+Offline interpretation scope correction (2026-12-13): the pre-/post-bootloader note above records that
+Ping/Version response bytes beyond their declared payloads matched in those two captured exchanges.
+Calling them "scratch-buffer" bytes is a hypothesis, not a source attribution. The candidate response
+builder does not initialize its unused local payload area, but that function-local fact does not prove
+the origin or cross-call reuse of bytes observed on the wire. See
+`keyboard-candidate-response-builder-tail-audit-round264-2026-12-13.md`.

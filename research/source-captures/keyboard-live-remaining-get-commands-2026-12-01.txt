@@ -12,9 +12,9 @@ package, since macOS blocks privileged HID access to keyboard-class devices
 at the kernel level (see keyboard-live-cmd-ping-version-probe-2026-12-01.txt
 for that root-cause).
 
-Commands sent and raw responses (header stripped: report id 04, length byte,
-marker 0xF1, echoed command byte, then payload; remaining bytes are the
-known shared-scratch-buffer leftover, consistent across all responses):
+Commands sent and responses (header stripped: report id 04, length byte,
+marker 0xF1, echoed command byte, then declared payload; this table omits any
+following undeclared report bytes and makes no claim about their values or origin):
 
 | Command (dispatcher case) | Payload sent | Response payload | Decoded |
 |---|---|---|---|
