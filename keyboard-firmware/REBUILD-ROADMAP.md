@@ -627,7 +627,7 @@ recovery, complete USB delivery, and authorized on-device parity remain open.
 No USB/HID access, reset, write, erase, or flash occurred; separate approval
 remains required for device write/flash.
 
-## Current offline checkpoint — Round 268 (2026-12-13)
+## Previous offline checkpoint — Round 268 (superseded by Round 269, 2026-12-13)
 
 Round 268 traces the candidate ADC/DMA setup through the separate trigger
 configuration. In `[0x1fa4,0x2062)`, candidate code enables ADC0 FIFO0 DMA,
@@ -657,3 +657,28 @@ and any candidate-specific callers. Do not equate the DMA channel enable,
 ADC FIFO DMA enable, or `TCTRL[6]` setup with inputmux request-enable. Keep
 physical scan mapping, USB configuration-descriptor delivery, protected-tail
 recovery, and authorized on-device parity open.
+
+## Current offline checkpoint — Round 269 (2026-12-13)
+
+Round 269 extended the bounded INPUTMUX search to the exact LPC5526 secure
+alias. The pinned image has no exact little-endian secure-alias base/request
+words; a forced-Thumb full-image screen found no PC-relative literal value in
+`0x50000000..0x5000ffff`, no screened `MOVW` immediate component, and no
+`MOVT` decoding (158 `MOVW` decodings). The exact-part header maps secure
+`INPUTMUX_BASE=0x50006000` and non-secure `INPUTMUX_BASE_NS=0x40006000`, with
+`DMA0_REQ_ENA_SET` at `+0x748`. Focused regression: 3/3; the final serial
+Python suite passed 441/441. Generated progress remains 1,038/1,038 named
+definitions with 21 treemap modules. This screen does not exclude arithmetic,
+split/aliased, dynamic, or indirect address construction and is not a candidate
+writer census; no request-route, runtime, physical mapping, or hardware-parity
+claim is added.
+
+No Rust inputs changed, and no USB/HID access, reset, write, erase, or flash
+occurred. The device-write/flash boundary remains unchanged.
+
+Next offline action: continue from the already bounded candidate INPUTMUX base
+and helper paths by tracing arithmetic-generated aliases and indirect stores
+from candidate-specific callers. Keep any new address hypothesis tied to raw
+register def-use and bounded caller extents; stop at dynamic/unproved ownership.
+The ADC0 FIFO0 request route, physical scan mapping, USB descriptor delivery,
+protected-tail recovery, and on-device parity remain open.

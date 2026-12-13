@@ -4411,3 +4411,23 @@ Verification:
   reruns for this round.
 - No USB/HID access, reset, write, erase, flash, or parity operation; separate
   approval remains required for device write/flash.
+
+## Round 269 — screen candidate secure INPUTMUX alias constants (2026-12-13)
+
+Extended the bounded candidate-static INPUTMUX search to the exact LPC5526
+secure alias `0x50006000` and `DMA0_REQ_ENA_SET` at `+0x748`. The pinned image
+has no exact secure-alias base/request words, no decoded forced-Thumb
+PC-relative literal load into `0x50000000..0x5000ffff`, no `MOVW` immediate
+matching the screened address components, and zero `MOVT` decodings (158
+`MOVW` decodings). This does not exclude arithmetic, split, aliased, dynamic,
+or indirect address construction and is not a writer census.
+
+Verification:
+
+- Focused `tests/test_inputmux_secure_alias_screen_round269.py`: **3 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **441 passed, 0 failed**;
+  `git diff --check` and `python3 -m json.tool progress.json` passed.
+- `python3 tools/progress.py`: **1,038 / 1,038** named definitions; 15 / 38
+  live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10
+  write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- No Rust inputs or firmware source were changed; no device operation occurred.

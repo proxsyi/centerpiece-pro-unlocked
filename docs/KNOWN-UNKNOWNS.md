@@ -831,3 +831,20 @@ host receipt of keyboard/media reports, and live endpoint/report-ID mapping. See
 and `tests/test_usb_phase_order_candidate_round267.py`.
 No hardware access or device operation occurred in this round; separate approval
 is still required for any USB/HID access, reset, write, erase, or flash.
+
+### Round 269: bounded candidate secure INPUTMUX alias constant screen
+
+The exact LPC5526 header defines secure `INPUTMUX_BASE=0x50006000` and
+non-secure `INPUTMUX_BASE_NS=0x40006000`; exact-part `DMA0_REQ_ENA_SET` is at
+offset `0x748`. In the pinned candidate image, an all-byte-offset scan found no
+exact words for secure base/request addresses `0x50006000`, `0x50006740`,
+`0x50006744`, or `0x50006748`. A forced-Thumb full-image listing produced no
+PC-relative literal load into `0x50000000..0x5000ffff`, no `MOVW` immediate
+equal to screened address components `0x5000`, `0x6000`, `0x6740`, `0x6744`,
+or `0x6748`, and zero `MOVT` decodings (158 `MOVW` decodings). This screens only
+those encoded forms. Register arithmetic, OR/ADD construction, split or
+aliased constants, dynamic pointers, indirect stores/calls, and alternate
+instruction boundaries remain open; the scan is not a writer census and does
+not establish whether the secure alias or request-enable bit 21 is used. See
+`research/source-captures/keyboard-candidate-secure-inputmux-alias-literal-screen-round269-2026-12-13.md`
+and `tests/test_inputmux_secure_alias_screen_round269.py`.
