@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-14T02:34:56+00:00",
-  "git_commit": "b259a79",
+  "generated_at": "2026-12-14T04:28:03+00:00",
+  "git_commit": "d8f49df",
   "firmware_reconstruction": {
     "description": "Decompiled functions in src/ with a real (non-FUN_) name",
     "total_functions": 1040,
