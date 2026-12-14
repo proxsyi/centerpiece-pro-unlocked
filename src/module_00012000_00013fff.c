@@ -1474,19 +1474,22 @@ void zero_ram_region(void)
 /* ============================================================================
  * address:  0x00013a54
  * name:     setup_indexed_worker_thread
- * size:     82 bytes
+ * size:     100 bytes
  * thunk:    false
- * status:   ok
+ * status:   raw-reconstructed
  * ======================================================================== */
 
-/* WARNING: Control flow encountered bad instruction data */
-
+/* The final LDAEX/STLEX sequence atomically increments the word at
+ * 0x20007d0c and retries when the exclusive store fails. This is a bounded
+ * candidate-static reconstruction, not evidence that startup executed it. */
 void setup_indexed_worker_thread(int param_1)
 
 {
   byte bVar1;
   int iVar2;
   int iVar3;
+  uint old;
+  uint status;
   
   iVar3 = param_1 * 0xd8 + DAT_00013ab8;
   iVar2 = param_1 * 0x18 + DAT_00013abc;
@@ -1496,8 +1499,11 @@ void setup_indexed_worker_thread(int param_1)
   *(byte *)(iVar3 + 0xd) = bVar1 & 0xfb;
   *(int *)(iVar2 + 4) = DAT_00013ac8 + (param_1 + 1) * 0x800;
   *(int *)(iVar2 + 0xc) = iVar3;
-                    /* WARNING: Bad instruction - Truncating control flow here */
-  halt_baddata();
+  do {
+    old = __ldaex((uint *)0x20007d0c);
+    status = __stlex(old + 1,(uint *)0x20007d0c);
+  } while (status != 0);
+  return;
 }
 
 /* ============================================================================

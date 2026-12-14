@@ -4798,3 +4798,29 @@ The existing Round 206 candidate reset/data-copy trace conditionally maps image 
 The bounded context getter `0x13014` has direct caller `0x1ce8c`; its queue consumer accesses `+0x274/+0x278`, not `+4`. The mapper `0x13038` has direct caller `0x138e4` and maps the two slot bases to indices. The pointer-cell addresses themselves are not full-word literals; their initial values are established only conditionally through the data-copy mapping above. A subsequent full-image forced-Thumb screen parsed 57,940 instruction-shaped lines and found 369 `STR`-family base-plus-immediate-`#4` matches, 85 outside positive-size manifest extents; normalized hit-list SHA-256 is `8cda930e70ba3d5b0a9881f5bf2016263025cb8b4f1d3378b02dc7bdc28a5ba5`. This is a bounded immediate-offset screen, not a target-address or writer-absence result. Later slot writes, aliases, indirect/computed call paths, effective `DATABUFSTART`, and the complete writer census remain open. Evidence and seven pinned tests are in `research/source-captures/keyboard-candidate-usbhsd-context-slot-object-pointer-provenance-round286-2026-12-14.md` and `tests/test_usbhsd_context_slot_object_pointer_provenance_round286.py`; the startup path is separately tested in `tests/test_lpadc_record_initial_values_round206.py`.
 
 **Verification:** Round 286 focused regression **7/7**; existing Round 206 startup-copy regression **4/4**; full serial `python3 -m unittest discover -s tests -q` **517/517**. `python3 -m py_compile` on the new test, `python3 -m json.tool progress.json`, and `git diff --check` passed. `python3 tools/progress.py` reports 1,040/1,040 named definitions, 15/38 historically live-confirmed normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class operations; `python3 tools/treemap.py` reports 21 modules. Generated progress snapshot identifies source HEAD `fd4bc42`. No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred; separate approval remains required before device write/flash.
+
+## Round 287 — candidate indexed-worker setup atomic tail
+
+Extended the candidate `setup_indexed_worker_thread` extent at `0x13a54` from
+82 to 100 bytes after raw disassembly showed its final exclusive increment loop
+through `0x13ab6`. The sequence uses `LDAEX`/`STLEX` on the literal-backed word
+`0x20007d0c`, incrementing and retrying on failed exclusive store. The bounded
+direct caller is at `0x13b78` in `z_cstart`; it passes index zero. Under that
+caller and the callee's literal-backed base, the thread-record store at
+`[r5,#4]` addresses `0x20007d14`, distinct from the indexed slot cells
+`0x20000d04`/`0x20000f84`. Candidate-static evidence does not establish startup
+execution, successful atomic update, semantic ownership of the counter, or all
+possible callers/writers. Function/caller bytes, literal pool, hashes, and
+limitations are recorded in
+`research/source-captures/keyboard-candidate-indexed-worker-atomic-tail-round287-2026-12-14.md`;
+regression: `tests/test_indexed_worker_thread_atomic_tail_round287.py`.
+
+**Verification:** Round 287 focused tests **2/2**; final serial
+`python3 -m unittest discover -s tests -q` **519/519**. `python3 tools/progress.py`
+reports 1,040/1,040 named definitions, 15/38 historically live-confirmed
+normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class
+operations; `python3 tools/treemap.py` reports 21 modules. Progress JSON,
+Python syntax, and whitespace checks passed. No Rust inputs changed, so Rust
+tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write,
+erase, flash, parity, or other hardware operation occurred; separate approval
+remains required before device write/flash.

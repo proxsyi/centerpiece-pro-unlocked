@@ -946,4 +946,31 @@ Round 285 traced the bounded registered-work setup for that callback. Its only f
 
 Round 286 traced the indexed slot `+4` field through its bounded direct users and the candidate reset/data-copy initializer. If the pinned startup copy `[0x23c3c,0x2553c)` -> `[0x20000000,0x20001900)` executes, slot cells `0x20000d04` and `0x20000f84` receive `0x20000690` and `0x200007e8` from image offsets `0x24940` and `0x24bc0`. Under those values and no later overwrite, the helper's `[r4+12]` store at `0x13232` targets `0x2000069c` or `0x200007f4` and stores `0x200006e2` or `0x2000083a`; this bounds one conditional direct path to SRAM, not current runtime state or the complete writer set. The bounded configurator at `0x13080` does not write slot `+4`; its manifest-gap helper at `0x1316c` loads the field, checks two pointed words, then computes/stores the internal pointer. Getter consumer `0x1ce88` uses `+0x274/+0x278`, and mapper `0x13038` returns an index. The direct-`BL` screen found one caller each for `0x13014`, `0x13038`, `0x13080`, and `0x1316c`; indirect/computed references and later slot-cell writers remain open. The full-image immediate-offset `#4` screen parsed 57,940 instruction-shaped lines and matched 369 base-plus-offset stores (85 outside manifest extents; normalized digest `8cda930e70ba3d5b0a9881f5bf2016263025cb8b4f1d3378b02dc7bdc28a5ba5`); screening only, not writer proof. Evidence includes seven Round 286 tests and the existing four-test Round 206 startup-copy regression.
 
-Next offline action: audit later stores and aliases to `0x20000d04`/`0x20000f84` and follow any indexed/context pointers entering `0x1316c`, using the 369-hit immediate-`#4` screen only as a triage list. Continue auditing computed, helper-mediated, and indirect `DATABUFSTART` writers. Keep runtime IRQ/enqueue/thread behavior, Rust USB transport, effective controller state, and hardware parity unclaimed; device write/flash remains gated by separate approval.
+## Round 287 — complete the candidate indexed-worker setup tail (2026-12-14)
+
+Extended `setup_indexed_worker_thread` from the prior 82-byte bound to the
+100-byte candidate extent `[0x13a54,0x13ab8)`. Its previously omitted tail
+contains `LDAEX`/`ADDS #1`/`STLEX` with a retry branch at `0x13ab2`, operating
+through literal `0x20007d0c`. The catalog/source now mark the function
+`raw-reconstructed`; the literal pool remains outside the function extent.
+
+The only forced-Thumb direct `BL` caller found is `z_cstart` at `0x13b78`; its
+bounded path sets `r4=0` before passing it as `r0`. With the callee's
+literal-backed `r5` base `0x20007d10`, its `[r5,#4]` store is to `0x20007d14`,
+not the Round 286 indexed slot cells `0x20000d04`/`0x20000f84`. This is
+candidate-static bounded dataflow only: caller execution, semantic role of
+`0x20007d0c`, exclusive-store success, and complete indirect/computed caller or
+writer coverage remain unverified. Capture and image-pinned tests:
+`research/source-captures/keyboard-candidate-indexed-worker-atomic-tail-round287-2026-12-14.md`
+and `tests/test_indexed_worker_thread_atomic_tail_round287.py`.
+
+Verification and next offline action are recorded in `keyboard-firmware/BUILD-LOG.md`.
+Effective USBHSD `DATABUFSTART`, full computed/indirect writer census, scan
+mapping, USB delivery, and authorized on-device parity remain open. No hardware
+operation occurred; separate approval remains required before device write or
+flash.
+
+Next offline action: continue tracing later writes/aliases of the indexed slot
+pointer cells, then pursue the next untraced bounded USBHSD/controller state
+producer. Keep runtime behavior and hardware parity unclaimed; no device write
+or flash without separate approval.
