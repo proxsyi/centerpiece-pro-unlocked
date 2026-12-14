@@ -920,11 +920,14 @@ whitespace-check results are recorded in `BUILD-LOG.md` after the final run. No
 Rust inputs changed; Rust gates were not rerun. No USB/HID access, reset, write,
 erase, flash, parity test, or other hardware operation occurred.
 
-Next offline action: trace dispatch conditions to the second caller at `0x1b922`
-and continue the bounded direct/computed/indirect writer audit for controller
-base `+0x0c`. Do not infer the effective register value from static candidate
-bytes. Keep Rust USB transport unwired until controller, board, and descriptor
-facts are independently established. Physical scan mapping, effective ADC0
-FIFO0 routing, protected-tail recovery, complete USB delivery, and authorized
-on-device parity remain open; separate approval remains required before device
-write or flash.
+Round 281 has traced the `0x1b922` dispatch condition; details and current next action follow.
+
+## Round 281 — trace the candidate control dispatch to the second default-state call
+
+**Scope:** Offline candidate-image analysis only. The manifest declares `[0x1b590,0x1b92c)` (924 bytes) for `USB_DeviceLpc3511IpControl`, but this range ends two bytes into the 32-bit `BEQ.W` at `0x1b92a`; selector 15 targets `0x1b928` and the branch ends at `0x1b92e`. Treat it as a declared span, not a complete procedure boundary. On the non-null path, `LDR.W r3,[r0,#0x15c]` at `0x1b59a` precedes the selector guard and leaves `r1` unchanged; unsigned `BHI` routes values above 20 to status-1 exit `0x1b5e8`. The 21-halfword `TBH` table at `[0x1b5a6,0x1b5d0)` maps selector 14 uniquely to `0x1b902`. That block sends six `0x80+i`/`i` byte pairs through helper `0x1b522` with the same context pointer, then calls `SetDefaultState` at `0x1b0da` from `0x1b922`. In-range selectors 9, 11, 12, 13, 16, 17, and 18 also target the status-1 exit; selector 15 branches there when `r2==0`. Candidate table slot `0x22354` contains Thumb pointer `0x1b591`, but does not prove method selection or invocation. The context instance and speed byte `+0x16b` remain unknown.
+
+A bounded forced-Thumb screen paired manifest-owned direct word stores at immediate offset `+0x0c` with an earlier same-register `LDR [context,#352]`; one pair was found at `0x1b11c`/`0x1b158` in `USB_DeviceLpc3511IpSetDefaultState`. Exact little-endian scans found no literal `0x4009400c` or `0x4008400c`. This is not exhaustive and does not rule out other instruction forms, computed/aliased bases, helper/callback stores, or indirect writes. The effective USBHSD `DATABUFSTART` value therefore remains unresolved.
+
+Evidence: `research/source-captures/keyboard-candidate-usbhsd-control-dispatch-round281-2026-12-13.md`; regression: `tests/test_usbhsd_control_dispatch_round281.py`. Final focused/full-suite and generated-progress results are recorded in `BUILD-LOG.md`. No Rust inputs changed. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred.
+
+Next offline action: trace the candidate method-table consumer and the provenance of its `r0` context and `r1` selector, then extend the `DATABUFSTART` writer audit beyond the same-register immediate-form screen. Keep Rust USB transport unwired; device write/flash remains gated by separate approval.

@@ -929,13 +929,15 @@ remains unwired. Evidence capture:
 `research/source-captures/keyboard-candidate-usbhsd-databufstart-default-state-round280-2026-12-13.md`;
 regression: `tests/test_usbhsd_databufstart_default_state_round280.py`.
 
-Next offline step: trace the `0x1b922` dispatch conditions and continue a
-bounded candidate direct/computed/indirect writer audit for controller-base
-`+0x0c`. Do not infer an effective register value from static bytes. Physical
-scan mapping, effective ADC0 FIFO0 routing, protected-tail recovery, complete
-USB delivery, and authorized on-device parity remain open. No hardware access
-or device operation occurred; separate approval remains required for USB/HID
-access, reset, write, erase, or flash.
+Round 281 traces the `0x1b922` dispatch condition: non-null context plus selector `r1=14` reaches block `0x1b902`, which calls `0x1b0da` with the same context after six encoded-pair helper calls. See the Round 281 section below. The effective register value and full writer census remain unresolved. Physical scan mapping, effective ADC0 FIFO0 routing, protected-tail recovery, complete USB delivery, and authorized on-device parity remain open. No hardware access or device operation occurred; separate approval remains required for USB/HID access, reset, write, erase, or flash.
+
+### Round 281: trace the candidate control dispatch to the second default-state call
+
+The manifest-declared span `[0x1b590,0x1b92c)` is 924 bytes but ends two bytes into the 32-bit `BEQ.W` at `0x1b92a`; selector 15 targets `0x1b928`, and that branch ends at `0x1b92e`. Treat this as a manifest range, not a complete decoded-function boundary. For non-null `r0`, the code reads `[r0+0x15c]` into `r3` at `0x1b59a` before the selector guard; `r1` remains unchanged. The unsigned range guard sends `r1>20` to status-1 exit `0x1b5e8`. The 21-entry `TBH` at `0x1b5a2` maps selector 14 uniquely to `0x1b902`; that block iterates indices 0 through 5, passing each high-bit-set byte (`0x80+i`) and low byte (`i`) with the same context pointer to helper `0x1b522`, then calls `USB_DeviceLpc3511IpSetDefaultState` (`0x1b0da`) at `0x1b922` with that context. In-range selectors 9, 11, 12, 13, 16, 17, and 18 also target status-1 exit `0x1b5e8`; selector 15 conditionally branches there when `r2==0`. Candidate method-table word `0x22354` points to `0x1b590`, but table selection, invocation, selector provenance, and context identity are not established.
+
+A bounded forced-Thumb screen of manifest-owned direct word stores at immediate offset `+0x0c`, paired only with an earlier same-register `LDR [context,#352]`, found one candidate pair: `0x1b11c` → `0x1b158` in `USB_DeviceLpc3511IpSetDefaultState`. Exact word scans found no literal `0x4009400c` or `0x4008400c`. These are narrow instruction-form screens, not an exhaustive direct/computed/indirect writer census. The speed byte at `context+0x16b` on the second call and the effective USBHSD `DATABUFSTART` value remain unresolved. See `research/source-captures/keyboard-candidate-usbhsd-control-dispatch-round281-2026-12-13.md` and `tests/test_usbhsd_control_dispatch_round281.py`.
+
+This resolves the Round 280 dispatch-condition question only. It does not prove runtime execution, controller acceptance, bus delivery, host receipt, or enumeration. Next offline step: trace the candidate method-table consumer and `r0`/`r1` argument provenance, while extending the writer audit beyond same-register immediate forms. Rust USB transport remains unwired; hardware operations remain gated by separate approval.
 
 ### Round 269: bounded candidate secure INPUTMUX alias constant screen
 

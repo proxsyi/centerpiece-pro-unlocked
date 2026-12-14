@@ -4728,3 +4728,19 @@ test: `tests/test_usbhsd_databufstart_default_state_round280.py`.
   No USB/HID access, reset, write, erase, flash, parity, or other hardware
   operation occurred. Separate approval remains required before device write or
   flash.
+
+## Round 281 — candidate USBHSD control dispatch and bounded DATABUFSTART store screen
+
+**Scope:** Offline static analysis of the pinned candidate image only; no Rust source or hardware interaction.
+
+On candidate `firmware/cp-pro-mcu-0.6.2-362dfdd.bin` (153,296 bytes; SHA-256 `9f36ad17ed901307c21ffc349042e837a161085f9f14b003dbd41a3bef896b43`), the manifest declares `USB_DeviceLpc3511IpControl` span `[0x1b590,0x1b92c)` (924 bytes). This is not a complete decoded-function boundary: selector 15 targets `0x1b928`, and its 32-bit `BEQ.W` begins at `0x1b92a` and ends at `0x1b92e`, crossing the declared end. For non-null `r0`, the code first reads `[r0+0x15c]` into `r3` at `0x1b59a`, leaving selector `r1` unchanged; unsigned `BHI` sends `r1>20` to status-1 exit `0x1b5e8`. The 21-entry `TBH` maps selector 14 uniquely to `0x1b902`, which passes six `0x80+i`/`i` pairs through helper `0x1b522`, then calls `SetDefaultState` at `0x1b0da` with the same context. The shared epilogue returns status 0 regardless of the callee's `r0`. In-range selectors 9, 11, 12, 13, 16, 17, and 18 also target status-1 exit `0x1b5e8`; selector 15's gate branches there when `r2==0`. Null context takes a separate path returning status 3. Candidate method-table slot `0x22354` points to `0x1b590` but does not prove selection or invocation. The context speed byte `+0x16b`, upstream selector/context provenance, and runtime invocation remain unresolved.
+
+A bounded forced-Thumb listing over manifest-owned function extents, screened for direct word stores at immediate offset `+0x0c` and an earlier same-register `LDR [context,#352]`, found one pair at `0x1b11c`/`0x1b158`. Exact little-endian scans found no `0x4009400c` or `0x4008400c` literals. These limited forms do not constitute a complete direct/computed/indirect writer census; effective USBHSD `DATABUFSTART` remains unknown. Evidence capture: `research/source-captures/keyboard-candidate-usbhsd-control-dispatch-round281-2026-12-13.md`; regression: `tests/test_usbhsd_control_dispatch_round281.py`.
+
+**Final verification:**
+
+- Focused Round 281 image/span-pinned regression: **7 passed**.
+- Final serial `python3 -m unittest discover -s tests`: **490 passed, 0 failed**.
+- `python3 tools/progress.py`: **1,040 / 1,040** named definitions; 15 / 38 historically live-confirmed normal commands; readable flash 259,584 / 262,144 bytes; 0 / 10 write-class operations. `python3 tools/treemap.py`: **21 modules**.
+- Progress JSON parsed successfully; generated snapshot identifies source HEAD `3032347`. `git diff --check` passed.
+- No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred. Separate approval remains required before device write or flash.
