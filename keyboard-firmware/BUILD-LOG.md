@@ -4848,3 +4848,17 @@ On the hash-pinned 153,296-byte image (`9f36ad17ed901307c21ffc349042e837a161085f
 The result complements Round 286: its bounded configurator does not store to slot `+4`, and its helper reads `[slotBase+4]` before storing through the loaded pointer. The new full-image screen does not establish that other computed bases, aliases, register-indirect stores, or runtime paths cannot write either pointer cell. Capture and two image-pinned tests: `research/source-captures/keyboard-candidate-usbhsd-slot-literal-references-round289-2026-12-14.md` and `tests/test_usbhsd_slot_literal_references_round289.py`.
 
 **Verification:** Round 289 focused tests **2/2**; final serial `python3 -m unittest discover -s tests -q` **526/526**. `python3 -m py_compile` on the new regression, `python3 -m json.tool progress.json`, and `git diff --check` passed. `python3 tools/progress.py` reports 1,040/1,040 named definitions, 15/38 historically live-confirmed normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class operations; `python3 tools/treemap.py` reports 21 modules. Generated snapshot identifies source HEAD `46625d8`. No Rust inputs changed; Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred; separate approval remains required before device write/flash.
+
+## Verification checkpoint — current host and Cortex-M33 gates (2026-12-14)
+
+**Scope:** Reverification of the existing clean-room Rust workspace and target artifact; no Rust source or hardware interaction.
+
+Toolchain observed: `rustc 1.94.0 (4a4ef493e 2026-03-02)`, `cargo 1.94.0 (85eff7c80 2026-01-15)`, and GNU objdump 2.47.20260726. `cargo locate-project --workspace --message-format plain` resolved `keyboard-firmware/Cargo.toml` as the workspace root.
+
+**Host tests:** `cargo test -p kb-core` passed **146/146** tests across the library and six integration-test binaries: 98 unit tests and 48 integration tests; 0 doc tests.
+
+**Lint and target build:** `cargo clippy -p kb-core --all-targets -- -D warnings` passed. From `keyboard-firmware/crates/kb-mcu`, `cargo build --release` passed for `thumbv8m.main-none-eabihf`, and `cargo clippy -- -D warnings` passed.
+
+**Artifact verification:** `cargo metadata --no-deps --format-version 1` resolved the workspace target directory to `keyboard-firmware/target`. `file` identified `target/thumbv8m.main-none-eabihf/release/kb-mcu` as an ELF 32-bit ARM EABI5 executable. `arm-none-eabi-objdump -f` reported `elf32-littlearm`, architecture `armv8-m.main`, entry `0x000007c1`. `arm-none-eabi-size` reported 7,868 bytes text, 4 data, 8 BSS (7,880 total). The 777-instruction `kb_mcu::__cortex_m_rt_main` body contains linked `Keymap::resolve`, profile save/load, and `CLOCK_GetCoreSysClkFreq` calls, multiple comparisons/branches, and the initialized 900/1200 actuation-threshold values; this confirms nonempty target logic in the ELF, not working device I/O.
+
+The build uses current `memory.x`: flash origin 0, length 256 KiB; System Bus SRAM origin `0x20000000`, length 96 KiB, matching the exact-part NXP `LPC5526_flash.ld` `m_data` region. Board-specific pin/clock setup, ADC sensor mapping, USB/controller operation, hardware acceptance, and parity remain open. No USB/HID access, reset, write, erase, flash, or other hardware operation occurred; device write/flash still requires separate approval.
