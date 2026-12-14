@@ -133,7 +133,8 @@ class HidDescriptorLengthRegistrationRound290Tests(unittest.TestCase):
     def test_conditional_hid_descriptor_fields_match_the_enqueued_report_descriptor(self) -> None:
         descriptor = bytearray(self.image[0x25361:0x2537C])
         self.assertEqual(len(descriptor), 27)
-        self.assertEqual(descriptor[7], 0)  # iInterface before the helper store
+        self.assertEqual(descriptor[7], 0)  # bInterfaceProtocol template byte
+        self.assertEqual(descriptor[8], 0)  # iInterface template byte
         self.assertEqual(descriptor[16:18], b"\x00\x00")  # HID wDescriptorLength template
 
         report_descriptor = self.image[0x23701:0x23799]
@@ -157,9 +158,10 @@ class HidDescriptorLengthRegistrationRound290Tests(unittest.TestCase):
         self.assertEqual(report_descriptor, rust_bytes)
 
         # Model only the stores proven in the bounded phase-4 path.
-        descriptor[7] = 1
+        descriptor[7] = 1  # conditional bInterfaceProtocol store
         descriptor[16:18] = len(report_descriptor).to_bytes(2, "little")
         self.assertEqual(descriptor[7], 1)
+        self.assertEqual(descriptor[8], 0)  # helper does not target iInterface
         self.assertEqual(descriptor[16:18], b"\x98\x00")
         self.assertEqual(descriptor[9:18], bytes.fromhex("09 21 11 01 00 01 22 98 00"))
         # This conditional static reconstruction is not a live USB descriptor capture.
