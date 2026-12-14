@@ -4824,3 +4824,17 @@ Python syntax, and whitespace checks passed. No Rust inputs changed, so Rust
 tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write,
 erase, flash, parity, or other hardware operation occurred; separate approval
 remains required before device write/flash.
+
+## Round 288 — candidate reset/idle-worker address crosswalk
+
+**Scope:** Offline candidate-static analysis and regression only; no Rust source or hardware interaction.
+
+The exact-word crosswalk from mode-6 initializer base `0x20007ba0` placed the worker atomic word `0x20007d0c` at `+0x16c` and candidate indexed record base `0x20007d10` at `+0x170`. Further raw-path inspection changes the strongest local reading from a USB-context hypothesis to idle-thread bookkeeping, while leaving semantic ownership unresolved.
+
+The bounded `z_arm_reset` body at `[0xbe8c,0xbebc)` calls `z_arm_prep_c` at `0xbeb2`. That routine calls `zero_ram_region`, which fills `[0x20001a00,0x20009c94)` with zero before calling `z_cstart`; the range includes both `0x20007d0c` and `0x20007d10`. The two bounded direct initializers between clear and `z_cstart` write elsewhere: `z_data_copy` copies to `[0x20000000,0x20001900)` (its second tail copy has length zero), and `z_arm_interrupt_init` writes 60 bytes at MMIO `[0xe000e400,0xe000e43c)`. This narrows only those known call effects; computed/indirect writers, asynchronous interrupt effects, and actual path execution remain unverified.
+
+In the bounded `z_cstart` path, index 0 is passed to `setup_indexed_worker_thread`. Its entry literal `0x0001d3cd` flows through `z_setup_new_thread` to the candidate `idle` routine at `0x1d3cc`. That routine loops through `arch_cpu_idle` at `0xc17c`, whose raw body contains `WFI` at `0xc18c`; after creating the record, indexed setup performs the exclusive increment/retry on `0x20007d0c`. The entry and counter flow are static evidence only and do not prove the reset or scheduler path executes. The bounded mode-6 arithmetic remains a numerical address crosswalk, not evidence that it owns the idle-thread record/counter or that the objects alias.
+
+Evidence and five pinned tests: `research/source-captures/keyboard-candidate-worker-atomic-word-context-alias-round288-2026-12-14.md` and `tests/test_worker_atomic_word_context_alias_round288.py`.
+
+**Verification:** Round 288 focused tests **5/5**; final serial Python suite **524/524**. `python3 -m py_compile` on the Round 288 regression, `python3 -m json.tool progress.json`, and `git diff --check` passed. `python3 tools/progress.py` generated 1,040/1,040 named definitions, 15/38 historically live-confirmed normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class operations; snapshot identifies source HEAD `e73a6ce`. No Rust inputs changed, so Rust tests/Clippy/Cortex-M33 build were not rerun. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred; separate approval remains required before device write/flash.

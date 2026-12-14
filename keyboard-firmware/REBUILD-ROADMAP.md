@@ -970,7 +970,10 @@ mapping, USB delivery, and authorized on-device parity remain open. No hardware
 operation occurred; separate approval remains required before device write or
 flash.
 
-Next offline action: continue tracing later writes/aliases of the indexed slot
-pointer cells, then pursue the next untraced bounded USBHSD/controller state
-producer. Keep runtime behavior and hardware parity unclaimed; no device write
-or flash without separate approval.
+## Round 288 — candidate reset/idle-worker address crosswalk
+
+The bounded `z_arm_reset` -> `z_arm_prep_c` path clears RAM `[0x20001a00,0x20009c94)` before calling `z_cstart`; the clear covers the worker atomic word `0x20007d0c` and candidate record base `0x20007d10`. The two bounded initializers between clear and startup write elsewhere: `z_data_copy` targets `[0x20000000,0x20001900)` (with a second zero-length copy), and `z_arm_interrupt_init` writes 60 bytes to MMIO `[0xe000e400,0xe000e43c)`. Computed/indirect writers and asynchronous interrupt effects remain open.
+
+In the bounded `z_cstart` path, index zero reaches `setup_indexed_worker_thread`; the entry literal passes through `z_setup_new_thread` into the candidate `idle` routine, which loops through `arch_cpu_idle`/`WFI`. The setup then increments `0x20007d0c`. This supports idle-thread bookkeeping as the strongest local interpretation of the adjacent counter/record use. The numeric coincidence with mode-6 initializer offsets `+0x16c/+0x170` remains an address crosswalk only: structure ownership, object allocation/lifetime, runtime execution, and hardware behavior are unproved. Five pinned tests and evidence are in `research/source-captures/keyboard-candidate-worker-atomic-word-context-alias-round288-2026-12-14.md` and `tests/test_worker_atomic_word_context_alias_round288.py`.
+
+Next offline action: continue tracing later writes/aliases to indexed slot cells `0x20000d04`/`0x20000f84` and the mode-6 context state, while keeping the `0x20007d0c`/`0x20007d10` scheduler interpretation separate unless a complete pointer/dataflow path proves shared ownership. Effective USBHSD `DATABUFSTART`, full computed/indirect writer census, scan mapping, USB delivery, and authorized on-device parity remain open. No device write or flash without separate approval.
