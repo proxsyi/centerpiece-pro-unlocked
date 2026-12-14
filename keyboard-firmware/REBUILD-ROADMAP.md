@@ -920,7 +920,7 @@ whitespace-check results are recorded in `BUILD-LOG.md` after the final run. No
 Rust inputs changed; Rust gates were not rerun. No USB/HID access, reset, write,
 erase, flash, parity test, or other hardware operation occurred.
 
-Round 281 has traced the `0x1b922` dispatch condition; details and current next action follow.
+Round 281 has traced the `0x1b922` dispatch condition; Round 282 follows up on its control-slot consumer and candidate event producer below.
 
 ## Round 281 — trace the candidate control dispatch to the second default-state call
 
@@ -930,4 +930,14 @@ A bounded forced-Thumb screen paired manifest-owned direct word stores at immedi
 
 Evidence: `research/source-captures/keyboard-candidate-usbhsd-control-dispatch-round281-2026-12-13.md`; regression: `tests/test_usbhsd_control_dispatch_round281.py`. Final focused/full-suite and generated-progress results are recorded in `BUILD-LOG.md`. No Rust inputs changed. No USB/HID access, reset, write, erase, flash, parity, or other hardware operation occurred.
 
-Next offline action: trace the candidate method-table consumer and the provenance of its `r0` context and `r1` selector, then extend the `DATABUFSTART` writer audit beyond the same-register immediate-form screen. Keep Rust USB transport unwired; device write/flash remains gated by separate approval.
+## Round 282 — trace candidate tag-`0x10` queue producer and method-table consumers
+
+The pinned candidate's bounded `usb_dc_attach` path installs table base `0x22340` and, after successful mode-6 initialization, calls slot `+0x14` at `0xd488` with `r0=[context+8]` (the state pointer), `r1=0`, and `r2=0`. The worker has a second bounded indirect call through that slot at `0xd2d6` when its copied queue-record byte is `0x10`; its setup is `r0=[context+8]`, `r1=14`, `r2=0`. This establishes two bounded candidate-static consumers of table word `0x22354`, not a whole-image census or runtime invocation.
+
+The worker uses candidate queue `0x20001620`; its nonempty `k_msgq_get` path copies a 12-byte item and the worker reads item byte 8 without testing the helper return. A gated path in the locally cataloged `USB_DeviceLpc3511IpIsrFunction` extent writes eight zero bytes plus halfword tag `0x10` at record offset 8, then passes the stack pointer to notification wrapper `0xd984`. The wrapper passes the same queue address and zero timeout words to `z_impl_k_msgq_put`, then returns zero without propagating the helper status. The queue helper's full-count branch can immediately error, and the producer stores do not establish the final two bytes of the copied 12-byte item. The local function name does not prove NXP source identity; IRQ routing/firing, successful enqueue, worker scheduling/execution, and controller/USB behavior remain unverified.
+
+Evidence and regression: `research/source-captures/keyboard-candidate-usbhsd-control-method-consumer-round282-2026-12-13.md` and `tests/test_usbhsd_control_method_consumer_round282.py`. Focused tests passed 5/5 and the final serial Python suite passed 495/495. Progress remained 1,040/1,040 named definitions, 15/38 historically live-confirmed normal commands, 259,584/262,144 readable flash bytes, and 0/10 write-class operations; treemap remained 21 modules. No Rust inputs changed, so Rust gates were not rerun.
+
+The delegated extension of the USBHSD `DATABUFSTART` writer screen did not complete because its worktree lacked the Round 280/281 evidence and tests; it returned no expanded-writer findings. This is not evidence of absence. The effective register value and complete direct/computed/indirect writer census remain unresolved.
+
+Next offline action: resume the bounded `DATABUFSTART` writer census in this project worktree, extending beyond the same-register immediate-form screen to register-copy, indexed/computed, and validated helper/caller paths. Keep runtime IRQ/enqueue/thread behavior, Rust USB transport, and hardware parity unclaimed; device write/flash remains gated by separate approval.
