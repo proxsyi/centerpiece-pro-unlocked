@@ -45,7 +45,7 @@ impl SetupPacket {
 /// Standard request codes this state machine understands (USB 2.0
 /// Table 9-4). Requests outside this set, or any request this module
 /// does not implement handling for, are [`ControlResult::Stall`].
-mod standard_request {
+pub mod standard_request {
     pub const GET_STATUS: u8 = 0x00;
     pub const SET_ADDRESS: u8 = 0x05;
     pub const GET_DESCRIPTOR: u8 = 0x06;
@@ -151,6 +151,21 @@ impl<'a> ControlEndpoint<'a> {
 
     pub const fn idle_rate(&self) -> u8 {
         self.idle_rate
+    }
+
+    /// Models a USB bus reset (host-driven SE0 signaling), as
+    /// distinct from any SETUP request: returns every piece of
+    /// enumeration state to its post-power-on default --
+    /// [`DeviceState::Default`], Report protocol, idle rate 0 --
+    /// per USB 2.0 §9.1.1.4 and HID 1.11 §7.2.6 ("devices default to
+    /// report protocol"). A device must re-enumerate (`SET_ADDRESS`,
+    /// `SET_CONFIGURATION`, ...) from scratch afterward. This models
+    /// the hardware-level reset signal itself, not a request this
+    /// state machine receives through [`ControlEndpoint::handle_setup`].
+    pub fn reset(&mut self) {
+        self.state = DeviceState::Default;
+        self.idle_rate = 0;
+        self.protocol = HidProtocol::Report;
     }
 
     /// Clamp `bytes` to at most `w_length`, per USB 2.0 §9.3.5: the
@@ -547,5 +562,46 @@ mod tests {
             ep.handle_setup(setup(0x80, standard_request::GET_STATUS, 0, 0, 1)),
             ControlResult::DataIn(&[0])
         );
+    }
+
+    #[test]
+    fn bus_reset_returns_to_default_state_report_protocol_and_zero_idle() {
+        let mut ep = endpoint();
+        ep.handle_setup(setup(0x00, standard_request::SET_ADDRESS, 9, 0, 0));
+        ep.handle_setup(setup(0x00, standard_request::SET_CONFIGURATION, 1, 0, 0));
+        assert_eq!(ep.state(), DeviceState::Configured(9));
+        ep.handle_setup(setup(0x21, hid_request::SET_PROTOCOL, 0, 0, 0)); // Boot
+        ep.handle_setup(setup(0x21, hid_request::SET_IDLE, 0x6400, 0, 0)); // 100
+
+        ep.reset();
+
+        assert_eq!(ep.state(), DeviceState::Default);
+        assert_eq!(ep.protocol(), HidProtocol::Report);
+        assert_eq!(ep.idle_rate(), 0);
+    }
+
+    #[test]
+    fn after_a_bus_reset_the_device_must_re_enumerate_from_scratch() {
+        let mut ep = endpoint();
+        ep.handle_setup(setup(0x00, standard_request::SET_ADDRESS, 9, 0, 0));
+        ep.handle_setup(setup(0x00, standard_request::SET_CONFIGURATION, 1, 0, 0));
+        ep.reset();
+
+        // The old address is gone -- SET_CONFIGURATION must stall again
+        // until a fresh SET_ADDRESS, exactly like a never-enumerated
+        // device (USB 2.0 §9.4.7).
+        assert_eq!(
+            ep.handle_setup(setup(0x00, standard_request::SET_CONFIGURATION, 1, 0, 0)),
+            ControlResult::Stall
+        );
+        assert_eq!(
+            ep.handle_setup(setup(0x00, standard_request::SET_ADDRESS, 3, 0, 0)),
+            ControlResult::StatusOnly
+        );
+        assert_eq!(
+            ep.handle_setup(setup(0x00, standard_request::SET_CONFIGURATION, 1, 0, 0)),
+            ControlResult::StatusOnly
+        );
+        assert_eq!(ep.state(), DeviceState::Configured(3));
     }
 }

@@ -256,6 +256,48 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         let samples = source.read_frame()?;
         Ok(self.step_and_submit_all(&samples, keyboard_sink, consumer_sink))
     }
+
+    /// Unconditionally (re)submits the keyboard and consumer reports
+    /// for the *current*, already-advanced key state -- does not call
+    /// [`Matrix::advance`] and does not require either report to
+    /// differ from what was last accepted, unlike every `step*`/
+    /// `scan*` method above.
+    ///
+    /// This exists for exactly one case ordinary change-detected
+    /// submission cannot handle: a transport reconnect (USB
+    /// re-enumeration after a bus reset, a newly Configured HID
+    /// interface, ...). The *host's* view of the keyboard was reset
+    /// by the reconnect even when this firmware's own key state was
+    /// not -- so if a key was already held before the reconnect, the
+    /// held key's report is unchanged from `last_accepted_report`
+    /// and an ordinary `step_and_submit*` call would correctly, but
+    /// unhelpfully, conclude there is nothing new to send. See
+    /// `kb_core::device::Device::resync` for the transport-level
+    /// policy that decides *when* to call this.
+    pub fn resubmit_current(
+        &mut self,
+        keyboard_sink: &mut impl NkroSink,
+        consumer_sink: &mut impl ConsumerSink,
+    ) -> StepOutcome {
+        let keyboard = self.keyboard_report();
+        let keyboard_submitted = keyboard_sink.submit(&frame_nkro_keyboard_report(&keyboard));
+        if keyboard_submitted {
+            self.last_accepted_report = keyboard;
+        }
+
+        let consumer = self.consumer_report();
+        let consumer_submitted = consumer_sink.submit(&consumer.frame());
+        if consumer_submitted {
+            self.last_accepted_consumer = consumer;
+        }
+
+        StepOutcome {
+            keyboard,
+            keyboard_submitted,
+            consumer,
+            consumer_submitted,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -494,6 +536,43 @@ mod tests {
         assert!(outcome.consumer_submitted);
         assert_eq!(consumer_sink.len(), 2);
         assert_eq!(consumer_sink.last().unwrap(), &ConsumerReport::EMPTY.frame());
+    }
+
+    #[test]
+    fn resubmit_current_forces_a_frame_through_even_when_unchanged() {
+        use crate::hid::{frame_nkro_keyboard_report, FixedNkroSink};
+        use crate::consumer::FixedConsumerSink;
+
+        let keymap = Keymap::flat([Keycode::A]);
+        let mut matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+        let mut kbd_sink: FixedNkroSink<4> = FixedNkroSink::new();
+        let mut consumer_sink: FixedConsumerSink<4> = FixedConsumerSink::new();
+
+        // Hold A: an ordinary submission happens once, on the edge.
+        let (report, submitted) = matrix.step_and_submit(&[2500], &mut kbd_sink);
+        assert!(submitted);
+        assert_eq!(kbd_sink.len(), 1);
+
+        // A second ordinary tick at the same depth produces no new
+        // submission -- nothing changed.
+        let (unchanged, submitted) = matrix.step_and_submit(&[2500], &mut kbd_sink);
+        assert_eq!(unchanged, report);
+        assert!(!submitted);
+        assert_eq!(kbd_sink.len(), 1);
+
+        // `resubmit_current` must push a frame through regardless --
+        // simulating a reconnect where the host's own state was reset
+        // even though nothing changed on the firmware side.
+        let outcome = matrix.resubmit_current(&mut kbd_sink, &mut consumer_sink);
+        assert_eq!(outcome.keyboard, report);
+        assert!(outcome.keyboard_submitted, "must submit even though unchanged");
+        assert_eq!(kbd_sink.len(), 2);
+        assert_eq!(kbd_sink.last().unwrap(), &frame_nkro_keyboard_report(&report));
+        // Consumer side: still EMPTY, but the forced resubmission must
+        // still go through (an idle media-report channel also needs
+        // resync, not just a held key).
+        assert!(outcome.consumer_submitted);
+        assert_eq!(consumer_sink.len(), 1);
     }
 
     #[test]

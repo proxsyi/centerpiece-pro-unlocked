@@ -16,12 +16,27 @@ mod adc_scan;
 mod nxp_clock;
 mod pin_mux;
 mod sct_bringup;
+mod usb_endpoint;
 
 use cortex_m_rt::entry;
-use kb_core::consumer::{usage, NullConsumerSink};
-use kb_core::hid::NullNkroSink;
+use kb_core::consumer::usage;
 use kb_core::{ActuationConfig, Binding, KeyLut, Keycode, Keymap, Matrix, ProfileBank, ScanSource};
 use panic_halt as _;
+
+/// Placeholder only -- this project has no confirmed live capture of
+/// the real USB configuration descriptor (interface/endpoint layout,
+/// exact `wTotalLength`); `docs/PROTOCOL.md` Round 266-278's
+/// candidate-static reconstruction is explicitly not treated as
+/// confirmed. Same synthetic, structurally-valid bytes and the same
+/// disclosure convention as `tests/usb_enumeration.rs`/`tests/
+/// device_harness.rs`'s fixtures -- not attributed to any real CPro
+/// capture. Exists here only so `ControlEndpoint` has *some*
+/// well-formed configuration descriptor to serve while this binary
+/// never actually enumerates against a real host.
+const SYNTHETIC_CONFIGURATION_DESCRIPTOR_PLACEHOLDER: [u8; 41] = [
+    9, 0x02, 41, 0, 1, 1, 0, 0x80, 50, 9, 0x04, 0, 0, 2, 3, 0, 0, 0, 9, 0x21, 0x11, 0x01, 0, 1,
+    0x22, 126, 0, 7, 0x05, 0x01, 0x03, 64, 0, 10, 7, 0x05, 0x81, 0x03, 64, 0, 10,
+];
 
 /// Link the same complete-frame scanner path without touching an ADC.
 struct SyntheticScan;
@@ -61,7 +76,7 @@ fn main() -> ! {
             Binding::Transparent,
         ],
     ]);
-    let mut matrix = Matrix::<3, 2, 2>::new([lut, lut, lut], [cfg, cfg, cfg], keymap);
+    let matrix = Matrix::<3, 2, 2>::new([lut, lut, lut], [cfg, cfg, cfg], keymap);
 
     // Offline persistence fixture (`kb_core::profiles`/`storage`):
     // exercised once at boot against `MockFlash` -- not real flash, no
@@ -165,24 +180,47 @@ fn main() -> ! {
         );
     core::hint::black_box(adc_source.read_frame()).ok();
 
-    // No real USB HID endpoint exists yet -- both sinks discard every
-    // frame. `step_and_submit_all` (change-detection + framing for both
-    // report streams, now building the verified NKRO keyboard report
-    // type per BUILD-LOG.md module 12) still runs for real every tick;
-    // only the final "hand the bytes to hardware" step is a stand-in.
-    let mut keyboard_sink = NullNkroSink;
-    let mut consumer_sink = NullConsumerSink;
+    // No real USB HID endpoint exists yet. `keyboard_sink`/
+    // `consumer_sink` are the real `UsbEndpointAdapter` (`usb_endpoint.
+    // rs`) -- it type-checks against the exact `NkroSink`/
+    // `ConsumerSink` traits `kb_core::device::Device` calls through,
+    // and exists to prove that linkage for real, but every `submit`
+    // call on it is a documented, permanent no-op (see its module
+    // doc) until real endpoint-buffer facts exist. `control` wraps
+    // the two confirmed descriptor byte sets this project actually
+    // has (`kb_core::usb_device::RAW_DEVICE_DESCRIPTOR`,
+    // `kb_core::descriptor::RAW_REPORT_DESCRIPTOR`) plus a synthetic,
+    // explicitly-labeled configuration-descriptor placeholder -- the
+    // one piece this project has no confirmed live capture of yet
+    // (same convention as `tests/usb_enumeration.rs`/`tests/
+    // device_harness.rs`). `Device` ties that control endpoint to the
+    // real scan-to-report pipeline above, gating HID delivery behind
+    // `Configured` state -- see `kb_core::device`'s module doc.
+    let control = kb_core::usb_control::ControlEndpoint::new(
+        &kb_core::usb_device::RAW_DEVICE_DESCRIPTOR,
+        &SYNTHETIC_CONFIGURATION_DESCRIPTOR_PLACEHOLDER,
+        &kb_core::descriptor::RAW_REPORT_DESCRIPTOR,
+    );
+    let mut device = kb_core::device::Device::new(control, matrix);
+    let mut keyboard_sink = usb_endpoint::UsbEndpointAdapter::new();
+    let mut consumer_sink = usb_endpoint::UsbEndpointAdapter::new();
     let mut source = SyntheticScan;
+
+    // The confirmed base addresses this adapter is prepared behind
+    // (see `usb_endpoint.rs`'s module doc) -- black-boxed so LTO
+    // cannot fold them away and this cross-build stays proof that
+    // the real, vendor-header-confirmed constants actually link.
+    core::hint::black_box((usb_endpoint::USB0_BASE_NS, usb_endpoint::USBHSD_BASE_NS));
 
     loop {
         // SyntheticScan supplies opaque fixed samples so LTO cannot
         // replace the real scanner-to-report path with an empty loop.
-        core::hint::black_box(matrix.scan_and_submit_all(
-            &mut source,
-            &mut keyboard_sink,
-            &mut consumer_sink,
-        ))
-        .unwrap();
+        // Not configured (no real enumeration ever happens here), so
+        // every tick takes `Device::scan_tick`'s "advance only, no
+        // transport" branch -- proving that branch links for real.
+        core::hint::black_box(device.scan_tick(&mut source, &mut keyboard_sink, &mut consumer_sink))
+            .unwrap();
+        core::hint::black_box(keyboard_sink.last_gap());
         cortex_m::asm::wfi();
     }
 }

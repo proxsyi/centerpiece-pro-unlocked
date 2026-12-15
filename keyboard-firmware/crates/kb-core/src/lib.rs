@@ -34,6 +34,7 @@ pub mod adc_scan;
 pub mod companion;
 pub mod consumer;
 pub mod descriptor;
+pub mod device;
 pub mod hid;
 pub mod keycode;
 pub mod keymap;
