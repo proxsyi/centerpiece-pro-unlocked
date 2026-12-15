@@ -171,7 +171,40 @@ literal-pointer/API audit, not a complete writer census. See
 `research/source-captures/keyboard-candidate-lpadc-computed-record-writer-round229-2026-12-12.md`
 and `tests/test_lpadc_computed_record_writer_round229.py`.
 
-### Round 230 registry-row follow-up (candidate-static, 2026-12-12)
+### Round 299: complete the mode-6 `initialize_usb_device_context_for_mode_4_or_6` call chain; confirm no `DATABUFSTART` writer exists in it for mode 6
+
+Continuing Round 283's open "complete writer census" question, offline/source-level
+only, no device access. The candidate's `initialize_usb_device_context_for_mode_4_or_6`
+(`0x10aa0`, now fully read rather than screened) is the sole caller of
+`USB_DeviceLpc3511IpSetDefaultState` (`0x1b0da`) reached from `usb_dc_attach`. For mode 6
+it shifts the context pointer by `0x5b` words (`0x16c` bytes, matching Round 279's
+`base+0x16c` finding) and sets the speed byte (relative offset `+0x16b` after the shift)
+to `1` *before* calling `SetDefaultState`; for mode 4 the context is unshifted and the
+speed byte is set to `0`. `SetDefaultState`'s own body (now read in full, not just
+disassembled) gates its sole `DATABUFSTART` store (`*(controllerBase+0xc) = *(context+4)`)
+behind `speed == 0` — confirming Round 280's finding, but now from the complete two-caller
+source rather than a single decoded branch. Net result: in this fully-traced path, mode 4
+(`USB0_BASE_NS`) **does** program `DATABUFSTART` — to the address of the *second* of three
+64-byte buffers this same initializer dynamically claims via
+`claim_first_fit_run_of_64_byte_units_for_size(0x40)` — while mode 6 (`USBHSD_BASE_NS`,
+the board's actual controller per Round 279) **does not**, anywhere in this chain.
+
+This closes the specific question "does `initialize_usb_device_context_for_mode_4_or_6`'s
+call to `SetDefaultState` write `DATABUFSTART` for mode 6" (no), but does **not** close
+Round 283's broader writer census: it does not rule out a separate USBHSD-specific
+low-level init routine outside this chain (the comment on `SetDefaultState` notes it
+matches Zephyr's shared `usb_device_lpcip3511.c` driver, which both USB0 and USB1/USBHSD
+call into — a *high-speed-specific* setup step before that shared call, if one exists,
+is not ruled out and has not been located). It also does not establish the register's
+power-on-reset default value for `USBHSD_BASE_NS`, whether that default is acceptable for
+`USB_DeviceLpc3511IpGetActualBufferAndPrime`'s 4 MiB range check (`(DATABUFSTART^actualBuffer)
+< 0x400000`) against real SRAM addresses, or any runtime/board fact. The NXP reference
+`usb_device_lpcip3511.c`/`fsl_lpc55xx` high-speed init source is not vendored in this repo
+and was not consulted. Rust USB transport remains unwired; no hardware access or device
+operation occurred this round; separate approval remains required for USB/HID access,
+reset, write, erase, or flash.
+
+
 
 The candidate 24-byte registry row `[0x1e590,0x1e5a8)` has name pointer
 `0x23add` (`adc@a0000`), operation-table pointer `0x223b0` at `+8`, and
