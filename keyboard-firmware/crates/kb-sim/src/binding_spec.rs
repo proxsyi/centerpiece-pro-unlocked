@@ -80,6 +80,44 @@ pub const ALL_NAMED_KEYCODES: &[(&str, Keycode)] = &[
     ("RIGHT_SHIFT", Keycode::RIGHT_SHIFT),
     ("RIGHT_ALT", Keycode::RIGHT_ALT),
     ("RIGHT_GUI", Keycode::RIGHT_GUI),
+    ("MINUS", Keycode::MINUS),
+    ("EQUAL", Keycode::EQUAL),
+    ("LEFT_BRACKET", Keycode::LEFT_BRACKET),
+    ("RIGHT_BRACKET", Keycode::RIGHT_BRACKET),
+    ("BACKSLASH", Keycode::BACKSLASH),
+    ("SEMICOLON", Keycode::SEMICOLON),
+    ("APOSTROPHE", Keycode::APOSTROPHE),
+    ("GRAVE", Keycode::GRAVE),
+    ("COMMA", Keycode::COMMA),
+    ("PERIOD", Keycode::PERIOD),
+    ("SLASH", Keycode::SLASH),
+    ("PRINT_SCREEN", Keycode::PRINT_SCREEN),
+    ("SCROLL_LOCK", Keycode::SCROLL_LOCK),
+    ("PAUSE", Keycode::PAUSE),
+    ("INSERT", Keycode::INSERT),
+    ("HOME", Keycode::HOME),
+    ("PAGE_UP", Keycode::PAGE_UP),
+    ("DELETE", Keycode::DELETE),
+    ("END", Keycode::END),
+    ("PAGE_DOWN", Keycode::PAGE_DOWN),
+    ("NUM_LOCK", Keycode::NUM_LOCK),
+    ("KEYPAD_SLASH", Keycode::KEYPAD_SLASH),
+    ("KEYPAD_ASTERISK", Keycode::KEYPAD_ASTERISK),
+    ("KEYPAD_MINUS", Keycode::KEYPAD_MINUS),
+    ("KEYPAD_PLUS", Keycode::KEYPAD_PLUS),
+    ("KEYPAD_ENTER", Keycode::KEYPAD_ENTER),
+    ("KEYPAD_1", Keycode::KEYPAD_1),
+    ("KEYPAD_2", Keycode::KEYPAD_2),
+    ("KEYPAD_3", Keycode::KEYPAD_3),
+    ("KEYPAD_4", Keycode::KEYPAD_4),
+    ("KEYPAD_5", Keycode::KEYPAD_5),
+    ("KEYPAD_6", Keycode::KEYPAD_6),
+    ("KEYPAD_7", Keycode::KEYPAD_7),
+    ("KEYPAD_8", Keycode::KEYPAD_8),
+    ("KEYPAD_9", Keycode::KEYPAD_9),
+    ("KEYPAD_0", Keycode::KEYPAD_0),
+    ("KEYPAD_PERIOD", Keycode::KEYPAD_PERIOD),
+    ("APPLICATION", Keycode::APPLICATION),
 ];
 
 /// Consumer-control usages this CLI knows by name, for
@@ -157,6 +195,32 @@ pub fn parse_binding_spec(spec: &str) -> Result<(u8, u16), String> {
         other => Err(format!(
             "unknown binding kind '{other}' (expected key, consumer, layerhold, or layertoggle)"
         )),
+    }
+}
+
+/// Resolve a parsed `(tag, data)` wire pair into a [`Binding`],
+/// bounds-checking a layer-hold/toggle target against `layer_count`
+/// -- the exact same validity rule
+/// `kb_core::config_protocol::resolve_raw_binding` applies internally
+/// (tag 3/4 data must be `0 < data < layer_count`), reimplemented
+/// here (that function is private to `kb-core`) so `layout_file.rs`'s
+/// import/validate flow can reject an out-of-range layer target
+/// before ever touching the live device, not just when a `remap`
+/// command happens to hit the same check inside `config_protocol`
+/// later. `None` means the pair is not valid for this many layers.
+pub fn resolve_for_layers(tag: u8, data: u16, layer_count: usize) -> Option<Binding> {
+    match tag {
+        0 => u8::try_from(data).ok().map(|byte| Binding::Key(Keycode(byte))),
+        1 => Some(Binding::Consumer(data)),
+        2 if data == 0 => Some(Binding::Transparent),
+        3 if data > 0 && usize::from(data) < layer_count => {
+            u8::try_from(data).ok().map(Binding::LayerHold)
+        }
+        4 if data > 0 && usize::from(data) < layer_count => {
+            u8::try_from(data).ok().map(Binding::LayerToggle)
+        }
+        5 if data == 0 => Some(Binding::NoOp),
+        _ => None,
     }
 }
 

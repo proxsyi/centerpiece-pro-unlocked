@@ -9,45 +9,63 @@
 //! is entirely offline, backed by [`kb_core::storage::MockFlash`]
 //! serialized to a local file (`persistence.rs`). Unverified wire IDs,
 //! descriptor content, and board facts are called out explicitly in
-//! `device_shape.rs`'s module doc; this CLI never claims to match
-//! real CPro hardware behavior beyond what `kb-core` itself already
-//! has evidence for.
+//! `shapes.rs`'s module doc; this CLI never claims to match real
+//! CPro hardware behavior beyond what `kb-core` itself already has
+//! evidence for.
+//!
+//! `--layout demo|full` selects which fixed device shape every
+//! subcommand operates on (`shapes::demo`, the original 6-key demo,
+//! unchanged and still the default; or `shapes::full`, a 104-key
+//! full-size layout). Both run through the exact same generic
+//! `run_for_shape` below -- one codebase, two monomorphizations, not
+//! a duplicated CLI.
 
 mod binding_spec;
-mod device_shape;
+mod layout_file;
 mod persistence;
 mod replay;
 mod report_format;
 mod session;
+mod shapes;
 mod transport;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use kb_core::companion::{REPORT_BUFFER_LEN, REPORT_ID};
 use kb_core::config_protocol::{command, ConfigError};
 use kb_core::descriptor::RAW_REPORT_DESCRIPTOR;
 use kb_core::usb_device::RAW_DEVICE_DESCRIPTOR;
+use kb_core::{ActuationConfig, Binding, KeyLut};
 
 use binding_spec::{format_live_binding, parse_binding_spec};
-use device_shape::{
-    CALIBRATION_POINTS, KEYS, LAYERS, PROFILES, SECTOR_LEN, SYNTHETIC_CONFIGURATION_DESCRIPTOR,
-};
 use transport::{SimTransport, Transport};
 
 #[derive(Parser)]
 #[command(name = "kb-sim", version, about = "Offline companion/simulator CLI for the CPro replacement keyboard firmware")]
 struct Cli {
+    /// Which fixed device shape to operate on -- see `shapes.rs`.
+    /// `demo` (default) is the original 6-key fixture; `full` is a
+    /// 104-key full-size layout.
+    #[arg(long, global = true, value_enum, default_value_t = Layout::Demo)]
+    layout: Layout,
+
     /// Path to the durable local simulated storage file (see
     /// `persistence.rs`). Defaults to a fixed path under the OS temp
-    /// directory -- override for multiple independent simulated
-    /// devices.
+    /// directory, namespaced by `--layout` -- override for multiple
+    /// independent simulated devices.
     #[arg(long, global = true)]
     state_file: Option<PathBuf>,
 
     #[command(subcommand)]
     command: Command,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum Layout {
+    Demo,
+    Full,
 }
 
 #[derive(Subcommand)]
@@ -98,6 +116,31 @@ enum Command {
     /// for the file format) through the real scan/actuation/layer
     /// pipeline and print every resulting keyboard/media report.
     Replay { script: PathBuf },
+    /// Export the current session-live settings (or a specific saved
+    /// profile with `--profile`) to a versioned, human-readable
+    /// layout file -- see `layout_file.rs`'s module doc.
+    Export {
+        file: PathBuf,
+        /// Export this saved profile slot instead of the current
+        /// session-live settings.
+        #[arg(long)]
+        profile: Option<u8>,
+    },
+    /// Import a layout file, validating it completely before
+    /// applying anything -- an invalid or shape-incompatible file
+    /// changes nothing on the live device (all-or-nothing). See
+    /// `layout_file.rs`'s module doc.
+    Import {
+        file: PathBuf,
+        /// Immediately persist the imported settings into the
+        /// selected profile after a successful import (equivalent to
+        /// running `save` right afterward).
+        #[arg(long)]
+        save: bool,
+    },
+    /// Check a layout file for completeness/validity/shape
+    /// compatibility without applying or persisting anything.
+    Validate { file: PathBuf },
     /// Raw hex-encoded companion report buffer sent directly,
     /// bypassing every built-in subcommand's own validation -- for
     /// exercising unknown-command and malformed-request error
@@ -111,8 +154,12 @@ enum Command {
     },
 }
 
-fn default_state_file() -> PathBuf {
-    std::env::temp_dir().join("kb-sim-state.bin")
+fn default_state_file(layout: Layout) -> PathBuf {
+    let name = match layout {
+        Layout::Demo => "kb-sim-state-demo.bin",
+        Layout::Full => "kb-sim-state-full.bin",
+    };
+    std::env::temp_dir().join(name)
 }
 
 fn build_request(cmd: u8, payload: &[u8]) -> Result<[u8; REPORT_BUFFER_LEN], String> {
@@ -170,30 +217,51 @@ fn parse_hex_payload(text: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
-fn run() -> Result<(), String> {
-    let cli = Cli::parse();
-    let state_file = cli.state_file.unwrap_or_else(default_state_file);
+/// All of this CLI's command logic, generic over one device shape's
+/// const dimensions -- `main` calls this once per `--layout` value
+/// with that shape's own concrete defaults (see `shapes.rs`). This is
+/// the "one codebase, two monomorphizations" generalization that
+/// lets `--layout full` reuse every byte of logic `--layout demo`
+/// already had, instead of a duplicated CLI.
+#[allow(clippy::too_many_arguments)]
+fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize>(
+    command: Command,
+    state_file: PathBuf,
+    shape_name: &'static str,
+    default_lut: [KeyLut<C>; KEYS],
+    default_configs: [ActuationConfig; KEYS],
+    default_layers: [[Binding; KEYS]; L],
+    synthetic_configuration_descriptor: &'static [u8],
+) -> Result<(), String> {
     let session_file = session::session_path(&state_file);
 
-    let bank = persistence::load(&state_file).map_err(|e| e.to_string())?;
-    let session_state = session::load(&session_file).map_err(|e| e.to_string())?;
-    let (mut transport, used_default) = SimTransport::new(bank, session_state);
+    let bank = persistence::load::<SECTOR_LEN, KEYS, L, PROFILES>(&state_file).map_err(|e| e.to_string())?;
+    let session_state = session::load::<KEYS, L>(&session_file).map_err(|e| e.to_string())?;
+    let (mut transport, used_default) = SimTransport::new(
+        bank,
+        session_state,
+        default_lut,
+        default_configs,
+        default_layers,
+        synthetic_configuration_descriptor,
+    );
     if used_default {
         eprintln!(
             "note: selected profile had no saved (or no decodable) data -- running with factory defaults"
         );
     }
 
-    if matches!(cli.command, Command::Reboot) {
+    if matches!(command, Command::Reboot) {
         session::clear(&session_file).map_err(|e| e.to_string())?;
         persistence::save(&state_file, transport.into_profiles()).map_err(|e| e.to_string())?;
         println!("rebooted: session-live edits discarded; next run boots from the selected profile's saved settings");
         return Ok(());
     }
 
-    match cli.command {
+    match command {
         Command::Identity => {
             println!("kb-sim offline companion/simulator CLI");
+            println!("layout: {shape_name}");
             println!("state file: {}", state_file.display());
             println!();
             println!("-- live/candidate-confirmed facts (see kb_core::usb_device / kb_core::descriptor) --");
@@ -205,11 +273,11 @@ fn run() -> Result<(), String> {
             );
             println!("  HID report descriptor: {} bytes (live-captured)", RAW_REPORT_DESCRIPTOR.len());
             println!();
-            println!("-- this CLI's own synthetic demo shape (NOT confirmed real CPro facts; see device_shape.rs) --");
-            println!("  keys: {KEYS}  calibration points/key: {CALIBRATION_POINTS}  layers: {LAYERS}  profiles: {PROFILES}");
+            println!("-- this CLI's own synthetic demo shape (NOT confirmed real CPro facts; see shapes.rs) --");
+            println!("  keys: {KEYS}  calibration points/key: {C}  layers: {L}  profiles: {PROFILES}");
             println!(
                 "  configuration descriptor: {} bytes (synthetic, disclosed -- no real capture exists)",
-                SYNTHETIC_CONFIGURATION_DESCRIPTOR.len()
+                synthetic_configuration_descriptor.len()
             );
             println!("  simulated flash sector size: {SECTOR_LEN} bytes (this one IS the real confirmed value)");
             println!();
@@ -277,7 +345,7 @@ fn run() -> Result<(), String> {
         Command::Replay { script } => {
             let text = std::fs::read_to_string(&script)
                 .map_err(|e| format!("could not read replay script '{}': {e}", script.display()))?;
-            let frames = replay::parse_script(&text).map_err(|errors| {
+            let frames = replay::parse_script::<KEYS>(&text).map_err(|errors| {
                 let mut message = format!("replay script '{}' has {} error(s):", script.display(), errors.len());
                 for e in &errors {
                     message.push_str(&format!("\n  {e}"));
@@ -290,6 +358,70 @@ fn run() -> Result<(), String> {
             for (index, frame) in frames.iter().enumerate() {
                 let result = transport.tick(frame);
                 println!("{}", report_format::format_tick(index, frame, &result));
+            }
+        }
+        Command::Export { file, profile } => {
+            let (configs, layers) = match profile {
+                Some(index) => transport.profiles().load_profile(usize::from(index)).ok_or_else(|| {
+                    format!("profile {index} has nothing saved -- nothing to export")
+                })?,
+                None => {
+                    let live = transport.live_settings();
+                    (live.0, live.1)
+                }
+            };
+            let layout = layout_file::build(shape_name, &configs, &layers);
+            layout_file::write_to_file(&file, &layout)?;
+            println!(
+                "exported {} key(s) x {} layer(s) ({shape_name}) to {}",
+                layout.keys,
+                layout.layers,
+                file.display()
+            );
+        }
+        Command::Import { file, save } => {
+            let parsed = layout_file::read_from_file(&file)?;
+            let (configs, layers) = layout_file::validate::<KEYS, L>(&parsed, shape_name).map_err(|errors| {
+                let mut message =
+                    format!("layout file '{}' is incompatible or invalid, nothing was applied ({} problem(s)):", file.display(), errors.len());
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+            let applied = transport.apply_settings(&configs, &layers);
+            if !applied {
+                return Err(format!(
+                    "layout file '{}' passed validation but the live matrix rejected it -- this should not \
+                     happen for a validated import; please report this as a bug",
+                    file.display()
+                ));
+            }
+            println!("imported {} key(s) x {} layer(s) from {}", KEYS, L, file.display());
+            if save {
+                let req = build_request(command::SAVE_CURRENT_PROFILE, &[])?;
+                let resp = transport.send_config_report(&req);
+                println!("{}", report_format::format_response_buffer(&resp));
+                println!("status: {}", status_description(resp[4]));
+            }
+        }
+        Command::Validate { file } => {
+            let parsed = layout_file::read_from_file(&file)?;
+            match layout_file::validate::<KEYS, L>(&parsed, shape_name) {
+                Ok(_) => println!(
+                    "{} is a valid {shape_name} layout file ({} key(s) x {} layer(s))",
+                    file.display(),
+                    parsed.keys,
+                    parsed.layers
+                ),
+                Err(errors) => {
+                    return Err(format!(
+                        "layout file '{}' has {} problem(s):\n  {}",
+                        file.display(),
+                        errors.len(),
+                        errors.join("\n  ")
+                    ))
+                }
             }
         }
         Command::Raw { command: cmd_text, payload_hex } => {
@@ -310,7 +442,44 @@ fn run() -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    match run() {
+    let cli = Cli::parse();
+    let layout = cli.layout;
+    let state_file = cli.state_file.unwrap_or_else(|| default_state_file(layout));
+
+    let result = match layout {
+        Layout::Demo => run_for_shape::<
+            { shapes::demo::SECTOR_LEN },
+            { shapes::demo::KEYS },
+            { shapes::demo::CALIBRATION_POINTS },
+            { shapes::demo::LAYERS },
+            { shapes::demo::PROFILES },
+        >(
+            cli.command,
+            state_file,
+            shapes::demo::NAME,
+            shapes::demo::default_lut_bank(),
+            shapes::demo::default_configs(),
+            shapes::demo::default_layers(),
+            &shapes::SYNTHETIC_CONFIGURATION_DESCRIPTOR,
+        ),
+        Layout::Full => run_for_shape::<
+            { shapes::full::SECTOR_LEN },
+            { shapes::full::KEYS },
+            { shapes::full::CALIBRATION_POINTS },
+            { shapes::full::LAYERS },
+            { shapes::full::PROFILES },
+        >(
+            cli.command,
+            state_file,
+            shapes::full::NAME,
+            shapes::full::default_lut_bank(),
+            shapes::full::default_configs(),
+            shapes::full::default_layers(),
+            &shapes::SYNTHETIC_CONFIGURATION_DESCRIPTOR,
+        ),
+    };
+
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("error: {message}");

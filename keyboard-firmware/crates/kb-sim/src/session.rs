@@ -24,6 +24,10 @@
 //! the previous good session intact instead of a half-written file;
 //! on top of that, the checksum in `encode_record` itself still
 //! catches any corruption that manages to land anyway.
+//!
+//! Generic over the device shape's `KEYS`/`L` dimensions, exactly
+//! like `transport.rs`/`persistence.rs` -- the same session logic
+//! backs both `--layout demo` and `--layout full`.
 
 use std::fs;
 use std::path::Path;
@@ -31,20 +35,18 @@ use std::path::Path;
 use kb_core::storage::{decode_record, encode_record, record_len, DecodeError};
 use kb_core::{ActuationConfig, Binding};
 
-use crate::device_shape::{KEYS, LAYERS};
-
 /// The live (RAM) settings shape -- factored into a type alias to
 /// keep clippy's `type_complexity` lint happy and avoid repeating
 /// this tuple shape at every call site.
-pub type LiveSettings = ([ActuationConfig; KEYS], [[Binding; KEYS]; LAYERS]);
+pub type LiveSettings<const KEYS: usize, const L: usize> = ([ActuationConfig; KEYS], [[Binding; KEYS]; L]);
 
 #[derive(Debug)]
 pub enum SessionError {
     Io(std::io::Error),
     /// The session file exists but does not decode as a valid record
     /// for this build's shape -- corrupted or from an incompatible
-    /// build. Distinct from "no session file" (first boot/post-
-    /// reboot), which is not an error.
+    /// build/`--layout`. Distinct from "no session file" (first
+    /// boot/post-reboot), which is not an error.
     Corrupt(DecodeError),
 }
 
@@ -54,8 +56,9 @@ impl std::fmt::Display for SessionError {
             SessionError::Io(e) => write!(f, "could not read session cache: {e}"),
             SessionError::Corrupt(e) => write!(
                 f,
-                "session cache is corrupted or from an incompatible build ({e:?}) -- refusing to resume a \
-                 possibly-garbled RAM image; run 'reboot' to discard it and start clean from flash"
+                "session cache is corrupted or from an incompatible build/--layout ({e:?}) -- refusing \
+                 to resume a possibly-garbled RAM image; run 'reboot' to discard it and start clean \
+                 from flash"
             ),
         }
     }
@@ -75,23 +78,23 @@ pub fn session_path(state_file: &Path) -> std::path::PathBuf {
 /// Load the session cache if present. `Ok(None)` means "no session --
 /// boot fresh from flash" (first run, or since the last `reboot`),
 /// which is the normal, expected case, not an error.
-pub fn load(path: &Path) -> Result<Option<LiveSettings>, SessionError> {
+pub fn load<const KEYS: usize, const L: usize>(path: &Path) -> Result<Option<LiveSettings<KEYS, L>>, SessionError> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(SessionError::Io(e)),
     };
-    decode_record::<KEYS, LAYERS>(&bytes).map(Some).map_err(SessionError::Corrupt)
+    decode_record::<KEYS, L>(&bytes).map(Some).map_err(SessionError::Corrupt)
 }
 
 /// Overwrite the session cache with the live settings -- called after
 /// every subcommand except `reboot` (which instead calls [`clear`]).
-pub fn save(
+pub fn save<const KEYS: usize, const L: usize>(
     path: &Path,
     configs: &[ActuationConfig; KEYS],
-    layers: &[[Binding; KEYS]; LAYERS],
+    layers: &[[Binding; KEYS]; L],
 ) -> Result<(), SessionError> {
-    let mut buf = vec![0u8; record_len(KEYS, LAYERS)];
+    let mut buf = vec![0u8; record_len(KEYS, L)];
     let written = encode_record(configs, layers, &mut buf);
     buf.truncate(written);
 

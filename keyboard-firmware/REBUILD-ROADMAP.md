@@ -1152,3 +1152,37 @@ the whole way. `cargo test --workspace` (excluding the cross-only
 (all-targets) and `kb-mcu` (host + Cortex-M33), cross-build clean,
 Python 579/579. No hardware probe, device write, live USB transfer,
 flash, or new permissions.
+
+## 2026-12-15 — full-size layout + versioned layout import/export/validation
+
+From reviewed 4bfb377: made the companion workflow usable for a full
+keyboard layout, not only the 6-key demo. Generalized every `kb-sim`
+module over the device shape's const dimensions and added a second
+concrete shape (`shapes::full`, 104 keys/3 layers/4 profiles, US
+ANSI-shaped, built entirely from real public HID Usage Tables
+keycodes -- `kb_core::keycode` gained the missing standard
+punctuation/nav-cluster/keypad/application constants). `--layout
+demo|full` selects which shape every subcommand runs against,
+monomorphized from one shared generic command-dispatch function --
+the original demo shape is unchanged and still the default. Added a
+versioned, human-readable TOML layout import/export/validation
+format (`layout_file.rs`) carrying per-key actuation and per-layer
+bindings, with an embedded shape fingerprint so a file from the wrong
+`--layout` is rejected with a specific message; validation collects
+every problem and import is strictly all-or-nothing, applied through
+the same atomic `Matrix::apply_settings` the real reload path already
+uses. The on-disk state-file format gained an explicit shape
+fingerprint header (version bumped 1->2) so a demo-shaped state file
+can't be silently misread under `--layout full`. Proven end-to-end
+against the actual compiled binary: full-layout export -> edit ->
+import -> save -> simulated power cycle -> replay (observing the
+Fn/media layer and a remap/"gaming" layer via real HID report bytes),
+plus explicit rejection tests (wrong shape, incomplete file) proving
+nothing changes on a rejected import -- and the original demo
+end-to-end test suite passes unmodified. `cargo test --workspace`
+(excluding the cross-only `kb-mcu`) 202/202 (up from 199), Clippy
+clean across `kb-core`/`kb-sim` (all-targets) and `kb-mcu` (host +
+Cortex-M33), cross-build clean, Python 579/579. No hardware probe,
+device write, live USB transfer, flash, or new permissions. The
+104-key layout's physical arrangement and layer-key choices are
+explicitly this project's own fixture, not a captured CPro layout.

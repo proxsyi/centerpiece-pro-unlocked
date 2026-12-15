@@ -12,6 +12,12 @@
 //! enumerated device is out of scope here (no device write, live USB
 //! transfer, or hardware probing is performed by this crate) but
 //! would not require touching `main.rs`'s command dispatch.
+//!
+//! Generic over the device shape's const dimensions (`KEYS`, `C`
+//! calibration points, `L` layers, `PROFILES`, `SECTOR_LEN`) so the
+//! exact same transport logic backs both `--layout demo` and
+//! `--layout full` (see `shapes.rs`/`main.rs`'s `run_for_shape`) --
+//! one monomorphization per shape, no duplicated logic.
 
 use kb_core::companion::REPORT_BUFFER_LEN;
 use kb_core::config_protocol;
@@ -25,12 +31,8 @@ use kb_core::usb_control::{standard_request, ControlEndpoint, ControlResult, Set
 use kb_core::usb_device::RAW_DEVICE_DESCRIPTOR;
 use kb_core::ConsumerReport;
 use kb_core::Matrix;
-
-use crate::device_shape::{
-    default_configs, default_keymap, default_layers, default_lut_bank, CALIBRATION_POINTS, KEYS,
-    LAYERS, SYNTHETIC_CONFIGURATION_DESCRIPTOR,
-};
-use crate::persistence::SimProfileBank;
+use kb_core::ProfileBank;
+use kb_core::{ActuationConfig, Binding, KeyLut};
 
 /// Everything one `tick` produced, in a form the `replay` subcommand
 /// can print without re-deriving the pipeline's own change-detection
@@ -50,8 +52,10 @@ pub struct TickResult {
     pub configured: bool,
 }
 
-/// The transport boundary -- see module doc.
-pub trait Transport {
+/// The transport boundary -- see module doc. Generic only over the
+/// key count, since that is all a report-level transport needs to
+/// know about the device shape to exchange ticks/companion reports.
+pub trait Transport<const KEYS: usize> {
     /// Send one companion configuration-protocol report buffer
     /// (`kb_core::companion`'s live-confirmed envelope over
     /// `kb_core::config_protocol`'s synthetic command space) and
@@ -61,9 +65,6 @@ pub trait Transport {
     /// Advance one scan tick with the given raw per-key sample
     /// depths, returning whatever got (or didn't get) delivered.
     fn tick(&mut self, samples: &[u16; KEYS]) -> TickResult;
-
-    /// Current profile bank, for read-only inspection (`profile list`).
-    fn profiles(&self) -> &SimProfileBank;
 }
 
 fn setup(bm: u8, req: u8, value: u16, index: u16, len: u16) -> SetupPacket {
@@ -72,45 +73,47 @@ fn setup(bm: u8, req: u8, value: u16, index: u16, len: u16) -> SetupPacket {
 
 /// Offline, in-memory implementation of [`Transport`] -- see module
 /// doc. Owns both the real [`Device`] (ephemeral scan/layer/actuation
-/// state, exactly like real firmware RAM) and the real [`SimProfileBank`]
-/// (the only part that persists across process runs, via
-/// [`crate::persistence`]) and only ever mutates either one through
-/// [`config_protocol::dispatch_config_report`] or [`Device::scan_tick`]
-/// -- never a parallel shortcut.
-pub struct SimTransport {
-    device: Device<'static, KEYS, CALIBRATION_POINTS, LAYERS>,
-    profiles: SimProfileBank,
+/// state, exactly like real firmware RAM) and the real
+/// [`ProfileBank`] (the only part that persists across process runs,
+/// via [`crate::persistence`]) and only ever mutates either one
+/// through [`config_protocol::dispatch_config_report`] or
+/// [`Device::scan_tick`] -- never a parallel shortcut.
+pub struct SimTransport<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, const SECTOR_LEN: usize>
+{
+    device: Device<'static, KEYS, C, L>,
+    profiles: ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>,
 }
 
-impl SimTransport {
-    /// Build a transport from a loaded [`SimProfileBank`] and an
-    /// optional session-cache override (see `crate::session`'s
-    /// module doc): if `session` is `Some`, those settings are
-    /// applied as-is (this is "resuming a still-powered-on device");
-    /// otherwise the selected profile's saved settings are applied,
-    /// falling back to documented factory defaults if nothing is
-    /// saved/decodable (this is "booting fresh," i.e. first run or
-    /// since the last `reboot`). Either way, internally completes USB
-    /// enumeration (`SET_ADDRESS` + `SET_CONFIGURATION`) so the
-    /// simulated device is immediately ready to deliver reports --
-    /// a simulated/offline enumeration sequence for CLI convenience,
-    /// not a real USB negotiation with a host. The returned `bool` is
-    /// `true` when factory defaults were used because nothing else
-    /// was available (never true when resuming a session).
+impl<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, const SECTOR_LEN: usize>
+    SimTransport<KEYS, C, L, PROFILES, SECTOR_LEN>
+{
+    /// Build a transport from a loaded [`ProfileBank`], this shape's
+    /// compiled-in defaults, and an optional session-cache override
+    /// (see `crate::session`'s module doc): if `session` is `Some`,
+    /// those settings are applied as-is (this is "resuming a
+    /// still-powered-on device"); otherwise the selected profile's
+    /// saved settings are applied, falling back to the documented
+    /// factory defaults if nothing is saved/decodable (this is
+    /// "booting fresh," i.e. first run or since the last `reboot`).
+    /// Either way, internally completes USB enumeration
+    /// (`SET_ADDRESS` + `SET_CONFIGURATION`) so the simulated device
+    /// is immediately ready to deliver reports -- a simulated/offline
+    /// enumeration sequence for CLI convenience, not a real USB
+    /// negotiation with a host. The returned `bool` is `true` when
+    /// factory defaults were used because nothing else was available
+    /// (never true when resuming a session).
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
-        profiles: SimProfileBank,
-        session: Option<crate::session::LiveSettings>,
+        profiles: ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>,
+        session: Option<crate::session::LiveSettings<KEYS, L>>,
+        default_lut: [KeyLut<C>; KEYS],
+        default_configs: [ActuationConfig; KEYS],
+        default_layers: [[Binding; KEYS]; L],
+        synthetic_configuration_descriptor: &'static [u8],
     ) -> (Self, bool) {
-        let control = ControlEndpoint::new(
-            &RAW_DEVICE_DESCRIPTOR,
-            &SYNTHETIC_CONFIGURATION_DESCRIPTOR,
-            &RAW_REPORT_DESCRIPTOR,
-        );
-        let matrix = Matrix::<KEYS, CALIBRATION_POINTS, LAYERS>::new(
-            default_lut_bank(),
-            default_configs(),
-            default_keymap(),
-        );
+        let control =
+            ControlEndpoint::new(&RAW_DEVICE_DESCRIPTOR, synthetic_configuration_descriptor, &RAW_REPORT_DESCRIPTOR);
+        let matrix = Matrix::<KEYS, C, L>::new(default_lut, default_configs, kb_core::Keymap::new(default_layers));
         let mut device = Device::new(control, matrix);
 
         let used_default = match session {
@@ -120,17 +123,18 @@ impl SimTransport {
                 false
             }
             None => {
-                let defaults = (default_configs(), default_layers());
+                let defaults = (default_configs, default_layers);
                 let (configs, layers, used_default) = profiles.load_selected_or_defaults(defaults);
                 // `apply_settings` only fails if a loaded config is
                 // invalid, which cannot happen for data this binary's
-                // own `config_protocol` path ever wrote (every config
-                // it accepts already passed `ActuationConfig::
-                // is_valid`); a config this binary did not write (a
-                // hand-edited/foreign state file) could still be
-                // rejected here, so handle it rather than asserting it
-                // away -- fall back to the compiled-in defaults
-                // already live on `device.matrix()` and report it.
+                // own `config_protocol`/layout-import path ever wrote
+                // (every config it accepts already passed
+                // `ActuationConfig::is_valid`); a config this binary
+                // did not write (a hand-edited/foreign state file)
+                // could still be rejected here, so handle it rather
+                // than asserting it away -- fall back to the
+                // compiled-in defaults already live on
+                // `device.matrix()` and report it.
                 let applied = device.matrix().apply_settings(&configs, &layers);
                 used_default || !applied
             }
@@ -149,20 +153,43 @@ impl SimTransport {
 
     /// The live (session) settings for this run, to be written back
     /// to the session cache -- see `crate::session::save`.
-    pub fn live_settings(&mut self) -> crate::session::LiveSettings {
+    pub fn live_settings(&mut self) -> crate::session::LiveSettings<KEYS, L> {
         let (configs, layers) = self.device.matrix().persistent_settings();
         (*configs, *layers)
+    }
+
+    /// Apply a complete, already-validated settings set directly to
+    /// the live [`Device`]'s [`Matrix`] via
+    /// [`kb_core::pipeline::Matrix::apply_settings`] -- the exact
+    /// same atomic all-or-nothing primitive
+    /// `config_protocol::apply_config_command`'s own
+    /// `ReloadSelectedProfile` branch already uses internally, not a
+    /// parallel bypass. Used by `main.rs`'s `import` subcommand after
+    /// [`crate::layout_file::validate`] has already fully validated
+    /// the file -- this call cannot itself reject anything a
+    /// validated layout file produced, but still returns the real
+    /// `bool` rather than assuming success.
+    pub fn apply_settings(&mut self, configs: &[ActuationConfig; KEYS], layers: &[[Binding; KEYS]; L]) -> bool {
+        self.device.matrix().apply_settings(configs, layers)
+    }
+
+    /// Current profile bank, for read-only inspection (`profile
+    /// list`/`export`).
+    pub fn profiles(&self) -> &ProfileBank<SECTOR_LEN, KEYS, L, PROFILES> {
+        &self.profiles
     }
 
     /// Hand back the profile bank, consuming this transport -- the
     /// CLI calls this once at the end of a run, right before flushing
     /// it to disk via `crate::persistence::save`.
-    pub fn into_profiles(self) -> SimProfileBank {
+    pub fn into_profiles(self) -> ProfileBank<SECTOR_LEN, KEYS, L, PROFILES> {
         self.profiles
     }
 }
 
-impl Transport for SimTransport {
+impl<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, const SECTOR_LEN: usize>
+    Transport<KEYS> for SimTransport<KEYS, C, L, PROFILES, SECTOR_LEN>
+{
     fn send_config_report(&mut self, request: &[u8; REPORT_BUFFER_LEN]) -> [u8; REPORT_BUFFER_LEN] {
         match config_protocol::dispatch_config_report(request, &mut self.device, &mut self.profiles) {
             Ok(response) => response,
@@ -176,7 +203,7 @@ impl Transport for SimTransport {
             // `main.rs` additionally validates request construction
             // before ever calling this, so this path should not be
             // reachable from any built-in subcommand -- only from
-            // `raw-command` with a byte string the user fully controls.
+            // `raw` with a byte string the user fully controls.
             Err(_) => {
                 let mut response = [0u8; REPORT_BUFFER_LEN];
                 response[0] = kb_core::companion::RESPONSE_REPORT_ID;
@@ -210,18 +237,14 @@ impl Transport for SimTransport {
             },
         }
     }
-
-    fn profiles(&self) -> &SimProfileBank {
-        &self.profiles
-    }
 }
 
 /// A trivial one-shot [`kb_core::scan::ScanSource`] wrapping a single
 /// already-acquired sample frame -- `replay` drives one of these per
 /// scripted line; there is no real ADC acquisition here.
-struct FixedFrame([u16; KEYS]);
+struct FixedFrame<const KEYS: usize>([u16; KEYS]);
 
-impl kb_core::scan::ScanSource<KEYS> for FixedFrame {
+impl<const KEYS: usize> kb_core::scan::ScanSource<KEYS> for FixedFrame<KEYS> {
     type Error = core::convert::Infallible;
 
     fn read_frame(&mut self) -> Result<[u16; KEYS], Self::Error> {

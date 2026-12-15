@@ -5159,3 +5159,111 @@ cross-build itself clean (unaffected by this change), Python suite
 579/579. No real USB/hardware access, device write, live USB
 transfer, flash, or new permissions anywhere in this crate.
 
+## 2026-12-15 — full-size (104-key) layout + versioned layout import/export/validation
+
+Made the companion workflow usable for a full keyboard layout, not
+just the 6-key demo, while keeping the demo byte-for-byte compatible.
+
+**Generalization.** Every `kb-sim` module that previously hardcoded
+`device_shape::{KEYS,LAYERS,PROFILES,SECTOR_LEN}` module consts
+became generic over those as const generic parameters instead:
+`transport::SimTransport<const KEYS,const C,const L,const
+PROFILES,const SECTOR_LEN>`, `persistence::{load,save}<const
+SECTOR_LEN,const KEYS,const L,const PROFILES>`,
+`session::{load,save}<const KEYS,const L>`,
+`replay::parse_script<const KEYS>`. `main.rs`'s `run_for_shape`
+contains the entire command-dispatch body (unchanged from before,
+save for parameterization) and is monomorphized exactly twice --
+once per `--layout` value -- from `shapes.rs`'s two concrete shape
+modules. This is "one codebase, two instantiations," not a
+duplicated CLI; every bug fix or new subcommand added to
+`run_for_shape` automatically applies to both shapes.
+
+**`shapes.rs`** (replaces `device_shape.rs`): `shapes::demo` is the
+original 6-key/2-layer fixture, unchanged. `shapes::full` is a new
+104-key, 3-layer fixture built in standard reading order (Esc+F-row
+13, number row 14, QWERTY/Tab row 14, Caps row 13, Shift row 12,
+bottom/modifier row 8, nav cluster 9, arrow cluster 4, numpad 17 =
+104) using exclusively real, public USB HID Usage Tables keycodes.
+Layers: base (every physical position bound to its standard
+keycode, with Right Alt as `LayerHold(1)` and Right Ctrl as
+`LayerToggle(2)`), a Fn/media layer (F1-F7 -> 7 consumer controls),
+and a "gaming" remap layer (W/A/S/D -> arrow keys). The module doc
+is explicit that the real/public facts are the keycodes themselves
+(`kb_core::keycode`, same USB HID Usage Tables provenance as every
+existing constant) and the device/report descriptors (unchanged,
+shared with `shapes::demo`); the physical arrangement, which keys
+are layer-hold/toggle, and the Fn-layer bindings are this project's
+own fixture choice, explicitly not a captured CPro layout.
+
+`kb_core::keycode` gained the standard punctuation row
+(`MINUS`..`SLASH`), nav cluster (`PRINT_SCREEN`..`PAGE_DOWN`),
+numeric keypad (`NUM_LOCK`..`KEYPAD_PERIOD`), and `APPLICATION`
+constants -- all public HID Usage Tables §10 values, same
+provenance/disclosure as every pre-existing constant in that module,
+needed to build a genuinely full-size layout rather than reusing
+only the demo's small subset. Added a distinctness regression test
+(`every_named_non_modifier_keycode_is_distinct`) catching a
+copy-paste duplicate usage ID across the full named set.
+
+**`layout_file.rs`** (new): a versioned (`format_version`),
+human-readable TOML format for exporting/importing/validating a
+complete profile -- per-key `[[actuation]]` entries and per-
+`(layer,key)` `[[bindings]]` entries (human-readable binding specs,
+same grammar `remap` already accepts). Embeds a shape fingerprint
+(`shape`/`keys`/`layers`) so `validate`/`import` can reject a file
+exported under a different `--layout` with a specific message
+instead of silently misapplying indices. `validate` collects *every*
+problem in one pass -- missing/duplicate per-key or per-`(layer,
+key)` entries, invalid `ActuationConfig`, unparseable or
+out-of-layer-range bindings (`binding_spec::resolve_for_layers`
+reimplements `config_protocol::resolve_raw_binding`'s exact
+layer-bounds rule, since that function is private to `kb-core`) --
+and returns a fully-built settings pair only when there are zero
+problems. `import` applies that pair via
+`Device::matrix().apply_settings` -- the exact same atomic
+all-or-nothing primitive `config_protocol::apply_config_command`'s
+own `ReloadSelectedProfile` branch already uses, not a parallel
+bypass -- so an invalid or incompatible file changes nothing on the
+live device. `export` can write either the current session-live
+settings or (with `--profile`) a specific saved profile slot;
+`import --save` chains an immediate `SAVE_CURRENT_PROFILE` wire
+command after a successful import.
+
+**`persistence.rs` format bump.** The on-disk state-file header grew
+from 16 to 32 bytes to embed an explicit shape fingerprint
+(`keys`/`layers`/`profiles`/`sector_len`, each as a plain integer,
+not just a byte-length guess); `FORMAT_VERSION` bumped 1 -> 2
+accordingly (an old-format file is rejected with
+`IncompatibleVersion`, never misread). A state file written under
+one `--layout` now fails fast with a new, specific
+`LoadError::ShapeMismatch` (naming both the found and expected
+dimensions) if loaded under the other `--layout`, instead of a
+generic length-mismatch guess.
+
+**Tests.** Two new `tests/cli_end_to_end.rs` tests against the
+actual compiled binary: `full_layout_export_edit_import_save_reboot_replay`
+(identity reports `full104`; export the factory default; validate
+it; hand-edit the TOML to lower one key's actuation point and remap
+another; `import --save`; simulated power cycle; `profile-list`
+confirms both edits survived from durable flash; `replay` proves,
+through real keyboard/consumer HID report bytes, that the imported
+edits landed *and* both non-base layers (Fn/media, gaming remap)
+are live) and `import_rejects_incompatible_or_incomplete_files_without_changing_anything`
+(a demo6-shaped export rejected under `--layout full` with the
+shape-mismatch message; a file missing most entries rejected with
+every specific missing-entry message; `profile-list` output
+byte-identical before and after both rejections). The original
+demo-layout `tests/cli_end_to_end.rs` tests pass completely
+unmodified (one fixture updated only for the new 32-byte header
+shape in the pre-existing truncated-state-file test).
+
+Verification: `cargo test --workspace` (excluding the cross-only
+`kb-mcu`) 202/202 (198 `kb-core`, up from 197 — the new keycode
+distinctness test — + 4 `kb-sim`, up from 2), `cargo clippy`
+clean for `kb-core --all-targets`, `kb-sim --all-targets`, and
+`kb-mcu --release --target thumbv8m.main-none-eabihf`, the `kb-mcu`
+cross-build itself clean (unaffected), Python suite 579/579. No real
+USB/hardware access, device write, live USB transfer, flash, or new
+permissions anywhere in this crate.
+

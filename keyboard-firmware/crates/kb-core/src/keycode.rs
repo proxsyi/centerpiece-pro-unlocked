@@ -77,6 +77,54 @@ impl Keycode {
     pub const DOWN_ARROW: Keycode = Keycode(0x51);
     pub const UP_ARROW: Keycode = Keycode(0x52);
 
+    // Standard US ANSI punctuation row usage IDs (HID Usage Tables §10,
+    // same provenance as every other constant in this file).
+    pub const MINUS: Keycode = Keycode(0x2D);
+    pub const EQUAL: Keycode = Keycode(0x2E);
+    pub const LEFT_BRACKET: Keycode = Keycode(0x2F);
+    pub const RIGHT_BRACKET: Keycode = Keycode(0x30);
+    pub const BACKSLASH: Keycode = Keycode(0x31);
+    pub const SEMICOLON: Keycode = Keycode(0x33);
+    pub const APOSTROPHE: Keycode = Keycode(0x34);
+    pub const GRAVE: Keycode = Keycode(0x35);
+    pub const COMMA: Keycode = Keycode(0x36);
+    pub const PERIOD: Keycode = Keycode(0x37);
+    pub const SLASH: Keycode = Keycode(0x38);
+
+    // Standard navigation-cluster and system usage IDs.
+    pub const PRINT_SCREEN: Keycode = Keycode(0x46);
+    pub const SCROLL_LOCK: Keycode = Keycode(0x47);
+    pub const PAUSE: Keycode = Keycode(0x48);
+    pub const INSERT: Keycode = Keycode(0x49);
+    pub const HOME: Keycode = Keycode(0x4A);
+    pub const PAGE_UP: Keycode = Keycode(0x4B);
+    pub const DELETE: Keycode = Keycode(0x4C);
+    pub const END: Keycode = Keycode(0x4D);
+    pub const PAGE_DOWN: Keycode = Keycode(0x4E);
+
+    // Standard numeric-keypad cluster usage IDs.
+    pub const NUM_LOCK: Keycode = Keycode(0x53);
+    pub const KEYPAD_SLASH: Keycode = Keycode(0x54);
+    pub const KEYPAD_ASTERISK: Keycode = Keycode(0x55);
+    pub const KEYPAD_MINUS: Keycode = Keycode(0x56);
+    pub const KEYPAD_PLUS: Keycode = Keycode(0x57);
+    pub const KEYPAD_ENTER: Keycode = Keycode(0x58);
+    pub const KEYPAD_1: Keycode = Keycode(0x59);
+    pub const KEYPAD_2: Keycode = Keycode(0x5A);
+    pub const KEYPAD_3: Keycode = Keycode(0x5B);
+    pub const KEYPAD_4: Keycode = Keycode(0x5C);
+    pub const KEYPAD_5: Keycode = Keycode(0x5D);
+    pub const KEYPAD_6: Keycode = Keycode(0x5E);
+    pub const KEYPAD_7: Keycode = Keycode(0x5F);
+    pub const KEYPAD_8: Keycode = Keycode(0x60);
+    pub const KEYPAD_9: Keycode = Keycode(0x61);
+    pub const KEYPAD_0: Keycode = Keycode(0x62);
+    pub const KEYPAD_PERIOD: Keycode = Keycode(0x63);
+
+    /// "Menu"/"Application" key, and right Control's companion found on
+    /// the far right of a full-size layout.
+    pub const APPLICATION: Keycode = Keycode(0x65);
+
     /// `true` for the usage IDs that are modifier keys (left/right ctrl,
     /// shift, alt, GUI — 0xE0..=0xE7) rather than regular key-array
     /// entries. Modifier presses are folded into the report's modifier
@@ -144,5 +192,40 @@ mod tests {
     #[test]
     fn non_modifier_has_zero_modifier_bit() {
         assert_eq!(Keycode::A.modifier_bit(), 0);
+    }
+
+    #[test]
+    fn every_named_non_modifier_keycode_is_distinct() {
+        // Catches a copy-paste typo in the punctuation/nav-cluster/
+        // keypad usage IDs added alongside the full-size layout
+        // fixture -- every named constant below must be a genuinely
+        // distinct usage ID, none accidentally reused.
+        let codes = [
+            Keycode::A, Keycode::B, Keycode::C, Keycode::D, Keycode::E, Keycode::F, Keycode::G,
+            Keycode::H, Keycode::I, Keycode::J, Keycode::K, Keycode::L, Keycode::M, Keycode::N,
+            Keycode::O, Keycode::P, Keycode::Q, Keycode::R, Keycode::S, Keycode::T, Keycode::U,
+            Keycode::V, Keycode::W, Keycode::X, Keycode::Y, Keycode::Z, Keycode::NUM_1,
+            Keycode::NUM_2, Keycode::NUM_3, Keycode::NUM_4, Keycode::NUM_5, Keycode::NUM_6,
+            Keycode::NUM_7, Keycode::NUM_8, Keycode::NUM_9, Keycode::NUM_0, Keycode::ENTER,
+            Keycode::ESCAPE, Keycode::BACKSPACE, Keycode::TAB, Keycode::SPACE, Keycode::MINUS,
+            Keycode::EQUAL, Keycode::LEFT_BRACKET, Keycode::RIGHT_BRACKET, Keycode::BACKSLASH,
+            Keycode::SEMICOLON, Keycode::APOSTROPHE, Keycode::GRAVE, Keycode::COMMA,
+            Keycode::PERIOD, Keycode::SLASH, Keycode::CAPS_LOCK, Keycode::F1, Keycode::F2,
+            Keycode::F3, Keycode::F4, Keycode::F5, Keycode::F6, Keycode::F7, Keycode::F8,
+            Keycode::F9, Keycode::F10, Keycode::F11, Keycode::F12, Keycode::PRINT_SCREEN,
+            Keycode::SCROLL_LOCK, Keycode::PAUSE, Keycode::INSERT, Keycode::HOME,
+            Keycode::PAGE_UP, Keycode::DELETE, Keycode::END, Keycode::PAGE_DOWN,
+            Keycode::RIGHT_ARROW, Keycode::LEFT_ARROW, Keycode::DOWN_ARROW, Keycode::UP_ARROW,
+            Keycode::NUM_LOCK, Keycode::KEYPAD_SLASH, Keycode::KEYPAD_ASTERISK,
+            Keycode::KEYPAD_MINUS, Keycode::KEYPAD_PLUS, Keycode::KEYPAD_ENTER,
+            Keycode::KEYPAD_1, Keycode::KEYPAD_2, Keycode::KEYPAD_3, Keycode::KEYPAD_4,
+            Keycode::KEYPAD_5, Keycode::KEYPAD_6, Keycode::KEYPAD_7, Keycode::KEYPAD_8,
+            Keycode::KEYPAD_9, Keycode::KEYPAD_0, Keycode::KEYPAD_PERIOD, Keycode::APPLICATION,
+        ];
+        for (i, a) in codes.iter().enumerate() {
+            for b in &codes[i + 1..] {
+                assert_ne!(a, b, "two named keycodes share usage ID 0x{:02x}", a.0);
+            }
+        }
     }
 }

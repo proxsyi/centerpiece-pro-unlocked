@@ -13,10 +13,18 @@
 //! CLI persists profile data, and vice versa -- a future real flash
 //! backend could replace this file without touching the transport.
 //!
-//! File layout (fixed, versioned by a magic+shape header so a
-//! mismatched file is detected rather than silently misread):
-//! `header (16 bytes) || PROFILES * 2 * SECTOR_LEN bytes (profile
-//! sectors) || 2 * 16 bytes (active-profile-selection sectors)`.
+//! Generic over the device shape's const dimensions, exactly like
+//! `transport.rs` -- the same load/save logic backs both `--layout
+//! demo` and `--layout full`. The on-disk header embeds those
+//! dimensions (`KEYS`/`LAYERS`/`PROFILES`/`SECTOR_LEN`) as an
+//! explicit shape fingerprint, so pointing `--state-file` at a file
+//! written under a *different* `--layout` produces a specific,
+//! actionable [`LoadError::ShapeMismatch`] instead of a generic
+//! length-mismatch guess.
+//!
+//! File layout (fixed, versioned): `header (32 bytes) || PROFILES * 2
+//! * SECTOR_LEN bytes (profile sectors) || 2 * 16 bytes
+//!   (active-profile-selection sectors)`.
 
 use std::fs;
 use std::io;
@@ -25,17 +33,21 @@ use std::path::Path;
 use kb_core::storage::MockFlash;
 use kb_core::ProfileBank;
 
-use crate::device_shape::{KEYS, LAYERS, PROFILES, SECTOR_LEN};
-
 const MAGIC: [u8; 4] = *b"KSIM";
-/// Bumped if the on-disk layout ever changes shape; lets a stale file
-/// from an older build be rejected with a clear error instead of
-/// being misinterpreted byte-for-byte.
-const FORMAT_VERSION: u32 = 1;
-const HEADER_LEN: usize = 16;
+/// Bumped if the on-disk *container* layout itself ever changes
+/// (distinct from the shape fingerprint fields, which vary per
+/// `--layout` and are checked separately) -- lets a stale file from
+/// an older build be rejected with a clear error instead of being
+/// misinterpreted byte-for-byte. Bumped from 1 to 2 when the shape
+/// fingerprint fields (keys/layers/profiles/sector_len) were added to
+/// the header.
+const FORMAT_VERSION: u32 = 2;
+/// magic(4) + version(4) + keys(4) + layers(4) + profiles(4) +
+/// sector_len(8) + reserved(4) = 32 bytes.
+const HEADER_LEN: usize = 32;
 
-fn expected_body_len() -> usize {
-    PROFILES * 2 * SECTOR_LEN + 2 * 16
+fn expected_body_len(profiles: usize, sector_len: usize) -> usize {
+    profiles * 2 * sector_len + 2 * 16
 }
 
 #[derive(Debug)]
@@ -45,12 +57,27 @@ pub enum LoadError {
     /// almost certainly not a `kb-sim` state file at all.
     NotAStateFile,
     /// The file is a `kb-sim` state file, but from an incompatible
-    /// format/shape version (different `FORMAT_VERSION`, or a build
-    /// with a different `KEYS`/`LAYERS`/`PROFILES`/`SECTOR_LEN`).
+    /// container format version (predates the shape fingerprint
+    /// header fields, or some future format this build predates).
     IncompatibleVersion { found: u32, expected: u32 },
-    /// Right magic and version, but the body is the wrong length for
-    /// this build's device shape -- truncated file, disk corruption,
-    /// or (less likely, since version matched) a crafted file.
+    /// Right magic and version, but the embedded shape fingerprint
+    /// (keys/layers/profiles/sector_len) does not match this
+    /// invocation's `--layout` -- e.g. a `demo6` state file loaded
+    /// while running `--layout full`.
+    ShapeMismatch {
+        found_keys: u32,
+        expected_keys: u32,
+        found_layers: u32,
+        expected_layers: u32,
+        found_profiles: u32,
+        expected_profiles: u32,
+        found_sector_len: u64,
+        expected_sector_len: u64,
+    },
+    /// Right magic, version, and shape fingerprint, but the body is
+    /// the wrong length -- truncated file or disk corruption (less
+    /// likely than a shape mismatch, since the fingerprint already
+    /// matched).
     TruncatedOrCorruptLength { found: usize, expected: usize },
 }
 
@@ -64,8 +91,24 @@ impl std::fmt::Display for LoadError {
             LoadError::IncompatibleVersion { found, expected } => write!(
                 f,
                 "state file format version {found} is incompatible with this build's version {expected} \
-                 (built with a different device shape?) -- refusing to guess; move the old file aside \
-                 or point --state-file at a fresh path"
+                 -- refusing to guess; move the old file aside or point --state-file at a fresh path"
+            ),
+            LoadError::ShapeMismatch {
+                found_keys,
+                expected_keys,
+                found_layers,
+                expected_layers,
+                found_profiles,
+                expected_profiles,
+                found_sector_len,
+                expected_sector_len,
+            } => write!(
+                f,
+                "state file shape (keys={found_keys} layers={found_layers} profiles={found_profiles} \
+                 sector_len={found_sector_len}) does not match this invocation's --layout shape \
+                 (keys={expected_keys} layers={expected_layers} profiles={expected_profiles} \
+                 sector_len={expected_sector_len}) -- this file was written under a different --layout; \
+                 use the matching --layout or point --state-file at a fresh path"
             ),
             LoadError::TruncatedOrCorruptLength { found, expected } => write!(
                 f,
@@ -86,22 +129,23 @@ impl From<io::Error> for LoadError {
     }
 }
 
-pub type SimProfileBank = ProfileBank<SECTOR_LEN, KEYS, LAYERS, PROFILES>;
-
-/// Load a [`SimProfileBank`] from `path`. A missing file is a normal,
+/// Load a [`ProfileBank`] from `path`. A missing file is a normal,
 /// expected "first run" state, not an error -- returns a blank bank
 /// (no profiles saved, profile 0 selected) exactly like
 /// [`ProfileBank::new_blank`]. An existing file that fails to parse
-/// at the *container* level (wrong magic/version/length) is a hard
-/// [`LoadError`] rather than a silent fallback, so an interrupted or
-/// corrupted write is never mistaken for "nothing saved yet."
+/// at the *container* level (wrong magic/version/shape/length) is a
+/// hard [`LoadError`] rather than a silent fallback, so an
+/// interrupted or corrupted write -- or a file from the wrong
+/// `--layout` -- is never mistaken for "nothing saved yet."
 ///
 /// A single damaged *profile record* inside an otherwise well-formed
 /// file is **not** an error here -- that is the scenario
 /// `kb_core::storage::Store`/`ProfileBank` already recover from
 /// safely (checksum rejection, fall back to documented defaults);
 /// this function only validates the container.
-pub fn load(path: &Path) -> Result<SimProfileBank, LoadError> {
+pub fn load<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PROFILES: usize>(
+    path: &Path,
+) -> Result<ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>, LoadError> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(ProfileBank::new_blank()),
@@ -116,8 +160,31 @@ pub fn load(path: &Path) -> Result<SimProfileBank, LoadError> {
         return Err(LoadError::IncompatibleVersion { found: found_version, expected: FORMAT_VERSION });
     }
 
+    let found_keys = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
+    let found_layers = u32::from_le_bytes(bytes[12..16].try_into().unwrap());
+    let found_profiles = u32::from_le_bytes(bytes[16..20].try_into().unwrap());
+    let found_sector_len = u64::from_le_bytes(bytes[20..28].try_into().unwrap());
+    let (expected_keys, expected_layers, expected_profiles, expected_sector_len) =
+        (KEYS as u32, L as u32, PROFILES as u32, SECTOR_LEN as u64);
+    if found_keys != expected_keys
+        || found_layers != expected_layers
+        || found_profiles != expected_profiles
+        || found_sector_len != expected_sector_len
+    {
+        return Err(LoadError::ShapeMismatch {
+            found_keys,
+            expected_keys,
+            found_layers,
+            expected_layers,
+            found_profiles,
+            expected_profiles,
+            found_sector_len,
+            expected_sector_len,
+        });
+    }
+
     let body = &bytes[HEADER_LEN..];
-    let expected = expected_body_len();
+    let expected = expected_body_len(PROFILES, SECTOR_LEN);
     if body.len() != expected {
         return Err(LoadError::TruncatedOrCorruptLength { found: body.len(), expected });
     }
@@ -148,13 +215,21 @@ pub fn load(path: &Path) -> Result<SimProfileBank, LoadError> {
 /// callers that still need the bank after saving should not call this
 /// until they are done with it for this process run, matching how a
 /// real flash write is the last thing you'd do before the CLI exits.
-pub fn save(path: &Path, bank: SimProfileBank) -> Result<(), LoadError> {
+pub fn save<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PROFILES: usize>(
+    path: &Path,
+    bank: ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>,
+) -> Result<(), LoadError> {
     let (profile_sectors, selected_sectors) = bank.into_parts();
 
-    let mut out = Vec::with_capacity(HEADER_LEN + expected_body_len());
+    let mut out = Vec::with_capacity(HEADER_LEN + expected_body_len(PROFILES, SECTOR_LEN));
     out.extend_from_slice(&MAGIC);
     out.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
-    out.extend_from_slice(&[0u8; 8]); // reserved for future use, zero-filled
+    out.extend_from_slice(&(KEYS as u32).to_le_bytes());
+    out.extend_from_slice(&(L as u32).to_le_bytes());
+    out.extend_from_slice(&(PROFILES as u32).to_le_bytes());
+    out.extend_from_slice(&(SECTOR_LEN as u64).to_le_bytes());
+    out.extend_from_slice(&[0u8; 4]); // reserved for future use, zero-filled
+    debug_assert_eq!(out.len(), HEADER_LEN);
     for profile in &profile_sectors {
         for sector in profile {
             out.extend_from_slice(sector.read());

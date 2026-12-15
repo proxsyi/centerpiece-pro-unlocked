@@ -13,6 +13,9 @@ path = "src/main.rs"
 [dependencies]
 kb-core = { path = "../kb-core" }
 clap = { version = "4", features = ["derive"] }
+# Human-readable, versioned layout/profile import/export (layout_file.rs).
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
 
 [dev-dependencies]
 # Host-only: tests/cli_end_to_end.rs drives the actual compiled binary via

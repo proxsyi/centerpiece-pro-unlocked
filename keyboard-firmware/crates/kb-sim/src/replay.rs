@@ -6,18 +6,10 @@
 //!
 //! Script format: one line per tick, `KEYS` comma-separated raw ADC
 //! sample values (`0..=4095`-ish; this CLI's demo calibration curve
-//! clamps anything outside `0..=4000`, see `device_shape::default_lut`).
-//! Blank lines and lines starting with `#` are ignored. Example for
-//! this build's `KEYS = 6`:
-//!
-//! ```text
-//! # hold key 0 (layer-hold) and key 1 together
-//! 2500,2500,0,0,0,0
-//! 2500,2500,0,0,0,0
-//! 0,0,0,0,0,0
-//! ```
-
-use crate::device_shape::KEYS;
+//! clamps anything outside `0..=4000`, see `shapes::demo`/
+//! `shapes::full`'s `default_lut`). Blank lines and lines starting
+//! with `#` are ignored. `KEYS` depends on `--layout` (6 for
+//! `demo`, 104 for `full`); run `identity` to check.
 
 #[derive(Debug)]
 pub struct ReplayError {
@@ -37,7 +29,7 @@ impl std::error::Error for ReplayError {}
 /// non-comment, non-blank line. Returns every parse error it finds
 /// (not just the first), each tagged with its 1-indexed line number,
 /// so a scripting mistake is easy to locate.
-pub fn parse_script(text: &str) -> Result<Vec<[u16; KEYS]>, Vec<ReplayError>> {
+pub fn parse_script<const KEYS: usize>(text: &str) -> Result<Vec<[u16; KEYS]>, Vec<ReplayError>> {
     let mut frames = Vec::new();
     let mut errors = Vec::new();
 
