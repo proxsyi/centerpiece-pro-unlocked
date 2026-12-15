@@ -1267,3 +1267,37 @@ every pre-existing test unmodified and still passing), Clippy clean
 across `kb-core`/`kb-sim` (all-targets) and `kb-mcu` (host +
 Cortex-M33), cross-build clean, Python 579/579. No hardware probe,
 device write, live USB transfer, flash, or new permissions.
+
+## 2026-12-15 — USB keyboard lifecycle: independent resync tracking
+
+From reviewed `94fe0b1`: traced the existing virtual `Device`
+(`kb-core::device`, the same type `kb-mcu` drives) first -- its
+configuration gating, held-key resync, `ControlEndpoint` protocol/
+idle negotiation, bus-reset re-enumeration gating, and ordinary
+busy-sink retry were all already implemented and are untouched. The
+one real gap found and closed: the reconnect resync used a single
+combined flag cleared when the keyboard half alone succeeded, which
+could permanently strand a still-held media key's report if the
+consumer endpoint was busy at the exact resync moment and the held
+value already equalled `last_accepted_consumer` (ordinary
+change-detected retry never re-attempts an unchanged value). The
+pending state is now two independent flags
+(`needs_resync_keyboard`/`needs_resync_consumer`, each cleared only
+on its own sink's acceptance; `needs_resync()` kept as their
+disjunction), with both halves still attempted per call via the
+existing `Matrix::resubmit_current`. Two new deterministic
+regression tests drive held keyboard and held media keys through
+reset/reconnect under per-endpoint backpressure and prove current
+state is re-delivered from live matrix state once each endpoint
+frees up -- verified red under a temporary revert to the old
+combined-flag logic, green with the fix. Deliberately not added:
+boot-protocol output-shape switching -- `SET_PROTOCOL` already
+round-trips, but report ID 1's one confirmed shape is a 104-bit NKRO
+bitmap and no confirmed keyboard-interface subclass/protocol values
+exist, so switching shapes would invent undocumented stock behavior;
+all confirmed descriptor/wire facts intact. `cargo test --workspace`
+(excluding the cross-only `kb-mcu`) all green (148 `kb-core` unit
+tests, up from 146), Clippy clean across `kb-core`/`kb-sim`
+(all-targets) and `kb-mcu` (host + Cortex-M33), cross-build clean,
+Python 579/579. No real USB access, hardware probe, device write,
+flash, or new permissions.

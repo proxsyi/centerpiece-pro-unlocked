@@ -5452,3 +5452,75 @@ Python suite 579/579. No real USB/hardware access, device write,
 live USB transfer, flash, or new permissions anywhere in this
 crate.
 
+## 2026-12-15 — USB keyboard lifecycle: independent resync tracking
+
+Traced the existing virtual `Device` (`kb-core::device` -- the same
+type `kb-mcu`'s `main.rs` drives through `scan_tick`, not a parallel
+fake) before changing anything. Already implemented from earlier
+rounds and left untouched: configuration gating (reports only reach
+sinks while `DeviceState::Configured`), the held-key resync on
+(re-)enumeration, `ControlEndpoint`'s HID `SET_PROTOCOL`/
+`GET_PROTOCOL`/`SET_IDLE`/`GET_IDLE` negotiation, bus-reset return
+to `Default` state and full re-enumeration gating, and the ordinary
+per-tick busy-sink retry (a rejected report is re-attempted next
+tick because it still differs from last-accepted).
+
+**The gap.** `Device::resync` was gated by a single combined
+`needs_resync` flag, cleared the instant the *keyboard* half of the
+forced reconnect resend was accepted. Its own doc comment disclosed
+the consequence: with only a media key held, a busy consumer
+endpoint at the exact resync moment was never force-retried. Worse,
+when that held media report's value already equalled
+`last_accepted_consumer` from before the disconnect, ordinary
+change-detected retry never fires either (it only re-attempts values
+that differ from last-accepted) -- so the held media report could be
+permanently stranded, never reaching the reconnected host despite
+the key still being physically held. The same single-flag coupling
+also masked the symmetric case in the other direction.
+
+**The fix (smallest that closes it).** Split the flag into
+`needs_resync_keyboard`/`needs_resync_consumer`, each cleared only
+when its own report type is accepted by its own sink;
+`needs_resync()` is kept as their disjunction (the pre-existing
+public API other callers/tests use). `resync()` still attempts both
+halves every call via the existing `Matrix::resubmit_current` --
+so while one half keeps retrying, the other half may be re-sent
+identically; that repeated identical report is ordinary HID idle
+behavior and harmless, traded deliberately against adding a
+report-type-selective resubmission API to `Matrix`. No new Matrix
+method, no descriptor change, no new wire behavior.
+
+**Deliberately not done: boot-protocol output switching.**
+`SET_PROTOCOL` already round-trips through `ControlEndpoint`, but
+this device's one confirmed keyboard report shape (report ID 1) is
+the 104-bit NKRO bitmap (`descriptor.rs`), not the 6-key boot array,
+and this project holds no confirmed keyboard-interface
+`bInterfaceSubClass`/`bInterfaceProtocol` values (the configuration
+descriptor here is still a disclosed synthetic fixture). Making the
+device emit a boot-shaped report when `HidProtocol::Boot` is
+selected would therefore invent undocumented stock behavior, so
+protocol state stays at the control-endpoint level exactly as it
+was; all confirmed descriptor/wire facts are intact.
+
+**Proof.** Two new deterministic unit tests, each driving a held
+key across enumeration, delivery, bus reset, and re-enumeration
+under per-endpoint backpressure:
+`held_media_key_resync_survives_a_busy_consumer_endpoint_at_the_reconnect_moment`
+(held VOLUME_INCREMENT; consumer busy at the reconnect instant while
+keyboard accepts; pending consumer half must survive, then deliver
+the unchanged value from live matrix state once the endpoint frees
+up, then ordinary change detection resumes with no resync loop) and
+`held_keyboard_key_resync_after_reconnect_keeps_pending_until_keyboard_endpoint_accepts`
+(the symmetric keyboard-side cycle). Both were verified red under a
+temporary revert to the old combined-flag clearing logic (failing
+at exactly the per-half pending assertions) and green with the fix.
+
+Verification: `cargo test --workspace` (excluding the cross-only
+`kb-mcu`) all green (148 `kb-core` unit tests, up from 146; every
+pre-existing test unmodified and still passing), `cargo clippy`
+clean for `kb-core --all-targets`, `kb-sim --all-targets`, and
+`kb-mcu --release --target thumbv8m.main-none-eabihf`, the `kb-mcu`
+cross-build itself clean, Python suite 579/579. No real USB access,
+hardware probe, device write, flash, or new permissions anywhere in
+this work.
+
