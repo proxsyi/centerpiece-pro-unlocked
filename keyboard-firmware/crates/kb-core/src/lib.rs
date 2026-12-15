@@ -32,6 +32,7 @@
 pub mod actuation;
 pub mod adc_scan;
 pub mod companion;
+pub mod config_protocol;
 pub mod consumer;
 pub mod descriptor;
 pub mod device;

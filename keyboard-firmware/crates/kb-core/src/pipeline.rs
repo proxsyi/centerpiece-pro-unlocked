@@ -85,6 +85,49 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         self.keymap.set_binding(layer, key_index, binding)
     }
 
+    /// Replace one key's actuation config. Returns `false` (no change)
+    /// for an out-of-range `key_index` or a config that fails
+    /// [`ActuationConfig::is_valid`] -- an invalid config is rejected
+    /// outright rather than stored and left to misbehave on the next
+    /// sample. A key that is currently held keeps evaluating against
+    /// its *old* config for the remainder of the current press/release
+    /// cycle's already-tracked extremum; the new config only changes
+    /// future press/release decisions, exactly like `set_binding`'s
+    /// "next report reflects it" contract -- this does not retroactively
+    /// reinterpret debounce state already in flight.
+    pub fn set_actuation(&mut self, key_index: usize, config: ActuationConfig) -> bool {
+        if !config.is_valid() {
+            return false;
+        }
+        match self.configs.get_mut(key_index) {
+            Some(slot) => {
+                *slot = config;
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Atomically replace *every* key's actuation config and *every*
+    /// layer's bindings at once (a profile load/reload) -- the one
+    /// operation `set_actuation`/`set_binding` cannot express one key
+    /// or binding at a time without a caller-visible partially-applied
+    /// state if a later call in a loop were rejected. Validates every
+    /// config in `configs` *before* changing anything; returns `false`
+    /// (no change at all, not even to the valid entries) if any single
+    /// one fails [`ActuationConfig::is_valid`]. Debounce state (`states`)
+    /// and live layer-activation state are deliberately left untouched --
+    /// a profile switch changes what a key does and how it actuates,
+    /// not whether it is currently physically pressed.
+    pub fn apply_settings(&mut self, configs: &[ActuationConfig; N], layers: &[[Binding; N]; L]) -> bool {
+        if configs.iter().any(|cfg| !cfg.is_valid()) {
+            return false;
+        }
+        self.configs = *configs;
+        self.keymap.replace_bindings(*layers);
+        true
+    }
+
     /// Borrow the actuation settings and configured bindings for profile
     /// persistence without copying the fixed-size arrays. The returned data
     /// excludes transient key states, held-layer tracking, and active-layer

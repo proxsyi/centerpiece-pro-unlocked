@@ -245,6 +245,20 @@ impl<const LEN: usize> MockFlash<LEN> {
         self.program_partial(data, data.len());
     }
 
+    /// Fixture-only: clear one bit of an already-written sector,
+    /// simulating a localized flash-cell corruption (a stuck/dropped
+    /// bit) distinct from an interrupted *write* (`program_partial`)
+    /// -- the byte must already be at least partially programmed for
+    /// this to look like real corruption rather than an erase. Like
+    /// real NOR flash, this can only ever clear a bit, never set one
+    /// back to `1` (see this struct's module doc); `bit` is `0..8`
+    /// (bit 0 = LSB). Out-of-range `offset` is a no-op, not a panic.
+    pub fn corrupt_bit(&mut self, offset: usize, bit: u8) {
+        if let Some(byte) = self.bytes.get_mut(offset) {
+            *byte &= !(1u8 << (bit & 7));
+        }
+    }
+
     pub fn read(&self) -> &[u8] {
         &self.bytes
     }

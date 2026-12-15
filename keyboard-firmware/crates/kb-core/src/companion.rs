@@ -10,15 +10,15 @@
 //! does not perform I/O or claim general command/transport parity.
 
 /// Normal-mode vendor report ID in the candidate companion protocol.
-const REPORT_ID: u8 = 3;
+pub const REPORT_ID: u8 = 3;
 /// The candidate receive buffer includes the report ID and 63 data bytes.
-const REPORT_BUFFER_LEN: usize = 64;
+pub const REPORT_BUFFER_LEN: usize = 64;
 const NORMAL_MARKER: u8 = 0xF0;
 const RPC_MARKER: u8 = 0x10;
-const RESPONSE_REPORT_ID: u8 = 4;
+pub const RESPONSE_REPORT_ID: u8 = 4;
 const RESPONSE_MARKER: u8 = 0xF1;
 const MIN_LENGTH: u8 = 2;
-const MAX_LENGTH: u8 = 62;
+pub const MAX_LENGTH: u8 = 62;
 
 /// A decoded request borrowed directly from the fixed receive buffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,6 +153,32 @@ pub enum CommandError {
     ResponsePayloadTooLong { actual: usize },
 }
 
+/// Build a candidate/live-confirmed-shape 64-byte vendor response buffer:
+/// report ID 4, marker `0xF1`, echoed `command`, and `payload` -- the
+/// exact framing [`dispatch_observed_command`] uses for its own two
+/// observed commands, factored out so other dispatchers in this crate
+/// (e.g. `crate::config_protocol`, for commands that are *not* part of
+/// the observed candidate set) can reuse the one piece of this module
+/// that genuinely is live-confirmed -- the response envelope itself --
+/// without reusing or implying anything about unconfirmed command
+/// semantics. Returns `Err` if `payload` does not fit the fixed
+/// report's available capacity (60 bytes); never panics or truncates
+/// silently.
+pub fn build_response(command: u8, payload: &[u8]) -> Result<[u8; REPORT_BUFFER_LEN], CommandError> {
+    let max_payload_len = usize::from(MAX_LENGTH - 2);
+    if payload.len() > max_payload_len {
+        return Err(CommandError::ResponsePayloadTooLong { actual: payload.len() });
+    }
+
+    let mut buffer = [0; REPORT_BUFFER_LEN];
+    buffer[0] = RESPONSE_REPORT_ID;
+    buffer[1] = (payload.len() + 2) as u8;
+    buffer[2] = RESPONSE_MARKER;
+    buffer[3] = command;
+    buffer[4..4 + payload.len()].copy_from_slice(payload);
+    Ok(buffer)
+}
+
 /// Handle only the observed zero-argument Ping and Version requests.
 ///
 /// `replacement_build_id` is supplied by the caller so this firmware reports
@@ -178,18 +204,5 @@ pub fn dispatch_observed_command(
         0x14 => replacement_build_id,
         other => return Err(CommandError::UnsupportedCommand { command: other }),
     };
-    let max_payload_len = usize::from(MAX_LENGTH - 2);
-    if response_payload.len() > max_payload_len {
-        return Err(CommandError::ResponsePayloadTooLong {
-            actual: response_payload.len(),
-        });
-    }
-
-    let mut buffer = [0; REPORT_BUFFER_LEN];
-    buffer[0] = RESPONSE_REPORT_ID;
-    buffer[1] = (response_payload.len() + 2) as u8;
-    buffer[2] = RESPONSE_MARKER;
-    buffer[3] = command;
-    buffer[4..4 + response_payload.len()].copy_from_slice(response_payload);
-    Ok(buffer)
+    build_response(command, response_payload)
 }

@@ -5006,3 +5006,62 @@ Added `Matrix::resubmit_current` (1 new `pipeline` unit test): builds the curren
 **`kb-mcu::usb_endpoint::UsbEndpointAdapter`** (new). Confirmed facts it is deliberately built around but does not act on: `USB0_BASE_NS` (`0x40084000`) and `USBHSD_BASE_NS` (`0x40094000`), both from the vendored NXP CMSIS device header (`LPC5526_COMMON.h`) for this exact part -- real register-map facts, not candidate disassembly. What remains unconfirmed and is the actual gate: which of the two controllers this board uses, and that controller's endpoint-buffer/`DATABUFSTART`/`EPLISTSTART` layout -- `BUILD-LOG.md` Rounds 279-283's candidate USBHSD control-dispatch and `DATABUFSTART` writer-screen traces explicitly could not pin these facts. `UsbEndpointAdapter` implements the real `kb_core::hid::NkroSink`/`kb_core::consumer::ConsumerSink` traits (the exact seam `Device`/`Matrix` call through) so it type-checks everywhere a real transport would plug in, but every `submit` call is a documented, permanent no-op returning `false` and recording `UsbEndpointGap::EndpointFactsNotConfirmed` -- no `unsafe` code exists in the module because it performs no MMIO at all. `main.rs` now constructs a real `Device` wrapping a `ControlEndpoint` (confirmed device/report descriptors + a labeled synthetic configuration-descriptor placeholder) and a pair of `UsbEndpointAdapter`s, calling `scan_tick` every loop iteration -- proving the new integration layer and the confirmed base-address constants link into the Cortex-M33 cross-build.
 
 Verification: `cargo test -p kb-core` 185/185 (133 unit incl. 8 new across `device`/`pipeline`/`usb_control`, 52 integration incl. 2 new `device_harness`; up from the prior 175); `cargo clippy -p kb-core -- -D warnings` clean; `cargo build -p kb-mcu --release --target thumbv8m.main-none-eabihf` clean (after removing an unused `mut` on `matrix` once it moved into `Device::new`, and black-boxing `UsbEndpointAdapter`'s confirmed-address constants and `last_gap()` so they aren't dead-code-eliminated); `cargo clippy -p kb-mcu --release --target thumbv8m.main-none-eabihf -- -D warnings` clean. Python evidence suite (579/579) unaffected. No device write, flash, reset, probe, or other hardware operation occurred; `kb-mcu` is cross-compiled and linked only, never executed.
+
+## 2026-12-15 — offline configuration/remapping/persistence vertical slice
+
+New `kb_core::config_protocol` (493 lines + tests): a synthetic/offline
+companion command surface operating on the real `Device`/`Matrix` +
+`ProfileBank`. Design constraints honored:
+
+- **Evidence subset only.** The wire envelope (64-byte buffer, report
+  ID 3 request / report ID 4 response, length byte, `0xF0` Normal
+  marker, echoed command) is the live-confirmed portion of the real
+  candidate protocol (`docs/PROTOCOL.md` §1 2026-12-01 Ping/Version
+  capture). `companion::build_response` was factored out of
+  `dispatch_observed_command` so both share one envelope builder;
+  `companion` constants `REPORT_ID`/`REPORT_BUFFER_LEN`/
+  `RESPONSE_REPORT_ID`/`MAX_LENGTH` became public for reuse.
+- **No candidate-table reuse.** Command bytes are this project's own
+  `0x80..=0x84` space (SELECT_PROFILE / SET_ACTUATION / SET_BINDING /
+  SAVE_CURRENT_PROFILE / RELOAD_SELECTED_PROFILE), strictly above the
+  candidate-static dispatch table's `0x00..=0x25` range documented in
+  `docs/PROTOCOL.md` §3, which explicitly warns no case is certified
+  safe to send to a device. This module is never called from `kb-mcu`;
+  it is offline-only by construction.
+- **Real path, no mock.** `apply_config_command` mutates the live
+  `Matrix` (`set_actuation`, `set_binding`, atomic `apply_settings`)
+  and the real `ProfileBank` (select/save/load). New primitives:
+  `Matrix::set_actuation` (validates `ActuationConfig::is_valid`),
+  `Matrix::apply_settings` (validate-all-first, all-or-nothing;
+  debounce/layer state untouched so a held key isn't reinterpreted
+  mid-cycle), `Keymap::replace_bindings` (`pub(crate)`, leaves live
+  `active[]` untouched), `ProfileBank::save_profile_simulating_power_loss`,
+  `ProfileBank::load_selected_or_defaults` (caller-supplied defaults,
+  returns `used_default`), `MockFlash::corrupt_bit` (localized bit
+  flip, NOR-faithful, distinct from `program_partial`).
+- **Rejection is total.** Distinct wire status codes for unsupported
+  command, wrong payload length, malformed binding, profile/key index
+  out of range, invalid actuation config, and nothing-saved-to-reload.
+  Every rejection path is tested to leave matrix, keymap, and
+  persisted state byte-identical.
+
+Tests: 7 unit tests in `config_protocol.rs`; 5 integration tests in
+`tests/config_protocol_integration.rs` proving (1) profile selection +
+actuation change + layer remap observable through real keyboard and
+consumer reports, (2) durable round-trip across a simulated reboot
+(`ProfileBank::from_flash` + `load_selected_or_defaults` with
+`used_default=false`), (3) CRC-damaged record → explicit safe defaults
+(`used_default=true`, config reverts to 2000) and protocol-level
+reload rejection, (4) interrupted save (3 of 12+ bytes applied) leaves
+the previous good record live, (5) seven distinct invalid/unsupported
+requests change nothing.
+
+Verification: `cargo test -p kb-core` 197/197 (140 unit + 57
+integration, up from 185), `cargo clippy -p kb-core --all-targets
+-D warnings` clean, `cargo clippy -p kb-mcu --release --target
+thumbv8m.main-none-eabihf -D warnings` clean, cross-build clean,
+Python suite 579/579. Build/link only — no hardware probe, device
+write, live USB transfer, or flash. Still gated/unconfirmed: real
+configuration report command semantics, descriptor values, ADC
+input pin-mux and key↔channel mapping, USB controller choice and
+endpoint-buffer layout, live companion transport.

@@ -208,6 +208,28 @@ impl<const SECTOR_LEN: usize, const N: usize, const L: usize, const PROFILES: us
         }
     }
 
+    /// Fixture-only: identical to `save_profile`, but only
+    /// `applied_bytes` of the underlying sector write actually land --
+    /// see `storage::Store::save_simulating_power_loss`. Models a power
+    /// loss partway through persisting one specific profile slot.
+    /// Returns `false` (no attempt made) for an out-of-range index,
+    /// exactly like `save_profile`.
+    pub fn save_profile_simulating_power_loss(
+        &mut self,
+        index: usize,
+        configs: &[ActuationConfig; N],
+        layers: &[[Binding; N]; L],
+        applied_bytes: usize,
+    ) -> bool {
+        match self.profiles.get_mut(index) {
+            Some(store) => {
+                store.save_simulating_power_loss(configs, layers, applied_bytes);
+                true
+            }
+            None => false,
+        }
+    }
+
     pub fn load_profile(&self, index: usize) -> Option<([ActuationConfig; N], [[Binding; N]; L])> {
         self.profiles.get(index)?.load()
     }
@@ -221,6 +243,30 @@ impl<const SECTOR_LEN: usize, const N: usize, const L: usize, const PROFILES: us
 
     pub fn load_selected(&self) -> Option<([ActuationConfig; N], [[Binding; N]; L])> {
         self.load_profile(self.selected_profile())
+    }
+
+    /// [`ProfileBank::load_selected`], but falling back to a
+    /// caller-supplied, explicitly documented default instead of
+    /// returning `None` when the selected profile has never been saved
+    /// *or* its stored record no longer decodes (both sectors blank or
+    /// corrupted past checksum recovery -- `storage::Store::load`'s own
+    /// doc comment). This is the one place in this module that ever
+    /// substitutes data for a load that didn't decode; it never
+    /// fabricates a value out of thin air -- `defaults` is supplied by
+    /// the caller (the firmware's own documented factory configuration),
+    /// not invented here. Returns `(loaded, used_default)` so the
+    /// caller can distinguish "flash genuinely holds this" from "flash
+    /// gave nothing usable, this is the safe fallback" for logging or a
+    /// companion-visible status flag, rather than the two cases being
+    /// silently indistinguishable.
+    pub fn load_selected_or_defaults(
+        &self,
+        defaults: ([ActuationConfig; N], [[Binding; N]; L]),
+    ) -> ([ActuationConfig; N], [[Binding; N]; L], bool) {
+        match self.load_selected() {
+            Some((configs, layers)) => (configs, layers, false),
+            None => (defaults.0, defaults.1, true),
+        }
     }
 }
 

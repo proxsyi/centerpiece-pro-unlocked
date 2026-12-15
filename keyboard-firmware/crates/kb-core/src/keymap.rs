@@ -89,6 +89,14 @@ impl<const N: usize, const L: usize> Keymap<N, L> {
         Binding::NoOp
     }
 
+    /// Replace every layer's bindings at once (a profile load), leaving
+    /// live layer-activation state (`active`) untouched -- switching
+    /// which *bindings* are configured is independent of which layers
+    /// happen to be held/toggled active at the moment of the switch.
+    pub(crate) fn replace_bindings(&mut self, layers: [[Binding; N]; L]) {
+        self.layers = layers;
+    }
+
     pub fn is_layer_active(&self, layer: usize) -> bool {
         layer < L && self.active[layer]
     }

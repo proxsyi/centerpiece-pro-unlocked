@@ -1095,3 +1095,29 @@ Builds directly on the fail-closed ADC acquisition boundary and board-independen
 Verification: `cargo test -p kb-core` 185/185 (133 unit incl. 5 `device` + 3 others, 52 integration incl. 2 new `device_harness`; up from 175); `cargo clippy -p kb-core -- -D warnings` clean; `cargo build -p kb-mcu --release --target thumbv8m.main-none-eabihf` clean; `cargo clippy -p kb-mcu --release --target thumbv8m.main-none-eabihf -- -D warnings` clean. Python evidence suite unaffected (579/579). No device write, flash, reset, probe, or other hardware operation occurred.
 
 Still explicitly open, unchanged: the ADC input pin-mux trace and key-index-to-channel mapping; which of `USB0`/`USBHSD` this board actually uses and its endpoint-buffer facts; Round 298's SCT0 8-vs-4-channel question.
+
+## 2026-12-15 — configuration/remapping/persistence vertical slice closed (offline)
+
+From reviewed `9b1dc12`: closed the offline configuration/
+remapping/persistence slice through the real code path (no parallel
+mock). New `kb_core::config_protocol` — synthetic `0x80+` command
+space over the live-confirmed 64-byte companion envelope (factored
+`companion::build_response`) — wires profile selection, per-key
+actuation updates, binding/layer remaps, save, and reload into the
+actual `ProfileBank` + `Device`/`Matrix`, with effects observable
+through real keyboard/consumer HID reports. New supporting
+primitives: `Matrix::set_actuation`, atomic `Matrix::apply_settings`,
+`Keymap::replace_bindings`, `ProfileBank::save_profile_simulating_power_loss`,
+`ProfileBank::load_selected_or_defaults`, `MockFlash::corrupt_bit`.
+Proven by 7 unit + 5 integration tests: durable round-trip across
+simulated reboot over `MockFlash` storage; total rejection (no
+partial state change) of candidate-table bytes, malformed lengths,
+out-of-range indices, invalid configs, malformed bindings, and
+reload-with-nothing-saved; safe-default recovery from CRC-damaged
+records; interrupted-save leaves previous good record intact.
+197/197 `kb-core` tests, Clippy clean host+target, cross-build
+clean, Python 579/579. Explicitly NOT claimed: any live companion
+transport, real command-byte parity with the candidate dispatch
+table, ADC input routing, real descriptors, or endpoint facts —
+all remain gated pending board/schematic evidence. No hardware
+probe, write, transfer, or flash.
