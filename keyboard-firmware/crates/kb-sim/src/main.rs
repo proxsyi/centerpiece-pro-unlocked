@@ -21,6 +21,8 @@
 //! a duplicated CLI.
 
 mod binding_spec;
+mod calibration_file;
+mod capture;
 mod layout_file;
 mod persistence;
 mod replay;
@@ -156,6 +158,38 @@ enum Command {
     /// Check a layout file for completeness/validity/shape
     /// compatibility without applying or persisting anything.
     Validate { file: PathBuf },
+    /// Capture rest (released) and pressed (fully bottomed-out) raw
+    /// sample batches with explicit per-key identity, validate them
+    /// (missing keys, excessive noise, unusable spans) collecting
+    /// every problem before changing anything, and apply the
+    /// resulting per-key calibration curves through the real
+    /// `KeyLut`/`Matrix` path -- see `capture.rs`'s module doc. On
+    /// success the calibration is persisted to this state file's
+    /// calibration sidecar so later invocations keep using it
+    /// (including across a `reboot`).
+    CaptureCalibration {
+        /// Batch file: every key at rest (released), one `<key> <raw>`
+        /// line per sample (repeats allowed, for noise assessment).
+        rest: PathBuf,
+        /// Batch file: every key fully pressed (bottomed out), same
+        /// format as `rest`.
+        pressed: PathBuf,
+        /// Also export the resulting calibration curves to this file
+        /// (same format `export-calibration` writes), in addition to
+        /// applying and persisting them to the sidecar.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Export the current session-live per-key calibration curves to
+    /// a versioned calibration file -- see `calibration_file.rs`'s
+    /// module doc.
+    ExportCalibration { file: PathBuf },
+    /// Import a calibration file, validating it completely before
+    /// applying anything -- an invalid or shape-incompatible file
+    /// changes nothing (all-or-nothing). On success it is applied
+    /// immediately and persisted to this state file's calibration
+    /// sidecar, exactly like a successful `capture-calibration`.
+    ImportCalibration { file: PathBuf },
     /// Raw hex-encoded companion report buffer sent directly,
     /// bypassing every built-in subcommand's own validation -- for
     /// exercising unknown-command and malformed-request error
@@ -280,6 +314,7 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
     synthetic_configuration_descriptor: &'static [u8],
 ) -> Result<(), String> {
     let session_file = session::session_path(&state_file);
+    let calibration_sidecar = calibration_file::sidecar_path(&state_file);
 
     let bank = persistence::load::<SECTOR_LEN, KEYS, L, PROFILES>(&state_file).map_err(|e| e.to_string())?;
     let (bank, migrated_from_v1) = bank;
@@ -305,6 +340,30 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
         eprintln!(
             "note: selected profile had no saved (or no decodable) data -- running with factory defaults"
         );
+    }
+
+    // Load the calibration sidecar if (and only if) it exists -- its
+    // absence is the explicit "no calibration profile" case, which
+    // leaves every key on this shape's compiled-in default curve
+    // exactly as before this feature existed. A sidecar that exists
+    // but fails validation is a hard error (fail closed), never a
+    // silent fallback to defaults, since that would mask a corrupted
+    // or foreign calibration file.
+    if calibration_sidecar.exists() {
+        let parsed = calibration_file::read_from_file(&calibration_sidecar)?;
+        let luts = calibration_file::validate::<KEYS, C>(&parsed, shape_name).map_err(|errors| {
+            let mut message = format!(
+                "calibration sidecar '{}' is incompatible or invalid ({} problem(s)); refusing to boot with a \
+                 partially-applied or foreign calibration -- fix or remove it:",
+                calibration_sidecar.display(),
+                errors.len()
+            );
+            for e in &errors {
+                message.push_str(&format!("\n  {e}"));
+            }
+            message
+        })?;
+        transport.apply_calibration(luts);
     }
 
     if matches!(command, Command::Reboot) {
@@ -514,6 +573,88 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
                     ))
                 }
             }
+        }
+        Command::CaptureCalibration { rest, pressed, out } => {
+            let rest_text = std::fs::read_to_string(&rest)
+                .map_err(|e| format!("could not read rest batch file '{}': {e}", rest.display()))?;
+            let pressed_text = std::fs::read_to_string(&pressed)
+                .map_err(|e| format!("could not read pressed batch file '{}': {e}", pressed.display()))?;
+
+            let rest_samples = capture::parse_batch(&rest_text).map_err(|errors| {
+                let mut message = format!("rest batch file '{}' has {} error(s):", rest.display(), errors.len());
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+            let pressed_samples = capture::parse_batch(&pressed_text).map_err(|errors| {
+                let mut message =
+                    format!("pressed batch file '{}' has {} error(s):", pressed.display(), errors.len());
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+
+            let luts: [KeyLut<C>; KEYS] =
+                capture::build_calibration(&rest_samples, &pressed_samples).map_err(|errors| {
+                    let mut message = format!(
+                        "calibration capture is invalid, nothing was changed ({} problem(s)):",
+                        errors.len()
+                    );
+                    for e in &errors {
+                        message.push_str(&format!("\n  {e}"));
+                    }
+                    message
+                })?;
+
+            transport.apply_calibration(luts);
+            let calib = calibration_file::build(shape_name, &luts);
+            calibration_file::write_to_file(&calibration_sidecar, &calib)?;
+            println!(
+                "captured and applied calibration for {KEYS} key(s) ({shape_name}) from rest='{}' pressed='{}'; \
+                 persisted to {}",
+                rest.display(),
+                pressed.display(),
+                calibration_sidecar.display()
+            );
+            if let Some(out_path) = out {
+                calibration_file::write_to_file(&out_path, &calib)?;
+                println!("also exported to {}", out_path.display());
+            }
+        }
+        Command::ExportCalibration { file } => {
+            let luts = *transport.calibration();
+            let calib = calibration_file::build(shape_name, &luts);
+            calibration_file::write_to_file(&file, &calib)?;
+            println!(
+                "exported {} key(s) x {} calibration point(s) ({shape_name}) to {}",
+                calib.keys,
+                calib.calibration_points,
+                file.display()
+            );
+        }
+        Command::ImportCalibration { file } => {
+            let parsed = calibration_file::read_from_file(&file)?;
+            let luts: [KeyLut<C>; KEYS] = calibration_file::validate(&parsed, shape_name).map_err(|errors| {
+                let mut message = format!(
+                    "calibration file '{}' is incompatible or invalid, nothing was applied ({} problem(s)):",
+                    file.display(),
+                    errors.len()
+                );
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+            transport.apply_calibration(luts);
+            let calib = calibration_file::build(shape_name, &luts);
+            calibration_file::write_to_file(&calibration_sidecar, &calib)?;
+            println!(
+                "imported and applied {KEYS} key(s) x {C} calibration point(s) from {}; persisted to {}",
+                file.display(),
+                calibration_sidecar.display()
+            );
         }
         Command::Raw { command: cmd_text, payload_hex } => {
             let cmd = parse_u8_flexible(&cmd_text)?;

@@ -81,6 +81,20 @@ impl<const N: usize> KeyLut<N> {
         let interpolated = d0 + (d1 - d0) * (sample as u32 - s0) / (s1 - s0);
         interpolated as u16
     }
+
+    /// The raw-sample x-axis this curve was built from -- read-only,
+    /// for host-side export/inspection (e.g. `kb-sim`'s calibration
+    /// file format). The pipeline itself only ever calls
+    /// [`KeyLut::distance_for_sample`]; nothing here changes that.
+    pub const fn samples(&self) -> &[u16; N] {
+        &self.samples
+    }
+
+    /// The calibrated travel-distance y-axis this curve was built
+    /// from -- see [`KeyLut::samples`]'s doc.
+    pub const fn distances(&self) -> &[u16; N] {
+        &self.distances
+    }
 }
 
 #[cfg(test)]
@@ -141,5 +155,12 @@ mod tests {
             assert!(d >= last, "distance decreased at sample {s}: {d} < {last}");
             last = d;
         }
+    }
+
+    #[test]
+    fn samples_and_distances_accessors_expose_exactly_what_the_lut_was_built_from() {
+        let lut = linear_lut();
+        assert_eq!(lut.samples(), &[0, 100, 200, 300, 400]);
+        assert_eq!(lut.distances(), &[0, 1000, 2000, 3000, 4000]);
     }
 }

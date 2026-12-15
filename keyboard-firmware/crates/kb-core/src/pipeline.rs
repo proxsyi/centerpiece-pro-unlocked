@@ -168,6 +168,35 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
         (&self.configs, self.keymap.bindings())
     }
 
+    /// Borrow the current per-key calibration curves. Distinct from
+    /// [`Matrix::persistent_settings`] (actuation configs + bindings):
+    /// a per-key [`KeyLut`] models a physical sensor's response and is
+    /// a per-hardware-sensor concern, not a per-logical-profile one,
+    /// so it is deliberately not folded into that method or its
+    /// persistence schema. Read-only, for host-side export (e.g.
+    /// `kb-sim`'s calibration file format).
+    pub fn calibration(&self) -> &[KeyLut<C>; N] {
+        &self.luts
+    }
+
+    /// Atomically replace every key's calibration curve at once --
+    /// the calibration counterpart to [`Matrix::apply_settings`].
+    /// Each [`KeyLut`] is already guaranteed internally valid by
+    /// [`KeyLut::new`] (strictly increasing samples, non-decreasing
+    /// distances), so unlike `apply_settings` there is no additional
+    /// validity check left to perform here; this exists so "replace
+    /// every curve at once" is a single atomic assignment rather than
+    /// `N` separate single-key setters that could leave a
+    /// caller-visible partially-applied state if a caller were
+    /// interrupted mid-loop. Debounce state (`states`) is left
+    /// untouched, exactly like `apply_settings` leaves it untouched
+    /// for a profile switch -- a calibration change alters how a raw
+    /// sample maps to travel distance, not whether a key is currently
+    /// physically pressed.
+    pub fn apply_calibration(&mut self, luts: [KeyLut<C>; N]) {
+        self.luts = luts;
+    }
+
     /// Advance calibration/actuation/layer state for one scan tick.
     /// Shared by every `step*`/`scan*` method below so the actuation
     /// state machine only ever advances once per tick no matter which
@@ -490,6 +519,46 @@ mod tests {
         profiles.save_selected(configs, layers);
 
         assert_eq!(profiles.load_selected(), Some((*configs, *layers)));
+    }
+
+    #[test]
+    fn calibration_accessor_returns_exactly_what_the_matrix_was_built_with() {
+        let keymap = Keymap::flat([Keycode::A]);
+        let matrix = Matrix::<1, 2, 1>::new([flat_lut()], [normal_cfg()], keymap);
+        assert_eq!(matrix.calibration()[0].samples(), flat_lut().samples());
+        assert_eq!(matrix.calibration()[0].distances(), flat_lut().distances());
+    }
+
+    #[test]
+    fn apply_calibration_changes_which_raw_sample_actuates_a_key_through_the_real_lut() {
+        // Proves calibration flows through the real `KeyLut`/`Matrix`
+        // path, not a shadow calculation: the same raw sample (2500)
+        // must press under a curve where 2500 maps to a high travel
+        // distance, and must NOT press under a different, equally
+        // valid curve where 2500 maps to a low travel distance --
+        // the only thing that changed is `apply_calibration`.
+        let keymap = Keymap::flat([Keycode::A]);
+        let mut matrix = Matrix::<1, 3, 1>::new(
+            [KeyLut::new([0, 2000, 4000], [0, 2000, 4000]).unwrap()],
+            [normal_cfg()],
+            keymap,
+        );
+        // Under the identity-like curve, raw 2500 -> distance ~2500,
+        // which is >= normal_cfg's actuation_point (2000): pressed.
+        assert!(matrix.step(&[2500]).is_pressed(Keycode::A));
+        // Release before re-pressing under a different curve, so the
+        // next edge is a fresh press decision, not a held-state carry-over.
+        matrix.step(&[0]);
+
+        // A curve stretched so raw 2500 only maps to distance ~1187
+        // (well below the 2000 actuation point): must not press.
+        matrix.apply_calibration([KeyLut::new([0, 2000, 10000], [0, 1000, 4000]).unwrap()]);
+        assert!(!matrix.step(&[2500]).is_pressed(Keycode::A), "the new curve must change the actuation outcome");
+
+        // The same new curve pushed deep enough (raw 9000 -> distance
+        // ~3625) must press -- confirming the curve is genuinely live,
+        // not just suppressing presses outright.
+        assert!(matrix.step(&[9000]).is_pressed(Keycode::A));
     }
 
     #[test]

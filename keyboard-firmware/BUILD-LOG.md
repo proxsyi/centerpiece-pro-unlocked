@@ -5359,3 +5359,96 @@ clean, Python suite 579/579. No real USB/hardware access, device
 write, live USB transfer, flash, or new permissions anywhere in this
 crate.
 
+## 2026-12-15 — real sample-derived calibration for the analog pipeline
+
+Turned the previous milestone's read-only diagnostic workflow
+(`calibrate`) into genuine sample-derived calibration, from
+reviewed `2490423`.
+
+**Capture (`kb-sim::capture`, new).** `capture-calibration <rest>
+<pressed>` accepts two recorded raw-sample batches -- every key at
+rest (released) and every key fully pressed (bottomed out) -- each
+line explicitly identifying its key (`<key> <raw>`, never inferred
+from line position), with repeated lines per key supported for a
+noise check. A robust per-key endpoint is the *median* of that key's
+samples in each batch (immune to one outlier sample the way a mean
+is not). Every key is validated before anything is built or applied,
+collecting every problem across every key, not just the first:
+missing from either batch, excessive within-batch noise (max-min
+spread exceeding this importer's own disclosed tolerance -- not a
+measured real CPro board spec), and an unusable span -- either too
+small or the wrong direction. "Direction" here is a validation check
+against `KeyLut`'s existing, already-documented fixed assumption
+(increasing raw sample means more travel distance), not a per-key
+configurable polarity: a capture's pressed-batch median must clear
+its rest-batch median by this importer's own minimum span in that
+one direction, catching both a key that never actually actuated and
+a swapped rest/pressed capture file with the same check. A single
+invalid key rejects the *entire* capture -- no partial apply, and
+critically, no state-file side effect at all (the calibration
+sidecar below is only ever written after validation succeeds).
+
+**Real curve construction, never a shadow.** A valid capture builds
+one real `kb_core::KeyLut` per key via `KeyLut::new` itself, evenly
+spaced across that key's own captured sample range and this
+project's existing 0..4000 travel-distance scale (the same scale
+`shapes.rs`'s default/demo curves already use) -- never a parallel
+calculation that bypasses the real calibration primitive. Every
+sample value this crate's own tests use for this feature is
+explicitly disclosed as a synthetic capture fixture, never a
+captured real-hardware response, and no stock CPro board parameter
+is invented anywhere in this work.
+
+**Core: `Matrix::calibration`/`apply_calibration` (new).** Added to
+`kb_core::pipeline::Matrix`: a read-only `calibration()` accessor and
+an `apply_calibration()` setter that atomically replaces every key's
+`KeyLut` at once -- the calibration counterpart to the existing
+`persistent_settings`/`apply_settings`, kept deliberately separate
+(not folded into either) because a per-key `KeyLut` models a
+physical sensor's response, a per-hardware-sensor concern, not a
+per-logical-profile one. `KeyLut` itself gained minimal read-only
+`samples()`/`distances()` accessors for host-side export, with no
+change to its existing validation or lookup behavior.
+
+**Export/reload (`kb-sim::calibration_file`, new) and the
+calibration sidecar.** A versioned, shape-fingerprinted TOML format
+(same all-or-nothing `validate()` discipline as the existing layout
+file) backs `export-calibration`/`import-calibration`, letting a
+captured curve be shared and reloaded onto a different
+`--state-file`/device/session. A calibration sidecar
+(`<state_file>.calibration`) is auto-loaded at the start of every
+invocation if, and only if, one exists -- its absence is the
+explicit "no calibration profile" default, verified unchanged from
+before this feature existed, by test. Modeling a physical sensor's
+response rather than a logical profile edit, the sidecar is *not*
+cleared by `reboot` (unlike the session cache): a captured
+calibration survives a simulated power cycle without ever needing
+`save`, which remains entirely about profile (actuation/binding)
+persistence, an orthogonal concern.
+
+**Proof.** New `kb-sim` end-to-end tests (through the actual
+compiled binary, not a library shortcut) show the *same* raw sample
+producing a different real HID press/release outcome before vs.
+after a capture, on both the demo and the full-size 104-key fixture;
+that every rejected capture (missing key, excessive noise,
+wrong-direction/too-small span) leaves the prior calibration
+completely untouched (no sidecar created, calibrate output
+byte-identical before and after the rejected attempt); that
+calibration survives `reboot` without `save`; and the milestone's
+comprehensive full-size proof carrying one fixture through capture
+import, export, reload onto a brand-new device, remap, rapid-trigger
+actuation, save, a simulated power cycle, and a reproducible
+keyboard/media replay run twice with byte-identical output.
+
+Verification: `cargo test --workspace` (excluding the cross-only
+`kb-mcu`) all green (3 new `kb-core` unit tests for the calibration
+accessor/setter and the `KeyLut` accessors, 14 new `kb-sim` unit
+tests across the two new modules -- `capture`/`calibration_file` --
+3 new `kb-sim` end-to-end tests, every pre-existing test unmodified
+and still passing), `cargo clippy` clean for `kb-core --all-targets`,
+`kb-sim --all-targets`, and `kb-mcu --release --target
+thumbv8m.main-none-eabihf`, the `kb-mcu` cross-build itself clean,
+Python suite 579/579. No real USB/hardware access, device write,
+live USB transfer, flash, or new permissions anywhere in this
+crate.
+

@@ -595,3 +595,246 @@ fn full_profile_through_calibration_remap_save_power_cycle_and_reproducible_repl
         lines[3]
     );
 }
+
+/// Writes a rest/pressed capture batch pair for `keys` keys, three
+/// repeated samples per key (for the noise check), robust median
+/// rest=105, pressed=2500 -- the exact values this module's demo-
+/// layout manual smoke test already confirmed produce the curve
+/// `[105, 1302, 2500] -> [0, 2000, 4000]`. Explicitly synthetic,
+/// disclosed capture data, not any captured real-hardware response.
+fn write_clean_capture_batches(dir: &std::path::Path, keys: usize) -> (PathBuf, PathBuf) {
+    let rest = dir.join("rest.txt");
+    let pressed = dir.join("pressed.txt");
+    let mut rest_text = String::from("# synthetic rest (released) capture fixture\n");
+    let mut pressed_text = String::from("# synthetic pressed (bottomed-out) capture fixture\n");
+    for key in 0..keys {
+        for raw in [100, 110, 105] {
+            rest_text.push_str(&format!("{key} {raw}\n"));
+        }
+        for raw in [2500, 2480, 2510] {
+            pressed_text.push_str(&format!("{key} {raw}\n"));
+        }
+    }
+    fs::write(&rest, rest_text).expect("write rest batch");
+    fs::write(&pressed, pressed_text).expect("write pressed batch");
+    (rest, pressed)
+}
+
+fn one_key_script(dir: &std::path::Path, name: &str, keys: usize, key: usize, depth: u16) -> PathBuf {
+    let path = dir.join(name);
+    let mut samples = vec!["0".to_string(); keys];
+    samples[key] = depth.to_string();
+    fs::write(&path, samples.join(",")).expect("write one-key script");
+    path
+}
+
+/// Proves `capture-calibration` applies a real, validated calibration
+/// curve through the actual `KeyLut`/`Matrix` path -- not a shadow
+/// calculation -- by showing the *same* raw sample produces a
+/// different HID press outcome before vs. after capture, and that
+/// an invalid capture leaves the original (default) behavior
+/// completely untouched.
+#[test]
+fn capture_calibration_changes_the_expected_hid_transition_and_rejects_invalid_batches_untouched() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+    let script = one_key_script(dir.path(), "probe.txt", 6, 0, 1302);
+
+    // Baseline: raw 1302 on the factory-default demo curve
+    // (actuation_point 2000; 1302 maps 1:1 to distance 1302) must
+    // NOT press.
+    let baseline = cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "0"]).assert().success();
+    let baseline_text = String::from_utf8(baseline.get_output().stdout.clone()).unwrap();
+    assert!(baseline_text.contains("depth= 1302") && baseline_text.contains("pressed=false"), "{baseline_text}");
+
+    let calibration_sidecar = {
+        let mut name = state_file.file_name().unwrap().to_os_string();
+        name.push(".calibration");
+        state_file.with_file_name(name)
+    };
+
+    // Invalid capture (a key missing from the rest batch) must be
+    // rejected with every problem listed and must create no
+    // calibration sidecar -- the original (default) state survives.
+    let bad_rest = dir.path().join("bad_rest.txt");
+    fs::write(&bad_rest, "1 100\n2 100\n3 100\n4 100\n5 100\n").expect("write incomplete rest batch");
+    let (_, pressed) = write_clean_capture_batches(dir.path(), 6);
+    cmd(&state_file)
+        .args(["capture-calibration", bad_rest.to_str().unwrap(), pressed.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("invalid, nothing was changed"))
+        .stderr(predicates::str::contains("key 0: missing from the rest"));
+    assert!(!calibration_sidecar.exists(), "a rejected capture must create no calibration sidecar");
+
+    // Noisy batch: also rejected, also no sidecar.
+    let noisy_rest = dir.path().join("noisy_rest.txt");
+    let mut noisy_text = String::new();
+    for key in 0..6 {
+        noisy_text.push_str(&format!("{key} 100\n{key} 600\n"));
+    }
+    fs::write(&noisy_rest, noisy_text).expect("write noisy rest batch");
+    cmd(&state_file)
+        .args(["capture-calibration", noisy_rest.to_str().unwrap(), pressed.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("too noisy"));
+    assert!(!calibration_sidecar.exists());
+
+    // Wrong direction (rest/pressed swapped): rejected, also no sidecar.
+    let (rest, pressed) = write_clean_capture_batches(dir.path(), 6);
+    cmd(&state_file)
+        .args(["capture-calibration", pressed.to_str().unwrap(), rest.to_str().unwrap()])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("unusable span"));
+    assert!(!calibration_sidecar.exists());
+
+    // Confirm the default behavior is still exactly what it was
+    // before any of the rejected capture attempts.
+    let still_default = cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "0"]).assert().success();
+    let still_default_text = String::from_utf8(still_default.get_output().stdout.clone()).unwrap();
+    assert_eq!(baseline_text, still_default_text, "rejected captures must leave calibration completely unchanged");
+
+    // Now a clean capture succeeds and actually changes the HID
+    // transition for the exact same raw sample (1302): the captured
+    // curve's midpoint sample lands exactly at distance 2000 (this
+    // build's actuation_point), so it now presses.
+    cmd(&state_file)
+        .args(["capture-calibration", rest.to_str().unwrap(), pressed.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("captured and applied calibration for 6 key(s)"));
+    assert!(calibration_sidecar.exists(), "a successful capture must persist the calibration sidecar");
+
+    let after = cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "0"]).assert().success();
+    let after_text = String::from_utf8(after.get_output().stdout.clone()).unwrap();
+    assert!(
+        after_text.contains("depth= 2000") && after_text.contains("pressed=true") && after_text.contains("event=Pressed"),
+        "the same raw sample (1302) must now press under the captured curve: {after_text}"
+    );
+}
+
+/// Proves calibration survives `reboot` (it models a physical
+/// sensor's response, not a logical profile edit): capture on one
+/// device, power-cycle it, and confirm the calibrated behavior is
+/// still live -- without ever running `save` (which is unrelated to
+/// calibration persistence entirely).
+#[test]
+fn captured_calibration_survives_a_simulated_power_cycle_without_being_saved() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+    let (rest, pressed) = write_clean_capture_batches(dir.path(), 6);
+    let script = one_key_script(dir.path(), "probe.txt", 6, 0, 1302);
+
+    cmd(&state_file)
+        .args(["capture-calibration", rest.to_str().unwrap(), pressed.to_str().unwrap()])
+        .assert()
+        .success();
+
+    cmd(&state_file).arg("reboot").assert().success().stdout(predicates::str::contains("rebooted"));
+
+    let after_reboot = cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "0"]).assert().success();
+    let text = String::from_utf8(after_reboot.get_output().stdout.clone()).unwrap();
+    assert!(
+        text.contains("depth= 2000") && text.contains("pressed=true"),
+        "the captured calibration must survive a power cycle without ever being saved: {text}"
+    );
+}
+
+/// The milestone's comprehensive proof, on the full-size (104-key)
+/// synthetic fixture: capture import, calibration export, reload
+/// onto a brand-new device, remap, rapid-trigger actuation, save,
+/// a simulated power cycle, and a reproducible keyboard/media replay
+/// -- all through the actual compiled binary, never a shadow
+/// simulator.
+#[test]
+fn full_layout_capture_export_reload_remap_rapid_trigger_and_reproducible_replay() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_a = dir.path().join("device-a.bin");
+    let state_b = dir.path().join("device-b.bin");
+    let exported = dir.path().join("exported-calibration.toml");
+    let probe = one_key_script(dir.path(), "probe.txt", 104, 44, 1302);
+
+    // 1. Capture-import calibration on device A (104 keys).
+    let (rest, pressed) = write_clean_capture_batches(dir.path(), 104);
+    full_cmd(&state_a)
+        .args(["capture-calibration", rest.to_str().unwrap(), pressed.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("captured and applied calibration for 104 key(s) (full104)"));
+
+    // Same raw sample (1302) on key 44: must press on the newly
+    // calibrated device A, confirming the captured curve really
+    // changed the expected HID transition on the full-size fixture.
+    let a_after = full_cmd(&state_a).args(["calibrate", probe.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let a_after_text = String::from_utf8(a_after.get_output().stdout.clone()).unwrap();
+    assert!(a_after_text.contains("depth= 2000") && a_after_text.contains("pressed=true"), "{a_after_text}");
+
+    // 2. Export calibration, then confirm a brand-new device B has
+    //    the unchanged default behavior at the same raw sample.
+    full_cmd(&state_a).args(["export-calibration", exported.to_str().unwrap()]).assert().success();
+    let b_before = full_cmd(&state_b).args(["calibrate", probe.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let b_before_text = String::from_utf8(b_before.get_output().stdout.clone()).unwrap();
+    assert!(
+        b_before_text.contains("depth= 1302") && b_before_text.contains("pressed=false"),
+        "a fresh device with no calibration profile must keep the unchanged default behavior: {b_before_text}"
+    );
+
+    // 3. Reload (import) the exported calibration onto device B:
+    //    the same raw sample must now produce the same HID
+    //    transition device A has.
+    full_cmd(&state_b)
+        .args(["import-calibration", exported.to_str().unwrap()])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("imported and applied 104 key(s)"));
+    let b_after = full_cmd(&state_b).args(["calibrate", probe.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let b_after_text = String::from_utf8(b_after.get_output().stdout.clone()).unwrap();
+    assert!(b_after_text.contains("depth= 2000") && b_after_text.contains("pressed=true"), "{b_after_text}");
+
+    // 4. Remap key 44 (D) to Q, give it rapid-trigger actuation, save.
+    full_cmd(&state_b).args(["remap", "0", "44", "key:Q"]).assert().success().stdout(predicates::str::contains("status: ok"));
+    full_cmd(&state_b)
+        .args(["actuation", "44", "--actuation-point", "2000", "--release-point", "0", "--rapid-trigger", "--rt-sensitivity", "300"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("status: ok"));
+    full_cmd(&state_b).arg("save").assert().success().stdout(predicates::str::contains("status: ok"));
+
+    // 5. Simulated power cycle: both the saved profile edits AND the
+    //    (never-saved, hardware-level) calibration must still be live.
+    full_cmd(&state_b).arg("reboot").assert().success();
+    let list = full_cmd(&state_b).arg("profile-list").assert().success();
+    let list_text = String::from_utf8(list.get_output().stdout.clone()).unwrap();
+    assert!(list_text.contains("key:Q"), "{list_text}");
+    assert!(list_text.contains("key 44: actuation=2000 release=0 rapid_trigger=true rt_sensitivity=300"), "{list_text}");
+
+    // 6. Reproducible keyboard/media replay of the remapped,
+    //    rapid-trigger, re-calibrated key: press, push to a new
+    //    local max, then reverse by >= rt_sensitivity (not anywhere
+    //    near release_point=0) -- run twice for byte-identical output.
+    let frame = |depth: u16| -> String {
+        let mut samples = vec!["0".to_string(); 104];
+        samples[44] = depth.to_string();
+        samples.join(",")
+    };
+    let replay_script = dir.path().join("replay.txt");
+    fs::write(&replay_script, format!("{}\n{}\n{}\n{}\n", frame(0), frame(1500), frame(2490), frame(2189)))
+        .expect("write replay script");
+    let run_replay = || -> String {
+        let r = full_cmd(&state_b).args(["replay", replay_script.to_str().unwrap()]).assert().success();
+        String::from_utf8(r.get_output().stdout.clone()).unwrap()
+    };
+    let replay1 = run_replay();
+    let replay2 = run_replay();
+    assert_eq!(replay1, replay2, "replaying the same script against the same saved profile must be reproducible");
+    let lines: Vec<&str> = replay1.lines().collect();
+    assert_eq!(lines.len(), 4, "{replay1}");
+    assert!(lines[1].contains("keyboard[Q]=") && lines[1].contains("submitted=true"), "press tick: {}", lines[1]);
+    assert!(
+        lines[3].contains("submitted=true") && !lines[3].contains("keyboard[Q]"),
+        "reversal-release tick must release Q via rapid trigger, not release_point=0: {}",
+        lines[3]
+    );
+}

@@ -200,6 +200,26 @@ impl<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, c
         self.device.matrix().apply_settings(configs, layers)
     }
 
+    /// Borrow the current per-key calibration curves, for the
+    /// `export-calibration` subcommand -- see
+    /// [`kb_core::pipeline::Matrix::calibration`].
+    pub fn calibration(&mut self) -> &[KeyLut<C>; KEYS] {
+        self.device.matrix().calibration()
+    }
+
+    /// Apply a complete set of per-key calibration curves directly to
+    /// the live [`Device`]'s [`Matrix`] via
+    /// [`kb_core::pipeline::Matrix::apply_calibration`] -- used by
+    /// `main.rs`'s `capture-calibration`/`import-calibration`
+    /// subcommands and by `run_for_shape`'s calibration-sidecar
+    /// auto-load, after the curves have already been fully validated
+    /// (either by `crate::capture::build_calibration` or
+    /// `crate::calibration_file::validate`). Never a parallel bypass
+    /// of the real `KeyLut`/`Matrix` path.
+    pub fn apply_calibration(&mut self, luts: [KeyLut<C>; KEYS]) {
+        self.device.matrix().apply_calibration(luts);
+    }
+
     /// Current profile bank, for read-only inspection (`profile
     /// list`/`export`).
     pub fn profiles(&self) -> &ProfileBank<SECTOR_LEN, KEYS, L, PROFILES> {

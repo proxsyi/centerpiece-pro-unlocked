@@ -1226,3 +1226,44 @@ flash, or new permissions. No new companion wire command was added
 for this -- the diagnostic surface is explicitly simulator-side
 instrumentation, not a claim about any confirmed on-device
 diagnostic protocol.
+
+## 2026-12-15 — real sample-derived calibration for the analog pipeline
+
+From reviewed `2490423`: turned the analog diagnostic workflow into
+genuine sample-derived calibration. `capture-calibration <rest>
+<pressed>` accepts two recorded raw-sample batches -- every key at
+rest, every key fully pressed -- each line explicitly identifying
+its key, never line-order position. A robust per-key endpoint (the
+median of repeated samples) is computed per batch, and every key is
+validated -- missing from either batch, excessive within-batch
+noise, or an unusable (too small or wrong-direction) span -- with
+every problem across every key collected before anything is built
+or applied; a single invalid key rejects the whole capture with no
+state-file side effect. All tolerances are this importer's own
+disclosed thresholds, explicitly not a measured real CPro board
+spec, and every sample value this crate's tests use is disclosed as
+a synthetic capture fixture. A valid capture builds one real
+`kb_core::KeyLut` per key via `KeyLut::new` itself (never a shadow
+calculation) and applies it through a new, additive
+`Matrix::apply_calibration`/`calibration()` pair, kept deliberately
+separate from the existing `apply_settings`/`persistent_settings`
+since a per-key calibration curve models a physical sensor, not a
+logical profile. A new versioned, shape-fingerprinted calibration
+file format backs `export-calibration`/`import-calibration`; an
+auto-loaded calibration sidecar means its absence is the verified,
+explicit "no calibration profile" default, and -- modeling physical
+sensor state rather than a profile edit -- it survives `reboot`
+without ever needing `save`. New end-to-end tests prove the same raw
+sample produces a different real HID outcome before vs. after a
+capture (on both the demo and full-size fixture), that every
+rejected capture leaves the prior calibration completely untouched,
+and the milestone's comprehensive proof: one full-size fixture
+through capture import, export, reload onto a brand-new device,
+remap, rapid-trigger actuation, save, a simulated power cycle, and a
+replay run twice with byte-identical output. `cargo test --workspace`
+(excluding the cross-only `kb-mcu`) all green (3 new `kb-core` unit
+tests, 14 new `kb-sim` unit tests, 3 new `kb-sim` end-to-end tests,
+every pre-existing test unmodified and still passing), Clippy clean
+across `kb-core`/`kb-sim` (all-targets) and `kb-mcu` (host +
+Cortex-M33), cross-build clean, Python 579/579. No hardware probe,
+device write, live USB transfer, flash, or new permissions.
