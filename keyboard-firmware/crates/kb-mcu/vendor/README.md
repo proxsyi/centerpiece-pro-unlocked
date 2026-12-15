@@ -26,21 +26,38 @@ it is strictly register-access/clock-math boilerplate.
   (`LPC5526.h`, `LPC5526_COMMON.h`, `LPC5526_features.h`,
   `fsl_device_registers.h`, `periph/*.h` -- raw register struct layouts,
   no logic), plus the `fsl_common`, `fsl_common_arm`, `fsl_clock`,
-  `fsl_power`, and `fsl_iocon` drivers (clock-tree math and basic
-  peripheral-clock gating; `fsl_iocon.h` is header-only register
-  definitions). GCC linker scripts `LPC5526_flash.ld`/`LPC5526_ram.ld` are
-  also kept for future reference but **not currently used** by this
-  project's build (see `main.rs`'s doc comment on why `cortex-m-rt`'s own
-  linker integration is kept instead, for now).
+  `fsl_power`, `fsl_iocon`, and `fsl_sctimer` drivers (clock-tree math,
+  basic peripheral-clock gating, and SCTimer bring-up; `fsl_iocon.h` is
+  header-only register definitions, no `.c` driver exists for it in the
+  pack -- IOCON is pure register pokes). GCC linker scripts
+  `LPC5526_flash.ld`/`LPC5526_ram.ld` are also kept for future reference
+  but **not currently used** by this project's build (see `main.rs`'s
+  doc comment on why `cortex-m-rt`'s own linker integration is kept
+  instead, for now).
 - **Deliberately NOT vendored:** the startup assembly file
   (`startup_LPC5526.S`) and `system_LPC5526.c`'s `SystemInit` --
   `cortex-m-rt` already owns the reset vector table and early init in this
   project, and duplicating/overriding that is out of scope for this module.
-  Also not vendored: any ADC/GPIO/pin-mux driver, and any board-specific
+  Also not vendored: `fsl_reset.c` (not needed -- this part's
+  `FSL_FEATURE_SCT_HAS_RESET` is undefined, so `fsl_sctimer.c`'s one
+  caller of `RESET_PeripheralReset` compiles out; verified by a clean
+  link), any ADC driver (`fsl_lpadc.c`/`.h`), and any board-specific
   `clock_config.c`/`pin_mux.c`/`board.c` template -- those require real
   schematic-level pin/clock-tree facts about the Centerpiece Pro carrier
-  board that are not yet available (see `REBUILD-ROADMAP.md` milestone 2:
-  "only against confirmed hardware facts").
+  board, or a confirmed ADC-input pin-mux trace, that are not yet
+  available (see `REBUILD-ROADMAP.md` milestone 2: "only against
+  confirmed hardware facts"). `fsl_sctimer.c` itself became vendorable
+  once Round 296/297's disassembly independently confirmed the exact
+  IOCON pin-mux and SCTimer bring-up sequence this project's own
+  firmware performs -- at that point it stopped being a board-specific
+  guess and became a confirmed fact, same bar as `fsl_clock.c`.
+- **Provenance of `fsl_sctimer.c`/`fsl_sctimer.h`/`fsl_lpadc.h`'s initial
+  fetch:** re-downloaded from the same pack URL/version above on
+  2026-12-15 (only `fsl_sctimer.c` was actually added; `fsl_sctimer.h`
+  was already present and byte-identical to the re-fetch, confirmed by
+  diff; `fsl_lpadc.h`/`fsl_lpadc.c` were inspected but not vendored, per
+  above). Same license check applied: `SPDX-License-Identifier:
+  BSD-3-Clause` confirmed in `fsl_sctimer.c`'s own header comment.
 
 ## `arm-cmsis-core/` -- ARM CMSIS-Core (Cortex-M)
 
@@ -90,12 +107,16 @@ tracked by git in any way; it is a one-time local machine setup.
 
 ## Build integration
 
-`build.rs` compiles `drivers/fsl_clock.c` only (not `fsl_common.c`/
+`build.rs` compiles `drivers/fsl_clock.c` (not `fsl_common.c`/
 `fsl_common_arm.c` -- confirmed by inspecting `fsl_clock.c`'s actual
 call graph that it needs neither; those two files pull in
-`malloc`/`free`/`memset` dependencies this module has no need for) via
-the `cc` crate into a static library linked into the `kb-mcu` binary,
-with both `cmsis/` and `arm-cmsis-core/` on the include path.
+`malloc`/`free`/`memset` dependencies this module has no need for) and,
+separately, `drivers/fsl_sctimer.c` plus this crate's own
+`csrc/sct_bringup.c` glue (not vendor SPDX content -- see that file's own
+header), each into its own static library via the `cc` crate, linked
+into the `kb-mcu` binary, with both `cmsis/` and `arm-cmsis-core/` on the
+include path.
+
 `src/nxp_clock.rs` is a minimal `extern "C"` FFI binding to a single
 function, `CLOCK_GetCoreSysClkFreq`, deliberately chosen because it is
 **read-only** (queries the current SYSCON clock-select/divider
@@ -106,8 +127,26 @@ compiles, links, and is callable from Rust for this exact confirmed
 part -- the same "prove it's linked, not dead-stripped" discipline
 this project applies to every other module.
 
-Nothing in this vendor directory, nor anything it drives, writes to flash,
-reconfigures clocks, or touches GPIO/ADC/pin-mux registers. That remains
-explicitly out of scope until real schematic-level board facts are
-available (clock-tree/pin-mux bring-up) and, separately, until real
-on-device execution is authorized (not just a Cortex-M33 cross-build).
+`src/pin_mux.rs` and `src/sct_bringup.rs` go further: they perform real
+(not read-only, not stubbed) MMIO writes -- the exact IOCON pin-mux and
+SCTimer-default-config bring-up sequence `research/source-captures/
+keyboard-candidate-sctimer-pinmux-package-pin-identification-round296-2026-12-14.md`
+and the Round 297 capture traced from the candidate firmware itself, now
+confirmed hardware facts rather than board-specific guesses. The pure
+address/mask/or-value math lives in `kb_core::pin_mux` (host-testable,
+`#![forbid(unsafe_code)]`); only the actual `read_volatile`/
+`write_volatile` calls live in `kb-mcu`. These write real hardware
+registers *if* this binary is ever executed on the real board -- which
+nothing in this repository does. `kb-mcu` is only ever cross-compiled
+and linked (`cargo build --target thumbv8m.main-none-eabihf`) to prove
+the register-level logic builds correctly; it is not flashed or run.
+No device-write/flash approval has been sought or is implied by any of
+this. The further per-channel SCTimer edge-event scheduling the
+candidate also performs is deliberately not ported yet -- see
+`sct_bringup.rs`'s doc comment for the open question blocking it.
+
+Real ADC sampling (an actual `kb_core::ScanSource` implementation) is
+not wired yet: it needs the ADC input pins' own pin-mux trace (Round
+296/297 only confirmed four *SCTimer PWM output* pins, not which pins
+feed the LPADC), which has not been done. `fsl_lpadc.c`/`.h` are
+therefore still not vendored.

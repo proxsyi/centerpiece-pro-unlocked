@@ -13,6 +13,8 @@
 #![no_main]
 
 mod nxp_clock;
+mod pin_mux;
+mod sct_bringup;
 
 use cortex_m_rt::entry;
 use kb_core::consumer::{usage, NullConsumerSink};
@@ -120,6 +122,26 @@ fn main() -> ! {
     // for this cross-build; real clock-tree bring-up still needs
     // schematic-level board facts not yet available.
     core::hint::black_box(nxp_clock::core_sys_clk_freq_hz());
+
+    // Real (not stub) hardware bring-up for the four physical MCU
+    // package pins Round 296 confirmed are wired to SCT0_OUTn channels
+    // (`kb_core::pin_mux`'s pure address/mask math, applied here via
+    // real MMIO), followed by the vendored SCTIMER driver's own
+    // default-config bring-up (Round 297's traced sequence). Both
+    // write real hardware registers *if* this ever executes on the
+    // real board, which it does not here or anywhere else in this
+    // repository -- this binary is cross-compiled and linked
+    // (`cargo build --target thumbv8m.main-none-eabihf`) to prove the
+    // real register-level logic builds correctly, not run on
+    // hardware. No device write/flash approval has been sought or is
+    // implied by this call. The per-channel edge-event scheduling this
+    // firmware also performs is deliberately not ported yet -- see
+    // `sct_bringup.rs`'s doc comment for why.
+    unsafe {
+        pin_mux::configure_kscan_adc_sct_pins();
+        let status = sct_bringup::sct0_bringup();
+        core::hint::black_box(status == sct_bringup::STATUS_SUCCESS);
+    }
 
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both

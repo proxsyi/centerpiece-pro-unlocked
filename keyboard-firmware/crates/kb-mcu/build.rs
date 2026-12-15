@@ -1,13 +1,12 @@
 //! Copies `memory.x` into the linker's search path, following the
 //! standard `cortex-m-rt` build-script pattern (memory map is now
 //! confirmed for the exact part `LPC5526JBD100`; see `memory.x` for
-//! sourcing). Also compiles the vendored NXP `fsl_clock.c` driver
-//! (see `vendor/README.md` for exact provenance/license) into a
-//! static library linked into `kb-mcu` -- the "board-supported C
-//! where it makes sense" exception to this project's otherwise
-//! all-Rust policy: clock-tree register math, not any part of the
-//! keyboard application logic this project independently rebuilds in
-//! Rust.
+//! sourcing). Also compiles vendored NXP drivers (see `vendor/README.md`
+//! for exact provenance/license) into static libraries linked into
+//! `kb-mcu` -- the "board-supported C where it makes sense" exception
+//! to this project's otherwise all-Rust policy: peripheral-register
+//! bring-up, not any part of the keyboard application logic this
+//! project independently rebuilds in Rust.
 use std::env;
 use std::fs::File;
 use std::io::Write;
@@ -23,6 +22,7 @@ fn main() {
     println!("cargo:rerun-if-changed=memory.x");
 
     compile_vendor_nxp_clock_driver();
+    compile_vendor_nxp_sctimer_driver_and_bringup_glue();
 }
 
 /// Locate a `gcc` for `arm-none-eabi` that actually bundles newlib
@@ -103,4 +103,45 @@ fn compile_vendor_nxp_clock_driver() {
         println!("cargo:rerun-if-changed={}", drivers.join(file).display());
     }
     println!("cargo:rerun-if-changed={}", cmsis.join("LPC5526.h").display());
+}
+
+/// Compiles the vendored NXP `fsl_sctimer.c` driver plus this crate's
+/// own tiny FFI glue (`csrc/sct_bringup.c`, not vendor SPDX content --
+/// see that file's own header comment) into a second static library.
+/// `RESET_PeripheralReset`/`fsl_reset.c` are not needed: this part's
+/// `FSL_FEATURE_SCT_HAS_RESET` is undefined, so that code path compiles
+/// out (verified: `fsl_sctimer.c` links clean with only `fsl_clock.c`'s
+/// inline `CLOCK_EnableClock` already provided).
+fn compile_vendor_nxp_sctimer_driver_and_bringup_glue() {
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let vendor = manifest_dir.join("vendor");
+    let cmsis = vendor.join("nxp-lpc5526-sdk/cmsis");
+    let drivers = vendor.join("nxp-lpc5526-sdk/drivers");
+    let arm_cmsis_core = vendor.join("arm-cmsis-core");
+    let sctimer_c = drivers.join("fsl_sctimer.c");
+    let bringup_c = manifest_dir.join("csrc/sct_bringup.c");
+
+    cc::Build::new()
+        .compiler(find_arm_gcc_with_newlib())
+        .file(&sctimer_c)
+        .file(&bringup_c)
+        .include(&cmsis)
+        .include(cmsis.join("periph"))
+        .include(&drivers)
+        .include(&arm_cmsis_core)
+        .define("CPU_LPC5526JBD100", None)
+        .define("NDEBUG", None)
+        .flag_if_supported("-mthumb")
+        .flag_if_supported("-mcpu=cortex-m33")
+        .flag_if_supported("-mfloat-abi=hard")
+        .flag_if_supported("-mfpu=fpv5-sp-d16")
+        .warnings(false) // vendor code; not this project's lint surface
+        .compile("nxp_lpc5526_sctimer");
+
+    println!("cargo:rerun-if-changed={}", sctimer_c.display());
+    println!("cargo:rerun-if-changed={}", bringup_c.display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        drivers.join("fsl_sctimer.h").display()
+    );
 }

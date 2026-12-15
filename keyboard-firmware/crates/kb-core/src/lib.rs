@@ -38,6 +38,7 @@ pub mod keycode;
 pub mod keymap;
 pub mod lut;
 pub mod nkro;
+pub mod pin_mux;
 pub mod pipeline;
 pub mod profiles;
 pub mod report;
