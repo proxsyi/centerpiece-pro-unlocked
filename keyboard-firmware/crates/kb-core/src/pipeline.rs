@@ -55,6 +55,37 @@ pub struct StepOutcome {
     pub consumer_submitted: bool,
 }
 
+/// A read-only per-key snapshot of one scan tick's analog-response
+/// pipeline, from [`Matrix::step_and_submit_all_with_diagnostics`].
+/// Every field is a value `step`/`step_and_submit_all` already
+/// compute internally (the raw sample handed in, the calibrated
+/// travel distance [`crate::lut::KeyLut`] produced from it, the
+/// resulting press state, this tick's press/release edge if any, and
+/// whether this key's [`ActuationConfig`] has rapid trigger enabled)
+/// -- this type only exposes them for diagnosis, it does not add any
+/// new calibration/actuation semantics or change what a tick does.
+/// Intended for a host-side calibration/diagnostic workflow (e.g.
+/// `kb-sim`'s `calibrate` subcommand), not the embedded scan-tick hot
+/// path, which keeps using the existing non-diagnostic methods.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct KeyDiagnostic {
+    /// The raw ADC-scale sample this tick was given for this key.
+    pub raw_sample: u16,
+    /// This key's [`crate::lut::KeyLut`]-calibrated travel distance
+    /// for `raw_sample`.
+    pub distance: u16,
+    /// Whether this key is pressed *after* this tick's update.
+    pub pressed: bool,
+    /// `Some(event)` exactly when this tick's sample flipped this
+    /// key's press state (mirrors [`KeyState::update`]'s return).
+    pub event: Option<KeyEvent>,
+    /// This key's configured rapid-trigger mode (from
+    /// [`ActuationConfig::rapid_trigger`]) at the time of this tick --
+    /// included so a diagnostic trace can confirm which actuation
+    /// mode actually produced a given `event`/`pressed` transition.
+    pub rapid_trigger: bool,
+}
+
 impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
     pub fn new(
         luts: [KeyLut<C>; N],
@@ -284,6 +315,67 @@ impl<const N: usize, const C: usize, const L: usize> Matrix<N, C, L> {
             consumer,
             consumer_submitted,
         }
+    }
+
+    /// Like [`Matrix::step_and_submit_all`], but also returns a
+    /// per-key [`KeyDiagnostic`] snapshot from the same tick. This is
+    /// an additive diagnostic sibling, not a modification of
+    /// `step_and_submit_all`/`advance` -- it duplicates their small
+    /// per-key loop body so that method's existing behavior (used by
+    /// the real embedded scan-tick path) is completely untouched; a
+    /// dedicated regression test below cross-checks that this method
+    /// produces byte-identical [`StepOutcome`]s to
+    /// `step_and_submit_all` for the same input sequence, so the
+    /// duplication cannot silently drift from the real pipeline.
+    pub fn step_and_submit_all_with_diagnostics(
+        &mut self,
+        raw_samples: &[u16; N],
+        keyboard_sink: &mut impl NkroSink,
+        consumer_sink: &mut impl ConsumerSink,
+    ) -> ([KeyDiagnostic; N], StepOutcome) {
+        let mut diagnostics = [KeyDiagnostic::default(); N];
+        // Mirrors `advance`'s loop body exactly, plus diagnostic
+        // capture; see the method doc for why this is a deliberate,
+        // tested duplication rather than a shared helper.
+        #[allow(clippy::needless_range_loop)]
+        for i in 0..N {
+            let distance = self.luts[i].distance_for_sample(raw_samples[i]);
+            let event = self.states[i].update(distance, &self.configs[i]);
+            if let Some(event) = event {
+                self.apply_layer_action(i, event);
+            }
+            diagnostics[i] = KeyDiagnostic {
+                raw_sample: raw_samples[i],
+                distance,
+                pressed: self.states[i].is_pressed(),
+                event,
+                rapid_trigger: self.configs[i].rapid_trigger,
+            };
+        }
+
+        let keyboard = self.keyboard_report();
+        let keyboard_submitted = keyboard != self.last_accepted_report
+            && keyboard_sink.submit(&frame_nkro_keyboard_report(&keyboard));
+        if keyboard_submitted {
+            self.last_accepted_report = keyboard;
+        }
+
+        let consumer = self.consumer_report();
+        let consumer_submitted = consumer != self.last_accepted_consumer
+            && consumer_sink.submit(&consumer.frame());
+        if consumer_submitted {
+            self.last_accepted_consumer = consumer;
+        }
+
+        (
+            diagnostics,
+            StepOutcome {
+                keyboard,
+                keyboard_submitted,
+                consumer,
+                consumer_submitted,
+            },
+        )
     }
 
     /// [`Matrix::step_and_submit_all`], but acquiring the sample frame
@@ -643,5 +735,107 @@ mod tests {
         for code in keys {
             assert!(report.is_pressed(code), "{code:?} must be pressed");
         }
+    }
+
+    #[test]
+    fn diagnostics_variant_matches_the_ordinary_step_and_submit_all_outcome() {
+        // Cross-check regression: the diagnostic sibling must never
+        // drift from the real `step_and_submit_all`/`advance` path it
+        // duplicates. Runs the identical sample sequence through two
+        // independently constructed, identically configured matrices
+        // and asserts every `StepOutcome` matches exactly, tick for
+        // tick.
+        use crate::consumer::{usage, FixedConsumerSink};
+        use crate::hid::FixedNkroSink;
+
+        let keymap = || {
+            Keymap::<2, 1>::new([[Binding::Key(Keycode::A), Binding::Consumer(usage::VOLUME_INCREMENT)]])
+        };
+        let mut plain = Matrix::<2, 2, 1>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap());
+        let mut diag = Matrix::<2, 2, 1>::new([flat_lut(), flat_lut()], [normal_cfg(), normal_cfg()], keymap());
+
+        let mut plain_kbd: FixedNkroSink<8> = FixedNkroSink::new();
+        let mut plain_cons: FixedConsumerSink<8> = FixedConsumerSink::new();
+        let mut diag_kbd: FixedNkroSink<8> = FixedNkroSink::new();
+        let mut diag_cons: FixedConsumerSink<8> = FixedConsumerSink::new();
+
+        let sequence: [[u16; 2]; 5] = [[0, 0], [2500, 0], [2500, 2500], [2500, 1000], [0, 0]];
+        for samples in sequence {
+            let plain_outcome = plain.step_and_submit_all(&samples, &mut plain_kbd, &mut plain_cons);
+            let (diagnostics, diag_outcome) =
+                diag.step_and_submit_all_with_diagnostics(&samples, &mut diag_kbd, &mut diag_cons);
+            assert_eq!(diag_outcome, plain_outcome, "diagnostics variant must reproduce the same StepOutcome");
+
+            // Every diagnostic field must match what the plain path's
+            // own internals would say, cross-checked independently
+            // rather than just trusting the struct literal above.
+            for (i, d) in diagnostics.iter().enumerate() {
+                assert_eq!(d.raw_sample, samples[i]);
+                assert_eq!(d.distance, flat_lut().distance_for_sample(samples[i]));
+                assert_eq!(d.pressed, plain.states[i].is_pressed());
+                assert!(!d.rapid_trigger, "normal_cfg has rapid_trigger disabled");
+            }
+        }
+        assert_eq!(plain_kbd.len(), diag_kbd.len());
+        assert_eq!(plain_cons.len(), diag_cons.len());
+    }
+
+    #[test]
+    fn diagnostics_confirm_rapid_trigger_releases_on_reversal_not_a_fixed_threshold() {
+        // Proves the diagnostic surface genuinely reflects the core's
+        // already-implemented rapid-trigger reversal logic
+        // (`actuation.rs`), not a re-derivation of it: a rapid-trigger
+        // key must report `Released` on a reversal that never drops
+        // anywhere near its (unused in RT mode) release point, while
+        // an otherwise-identical normal-mode key subjected to the same
+        // sample trace must not release at all yet.
+        use crate::hid::NullNkroSink;
+        use crate::consumer::NullConsumerSink;
+
+        let rt_cfg = ActuationConfig {
+            actuation_point: 500,
+            release_point: 0,
+            rapid_trigger: true,
+            rt_sensitivity: 300,
+        };
+        // A normal-mode key with the *same* actuation point as the RT
+        // key, so both press on the same tick below, but a release
+        // point (400) nowhere near the 1199 reversal sample -- this
+        // isolates "RT releases early via reversal" from "a lower
+        // release point would have released anyway."
+        let normal_with_low_actuation = ActuationConfig {
+            actuation_point: 500,
+            release_point: 400,
+            rapid_trigger: false,
+            rt_sensitivity: 0,
+        };
+        let keymap = Keymap::<2, 1>::new([[Binding::Key(Keycode::A), Binding::Key(Keycode::B)]]);
+        let mut matrix = Matrix::<2, 2, 1>::new(
+            [flat_lut(), flat_lut()],
+            [rt_cfg, normal_with_low_actuation],
+            keymap,
+        );
+        let mut kbd = NullNkroSink;
+        let mut cons = NullConsumerSink;
+
+        // Establish a released baseline, then press past the RT floor.
+        let (_, _) = matrix.step_and_submit_all_with_diagnostics(&[0, 0], &mut kbd, &mut cons);
+        let (d, _) = matrix.step_and_submit_all_with_diagnostics(&[1000, 1000], &mut kbd, &mut cons);
+        assert_eq!(d[0].event, Some(KeyEvent::Pressed));
+        assert_eq!(d[1].event, Some(KeyEvent::Pressed));
+
+        // Push deeper to set a new local max for both, then reverse by
+        // less than the RT sensitivity but nowhere near either key's
+        // actual release point -- the RT key must release; the
+        // normal-mode key (comparing against a fixed release point)
+        // must not.
+        let (_, _) = matrix.step_and_submit_all_with_diagnostics(&[1500, 1500], &mut kbd, &mut cons);
+        let (d, _) = matrix.step_and_submit_all_with_diagnostics(&[1199, 1199], &mut kbd, &mut cons);
+        assert_eq!(d[0].event, Some(KeyEvent::Released), "rapid-trigger key must release on reversal alone");
+        assert!(!d[0].pressed);
+        assert!(d[0].rapid_trigger);
+        assert_eq!(d[1].event, None, "normal-mode key must not release until its fixed release point");
+        assert!(d[1].pressed);
+        assert!(!d[1].rapid_trigger);
     }
 }

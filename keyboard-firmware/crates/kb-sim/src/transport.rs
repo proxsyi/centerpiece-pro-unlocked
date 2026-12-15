@@ -52,6 +52,17 @@ pub struct TickResult {
     pub configured: bool,
 }
 
+/// One scripted tick's [`TickResult`] plus a per-key
+/// [`kb_core::pipeline::KeyDiagnostic`] snapshot, from
+/// [`Transport::tick_with_diagnostics`] -- used by the `calibrate`
+/// subcommand to show per-key raw sample/calibrated depth/press-
+/// release/rapid-trigger data, not just the resulting HID reports.
+#[derive(Debug, Clone, Copy)]
+pub struct DiagnosticTick<const KEYS: usize> {
+    pub keys: [kb_core::pipeline::KeyDiagnostic; KEYS],
+    pub result: TickResult,
+}
+
 /// The transport boundary -- see module doc. Generic only over the
 /// key count, since that is all a report-level transport needs to
 /// know about the device shape to exchange ticks/companion reports.
@@ -65,6 +76,22 @@ pub trait Transport<const KEYS: usize> {
     /// Advance one scan tick with the given raw per-key sample
     /// depths, returning whatever got (or didn't get) delivered.
     fn tick(&mut self, samples: &[u16; KEYS]) -> TickResult;
+
+    /// Like [`Transport::tick`], but also returns a per-key
+    /// diagnostic snapshot (raw sample, calibrated travel distance,
+    /// press state, this tick's press/release event, and rapid-
+    /// trigger mode) from the exact same tick -- see
+    /// [`kb_core::pipeline::Matrix::step_and_submit_all_with_diagnostics`].
+    /// This is a simulator-side instrumentation hook, not a claim
+    /// about any real on-device diagnostic wire command: no such
+    /// command is confirmed to exist on real CPro hardware, so this
+    /// method is deliberately *not* wired through
+    /// `kb_core::config_protocol`'s companion envelope the way
+    /// `send_config_report` is. A future real-USB transport would
+    /// need its own evidence-backed on-device readback mechanism to
+    /// implement this meaningfully; today only [`SimTransport`]
+    /// implements it, by reading the in-memory [`Matrix`] directly.
+    fn tick_with_diagnostics(&mut self, samples: &[u16; KEYS]) -> DiagnosticTick<KEYS>;
 }
 
 fn setup(bm: u8, req: u8, value: u16, index: u16, len: u16) -> SetupPacket {
@@ -234,6 +261,31 @@ impl<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, c
                 consumer: ConsumerReport::EMPTY,
                 consumer_submitted: false,
                 configured: self.device.is_configured(),
+            },
+        }
+    }
+
+    fn tick_with_diagnostics(&mut self, samples: &[u16; KEYS]) -> DiagnosticTick<KEYS> {
+        let mut kbd = NullNkroSink;
+        let mut cons = NullConsumerSink;
+        // Reads `self.device.matrix()` directly rather than going
+        // through `Device::scan_tick` -- equivalent for this
+        // simulator because `SimTransport` always enumerates eagerly
+        // at construction and never arms a pending resync (see
+        // `TickResult::configured`'s doc), so `scan_tick` would reach
+        // the exact same `step_and_submit_all`-family call for every
+        // tick this CLI ever produces. `configured: true` below
+        // reflects that same always-true invariant `tick` already
+        // documents, not a shortcut around it.
+        let (keys, outcome) = self.device.matrix().step_and_submit_all_with_diagnostics(samples, &mut kbd, &mut cons);
+        DiagnosticTick {
+            keys,
+            result: TickResult {
+                keyboard: outcome.keyboard,
+                keyboard_submitted: outcome.keyboard_submitted,
+                consumer: outcome.consumer,
+                consumer_submitted: outcome.consumer_submitted,
+                configured: true,
             },
         }
     }

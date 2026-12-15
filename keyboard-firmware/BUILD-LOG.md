@@ -5267,3 +5267,95 @@ cross-build itself clean (unaffected), Python suite 579/579. No real
 USB/hardware access, device write, live USB transfer, flash, or new
 permissions anywhere in this crate.
 
+## 2026-12-15 — calibration/diagnostic workflow for the analog scan pipeline
+
+Made the 104-key simulator useful for diagnosing analog response, not
+just editing presets, from the full-layout milestone (`b84e38c`).
+
+**Diagnostic surface (`kb-core`).** Added
+`pipeline::KeyDiagnostic { raw_sample, distance, pressed, event,
+rapid_trigger }` and `Matrix::step_and_submit_all_with_diagnostics`,
+an additive sibling to `step_and_submit_all` that exposes, per key,
+every value the ordinary pipeline already computes internally (the
+raw sample, the `KeyLut`-calibrated travel distance, the resulting
+press state, this tick's press/release edge, and the key's configured
+rapid-trigger mode) without adding any new calibration/actuation
+semantics. Deliberately duplicates `advance`'s small per-key loop
+body rather than modifying it or `step_and_submit_all` — the real
+embedded scan-tick path these two methods are used by is completely
+untouched by this change. A dedicated cross-check regression test
+(`diagnostics_variant_matches_the_ordinary_step_and_submit_all_outcome`)
+runs an identical sample sequence through both methods on
+independently constructed matrices and asserts every `StepOutcome`
+matches exactly, so the duplication cannot silently drift. A second
+test (`diagnostics_confirm_rapid_trigger_releases_on_reversal_not_a_
+fixed_threshold`) proves the diagnostic surface genuinely reflects
+the core's already-implemented rapid-trigger reversal logic
+(`actuation.rs`, unchanged): a rapid-trigger key releases on a sample
+reversal at a depth nowhere near its own (otherwise-unused) release
+point, while an otherwise-identical normal-mode key subjected to the
+same trace does not release at all yet.
+
+**`calibrate` subcommand (`kb-sim`).** New `Transport::
+tick_with_diagnostics`/`DiagnosticTick<KEYS>` (documented explicitly
+as simulator-side instrumentation reading the live `Matrix` directly,
+not a claim about any confirmed on-device diagnostic wire command --
+no such command exists in `config_protocol`'s synthetic `0x80+`
+space, and none is added here) backs a new `calibrate <script>
+[--keys <indices>]` subcommand: replays the exact same per-tick raw-
+sample script grammar `replay` already uses (reusing
+`replay::parse_script` verbatim, not a second parser to keep in sync)
+and prints, per tick, each selected key's raw sample, calibrated
+travel distance, press state, press/release event, and rapid-trigger
+mode, alongside the resulting keyboard/consumer report line `replay`
+already prints. `--keys` is validated -- every index must be `<
+KEYS` for this build's shape -- *before* reading the script or
+running any tick: an out-of-range or unparseable index ("unusable
+endpoint") is rejected with every problem listed, with nothing run
+and no state file touched, never a partial/best-effort diagnostic
+pass. Malformed or partial sample lines ("noisy data") are rejected
+the same all-problems-collected way `replay`'s own parser already
+guarantees.
+
+**Legacy v1 persistence compatibility.** `kb-sim`'s on-disk state
+file format was bumped from v1 to v2 in the full-layout milestone to
+add a shape fingerprint header. This milestone restores read access
+to the retired v1 format without guessing its byte layout --
+`persistence.rs`'s new `load_legacy_v1` decodes the *exact* 16-byte
+header (`magic(4) || version(4)=1 || 8 reserved zero bytes`) read
+directly from `4bfb377`'s own `persistence.rs` source (`git show
+4bfb377:.../persistence.rs`), not inferred. A v1 file only ever
+existed for one shape (`shapes::demo`'s current dimensions --
+`shapes::full` did not exist in v1), so migration only succeeds when
+the running build's own shape matches those exact historical
+dimensions; `--layout full` against a v1 file now fails with a
+specific `LegacyV1ShapeMismatch` error rather than attempting a
+nonsensical migration. Before this run's own `save` overwrites the
+file in the new v2 format, the untouched original v1 bytes are
+preserved at `<path>.v1.bak` (never clobbering a pre-existing backup
+from an earlier migration of the same file) -- "preserve originals"
+taken literally, verified by a dedicated test that hand-builds a v1
+file, confirms the backup is byte-for-byte identical to the original,
+confirms the main file is now v2, and confirms a second run neither
+re-migrates nor touches the existing backup.
+
+**Comprehensive proof.** A new end-to-end test carries one full
+profile through: calibration (read-only diagnosis of the
+factory-default response), remap, rapid-trigger actuation, a second
+calibration confirming the new config is already session-live, save,
+a simulated power cycle, and a replay script run twice independently
+(fresh process both times, same durable state) asserted
+byte-for-byte identical -- the milestone's reproducibility
+requirement, not merely "it ran twice."
+
+Verification: `cargo test --workspace` (excluding the cross-only
+`kb-mcu`) all green (143 `kb-core` unit tests, up from 141, every
+`kb-core` integration suite unchanged, 10 `kb-sim` integration tests,
+up from 4 -- the original demo-layout and full-layout tests pass
+completely unmodified), `cargo clippy` clean for `kb-core
+--all-targets`, `kb-sim --all-targets`, and `kb-mcu --release
+--target thumbv8m.main-none-eabihf`, the `kb-mcu` cross-build itself
+clean, Python suite 579/579. No real USB/hardware access, device
+write, live USB transfer, flash, or new permissions anywhere in this
+crate.
+

@@ -11,6 +11,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use assert_cmd::Command;
+use predicates::prelude::PredicateBooleanExt;
 use tempfile::TempDir;
 
 fn cmd(state_file: &std::path::Path) -> Command {
@@ -311,4 +312,286 @@ fn import_rejects_incompatible_or_incomplete_files_without_changing_anything() {
     let after = full_cmd(&full_state).arg("profile-list").assert().success();
     let after_out = String::from_utf8(after.get_output().stdout.clone()).unwrap();
     assert_eq!(baseline_out, after_out, "a rejected import must change nothing observable");
+}
+
+/// Proves `calibrate` surfaces real per-key raw sample/calibrated
+/// depth/press-release data through the actual compiled binary --
+/// not just the final keyboard/media report `replay` shows -- for a
+/// plain (non-rapid-trigger) key.
+#[test]
+fn calibrate_reports_per_key_raw_sample_depth_and_press_release_events() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+    let script = dir.path().join("cal.txt");
+    fs::write(&script, "0,0,0,0,0,0\n2500,0,0,0,0,0\n0,0,0,0,0,0\n").expect("write calibration script");
+
+    let out = cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "0"]).assert().success();
+    let text = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+    let lines: Vec<&str> = text.lines().filter(|l| l.contains("depth=")).collect();
+    assert_eq!(lines.len(), 3, "one diagnostic line per tick for the one selected key: {text}");
+    assert!(
+        lines[0].contains("raw=    0 depth=    0 pressed=false event=-"),
+        "tick 0 (released) diagnostic: {}",
+        lines[0]
+    );
+    assert!(
+        lines[1].contains("raw= 2500 depth= 2500 pressed=true  event=Pressed"),
+        "tick 1 (actuates) diagnostic: {}",
+        lines[1]
+    );
+    assert!(
+        lines[2].contains("raw=    0 depth=    0 pressed=false event=Released"),
+        "tick 2 (releases) diagnostic: {}",
+        lines[2]
+    );
+    assert!(text.contains("rapid_trigger=false"), "key 0 is not rapid-trigger by default: {text}");
+}
+
+/// Proves `calibrate` confirms the core's already-implemented
+/// rapid-trigger reversal behavior through the actual compiled
+/// binary and a real `actuation --rapid-trigger` configuration --
+/// not a re-derivation of `actuation.rs`'s logic. Releases at a
+/// sample depth (1199) that never comes close to the configured
+/// release point (0), proving the release came from the reversal,
+/// not a fixed threshold.
+#[test]
+fn calibrate_confirms_rapid_trigger_reversal_behavior() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("full-state.bin");
+    let script = dir.path().join("cal.txt");
+
+    let frame = |depth44: u16| -> String {
+        let mut samples = vec!["0".to_string(); 104];
+        samples[44] = depth44.to_string();
+        samples.join(",")
+    };
+    let text = format!("{}\n{}\n{}\n{}\n", frame(0), frame(1000), frame(1500), frame(1199));
+    fs::write(&script, text).expect("write calibration script");
+
+    full_cmd(&state_file)
+        .args(["actuation", "44", "--actuation-point", "500", "--release-point", "0", "--rapid-trigger", "--rt-sensitivity", "300"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("status: ok"));
+
+    let out = full_cmd(&state_file).args(["calibrate", script.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let text = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+    let lines: Vec<&str> = text.lines().filter(|l| l.contains("depth=")).collect();
+    assert_eq!(lines.len(), 4, "{text}");
+    assert!(lines[0].contains("event=-"), "baseline tick: {}", lines[0]);
+    assert!(lines[1].contains("raw= 1000") && lines[1].contains("event=Pressed"), "press tick: {}", lines[1]);
+    assert!(lines[2].contains("raw= 1500") && lines[2].contains("event=-"), "deepen tick: {}", lines[2]);
+    assert!(
+        lines[3].contains("raw= 1199") && lines[3].contains("pressed=false") && lines[3].contains("event=Released"),
+        "reversal release tick, at a depth nowhere near release_point=0: {}",
+        lines[3]
+    );
+    assert!(lines.iter().all(|l| l.contains("rapid_trigger=true")), "every line must reflect the RT config: {text}");
+}
+
+/// Proves "unusable endpoints" (out-of-range/unparseable `--keys`
+/// indices) and "noisy/partial sample data" (malformed/incomplete
+/// script lines, reusing `replay`'s own all-problems parser) are
+/// both rejected with clear errors before any tick runs -- and that
+/// a bad `--keys` filter never produces any output at all, not even
+/// for the keys that would have been valid.
+#[test]
+fn calibrate_rejects_unusable_endpoints_and_noisy_or_partial_sample_data() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+    let script = dir.path().join("cal.txt");
+    fs::write(&script, "0,0,0,0,0,0\n").expect("write calibration script");
+
+    // Out-of-range key index.
+    cmd(&state_file)
+        .args(["calibrate", script.to_str().unwrap(), "--keys", "0,99"])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("key index 99 is not a usable endpoint"));
+
+    // Unparseable key index.
+    cmd(&state_file)
+        .args(["calibrate", script.to_str().unwrap(), "--keys", "not-a-number"])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("is not a valid key index"));
+
+    // Partial/malformed sample line (wrong field count -- a key
+    // "endpoint" missing a sample this tick) must be rejected with
+    // every line's problem listed, not just the first, and nothing
+    // printed.
+    let noisy_script = dir.path().join("noisy.txt");
+    fs::write(&noisy_script, "0,0,0,0,0,0\n0,0,0\ngarbage,0,0,0,0,0\n").expect("write noisy script");
+    let result = cmd(&state_file).args(["calibrate", noisy_script.to_str().unwrap()]).assert().failure();
+    let stderr = String::from_utf8(result.get_output().stderr.clone()).unwrap();
+    assert!(stderr.contains("2 error(s)"), "both bad lines must be reported, not just the first: {stderr}");
+    assert!(stderr.contains("expected exactly 6 comma-separated sample"), "{stderr}");
+    assert!(stderr.contains("is not a valid u16 sample value"), "{stderr}");
+
+    // Nothing should have been persisted/changed by any of the
+    // rejected runs.
+    assert!(!state_file.exists(), "a rejected calibrate run must not create or touch the state file");
+}
+
+/// Proves a legacy v1 state file (the exact historical format
+/// `4bfb377` wrote, before the shape fingerprint existed) is still
+/// readable without guessing, and that the original bytes are
+/// preserved before this run's save overwrites the file in the
+/// current v2 format.
+#[test]
+fn legacy_v1_demo_state_file_is_migrated_with_the_original_preserved() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+    let backup_file = dir.path().join("state.bin.v1.bak");
+
+    // Hand-build the exact v1 container: magic(4) + version(4)=1 +
+    // 8 reserved zero bytes, then an all-erased (0xFF) body of the
+    // size v1's only-ever shape (demo: keys=6 layers=2 profiles=4
+    // sector_len=32768) requires.
+    let mut v1_bytes = b"KSIM".to_vec();
+    v1_bytes.extend_from_slice(&1u32.to_le_bytes());
+    v1_bytes.extend_from_slice(&[0u8; 8]);
+    let body_len = 4 * 2 * 32_768 + 2 * 16;
+    v1_bytes.extend(std::iter::repeat_n(0xFFu8, body_len));
+    fs::write(&state_file, &v1_bytes).expect("write legacy v1 state file");
+
+    // First run: migrates, backs up the original, and still behaves
+    // like a normal (blank-profile) load.
+    cmd(&state_file)
+        .arg("identity")
+        .assert()
+        .success()
+        .stderr(predicates::str::contains("migrated state file"))
+        .stderr(predicates::str::contains("preserved at"))
+        .stdout(predicates::str::contains("selected profile: 0"));
+
+    assert!(backup_file.exists(), "the original v1 bytes must be preserved before being overwritten");
+    let backed_up = fs::read(&backup_file).expect("read backup");
+    assert_eq!(backed_up, v1_bytes, "the backup must be byte-for-byte identical to the original v1 file");
+
+    // The main file is now in the current v2 format (identity's own
+    // internal `persistence::save` already overwrote it after the
+    // first command completed).
+    let main_bytes = fs::read(&state_file).expect("read migrated state file");
+    assert_eq!(&main_bytes[4..8], &2u32.to_le_bytes(), "the main file must now be format version 2");
+
+    // Second run: no further migration note (it's a v2 file now),
+    // and the backup is untouched (not clobbered by a second
+    // migration attempt, since there isn't one).
+    cmd(&state_file)
+        .arg("identity")
+        .assert()
+        .success()
+        .stderr(predicates::str::contains("migrated state file").not());
+    let backed_up_again = fs::read(&backup_file).expect("read backup again");
+    assert_eq!(backed_up_again, v1_bytes, "the preserved backup must never be overwritten by a later run");
+}
+
+/// Proves a genuine legacy v1 file is never silently misread under a
+/// `--layout` whose shape does not match the one shape v1 ever had --
+/// `shapes::full` did not exist in v1, so no v1 file can legitimately
+/// be a `full104` file, and this must be a clear, specific rejection,
+/// not a guess.
+#[test]
+fn legacy_v1_file_is_rejected_under_an_incompatible_layout_not_silently_misread() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+
+    let mut v1_bytes = b"KSIM".to_vec();
+    v1_bytes.extend_from_slice(&1u32.to_le_bytes());
+    v1_bytes.extend_from_slice(&[0u8; 8]);
+    let body_len = 4 * 2 * 32_768 + 2 * 16;
+    v1_bytes.extend(std::iter::repeat_n(0xFFu8, body_len));
+    fs::write(&state_file, &v1_bytes).expect("write legacy v1 state file");
+
+    full_cmd(&state_file)
+        .arg("identity")
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("retired v1 format"))
+        .stderr(predicates::str::contains("does not match"));
+
+    // Nothing was migrated, backed up, or modified.
+    assert!(!dir.path().join("state.bin.v1.bak").exists());
+    let unchanged = fs::read(&state_file).expect("read state file");
+    assert_eq!(unchanged, v1_bytes, "a rejected legacy load must leave the original file untouched");
+}
+
+/// The milestone's comprehensive proof: a full profile taken through
+/// calibration (read-only diagnosis, confirming rapid trigger),
+/// remap, actuation, save, a simulated power cycle, and a replay
+/// that is run twice and produces byte-identical output both times
+/// (reproducibility) -- all through the actual compiled binary.
+#[test]
+fn full_profile_through_calibration_remap_save_power_cycle_and_reproducible_replay() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("full-state.bin");
+
+    // 1. Calibrate (read-only diagnosis) key 44 before touching
+    //    anything -- confirms the factory-default analog response
+    //    (no rapid trigger, actuates/releases at the compiled-in
+    //    default points) before any edits.
+    let cal_script = dir.path().join("cal_before.txt");
+    let frame = |depth44: u16| -> String {
+        let mut samples = vec!["0".to_string(); 104];
+        samples[44] = depth44.to_string();
+        samples.join(",")
+    };
+    fs::write(&cal_script, format!("{}\n{}\n", frame(0), frame(2500))).expect("write script");
+    let before = full_cmd(&state_file).args(["calibrate", cal_script.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let before_text = String::from_utf8(before.get_output().stdout.clone()).unwrap();
+    assert!(before_text.contains("rapid_trigger=false"), "{before_text}");
+    assert!(before_text.contains("raw= 2500") && before_text.contains("event=Pressed"), "{before_text}");
+
+    // 2. Remap key 44 (D) to Q, and give it rapid-trigger actuation.
+    full_cmd(&state_file).args(["remap", "0", "44", "key:Q"]).assert().success().stdout(predicates::str::contains("status: ok"));
+    full_cmd(&state_file)
+        .args(["actuation", "44", "--actuation-point", "500", "--release-point", "0", "--rapid-trigger", "--rt-sensitivity", "300"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("status: ok"));
+
+    // 3. Calibrate again (still session-live, not yet saved) to
+    //    confirm the new rapid-trigger config is already live.
+    let after_cfg = full_cmd(&state_file).args(["calibrate", cal_script.to_str().unwrap(), "--keys", "44"]).assert().success();
+    let after_cfg_text = String::from_utf8(after_cfg.get_output().stdout.clone()).unwrap();
+    assert!(after_cfg_text.contains("rapid_trigger=true"), "{after_cfg_text}");
+
+    // 4. Save, then simulate a power cycle.
+    full_cmd(&state_file).arg("save").assert().success().stdout(predicates::str::contains("status: ok"));
+    full_cmd(&state_file).arg("reboot").assert().success();
+
+    // 5. Post-reboot, the remap and actuation config must still be
+    //    live, loaded from durable flash.
+    let list = full_cmd(&state_file).arg("profile-list").assert().success();
+    let out = String::from_utf8(list.get_output().stdout.clone()).unwrap();
+    assert!(out.contains("key 44: actuation=500 release=0 rapid_trigger=true rt_sensitivity=300"), "{out}");
+    assert!(out.contains("key:Q"), "{out}");
+
+    // 6. Reproducible keyboard replay: a script exercising the
+    //    remapped, now-rapid-trigger key, run twice independently
+    //    (fresh process, same durable state each time) must produce
+    //    byte-identical output both times.
+    let replay_script = dir.path().join("replay.txt");
+    fs::write(
+        &replay_script,
+        format!("{}\n{}\n{}\n{}\n", frame(0), frame(1000), frame(1500), frame(1199)),
+    )
+    .expect("write replay script");
+
+    let run_replay = || -> String {
+        let r = full_cmd(&state_file).args(["replay", replay_script.to_str().unwrap()]).assert().success();
+        String::from_utf8(r.get_output().stdout.clone()).unwrap()
+    };
+    let replay1 = run_replay();
+    let replay2 = run_replay();
+    assert_eq!(replay1, replay2, "replaying the same script against the same saved profile must be reproducible");
+    assert!(replay1.contains("keyboard[Q]="), "the remapped Q binding must appear in the replay: {replay1}");
+    let lines: Vec<&str> = replay1.lines().collect();
+    assert!(lines[1].contains("keyboard[Q]=") && lines[1].contains("submitted=true"), "press tick: {}", lines[1]);
+    assert!(
+        lines[3].contains("submitted=true") && !lines[3].contains("keyboard[Q]"),
+        "reversal-release tick (depth 1199, nowhere near release_point=0) must release Q: {}",
+        lines[3]
+    );
 }

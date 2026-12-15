@@ -1186,3 +1186,43 @@ Cortex-M33), cross-build clean, Python 579/579. No hardware probe,
 device write, live USB transfer, flash, or new permissions. The
 104-key layout's physical arrangement and layer-key choices are
 explicitly this project's own fixture, not a captured CPro layout.
+
+## 2026-12-15 — calibration/diagnostic workflow for the analog scan pipeline
+
+From reviewed `b84e38c`: made the 104-key simulator useful for
+diagnosing per-key analog response, not just editing presets. Added
+a `calibrate <script> [--keys <indices>]` subcommand that replays the
+same scripted-sample-trace grammar `replay` already uses through the
+real scan/actuation/layer pipeline and prints per-key raw sample,
+calibrated travel distance, press state, press/release event, and
+rapid-trigger mode each tick -- backed by a new, additive
+`kb_core::pipeline::KeyDiagnostic`/`Matrix::
+step_and_submit_all_with_diagnostics` that exposes values the
+pipeline already computes internally without changing the real
+embedded scan-tick path at all (proven by a cross-check regression
+test against the unmodified `step_and_submit_all`). Confirmed the
+core's already-implemented rapid-trigger reversal behavior end-to-end
+through the actual CLI: a rapid-trigger key releases on a sample
+reversal nowhere near its own release point, while an identically-
+actuated normal-mode key does not. `--keys` rejects out-of-range or
+unparseable indices ("unusable endpoints") before any tick runs, and
+malformed/partial script lines ("noisy data") are rejected via the
+same all-problems parser `replay` already has -- both all-or-nothing.
+Restored read access to the retired v1 persistence format (the exact
+historical 16-byte header, confirmed directly from `4bfb377`'s own
+source, not guessed) with migration gated to the one shape v1 ever
+had; the original v1 bytes are preserved at `<path>.v1.bak` before
+this run's save overwrites the file, verified by a dedicated
+migration test. A comprehensive end-to-end test carries one full
+profile through calibration, remap, rapid-trigger actuation, save, a
+simulated power cycle, and a replay run twice with byte-identical
+output (reproducibility). `cargo test --workspace` (excluding the
+cross-only `kb-mcu`) all green (143 `kb-core` unit tests, up from
+141, every integration suite unchanged, 10 `kb-sim` integration
+tests, up from 4), Clippy clean across `kb-core`/`kb-sim`
+(all-targets) and `kb-mcu` (host + Cortex-M33), cross-build clean,
+Python 579/579. No hardware probe, device write, live USB transfer,
+flash, or new permissions. No new companion wire command was added
+for this -- the diagnostic surface is explicitly simulator-side
+instrumentation, not a claim about any confirmed on-device
+diagnostic protocol.

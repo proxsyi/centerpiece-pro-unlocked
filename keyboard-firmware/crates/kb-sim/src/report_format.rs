@@ -67,3 +67,31 @@ pub fn format_response_buffer(response: &[u8; REPORT_BUFFER_LEN]) -> String {
         format_hex(response),
     )
 }
+
+/// One line per selected key for one scripted `calibrate` tick:
+/// the raw sample fed in, the calibrated travel distance
+/// `kb_core::lut::KeyLut` produced from it, the resulting press
+/// state, this tick's press/release edge if any, and whether rapid
+/// trigger is enabled for that key -- the per-key analog-response
+/// diagnostic the `replay` subcommand's final-report-only output
+/// does not show.
+pub fn format_calibration_tick<const KEYS: usize>(
+    index: usize,
+    diagnostics: &[kb_core::pipeline::KeyDiagnostic; KEYS],
+    keys: &[usize],
+) -> Vec<String> {
+    keys.iter()
+        .map(|&key_index| {
+            let d = diagnostics[key_index];
+            let event = match d.event {
+                Some(kb_core::KeyEvent::Pressed) => "Pressed",
+                Some(kb_core::KeyEvent::Released) => "Released",
+                None => "-",
+            };
+            format!(
+                "tick {index:>4} | key {key_index:>3} | raw={:>5} depth={:>5} pressed={:<5} event={event:<8} rapid_trigger={}",
+                d.raw_sample, d.distance, d.pressed, d.rapid_trigger,
+            )
+        })
+        .collect()
+}

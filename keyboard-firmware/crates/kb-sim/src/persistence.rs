@@ -25,6 +25,23 @@
 //! File layout (fixed, versioned): `header (32 bytes) || PROFILES * 2
 //! * SECTOR_LEN bytes (profile sectors) || 2 * 16 bytes
 //!   (active-profile-selection sectors)`.
+//!
+//! **Legacy v1 compatibility.** Before the shape fingerprint fields
+//! existed, `kb-sim` (committed as `4bfb377`) wrote a 16-byte header
+//! (`magic(4) || version(4)=1 || 8 reserved zero bytes`) and only
+//! ever had one device shape -- `shapes::demo`'s current dimensions
+//! (`keys=6, layers=2, profiles=4, sector_len=32768`). That is not a
+//! guess: it is read directly from that exact commit's
+//! `persistence.rs` (`git show 4bfb377:.../persistence.rs`), not
+//! inferred. [`load`] still recognizes that exact legacy header and
+//! migrates it in place -- but *only* when the running build's shape
+//! matches those exact historical dimensions byte-for-byte (i.e.
+//! only `shapes::demo`; `shapes::full` did not exist in v1 and so can
+//! never have a v1 file of its own, and `load` refuses to guess
+//! otherwise). Before letting this run's own `save` overwrite the
+//! original file in the new v2 format, [`load`] preserves the
+//! untouched original v1 bytes alongside it at `<path>.v1.bak` (never
+//! clobbering a pre-existing backup from an earlier migration).
 
 use std::fs;
 use std::io;
@@ -45,6 +62,20 @@ const FORMAT_VERSION: u32 = 2;
 /// magic(4) + version(4) + keys(4) + layers(4) + profiles(4) +
 /// sector_len(8) + reserved(4) = 32 bytes.
 const HEADER_LEN: usize = 32;
+
+/// The retired v1 container format's version number and header
+/// length -- see the module doc's "Legacy v1 compatibility" section.
+const LEGACY_V1_FORMAT_VERSION: u32 = 1;
+const LEGACY_V1_HEADER_LEN: usize = 16;
+/// The exact (and, since v1 never had a shape fingerprint, only ever
+/// implicit) dimensions every v1 file was written against -- taken
+/// directly from `4bfb377`'s `device_shape.rs`, not guessed. A v1
+/// file can only ever be migrated when the running build's own shape
+/// matches these exactly.
+const LEGACY_V1_KEYS: u32 = 6;
+const LEGACY_V1_LAYERS: u32 = 2;
+const LEGACY_V1_PROFILES: u32 = 4;
+const LEGACY_V1_SECTOR_LEN: u64 = 32_768;
 
 fn expected_body_len(profiles: usize, sector_len: usize) -> usize {
     profiles * 2 * sector_len + 2 * 16
@@ -79,6 +110,18 @@ pub enum LoadError {
     /// likely than a shape mismatch, since the fingerprint already
     /// matched).
     TruncatedOrCorruptLength { found: usize, expected: usize },
+    /// The file is a legacy v1 state file (no shape fingerprint),
+    /// but this build's own shape does not match the exact
+    /// dimensions every v1 file was ever written against (see the
+    /// module doc) -- a v1 file can only ever be `shapes::demo`'s
+    /// shape, so this fires for e.g. `--layout full`, where no v1
+    /// file could ever legitimately belong.
+    LegacyV1ShapeMismatch {
+        expected_keys: u32,
+        expected_layers: u32,
+        expected_profiles: u32,
+        expected_sector_len: u64,
+    },
 }
 
 impl std::fmt::Display for LoadError {
@@ -117,6 +160,15 @@ impl std::fmt::Display for LoadError {
                  damaged profile record, which kb-core already recovers from safely); refusing to load \
                  a partial file to avoid silently discarding profile data. Move it aside to start fresh."
             ),
+            LoadError::LegacyV1ShapeMismatch { expected_keys, expected_layers, expected_profiles, expected_sector_len } => write!(
+                f,
+                "state file is in the retired v1 format (no shape fingerprint), which only ever existed \
+                 for the shape keys={expected_keys} layers={expected_layers} profiles={expected_profiles} \
+                 sector_len={expected_sector_len} -- this build's --layout shape does not match, so this \
+                 file cannot be a legitimate v1 file for it; refusing to guess. Point --state-file at a \
+                 fresh path, or load it with the --layout whose shape is keys=6 layers=2 profiles=4 \
+                 sector_len=32768."
+            ),
         }
     }
 }
@@ -129,9 +181,11 @@ impl From<io::Error> for LoadError {
     }
 }
 
-/// Load a [`ProfileBank`] from `path`. A missing file is a normal,
-/// expected "first run" state, not an error -- returns a blank bank
-/// (no profiles saved, profile 0 selected) exactly like
+/// Load a [`ProfileBank`] from `path`, returning whether this call
+/// migrated a legacy v1 file (see the module doc) so the caller can
+/// surface that to the user. A missing file is a normal, expected
+/// "first run" state, not an error -- returns a blank bank (no
+/// profiles saved, profile 0 selected) exactly like
 /// [`ProfileBank::new_blank`]. An existing file that fails to parse
 /// at the *container* level (wrong magic/version/shape/length) is a
 /// hard [`LoadError`] rather than a silent fallback, so an
@@ -145,19 +199,28 @@ impl From<io::Error> for LoadError {
 /// this function only validates the container.
 pub fn load<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PROFILES: usize>(
     path: &Path,
-) -> Result<ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>, LoadError> {
+) -> Result<(ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>, bool), LoadError> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(ProfileBank::new_blank()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((ProfileBank::new_blank(), false)),
         Err(e) => return Err(e.into()),
     };
 
-    if bytes.len() < HEADER_LEN || bytes[0..4] != MAGIC {
+    if bytes.len() < 8 || bytes[0..4] != MAGIC {
         return Err(LoadError::NotAStateFile);
     }
     let found_version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+
+    if found_version == LEGACY_V1_FORMAT_VERSION {
+        let bank = load_legacy_v1::<SECTOR_LEN, KEYS, L, PROFILES>(&bytes)?;
+        preserve_legacy_v1_original(path)?;
+        return Ok((bank, true));
+    }
     if found_version != FORMAT_VERSION {
         return Err(LoadError::IncompatibleVersion { found: found_version, expected: FORMAT_VERSION });
+    }
+    if bytes.len() < HEADER_LEN {
+        return Err(LoadError::TruncatedOrCorruptLength { found: bytes.len(), expected: HEADER_LEN });
     }
 
     let found_keys = u32::from_le_bytes(bytes[8..12].try_into().unwrap());
@@ -189,6 +252,16 @@ pub fn load<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PR
         return Err(LoadError::TruncatedOrCorruptLength { found: body.len(), expected });
     }
 
+    Ok((decode_body::<SECTOR_LEN, KEYS, L, PROFILES>(body), false))
+}
+
+/// Decode the `profile sectors || selected-profile sectors` body
+/// shared by both the current (v2) and legacy (v1) container
+/// formats -- the sector encoding itself never changed between them,
+/// only the header did.
+fn decode_body<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PROFILES: usize>(
+    body: &[u8],
+) -> ProfileBank<SECTOR_LEN, KEYS, L, PROFILES> {
     let mut offset = 0;
     let profile_sectors: [[MockFlash<SECTOR_LEN>; 2]; PROFILES] = core::array::from_fn(|_| {
         core::array::from_fn(|_| {
@@ -207,7 +280,68 @@ pub fn load<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PR
         flash
     });
 
-    Ok(ProfileBank::from_flash(profile_sectors, selected_sectors))
+    ProfileBank::from_flash(profile_sectors, selected_sectors)
+}
+
+/// Decode a legacy v1 file's body -- only ever valid when this
+/// build's own shape matches the exact historical v1 dimensions (see
+/// the module doc); any other shape is a hard
+/// [`LoadError::LegacyV1ShapeMismatch`], never a guess.
+fn load_legacy_v1<const SECTOR_LEN: usize, const KEYS: usize, const L: usize, const PROFILES: usize>(
+    bytes: &[u8],
+) -> Result<ProfileBank<SECTOR_LEN, KEYS, L, PROFILES>, LoadError> {
+    if KEYS as u32 != LEGACY_V1_KEYS
+        || L as u32 != LEGACY_V1_LAYERS
+        || PROFILES as u32 != LEGACY_V1_PROFILES
+        || SECTOR_LEN as u64 != LEGACY_V1_SECTOR_LEN
+    {
+        return Err(LoadError::LegacyV1ShapeMismatch {
+            expected_keys: LEGACY_V1_KEYS,
+            expected_layers: LEGACY_V1_LAYERS,
+            expected_profiles: LEGACY_V1_PROFILES,
+            expected_sector_len: LEGACY_V1_SECTOR_LEN,
+        });
+    }
+
+    let body_expected = expected_body_len(PROFILES, SECTOR_LEN);
+    if bytes.len() < LEGACY_V1_HEADER_LEN {
+        return Err(LoadError::TruncatedOrCorruptLength {
+            found: bytes.len(),
+            expected: LEGACY_V1_HEADER_LEN + body_expected,
+        });
+    }
+    let body = &bytes[LEGACY_V1_HEADER_LEN..];
+    if body.len() != body_expected {
+        return Err(LoadError::TruncatedOrCorruptLength { found: body.len(), expected: body_expected });
+    }
+
+    Ok(decode_body::<SECTOR_LEN, KEYS, L, PROFILES>(body))
+}
+
+/// Preserve a legacy v1 file's exact original bytes at `<path>.v1.bak`
+/// before this run's eventual `save()` overwrites `path` in the new
+/// v2 format -- "keep older state readable... preserve originals"
+/// (see the module doc). Never clobbers a pre-existing backup (e.g.
+/// from an earlier migration of the same file), so re-running this
+/// binary repeatedly against an already-migrated file does not lose
+/// the one true original.
+fn preserve_legacy_v1_original(path: &Path) -> Result<(), LoadError> {
+    let backup_path = legacy_v1_backup_path(path);
+    if backup_path.exists() {
+        return Ok(());
+    }
+    fs::copy(path, &backup_path)?;
+    Ok(())
+}
+
+/// `<path>.v1.bak`, appended to the full file name (not
+/// `Path::with_extension`, which would replace `path`'s existing
+/// extension instead of appending to it -- e.g. `state.bin` must
+/// back up to `state.bin.v1.bak`, not `state.v1.bak`).
+pub fn legacy_v1_backup_path(path: &Path) -> std::path::PathBuf {
+    let mut name = path.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".v1.bak");
+    path.with_file_name(name)
 }
 
 /// Flush `bank`'s raw sector bytes back to `path`, overwriting it.

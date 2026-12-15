@@ -116,6 +116,21 @@ enum Command {
     /// for the file format) through the real scan/actuation/layer
     /// pipeline and print every resulting keyboard/media report.
     Replay { script: PathBuf },
+    /// Diagnose per-key analog response: replay a scripted sample
+    /// trace (same format as `replay`) through the real scan/
+    /// actuation/layer pipeline and print each selected key's raw
+    /// sample, calibrated travel distance, press state, press/
+    /// release event, and rapid-trigger mode -- not just the final
+    /// keyboard/media report `replay` shows.
+    Calibrate {
+        script: PathBuf,
+        /// Comma-separated key indices to report on (0-based). Every
+        /// index must be within this build's key count -- an
+        /// out-of-range or unparseable index is rejected before any
+        /// tick runs. Defaults to every key.
+        #[arg(long)]
+        keys: Option<String>,
+    },
     /// Export the current session-live settings (or a specific saved
     /// profile with `--profile`) to a versioned, human-readable
     /// layout file -- see `layout_file.rs`'s module doc.
@@ -217,6 +232,37 @@ fn parse_hex_payload(text: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
+/// Parse and validate a `--keys` filter for `calibrate`: a
+/// comma-separated list of 0-based key indices, every one of which
+/// must be a real, usable endpoint for this build's shape (`< KEYS`)
+/// -- an unparseable or out-of-range index is reported clearly and
+/// rejects the whole filter (no partial/best-effort subset), exactly
+/// like `layout_file::validate`'s all-or-nothing discipline, so a
+/// typo'd key index can never silently be dropped from a diagnostic
+/// run instead of being flagged.
+fn parse_key_filter(text: &str, keys: usize) -> Result<Vec<usize>, String> {
+    let mut indices = Vec::new();
+    let mut errors = Vec::new();
+    let fields: Vec<&str> = text.split(',').map(str::trim).filter(|f| !f.is_empty()).collect();
+    if fields.is_empty() {
+        return Err("--keys must name at least one key index".to_string());
+    }
+    for field in fields {
+        match field.parse::<usize>() {
+            Ok(i) if i < keys => indices.push(i),
+            Ok(i) => errors.push(format!(
+                "key index {i} is not a usable endpoint for this build -- valid range is 0..{keys}"
+            )),
+            Err(e) => errors.push(format!("'{field}' is not a valid key index: {e}")),
+        }
+    }
+    if errors.is_empty() {
+        Ok(indices)
+    } else {
+        Err(format!("invalid --keys filter ({} problem(s)): {}", errors.len(), errors.join("; ")))
+    }
+}
+
 /// All of this CLI's command logic, generic over one device shape's
 /// const dimensions -- `main` calls this once per `--layout` value
 /// with that shape's own concrete defaults (see `shapes.rs`). This is
@@ -236,6 +282,16 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
     let session_file = session::session_path(&state_file);
 
     let bank = persistence::load::<SECTOR_LEN, KEYS, L, PROFILES>(&state_file).map_err(|e| e.to_string())?;
+    let (bank, migrated_from_v1) = bank;
+    if migrated_from_v1 {
+        eprintln!(
+            "note: migrated state file '{}' from the retired v1 format (no shape fingerprint) to the \
+             current v2 format; the original v1 bytes were preserved at '{}.v1.bak' before this run's \
+             save overwrites the file in-place",
+            state_file.display(),
+            state_file.display()
+        );
+    }
     let session_state = session::load::<KEYS, L>(&session_file).map_err(|e| e.to_string())?;
     let (mut transport, used_default) = SimTransport::new(
         bank,
@@ -358,6 +414,41 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
             for (index, frame) in frames.iter().enumerate() {
                 let result = transport.tick(frame);
                 println!("{}", report_format::format_tick(index, frame, &result));
+            }
+        }
+        Command::Calibrate { script, keys } => {
+            // Validate the key filter *before* reading/parsing the
+            // script or running any tick -- an unusable endpoint
+            // (out-of-range or unparseable key index) must never
+            // produce a partial diagnostic run.
+            let key_filter: Vec<usize> = match &keys {
+                Some(text) => parse_key_filter(text, KEYS)?,
+                None => (0..KEYS).collect(),
+            };
+            let text = std::fs::read_to_string(&script)
+                .map_err(|e| format!("could not read calibration script '{}': {e}", script.display()))?;
+            // Reuses the exact same script grammar and all-problems
+            // (not just first) error collection as `replay` -- a
+            // calibration trace is the same per-tick raw-sample
+            // format, just interpreted at a finer-grained, per-key
+            // level, not a second parser to keep in sync.
+            let frames = replay::parse_script::<KEYS>(&text).map_err(|errors| {
+                let mut message =
+                    format!("calibration script '{}' has {} error(s):", script.display(), errors.len());
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+            if frames.is_empty() {
+                eprintln!("note: calibration script contained no sample lines; nothing to do");
+            }
+            for (index, frame) in frames.iter().enumerate() {
+                let tick = transport.tick_with_diagnostics(frame);
+                println!("{}", report_format::format_tick(index, frame, &tick.result));
+                for line in report_format::format_calibration_tick(index, &tick.keys, &key_filter) {
+                    println!("{line}");
+                }
             }
         }
         Command::Export { file, profile } => {

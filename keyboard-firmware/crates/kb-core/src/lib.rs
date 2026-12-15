@@ -58,7 +58,7 @@ pub use keycode::Keycode;
 pub use keymap::{Binding, Keymap};
 pub use lut::KeyLut;
 pub use nkro::NkroKeyboardReport;
-pub use pipeline::{Matrix, StepOutcome};
+pub use pipeline::{KeyDiagnostic, Matrix, StepOutcome};
 pub use profiles::{ActiveProfileStore, ProfileBank};
 pub use report::BootKeyboardReport;
 pub use scan::ScanSource;
