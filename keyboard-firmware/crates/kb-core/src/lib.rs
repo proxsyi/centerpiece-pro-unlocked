@@ -30,6 +30,7 @@
 #![forbid(unsafe_code)]
 
 pub mod actuation;
+pub mod adc_scan;
 pub mod companion;
 pub mod consumer;
 pub mod descriptor;
@@ -45,6 +46,7 @@ pub mod report;
 pub mod scan;
 pub mod storage;
 pub mod usb_configuration;
+pub mod usb_control;
 pub mod usb_device;
 
 pub use actuation::{ActuationConfig, KeyEvent, KeyState};

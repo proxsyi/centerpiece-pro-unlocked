@@ -12,6 +12,7 @@
 #![no_std]
 #![no_main]
 
+mod adc_scan;
 mod nxp_clock;
 mod pin_mux;
 mod sct_bringup;
@@ -142,6 +143,27 @@ fn main() -> ! {
         let status = sct_bringup::sct0_bringup();
         core::hint::black_box(status == sct_bringup::STATUS_SUCCESS);
     }
+
+    // Real (not stubbed) module-level LPADC bring-up (`adc_scan.rs`'s
+    // doc comment): ungates the clock, resets the module/FIFOs, and
+    // applies NXP's own default config -- the same confirmed-safe
+    // bar as the SCTimer bring-up above. Deliberately stops there:
+    // `kb_core::adc_scan::AdcScanSource` is constructed with every
+    // key index `Unconfirmed` (this project has not traced which
+    // physical pins feed the LPADC's input channels), so
+    // `read_frame` fails closed before ever calling
+    // `Lpadc0Reader::read_channel` -- proving the fail-closed
+    // acquisition boundary links and behaves correctly without
+    // inventing a channel assignment to make it "work".
+    unsafe {
+        adc_scan::lpadc0_bringup();
+    }
+    let mut adc_source: kb_core::adc_scan::AdcScanSource<adc_scan::Lpadc0Reader, 3> =
+        kb_core::adc_scan::AdcScanSource::new(
+            adc_scan::Lpadc0Reader,
+            [kb_core::adc_scan::ChannelAssignment::Unconfirmed; 3],
+        );
+    core::hint::black_box(adc_source.read_frame()).ok();
 
     // No real USB HID endpoint exists yet -- both sinks discard every
     // frame. `step_and_submit_all` (change-detection + framing for both

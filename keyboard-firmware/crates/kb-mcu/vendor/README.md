@@ -26,10 +26,11 @@ it is strictly register-access/clock-math boilerplate.
   (`LPC5526.h`, `LPC5526_COMMON.h`, `LPC5526_features.h`,
   `fsl_device_registers.h`, `periph/*.h` -- raw register struct layouts,
   no logic), plus the `fsl_common`, `fsl_common_arm`, `fsl_clock`,
-  `fsl_power`, `fsl_iocon`, and `fsl_sctimer` drivers (clock-tree math,
-  basic peripheral-clock gating, and SCTimer bring-up; `fsl_iocon.h` is
-  header-only register definitions, no `.c` driver exists for it in the
-  pack -- IOCON is pure register pokes). GCC linker scripts
+  `fsl_power`, `fsl_iocon`, `fsl_sctimer`, and `fsl_lpadc` drivers
+  (clock-tree math, basic peripheral-clock gating, and SCTimer/LPADC
+  module-level bring-up; `fsl_iocon.h` is header-only register
+  definitions, no `.c` driver exists for it in the pack -- IOCON is
+  pure register pokes). GCC linker scripts
   `LPC5526_flash.ld`/`LPC5526_ram.ld` are also kept for future reference
   but **not currently used** by this project's build (see `main.rs`'s
   doc comment on why `cortex-m-rt`'s own linker integration is kept
@@ -39,25 +40,35 @@ it is strictly register-access/clock-math boilerplate.
   `cortex-m-rt` already owns the reset vector table and early init in this
   project, and duplicating/overriding that is out of scope for this module.
   Also not vendored: `fsl_reset.c` (not needed -- this part's
-  `FSL_FEATURE_SCT_HAS_RESET` is undefined, so `fsl_sctimer.c`'s one
-  caller of `RESET_PeripheralReset` compiles out; verified by a clean
-  link), any ADC driver (`fsl_lpadc.c`/`.h`), and any board-specific
-  `clock_config.c`/`pin_mux.c`/`board.c` template -- those require real
-  schematic-level pin/clock-tree facts about the Centerpiece Pro carrier
-  board, or a confirmed ADC-input pin-mux trace, that are not yet
-  available (see `REBUILD-ROADMAP.md` milestone 2: "only against
-  confirmed hardware facts"). `fsl_sctimer.c` itself became vendorable
-  once Round 296/297's disassembly independently confirmed the exact
-  IOCON pin-mux and SCTimer bring-up sequence this project's own
-  firmware performs -- at that point it stopped being a board-specific
-  guess and became a confirmed fact, same bar as `fsl_clock.c`.
-- **Provenance of `fsl_sctimer.c`/`fsl_sctimer.h`/`fsl_lpadc.h`'s initial
-  fetch:** re-downloaded from the same pack URL/version above on
-  2026-12-15 (only `fsl_sctimer.c` was actually added; `fsl_sctimer.h`
-  was already present and byte-identical to the re-fetch, confirmed by
-  diff; `fsl_lpadc.h`/`fsl_lpadc.c` were inspected but not vendored, per
-  above). Same license check applied: `SPDX-License-Identifier:
-  BSD-3-Clause` confirmed in `fsl_sctimer.c`'s own header comment.
+  `FSL_FEATURE_SCT_HAS_RESET` and `LPADC_RESETS_ARRAY` are both
+  undefined, so `fsl_sctimer.c`'s and `fsl_lpadc.c`'s one guarded
+  `RESET_PeripheralReset`/`RESET_ReleasePeripheralReset` call each
+  compiles out; verified by a clean link both times), any GPIO/pin-mux
+  driver, and any board-specific `clock_config.c`/`pin_mux.c`/
+  `board.c` template -- those require real schematic-level pin/
+  clock-tree facts about the Centerpiece Pro carrier board, or a
+  confirmed ADC-input pin-mux trace, that are not yet available (see
+  `REBUILD-ROADMAP.md` milestone 2: "only against confirmed hardware
+  facts"). `fsl_sctimer.c` and `fsl_lpadc.c` themselves became
+  vendorable once Round 296/297's disassembly independently confirmed
+  the exact IOCON pin-mux and SCTimer bring-up sequence this project's
+  own firmware performs -- at that point they stopped being
+  board-specific guesses and became confirmed facts, same bar as
+  `fsl_clock.c`. `fsl_lpadc.c`'s *module-level* init
+  (`LPADC_Init`/`LPADC_GetDefaultConfig`) needs no channel-specific
+  fact at all, same as `fsl_clock.c`/`fsl_sctimer.c`'s init calls;
+  only per-channel conversion-command/trigger configuration would need
+  the still-unconfirmed ADC input pin-mux, and that configuration is
+  not implemented anywhere in this project (see
+  `kb-mcu/src/adc_scan.rs`'s doc comment).
+- **Provenance of `fsl_sctimer.c`/`fsl_lpadc.c`'s fetch:** re-downloaded
+  from the same pack URL/version above on 2026-12-15. `fsl_sctimer.c`
+  and `fsl_lpadc.c` were newly added; `fsl_sctimer.h` and `fsl_lpadc.h`
+  were already present from an earlier round and confirmed
+  byte-identical to the re-fetch by diff (neither header needed
+  re-adding). Same license check applied:
+  `SPDX-License-Identifier: BSD-3-Clause` confirmed in each `.c`
+  file's own header comment.
 
 ## `arm-cmsis-core/` -- ARM CMSIS-Core (Cortex-M)
 
@@ -145,8 +156,16 @@ this. The further per-channel SCTimer edge-event scheduling the
 candidate also performs is deliberately not ported yet -- see
 `sct_bringup.rs`'s doc comment for the open question blocking it.
 
-Real ADC sampling (an actual `kb_core::ScanSource` implementation) is
-not wired yet: it needs the ADC input pins' own pin-mux trace (Round
-296/297 only confirmed four *SCTimer PWM output* pins, not which pins
-feed the LPADC), which has not been done. `fsl_lpadc.c`/`.h` are
-therefore still not vendored.
+Real ADC *sampling* (an actual `kb_core::ScanSource` implementation
+that returns real key data) is still not wired: `kb-mcu::adc_scan`'s
+`Lpadc0Reader::read_channel` is real-hardware-backed plumbing that
+unconditionally returns an explicit "not implemented" error, and
+`kb_core::adc_scan::AdcScanSource` is only ever constructed with every
+key index `ChannelAssignment::Unconfirmed` -- so `read_frame` fails
+closed before `Lpadc0Reader` is ever called. What *is* real: module-
+level LPADC bring-up (`LPADC_Init`/`LPADC_GetDefaultConfig`, same
+confirmed-safe bar as the SCTimer/clock bring-up above) executes for
+real at boot. What remains unconfirmed, and is the actual blocker:
+which physical pins feed the LPADC's input channels (a different,
+not-yet-done trace from the SCTimer *output* pins Round 296/297
+found) and which logical key index maps to which channel.

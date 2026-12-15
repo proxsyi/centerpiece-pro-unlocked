@@ -23,6 +23,7 @@ fn main() {
 
     compile_vendor_nxp_clock_driver();
     compile_vendor_nxp_sctimer_driver_and_bringup_glue();
+    compile_vendor_nxp_lpadc_driver_and_bringup_glue();
 }
 
 /// Locate a `gcc` for `arm-none-eabi` that actually bundles newlib
@@ -143,5 +144,47 @@ fn compile_vendor_nxp_sctimer_driver_and_bringup_glue() {
     println!(
         "cargo:rerun-if-changed={}",
         drivers.join("fsl_sctimer.h").display()
+    );
+}
+
+/// Compiles the vendored NXP `fsl_lpadc.c` driver plus this crate's
+/// own tiny FFI glue (`csrc/lpadc_bringup.c`, not vendor SPDX content
+/// -- see that file's own header comment) into a third static
+/// library. No reset-driver dependency needed here either:
+/// `LPADC_RESETS_ARRAY` is undefined for this part, so
+/// `fsl_lpadc.c`'s one guarded `RESET_ReleasePeripheralReset` call
+/// compiles out (verified by a clean link, same check already done
+/// for `fsl_sctimer.c`'s reset dependency).
+fn compile_vendor_nxp_lpadc_driver_and_bringup_glue() {
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let vendor = manifest_dir.join("vendor");
+    let cmsis = vendor.join("nxp-lpc5526-sdk/cmsis");
+    let drivers = vendor.join("nxp-lpc5526-sdk/drivers");
+    let arm_cmsis_core = vendor.join("arm-cmsis-core");
+    let lpadc_c = drivers.join("fsl_lpadc.c");
+    let bringup_c = manifest_dir.join("csrc/lpadc_bringup.c");
+
+    cc::Build::new()
+        .compiler(find_arm_gcc_with_newlib())
+        .file(&lpadc_c)
+        .file(&bringup_c)
+        .include(&cmsis)
+        .include(cmsis.join("periph"))
+        .include(&drivers)
+        .include(&arm_cmsis_core)
+        .define("CPU_LPC5526JBD100", None)
+        .define("NDEBUG", None)
+        .flag_if_supported("-mthumb")
+        .flag_if_supported("-mcpu=cortex-m33")
+        .flag_if_supported("-mfloat-abi=hard")
+        .flag_if_supported("-mfpu=fpv5-sp-d16")
+        .warnings(false) // vendor code; not this project's lint surface
+        .compile("nxp_lpc5526_lpadc");
+
+    println!("cargo:rerun-if-changed={}", lpadc_c.display());
+    println!("cargo:rerun-if-changed={}", bringup_c.display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        drivers.join("fsl_lpadc.h").display()
     );
 }
