@@ -5065,3 +5065,97 @@ write, live USB transfer, or flash. Still gated/unconfirmed: real
 configuration report command semantics, descriptor values, ADC
 input pin-mux and key↔channel mapping, USB controller choice and
 endpoint-buffer layout, live companion transport.
+
+## 2026-12-15 — host companion/simulator CLI (kb-sim)
+
+New workspace crate `kb-sim` (binary, host-only, not cross-built):
+a real entry point for driving the offline firmware from a shell
+rather than only from inside `cargo test`. Every subcommand is a
+thin argv-to-wire translation layered on top of the already-reviewed
+`kb_core::config_protocol`/`Device`/`Matrix`/`ProfileBank` path — no
+new host-only reimplementation of firmware behavior exists in this
+crate.
+
+Modules:
+
+- `device_shape.rs` — the fixed demo device this CLI drives (6 keys,
+  3 calibration points, 2 layers, 4 profiles). Documents exactly
+  which pieces are real (`RAW_DEVICE_DESCRIPTOR` VID/PID,
+  `RAW_REPORT_DESCRIPTOR`, the 32,768-byte confirmed flash sector
+  size) versus this project's own synthetic demo shape (key/layer
+  count, default keymap, synthetic 41-byte configuration descriptor)
+  — the same disclosure convention `kb-core`'s own tests and
+  `kb-mcu::main` already use.
+- `transport.rs` — the `Transport` trait: `send_config_report`
+  (one companion envelope in, one out) and `tick` (one scan sample
+  frame in, a `TickResult` out). `SimTransport` is the only
+  implementation: it owns a real `Device<KEYS, C, L>` and
+  `ProfileBank<SECTOR_LEN, KEYS, LAYERS, PROFILES>`, performs an
+  internal simulated enumeration (`SET_ADDRESS`+`SET_CONFIGURATION`)
+  so reports are deliverable immediately, and mutates either only
+  through `config_protocol::dispatch_config_report` or
+  `Device::scan_tick`. A future real-USB transport implementing the
+  same trait would not require touching `main.rs`'s command dispatch
+  — the isolation boundary the task asked for.
+- `persistence.rs` — durable local simulated storage: serializes a
+  `ProfileBank`'s raw `MockFlash` sector bytes to a single file with
+  a magic+version header (so a wrong-shape or pre-format-change file
+  is rejected with a clear error, never silently misread) and an
+  exact expected body length (so a truncated/corrupted container is
+  also rejected explicitly, distinct from a single damaged *profile
+  record* inside an otherwise valid file, which `ProfileBank` itself
+  already recovers from safely via `load_selected_or_defaults`).
+  Writes via temp-file-then-rename.
+- `session.rs` — the "still powered on between separate CLI process
+  invocations" stand-in: since every `kb-sim` subcommand is its own
+  OS process, a `remap` call followed by a separate `actuation` call
+  would otherwise each start from a fresh boot and silently discard
+  the other's edit. Reuses `kb_core::storage::encode_record`/
+  `decode_record` verbatim (the same canonical, checksummed encoding
+  `Store` already uses) rather than inventing a second format. A
+  dedicated power-cycle subcommand deletes this cache, modeling a
+  real power-off/on: the next invocation boots from the durable flash
+  file instead of resuming in-RAM edits.
+- `binding_spec.rs` — human-friendly binding/keycode/consumer-usage
+  parsing (`key:A`, `consumer:VOLUME_INCREMENT`, `transparent`,
+  `layerhold:1`, etc.) mapping directly onto `config_protocol`'s
+  `SET_BINDING` wire tags; no new binding representation invented.
+- `replay.rs` — a tiny scripted-sample-trace format (one comma-
+  separated per-key depth line per tick) driven through
+  `Transport::tick`, i.e. the real `Device::scan_tick` pipeline; not
+  a parallel printer that re-derives pipeline behavior.
+- `report_format.rs` — pretty-printing for tick/response output.
+
+Command surface: `identity`, `profile-list`, `profile-select`,
+`remap`, `actuation`, `save`, `reload`, a power-cycle subcommand,
+`replay`, and `raw` (an escape hatch sending an arbitrary command
+byte + hex payload directly, for exercising unknown-command and
+malformed-request error handling from the CLI itself).
+
+Error handling: unknown companion command bytes return an explicit
+non-zero status (not a panic); malformed CLI input (bad hex, bad
+binding spec) returns a clear message and nonzero exit; a state file
+with the wrong magic, an incompatible format version, or a body of
+the wrong length for this build's device shape is rejected with a
+specific, actionable message rather than silently discarding or
+misinterpreting profile data.
+
+Tests: `tests/cli_end_to_end.rs` uses `assert_cmd` to invoke the
+actual compiled binary (not a library-level shortcut) through one
+continuous workflow — fresh state file, profile selection, remap,
+actuation, confirming the session composes those edits across three
+separate process invocations before any save, `save`, confirming the
+save is now durable, the power-cycle subcommand, confirming the
+session cache is gone and the saved settings still load from flash,
+then `replay` observing the remapped/actuated behavior in real
+keyboard and consumer HID report bytes — plus a second test covering
+the unknown-command and malformed/corrupt-state-file error paths.
+
+Verification: `cargo test --workspace` (excluding the cross-only
+`kb-mcu` member) 199/199 (197 `kb-core` + 2 `kb-sim`), `cargo clippy`
+clean for `kb-core --all-targets`, `kb-sim --all-targets`, and
+`kb-mcu --release --target thumbv8m.main-none-eabihf`, the `kb-mcu`
+cross-build itself clean (unaffected by this change), Python suite
+579/579. No real USB/hardware access, device write, live USB
+transfer, flash, or new permissions anywhere in this crate.
+

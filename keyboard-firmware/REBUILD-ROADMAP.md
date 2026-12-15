@@ -1121,3 +1121,34 @@ transport, real command-byte parity with the candidate dispatch
 table, ADC input routing, real descriptors, or endpoint facts —
 all remain gated pending board/schematic evidence. No hardware
 probe, write, transfer, or flash.
+
+## 2026-12-15 — host companion/simulator CLI (kb-sim)
+
+Made the offline firmware usable from a real host entry point.
+New workspace crate `kb-sim`: subcommands for device identity/
+capabilities, profile list/select, remap, per-key actuation, save,
+reload, a simulated power cycle, an input replay that emits real
+keyboard/media HID reports, and a raw escape hatch for exercising
+unknown/malformed companion commands directly — every one wired
+through the real `kb_core::config_protocol`/`Device`/`Matrix`/
+`ProfileBank` path, never a parallel host-only stub. Two isolated
+boundaries so a real-USB backend and a real flash backend could
+each be added later without CLI semantics changing: a `Transport`
+trait (today only the in-memory `SimTransport`) and durable local
+simulated storage (`persistence.rs`, versioned/magic-checked,
+write-via-temp-then-rename) separate from a session cache
+(`session.rs`, models "still powered on between separate CLI
+invocations," reusing `kb_core::storage`'s own record encoding).
+Unverified wire IDs, descriptor content, and key/layer counts are
+explicitly labeled as this project's own synthetic demo shape, not
+confirmed CPro facts (`device_shape.rs`). Good, non-panicking errors
+for corrupt/truncated/version-mismatched state files, unknown
+companion commands, and malformed CLI input. Proven end-to-end by
+`tests/cli_end_to_end.rs` driving the actual compiled binary through
+one continuous workflow: new profile -> remap -> actuation -> save
+-> simulated power cycle -> replay, observing real HID report bytes
+the whole way. `cargo test --workspace` (excluding the cross-only
+`kb-mcu`) 199/199, Clippy clean across `kb-core`/`kb-sim`
+(all-targets) and `kb-mcu` (host + Cortex-M33), cross-build clean,
+Python 579/579. No hardware probe, device write, live USB transfer,
+flash, or new permissions.

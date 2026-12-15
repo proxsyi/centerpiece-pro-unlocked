@@ -1,0 +1,320 @@
+//! `kb-sim`: a host companion/simulator CLI for the CPro replacement
+//! keyboard firmware.
+//!
+//! Every subcommand here is a thin translation from argv into the
+//! real [`kb_core::config_protocol`] wire envelope (or a direct
+//! [`kb_core::device::Device::scan_tick`] call for `replay`) --
+//! see `transport.rs`'s module doc for the isolation boundary this
+//! is built on. This binary performs no real USB/hardware access: it
+//! is entirely offline, backed by [`kb_core::storage::MockFlash`]
+//! serialized to a local file (`persistence.rs`). Unverified wire IDs,
+//! descriptor content, and board facts are called out explicitly in
+//! `device_shape.rs`'s module doc; this CLI never claims to match
+//! real CPro hardware behavior beyond what `kb-core` itself already
+//! has evidence for.
+
+mod binding_spec;
+mod device_shape;
+mod persistence;
+mod replay;
+mod report_format;
+mod session;
+mod transport;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use kb_core::companion::{REPORT_BUFFER_LEN, REPORT_ID};
+use kb_core::config_protocol::{command, ConfigError};
+use kb_core::descriptor::RAW_REPORT_DESCRIPTOR;
+use kb_core::usb_device::RAW_DEVICE_DESCRIPTOR;
+
+use binding_spec::{format_live_binding, parse_binding_spec};
+use device_shape::{
+    CALIBRATION_POINTS, KEYS, LAYERS, PROFILES, SECTOR_LEN, SYNTHETIC_CONFIGURATION_DESCRIPTOR,
+};
+use transport::{SimTransport, Transport};
+
+#[derive(Parser)]
+#[command(name = "kb-sim", version, about = "Offline companion/simulator CLI for the CPro replacement keyboard firmware")]
+struct Cli {
+    /// Path to the durable local simulated storage file (see
+    /// `persistence.rs`). Defaults to a fixed path under the OS temp
+    /// directory -- override for multiple independent simulated
+    /// devices.
+    #[arg(long, global = true)]
+    state_file: Option<PathBuf>,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Print device identity, capabilities, and which facts are
+    /// confirmed vs. this CLI's own synthetic demo shape.
+    Identity,
+    /// List every profile slot (saved or not) and which is selected.
+    ProfileList,
+    /// Select a profile by index (0-based).
+    ProfileSelect { index: u8 },
+    /// Remap one key's binding on one layer.
+    ///
+    /// BINDING accepts: key:<NAME>, consumer:<NAME>, transparent,
+    /// layerhold:<N>, layertoggle:<N>, noop. Run `identity` to see the
+    /// current key/layer counts for this build.
+    Remap {
+        layer: u8,
+        key: u8,
+        binding: String,
+    },
+    /// Set one key's actuation/release points and rapid-trigger mode.
+    Actuation {
+        key: u8,
+        #[arg(long)]
+        actuation_point: u16,
+        #[arg(long)]
+        release_point: u16,
+        #[arg(long)]
+        rapid_trigger: bool,
+        #[arg(long, default_value_t = 0)]
+        rt_sensitivity: u16,
+    },
+    /// Persist the current (session-live) settings into the selected
+    /// profile slot.
+    Save,
+    /// Reload the selected profile's last-saved settings, discarding
+    /// any unsaved session-live edits.
+    Reload,
+    /// Simulate a power cycle: discard any unsaved session-live edits
+    /// (the next invocation boots fresh from the selected profile's
+    /// saved settings, or factory defaults). Distinct from `reload`,
+    /// which is itself a wire command that only takes effect while
+    /// still "powered on" and is recorded in the session like any
+    /// other edit.
+    Reboot,
+    /// Replay a scripted sample trace (see `replay.rs`'s module doc
+    /// for the file format) through the real scan/actuation/layer
+    /// pipeline and print every resulting keyboard/media report.
+    Replay { script: PathBuf },
+    /// Raw hex-encoded companion report buffer sent directly,
+    /// bypassing every built-in subcommand's own validation -- for
+    /// exercising unknown-command and malformed-request error
+    /// handling from the CLI.
+    Raw {
+        /// Decimal or `0x`-prefixed hex command byte.
+        command: String,
+        /// Hex-encoded payload bytes (e.g. `0a0b0c`), or empty for none.
+        #[arg(default_value = "")]
+        payload_hex: String,
+    },
+}
+
+fn default_state_file() -> PathBuf {
+    std::env::temp_dir().join("kb-sim-state.bin")
+}
+
+fn build_request(cmd: u8, payload: &[u8]) -> Result<[u8; REPORT_BUFFER_LEN], String> {
+    if payload.len() > usize::from(kb_core::companion::MAX_LENGTH) - 2 {
+        return Err(format!(
+            "payload of {} bytes exceeds the companion envelope's maximum of {} bytes",
+            payload.len(),
+            usize::from(kb_core::companion::MAX_LENGTH) - 2
+        ));
+    }
+    let mut buf = [0u8; REPORT_BUFFER_LEN];
+    buf[0] = REPORT_ID;
+    buf[1] = (payload.len() + 2) as u8;
+    buf[2] = 0xF0; // Normal-command marker -- the live-confirmed path.
+    buf[3] = cmd;
+    buf[4..4 + payload.len()].copy_from_slice(payload);
+    Ok(buf)
+}
+
+fn status_description(status: u8) -> &'static str {
+    match status {
+        0 => "ok",
+        s if s == ConfigError::UnsupportedCommand { command: 0 }.status_code() => "unsupported command",
+        s if s == ConfigError::WrongPayloadLength { expected: 0, actual: 0 }.status_code() => "wrong payload length",
+        s if s == ConfigError::MalformedBinding.status_code() => "malformed binding",
+        s if s == ConfigError::ProfileIndexOutOfRange.status_code() => "profile index out of range",
+        s if s == ConfigError::KeyIndexOutOfRange.status_code() => "key index out of range",
+        s if s == ConfigError::InvalidActuationConfig.status_code() => "invalid actuation config",
+        s if s == ConfigError::NothingSavedToReload.status_code() => "nothing saved to reload",
+        0xFF => "malformed request buffer (rejected before command dispatch)",
+        _ => "unknown status code",
+    }
+}
+
+fn parse_u8_flexible(text: &str) -> Result<u8, String> {
+    let text = text.trim();
+    if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        u8::from_str_radix(hex, 16).map_err(|e| format!("'{text}' is not a valid hex byte: {e}"))
+    } else {
+        text.parse::<u8>().map_err(|e| format!("'{text}' is not a valid decimal byte: {e}"))
+    }
+}
+
+fn parse_hex_payload(text: &str) -> Result<Vec<u8>, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !text.len().is_multiple_of(2) {
+        return Err("hex payload must have an even number of digits".to_string());
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).map_err(|e| format!("invalid hex byte at offset {i}: {e}")))
+        .collect()
+}
+
+fn run() -> Result<(), String> {
+    let cli = Cli::parse();
+    let state_file = cli.state_file.unwrap_or_else(default_state_file);
+    let session_file = session::session_path(&state_file);
+
+    let bank = persistence::load(&state_file).map_err(|e| e.to_string())?;
+    let session_state = session::load(&session_file).map_err(|e| e.to_string())?;
+    let (mut transport, used_default) = SimTransport::new(bank, session_state);
+    if used_default {
+        eprintln!(
+            "note: selected profile had no saved (or no decodable) data -- running with factory defaults"
+        );
+    }
+
+    if matches!(cli.command, Command::Reboot) {
+        session::clear(&session_file).map_err(|e| e.to_string())?;
+        persistence::save(&state_file, transport.into_profiles()).map_err(|e| e.to_string())?;
+        println!("rebooted: session-live edits discarded; next run boots from the selected profile's saved settings");
+        return Ok(());
+    }
+
+    match cli.command {
+        Command::Identity => {
+            println!("kb-sim offline companion/simulator CLI");
+            println!("state file: {}", state_file.display());
+            println!();
+            println!("-- live/candidate-confirmed facts (see kb_core::usb_device / kb_core::descriptor) --");
+            println!(
+                "  device descriptor: idVendor=0x{:04x} idProduct=0x{:04x} ({} bytes)",
+                u16::from_le_bytes([RAW_DEVICE_DESCRIPTOR[8], RAW_DEVICE_DESCRIPTOR[9]]),
+                u16::from_le_bytes([RAW_DEVICE_DESCRIPTOR[10], RAW_DEVICE_DESCRIPTOR[11]]),
+                RAW_DEVICE_DESCRIPTOR.len(),
+            );
+            println!("  HID report descriptor: {} bytes (live-captured)", RAW_REPORT_DESCRIPTOR.len());
+            println!();
+            println!("-- this CLI's own synthetic demo shape (NOT confirmed real CPro facts; see device_shape.rs) --");
+            println!("  keys: {KEYS}  calibration points/key: {CALIBRATION_POINTS}  layers: {LAYERS}  profiles: {PROFILES}");
+            println!(
+                "  configuration descriptor: {} bytes (synthetic, disclosed -- no real capture exists)",
+                SYNTHETIC_CONFIGURATION_DESCRIPTOR.len()
+            );
+            println!("  simulated flash sector size: {SECTOR_LEN} bytes (this one IS the real confirmed value)");
+            println!();
+            println!("selected profile: {}", transport.profiles().selected_profile());
+        }
+        Command::ProfileList => {
+            for i in 0..PROFILES {
+                let marker = if i == transport.profiles().selected_profile() { "*" } else { " " };
+                match transport.profiles().load_profile(i) {
+                    Some((configs, layers)) => {
+                        println!("{marker} profile {i}: saved");
+                        for (k, cfg) in configs.iter().enumerate() {
+                            println!(
+                                "    key {k}: actuation={} release={} rapid_trigger={} rt_sensitivity={}",
+                                cfg.actuation_point, cfg.release_point, cfg.rapid_trigger, cfg.rt_sensitivity
+                            );
+                        }
+                        for (l, layer) in layers.iter().enumerate() {
+                            let bindings: Vec<String> = layer.iter().map(|b| format_live_binding(*b)).collect();
+                            println!("    layer {l}: {}", bindings.join(", "));
+                        }
+                    }
+                    None => println!("{marker} profile {i}: (nothing saved -- factory defaults in effect if selected)"),
+                }
+            }
+        }
+        Command::ProfileSelect { index } => {
+            let req = build_request(command::SELECT_PROFILE, &[index])?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Remap { layer, key, binding } => {
+            let (tag, data) = parse_binding_spec(&binding)?;
+            let [lo, hi] = data.to_le_bytes();
+            let req = build_request(command::SET_BINDING, &[layer, key, tag, lo, hi])?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Actuation { key, actuation_point, release_point, rapid_trigger, rt_sensitivity } => {
+            let mut payload = [0u8; 8];
+            payload[0] = key;
+            payload[1..3].copy_from_slice(&actuation_point.to_le_bytes());
+            payload[3..5].copy_from_slice(&release_point.to_le_bytes());
+            payload[5] = u8::from(rapid_trigger);
+            payload[6..8].copy_from_slice(&rt_sensitivity.to_le_bytes());
+            let req = build_request(command::SET_ACTUATION, &payload)?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Save => {
+            let req = build_request(command::SAVE_CURRENT_PROFILE, &[])?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Reload => {
+            let req = build_request(command::RELOAD_SELECTED_PROFILE, &[])?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Replay { script } => {
+            let text = std::fs::read_to_string(&script)
+                .map_err(|e| format!("could not read replay script '{}': {e}", script.display()))?;
+            let frames = replay::parse_script(&text).map_err(|errors| {
+                let mut message = format!("replay script '{}' has {} error(s):", script.display(), errors.len());
+                for e in &errors {
+                    message.push_str(&format!("\n  {e}"));
+                }
+                message
+            })?;
+            if frames.is_empty() {
+                eprintln!("note: replay script contained no sample lines; nothing to do");
+            }
+            for (index, frame) in frames.iter().enumerate() {
+                let result = transport.tick(frame);
+                println!("{}", report_format::format_tick(index, frame, &result));
+            }
+        }
+        Command::Raw { command: cmd_text, payload_hex } => {
+            let cmd = parse_u8_flexible(&cmd_text)?;
+            let payload = parse_hex_payload(&payload_hex)?;
+            let req = build_request(cmd, &payload)?;
+            let resp = transport.send_config_report(&req);
+            println!("{}", report_format::format_response_buffer(&resp));
+            println!("status: {}", status_description(resp[4]));
+        }
+        Command::Reboot => unreachable!("handled before the match via an early return"),
+    }
+
+    let live = transport.live_settings();
+    persistence::save(&state_file, transport.into_profiles()).map_err(|e| e.to_string())?;
+    session::save(&session_file, &live.0, &live.1).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("error: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
