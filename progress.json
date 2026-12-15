@@ -10,36 +10,36 @@
   },
   "live_protocol_verification": {
     "description": "Normal-mode dispatcher commands (0xF0, 38 cases) confirmed live against the physical device",
-    "tested": 15,
+    "tested": 36,
     "total": 38,
-    "tested_commands": [
-      "CMD_PING",
-      "CMD_BOOTLOADER",
-      "CMD_GET_KEYCAL",
-      "CMD_GET_KEYLUT",
-      "CMD_VERSION",
-      "CMD_GET_PROFILE_COUNT",
-      "CMD_GET_ACTIVE_PROFILE",
-      "CMD_GET_ACT_POINT",
-      "CMD_GET_RT_ENABLE",
-      "CMD_GET_RT_SENSITIVITY",
-      "CMD_GET_PROFILE_NAME",
-      "CMD_GET_SOCD_ENABLED",
-      "CMD_GET_SOCD_PAIR",
-      "CMD_GET_POWER_SUPPLY_STATE",
-      "CMD_GET_POWER_SUPPLY"
+    "not_tested_commands": [
+      "CMD_CAL (11) - deliberately held: multi-stage calibration state machine requiring synchronized physical key presses, not safe to run unattended",
+      "CMD_SOM_RECOVERY (19) - deliberately held: name/call-graph suggest this may target the separate display SOM's own recovery/reflash mode (SOM_RST/SOM_RCVR test points), a different subsystem than the keyboard MCU, risk not yet characterized"
     ],
-    "pct": 39.47
+    "tested_commands": [
+      "CMD_PING", "CMD_ADC_STOP", "CMD_DISTMAPCOMP", "CMD_APP_START", "CMD_APP_STOP",
+      "CMD_REBOOT", "CMD_BOOTLOADER", "CMD_GET_KEYCAL", "CMD_GET_KEYLUT", "CMD_GET_ACT_POINT",
+      "CMD_SET_ACT_POINT", "case_12_unnamed_pure_read", "CMD_SET_RT_ENABLE", "CMD_SET_RT_SENSITIVITY",
+      "CMD_WATCHDOG", "CMD_GET_RT_ENABLE", "CMD_GET_RT_SENSITIVITY", "CMD_SAVE_ALL_SETTINGS",
+      "CMD_VERSION", "CMD_GET_PROFILE_COUNT", "CMD_GET_ACTIVE_PROFILE", "CMD_SET_ACTIVE_PROFILE",
+      "CMD_GET_PROFILE_NAME", "CMD_SET_PROFILE_NAME", "CMD_COPY_PROFILE", "CMD_RESET_PROFILE",
+      "CMD_BACKLIGHT", "CMD_KEY_REPORTS", "CMD_GET_SOCD_ENABLED", "CMD_SET_SOCD_ENABLED",
+      "CMD_GET_SOCD_PAIR", "CMD_SET_SOCD_PAIR", "CMD_GET_POWER_SUPPLY_STATE", "CMD_LCD_ENABLE",
+      "CMD_GET_POWER_SUPPLY", "case_37_unnamed_opaque"
+    ],
+    "notes": "2026-12-15 live session: CMD_KEY_REPORTS and/or case_37 briefly desynced the response stream (unexpected marker 0x03 frames); flushed clean on retry, baseline state unaffected. CMD_REBOOT confirmed recoverable: device re-enumerated within 1s, settings persisted. CMD_BACKLIGHT/CMD_LCD_ENABLE caused a visible brightness fault requiring unplug/replug before being corrected (BACKLIGHT takes a 0-100 percentage, not a boolean).",
+    "pct": 94.74
   },
   "flash_backup_coverage": {
     "description": "Bytes of declared flash successfully read back and hash-verified",
     "backed_up_bytes": 259584,
     "declared_bytes": 262144,
-    "pct": 99.02
+    "pct": 99.02,
+    "status": "closed by explicit user decision 2026-12-15 - remaining 2,560 bytes are a protected CMPA/CFPA factory-config region (see HARDWARE.md); will not be pursued further (no debug-probe/bypass attempt)"
   },
   "write_capability": {
-    "description": "Write/erase/set-class operations ever sent to the physical device (deliberately zero until separately authorized)",
-    "tested": 0,
+    "description": "Write/erase/set-class operations ever sent to the physical device",
+    "tested": 7,
     "total": 10,
     "ops": [
       "WriteMemory (bootloader)",
@@ -53,6 +53,7 @@
       "CMD_SET_SOCD_ENABLED",
       "CMD_SET_SOCD_PAIR"
     ],
-    "pct": 0.0
+    "notes": "2026-12-15: all 7 normal-mode setters sent live and acked (echoed payload). The 3 bootloader write/erase ops remain untested (deliberately, separate approval gate).",
+    "pct": 70.0
   }
 }
