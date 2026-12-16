@@ -460,19 +460,27 @@ fn run_for_shape<const SECTOR_LEN: usize, const KEYS: usize, const C: usize, con
         Command::Replay { script } => {
             let text = std::fs::read_to_string(&script)
                 .map_err(|e| format!("could not read replay script '{}': {e}", script.display()))?;
-            let frames = replay::parse_script::<KEYS>(&text).map_err(|errors| {
+            let events = replay::parse_replay_script::<KEYS>(&text).map_err(|errors| {
                 let mut message = format!("replay script '{}' has {} error(s):", script.display(), errors.len());
                 for e in &errors {
                     message.push_str(&format!("\n  {e}"));
                 }
                 message
             })?;
-            if frames.is_empty() {
-                eprintln!("note: replay script contained no sample lines; nothing to do");
+            if events.is_empty() {
+                eprintln!("note: replay script contained no sample or RESET lines; nothing to do");
             }
-            for (index, frame) in frames.iter().enumerate() {
-                let result = transport.tick(frame);
-                println!("{}", report_format::format_tick(index, frame, &result));
+            for (index, event) in events.iter().enumerate() {
+                match event {
+                    replay::ReplayEvent::Tick(frame) => {
+                        let result = transport.tick(frame);
+                        println!("{}", report_format::format_tick(index, frame, &result));
+                    }
+                    replay::ReplayEvent::Reset => {
+                        transport.reset();
+                        println!("reset {index:>4} | bus reset + reconnect (unplug/replug) -- settings unchanged");
+                    }
+                }
             }
         }
         Command::Calibrate { script, keys } => {

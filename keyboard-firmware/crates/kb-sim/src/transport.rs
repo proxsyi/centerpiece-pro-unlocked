@@ -92,6 +92,22 @@ pub trait Transport<const KEYS: usize> {
     /// implement this meaningfully; today only [`SimTransport`]
     /// implements it, by reading the in-memory [`Matrix`] directly.
     fn tick_with_diagnostics(&mut self, samples: &[u16; KEYS]) -> DiagnosticTick<KEYS>;
+
+    /// Simulate a USB bus reset followed immediately by a full
+    /// reconnect/re-enumeration -- "unplug and replug a still-
+    /// powered-on device," distinct from the `reboot` CLI subcommand
+    /// (a full process restart/power cycle that reloads settings
+    /// from the profile bank). Key/layer/calibration state is left
+    /// untouched (a bus reset is a transport-level event, not a
+    /// power-on reset of the keyboard's own settings -- see
+    /// [`kb_core::device::Device::reset`]'s doc); only the device's
+    /// USB configuration state is dropped and then immediately
+    /// re-established, which is what makes the *next* tick's
+    /// reconnect resync observable. Exercises the exact same
+    /// `kb_core::device::Device::reset`/re-enumeration path
+    /// `device_harness.rs` already proves at the `kb-core` unit
+    /// level, now reachable from `kb-sim`'s own CLI.
+    fn reset(&mut self);
 }
 
 fn setup(bm: u8, req: u8, value: u16, index: u16, len: u16) -> SetupPacket {
@@ -308,6 +324,18 @@ impl<const KEYS: usize, const C: usize, const L: usize, const PROFILES: usize, c
                 configured: true,
             },
         }
+    }
+
+    fn reset(&mut self) {
+        self.device.reset();
+        // Immediately reconnect, exactly like `new()`'s initial
+        // enumeration -- a real unplug/replug on a still-powered
+        // device re-enumerates right away, it does not linger
+        // unconfigured, and `Device::reset`'s pending-resync flags
+        // are only ever armed by a fresh `Configured` transition (see
+        // `Device::handle_setup`), so this `enumerate()` call is what
+        // actually arms the resync the very next `tick` must observe.
+        self.enumerate();
     }
 }
 

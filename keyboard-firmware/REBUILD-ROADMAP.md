@@ -1301,3 +1301,58 @@ tests, up from 146), Clippy clean across `kb-core`/`kb-sim`
 (all-targets) and `kb-mcu` (host + Cortex-M33), cross-build clean,
 Python 579/579. No real USB access, hardware probe, device write,
 flash, or new permissions.
+
+## 2026-12-16 — kb-sim USB simulator lifecycle gap: bus reset/reconnect reachable from the CLI
+
+From reviewed `51e0fa5`: that milestone fully closed
+`kb_core::device::Device`'s own reconnect-resync correctness (traced
+and tested at the `kb-core` unit/integration level), but nothing in
+`kb-sim` -- the actual companion/simulator CLI a user or a future
+real-USB transport sits behind -- ever called `Device::reset()` at
+all. `SimTransport` enumerates once, eagerly, at construction and
+never again; the `Reboot` subcommand models a full process restart/
+power cycle (session cache discarded, settings reloaded from the
+profile bank), a different real-world event from unplugging and
+replugging a still-powered-on device. The `replay` script format had
+no way to express a bus reset mid-script, so the exact resync path
+`device_harness.rs`'s bus-reset-and-reconnect phase already proves at
+the `kb-core` crate boundary was provably never reached from `kb-sim`
+above it -- a real, checked-in-but-untested lifecycle gap, not a
+guessed one.
+
+Closed with a minimal, deliberately separate addition rather than
+widening `calibrate`'s existing script grammar (a bus reset mid-
+calibration-capture is not a meaningful concept there): a new
+`replay::parse_replay_script`/`ReplayEvent<KEYS>` (`Tick`/`Reset`)
+recognizes a case- and whitespace-insensitive `RESET` line between
+ordinary comma-separated sample lines; `calibrate`'s own
+`parse_script` is untouched. Added `Transport::reset(&mut self)` to
+the transport trait every subcommand already goes through;
+`SimTransport::reset` calls the real `Device::reset()` then
+immediately re-enumerates (`SET_ADDRESS`+`SET_CONFIGURATION`), mirroring
+a real unplug/replug on a still-powered device rather than leaving it
+unconfigured. `main.rs`'s `replay` handler now dispatches each
+`ReplayEvent` to either `Transport::tick` (unchanged output) or
+`Transport::reset` (a new, clearly labeled output line), so a held
+key's forced resubmission on the very next tick after a mid-script
+`RESET` is directly observable through the real compiled binary, not
+just `kb-core`'s internal unit tests. Four new `replay`-module unit
+tests (RESET recognition amid sample/comment/blank lines, case/
+whitespace insensitivity, malformed-line-number reporting alongside
+resets, and a guard against accidentally treating `RESET!`-style
+lines as the directive) plus one new `cli_end_to_end` integration
+test driving the actual `kb-sim` binary through press -> `RESET` ->
+same-depth re-tick, asserting the post-reconnect tick is
+`configured=true` and force-resubmits the still-held key even though
+its raw sample is byte-identical to the already-delivered value (the
+exact case ordinary change-detected delivery alone would silently
+skip). TDD discipline followed throughout: each new test was verified
+RED (a targeted revert of only the production code, confirming the
+specific missing-item compile error, not a typo) before being made
+GREEN. `cargo test --workspace` (excluding the cross-only `kb-mcu`)
+all green (148 `kb-core` unit tests unchanged, 18 `kb-sim` unit tests
+up from 14, 14 `kb-sim` end-to-end tests up from 13), Clippy clean
+across `kb-core`/`kb-sim` (all-targets), Cortex-M33 cross-build clean.
+Offline only: no device access, SSH, bootloader, or hardware write of
+any kind was performed or needed for this change -- it is pure
+`kb-core`-to-`kb-sim` wiring plus tests, exactly as scoped.

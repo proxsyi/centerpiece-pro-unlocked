@@ -838,3 +838,67 @@ fn full_layout_capture_export_reload_remap_rapid_trigger_and_reproducible_replay
         lines[3]
     );
 }
+
+/// Proves `replay`'s new `RESET` directive actually drives
+/// `kb_core::device::Device::reset` + re-enumeration through the real
+/// compiled CLI -- before this, nothing in `kb-sim` ever triggered a
+/// USB bus reset/reconnect at all (only a full `reboot`, which is a
+/// process restart/power-cycle, a different real-world event). A
+/// still-held key's report must be forcibly resubmitted on the first
+/// tick after reconnect even though its sample value is byte-
+/// identical to the already-delivered value from before the reset --
+/// ordinary change-detected delivery would otherwise never resend it,
+/// exactly the gap `kb_core::device::Device`'s own
+/// `device_harness.rs` bus-reset-and-reconnect phase already proves
+/// at the `kb-core` unit level but that no `kb-sim`-level test
+/// reached until now.
+#[test]
+fn replay_reset_directive_forces_a_reconnect_resync_of_a_still_held_key() {
+    let dir = TempDir::new().expect("tempdir");
+    let state_file = dir.path().join("state.bin");
+
+    // key 1 (B) on the demo layout's base layer; depth 2500 exceeds
+    // the compiled-in demo actuation_point=2000 (identity LUT).
+    let script = dir.path().join("reset_replay.txt");
+    fs::write(
+        &script,
+        "0,0,0,0,0,0\n0,2500,0,0,0,0\nRESET\n0,2500,0,0,0,0\n",
+    )
+    .expect("write replay script");
+
+    let out = cmd(&state_file)
+        .args(["replay", script.to_str().unwrap()])
+        .assert()
+        .success();
+    let text = String::from_utf8(out.get_output().stdout.clone()).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), 4, "one output line per script event (3 ticks would be wrong -- RESET is its own event): {text}");
+
+    assert!(
+        !lines[0].contains("keyboard[B]"),
+        "tick 0: nothing held yet: {}",
+        lines[0]
+    );
+    assert!(
+        lines[1].contains("keyboard[B]=") && lines[1].contains("submitted=true"),
+        "tick 1: B must press and deliver normally: {}",
+        lines[1]
+    );
+    assert!(
+        lines[2].to_lowercase().contains("reset"),
+        "the RESET directive must produce its own, clearly-labeled output line: {}",
+        lines[2]
+    );
+    assert!(
+        lines[3].contains("configured=true"),
+        "post-reconnect tick must show the (eagerly re-enumerated) simulator as configured again: {}",
+        lines[3]
+    );
+    assert!(
+        lines[3].contains("keyboard[B]=") && lines[3].contains("submitted=true"),
+        "post-reconnect tick must force-resubmit the still-held key even though its sample is \
+         unchanged from before the reset (ordinary change detection alone would not resend it): {}",
+        lines[3]
+    );
+}
+
